@@ -53,19 +53,19 @@ theorem between_split (A : ℂ) (B : ℂ) (M : ℂ) (P : ℂ) (hH5 : Sbtw ℝ A 
   have s3b : B ≠ P := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_2 (R := P) (S := A) (T := B) hH6)
   -- 4. mun:between-collinear R := M, S := A, T := B, from H5
   have s4 : Collinear ℝ {B, M, A} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := M) (S := A) (T := B) hH5)
-  -- 5. def:on-line P := M, from 1, 4
-  have s5 : M ∈ LeanBridges.Geometry.line A B := ((Parley.Items.Stdlib.Geometry.def_on_line (A := A) (B := B) (P := M) s1)).mpr (by (have h := s4; rw [LeanBridges.Geometry.collinear_rot_312 B M A] at h; exact h) : Collinear ℝ {A, B, M})
+  -- 5. D4 P := M, from 4
+  have s5 : Collinear ℝ {A, B, M} := (by (have h := s4; rw [LeanBridges.Geometry.collinear_rot_312 B M A] at h; exact h) : Collinear ℝ {A, B, M})
   -- 6. mun:between-collinear R := P, S := A, T := B, from H6
   have s6 : Collinear ℝ {B, P, A} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := P) (S := A) (T := B) hH6)
-  -- 7. def:on-line, from 1, 6
-  have s7 : P ∈ LeanBridges.Geometry.line A B := ((Parley.Items.Stdlib.Geometry.def_on_line (A := A) (B := B) (P := P) s1)).mpr (by (have h := s6; rw [LeanBridges.Geometry.collinear_rot_312 B P A] at h; exact h) : Collinear ℝ {A, B, P})
+  -- 7. D4, from 6
+  have s7 : Collinear ℝ {A, B, P} := (by (have h := s6; rw [LeanBridges.Geometry.collinear_rot_312 B P A] at h; exact h) : Collinear ℝ {A, B, P})
   -- 8. mun:on-line-ends, from 1
-  have s8a : A ∈ LeanBridges.Geometry.line A B := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := A) (B := B) s1)
-  have s8b : B ∈ LeanBridges.Geometry.line A B := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := A) (B := B) s1)
+  have s8a : Collinear ℝ {A, B, A} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := A) (B := B) s1)
+  have s8b : Collinear ℝ {A, B, B} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := A) (B := B) s1)
   -- 9. obtain O: mun:point-off-line, from 1
   obtain ⟨O, s9a, s9b⟩ := (Parley.Stdlib.Geometry.PointOffLine.point_off_line (A := A) (B := B) s1)
-  -- 10. mun:on-off-apart X := P, Y := O, from 7, 9
-  have s10 : P ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := A) (B := B) (X := P) (Y := O) s7 s9b)
+  -- 10. mun:on-off-apart X := P, Y := O, from 1, 7, 9
+  have s10 : P ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := A) (B := B) (X := P) (Y := O) s1 s7 s9b)
   -- 11. axi:excluded-middle P := P = M
   have s11 : P = M ∨ P ≠ M := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := P = M))
   -- 12. cases, from 11
@@ -77,28 +77,28 @@ theorem between_split (A : ℂ) (B : ℂ) (M : ℂ) (P : ℂ) (hH5 : Sbtw ℝ A 
     exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := P = M ∨ Sbtw ℝ A P M) (Q := Sbtw ℝ M P B) s12_1)
   · skip
     -- 12.3. mun:off-line-other X := P, Y := A, from 1, 3, 7, 8, 9
-    have s12_3 : ¬ O ∈ LeanBridges.Geometry.line P A := by exact (Parley.Stdlib.Geometry.OffLineOther.off_line_other (A := A) (B := B) (X := P) (Y := A) (O := O) s1 (Ne.symm s3a) s7 s8a s9b)
-    -- 12.4. mun:off-line-swap R := P, P := A, Q := O, from 3, 12.3
-    have s12_4 : ¬ A ∈ LeanBridges.Geometry.line P O := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := A) (Q := O) (R := P) (Ne.symm s3a) s12_3)
+    have s12_3 : ¬ Collinear ℝ {P, A, O} := by exact (Parley.Stdlib.Geometry.OffLineOther.off_line_other (A := A) (B := B) (X := P) (Y := A) (O := O) s1 (Ne.symm s3a) s7 s8a s9b)
+    -- 12.4. mun:off-line-swap R := P, P := A, Q := O, from 3, 10, 12.3
+    have s12_4 : ¬ Collinear ℝ {P, O, A} := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := A) (Q := O) (R := P) (Ne.symm s3a) s10 s12_3)
     -- 12.5. mun:off-line-other X := P, Y := B, from 1, 3, 7, 8, 9
-    have s12_5 : ¬ O ∈ LeanBridges.Geometry.line P B := by exact (Parley.Stdlib.Geometry.OffLineOther.off_line_other (A := A) (B := B) (X := P) (Y := B) (O := O) s1 (Ne.symm s3b) s7 s8b s9b)
-    -- 12.6. mun:off-line-swap R := P, P := B, Q := O, from 3, 12.5
-    have s12_6 : ¬ B ∈ LeanBridges.Geometry.line P O := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := B) (Q := O) (R := P) (Ne.symm s3b) s12_5)
+    have s12_5 : ¬ Collinear ℝ {P, B, O} := by exact (Parley.Stdlib.Geometry.OffLineOther.off_line_other (A := A) (B := B) (X := P) (Y := B) (O := O) s1 (Ne.symm s3b) s7 s8b s9b)
+    -- 12.6. mun:off-line-swap R := P, P := B, Q := O, from 3, 10, 12.5
+    have s12_6 : ¬ Collinear ℝ {P, O, B} := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := B) (Q := O) (R := P) (Ne.symm s3b) s10 s12_5)
     -- 12.7. mun:off-line-other X := P, Y := M, from C2, 1, 5, 7, 9
-    have s12_7 : ¬ O ∈ LeanBridges.Geometry.line P M := by exact (Parley.Stdlib.Geometry.OffLineOther.off_line_other (A := A) (B := B) (X := P) (Y := M) (O := O) s1 hC2 s7 s5 s9b)
-    -- 12.8. mun:off-line-swap R := P, P := M, Q := O, from C2, 12.7
-    have s12_8 : ¬ M ∈ LeanBridges.Geometry.line P O := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := M) (Q := O) (R := P) hC2 s12_7)
+    have s12_7 : ¬ Collinear ℝ {P, M, O} := by exact (Parley.Stdlib.Geometry.OffLineOther.off_line_other (A := A) (B := B) (X := P) (Y := M) (O := O) s1 hC2 s7 s5 s9b)
+    -- 12.8. mun:off-line-swap R := P, P := M, Q := O, from C2, 10, 12.7
+    have s12_8 : ¬ Collinear ℝ {P, O, M} := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := M) (Q := O) (R := P) hC2 s10 s12_7)
     -- 12.9. mun:on-line-ends A := P, B := O, from 10
-    have s12_9a : P ∈ LeanBridges.Geometry.line P O := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := P) (B := O) s10)
-    have s12_9b : O ∈ LeanBridges.Geometry.line P O := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := P) (B := O) s10)
+    have s12_9a : Collinear ℝ {P, O, P} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := P) (B := O) s10)
+    have s12_9b : Collinear ℝ {P, O, O} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := P) (B := O) s10)
     -- 12.10. mun:segment-across-line A := P, B := O, P := A, Q := B, M := P, from H6, 10, 12.4, 12.9
     have s12_10 : Complex.im ((A - P) / (O - P)) * Complex.im ((B - P) / (O - P)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_segment_across_line (A := P) (B := O) (M := P) (P := A) (Q := B) s10 s12_9a s12_4 hH6)
     -- 12.11. axi:plane-separation A := P, B := O, P := M, Q := A, from 10, 12.4, 12.8
     have s12_11 : 0 < Complex.im ((M - P) / (O - P)) * Complex.im ((A - P) / (O - P)) ∨ Complex.im ((M - P) / (O - P)) * Complex.im ((A - P) / (O - P)) < 0 := by exact (Parley.Items.Stdlib.Geometry.axi_plane_separation (A := P) (B := O) (P := M) (Q := A) s10 s12_8 s12_4)
     -- 12.12. mun:on-line-other X := P, Y := B, Z := M, from 1, 3, 5, 7, 8
-    have s12_12 : M ∈ LeanBridges.Geometry.line P B := by exact (Parley.Stdlib.Geometry.OnLineOther.on_line_other (A := A) (B := B) (X := P) (Y := B) (Z := M) s1 (Ne.symm s3b) s7 s8b s5)
+    have s12_12 : Collinear ℝ {P, B, M} := by exact (Parley.Stdlib.Geometry.OnLineOther.on_line_other (A := A) (B := B) (X := P) (Y := B) (Z := M) s1 (Ne.symm s3b) s7 s8b s5)
     -- 12.13. mun:on-line-other X := P, Y := A, Z := M, from 1, 3, 5, 7, 8
-    have s12_13 : M ∈ LeanBridges.Geometry.line P A := by exact (Parley.Stdlib.Geometry.OnLineOther.on_line_other (A := A) (B := B) (X := P) (Y := A) (Z := M) s1 (Ne.symm s3a) s7 s8a s5)
+    have s12_13 : Collinear ℝ {P, A, M} := by exact (Parley.Stdlib.Geometry.OnLineOther.on_line_other (A := A) (B := B) (X := P) (Y := A) (Z := M) s1 (Ne.symm s3a) s7 s8a s5)
     -- 12.14. cases, from 12.11
     rcases s12_11 with hC3 | hC9
     · skip

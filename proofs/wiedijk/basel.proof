@@ -1,0 +1,2027 @@
+import theorem            proofs/wiedijk/de-moivre/de-moivre
+import definition         stdlib/calculus/interval
+import definition         stdlib/calculus/open-interval
+import definition         stdlib/counting/C
+import theorem            stdlib/counting/absorption
+import mundane theorem    stdlib/counting/binomial-one
+import mundane theorem    stdlib/counting/binomial-two
+import mundane theorem    stdlib/counting/binomial-zero-index
+import theorem            stdlib/counting/pascal
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/functions/function-value
+import definition         stdlib/functions/one-to-one
+import mundane theorem    stdlib/numbers/abs-difference-le
+import definition         stdlib/numbers/conj
+import mundane theorem    stdlib/numbers/conj-of-parts
+import mundane theorem    stdlib/numbers/cross-multiplied-order
+import mundane theorem    stdlib/numbers/exponent-step
+import mundane theorem    stdlib/numbers/exponent-sum
+import definition         stdlib/numbers/i
+import mundane theorem    stdlib/numbers/i-complex
+import mundane theorem    stdlib/numbers/less-scaled
+import mundane theorem    stdlib/numbers/multiply-le
+import mundane theorem    stdlib/numbers/nat0-successor
+import mundane theorem    stdlib/numbers/power-nonzero
+import mundane theorem    stdlib/numbers/power-of-power
+import mundane theorem    stdlib/numbers/power-of-product
+import mundane theorem    stdlib/numbers/power-positive
+import mundane theorem    stdlib/numbers/product-nonneg
+import mundane theorem    stdlib/numbers/product-nonzero
+import mundane theorem    stdlib/numbers/product-positive
+import mundane theorem    stdlib/numbers/quotient-positive
+import mundane theorem    stdlib/numbers/reciprocal-order
+import mundane theorem    stdlib/numbers/reciprocal-order-strict
+import mundane theorem    stdlib/numbers/reciprocal-positive
+import mundane theorem    stdlib/numbers/square-equal
+import mundane theorem    stdlib/numbers/square-less
+import mundane theorem    stdlib/numbers/unequal-cases
+import mundane theorem    stdlib/numbers/zero-product
+import theorem            stdlib/polynomials/sum-of-roots
+import mundane theorem    stdlib/reasoning/disjunctive-syllogism-left
+import axiom              stdlib/reasoning/excluded-middle
+import theorem            stdlib/sequences/limit-by-a-bound
+import theorem            stdlib/sequences/limit-multiple
+import theorem            stdlib/sequences/limit-one-over-n
+import theorem            stdlib/sequences/series-value
+import mundane theorem    stdlib/sums/range-bounds
+import mundane theorem    stdlib/sums/range-difference
+import definition         stdlib/sums/range0
+import mundane theorem    stdlib/sums/sum-add
+import mundane theorem    stdlib/sums/sum-add-complex
+import mundane theorem    stdlib/sums/sum-complex
+import mundane theorem    stdlib/sums/sum-constant
+import mundane theorem    stdlib/sums/sum-extended-complex
+import mundane theorem    stdlib/sums/sum-first-complex
+import mundane theorem    stdlib/sums/sum-le
+import mundane theorem    stdlib/sums/sum-real
+import mundane theorem    stdlib/sums/sum-scaled
+import mundane theorem    stdlib/sums/sum-scaled-complex
+import mundane theorem    stdlib/sums/sum-shift-complex
+import mundane theorem    stdlib/sums/sum-single-complex
+import mundane theorem    stdlib/sums/sum-termwise
+import mundane theorem    stdlib/sums/sum-termwise-complex
+import definition         stdlib/trigonometry/cos
+import mundane theorem    stdlib/trigonometry/cos-decreasing
+import mundane theorem    stdlib/trigonometry/cos-positive
+import mundane theorem    stdlib/trigonometry/pi-positive
+import definition         stdlib/trigonometry/sin
+import theorem            stdlib/trigonometry/sin-add
+import theorem            stdlib/trigonometry/sin-below-angle
+import mundane theorem    stdlib/trigonometry/sin-cos-squares
+import mundane theorem    stdlib/trigonometry/sin-positive
+import definition         stdlib/sequences/series
+import definition         stdlib/sequences/sequence-limit
+
+lemma binomial-complex-step
+  note        Multiplying row m by x + y gives row m + 1. Times x, each term
+              keeps its k and gains a power of x; times y, each term moves to
+              k + 1. Each sum gains a zero term so that both run from 0 to
+              m + 1, and then the two coefficients at each k add up to
+              C(m + 1, k) by Pascal's rule.
+  let x ∈ ℂ                                                           (H1)
+  let y ∈ ℂ                                                           (H2)
+  let m ∈ ℕ₀                                                          (H3)
+  then (Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ)·(x + y) = Σ(k = 0 to m + 1) C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+
+let t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ, for k ∈ {0, …, m}                         (D1)
+       reads the k-th term of row m
+
+let p(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ, for k ∈ {0, …, m + 1}                 (D2)
+       reads row m's k-th coefficient, with the powers of row m + 1
+
+let q(k) = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ, for k ∈ {0, …, m + 1}             (D3)
+       reads row m's coefficient before the k-th, with the powers of row m + 1
+
+1.  For all k ∈ {0, …, m}, t(k) ∈ ℂ.
+    proof
+    let k ∈ {0, …, m}                                                 (J)
+
+    1.1.  t(k) ∈ ℂ
+          membership, from D1, J
+          requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J
+
+2.  t : {0, …, m} → ℂ
+    mun:function-into, from 1
+    requires t is a function on {0, …, m}: from D1
+
+3.  For all k ∈ {0, …, m + 1}, p(k) ∈ ℂ.
+    proof
+    let k ∈ {0, …, m + 1}                                             (J)
+
+    3.1.  p(k) ∈ ℂ
+          membership, from D2, J
+          requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J
+
+4.  p : {0, …, m + 1} → ℂ
+    mun:function-into, from 3
+    requires p is a function on {0, …, m + 1}: from D2
+
+5.  For all k ∈ {0, …, m + 1}, q(k) ∈ ℂ.
+    proof
+    let k ∈ {0, …, m + 1}                                             (J)
+
+    5.1.  q(k) ∈ ℂ
+          membership, from D3, J
+          requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J
+
+6.  q : {0, …, m + 1} → ℂ
+    mun:function-into, from 5
+    requires q is a function on {0, …, m + 1}: from D3
+
+7.  Σ(k = 0 to m) t(k) ∈ ℂ
+    mun:sum-complex a := 0, b := m
+    requires t : {0, …, m} → ℂ: from 2
+
+8.  For all k ∈ {0, …, m}, C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ ∈ ℂ.
+    proof
+    requires (m + 1) − k ∈ ℕ: from 8.3
+    let k ∈ {0, …, m}                                                 (J)
+
+    8.1.  m − k ∈ ℕ₀
+          mun:range-difference a := 0, n := m, from J
+
+    8.2.  (m − k) + 1 ∈ ℕ
+          mun:nat0-successor k := m − k, from 8.1
+
+    8.3.  (m + 1) − k ∈ ℕ
+          substitute
+            (m − k) + 1 ∈ ℕ      8.2
+            (m + 1) − k ∈ ℕ      algebra
+
+    8.4.  C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ ∈ ℂ
+          membership
+          requires (m + 1) − k ∈ ℕ₀: from 8.3
+
+9.  For all k ∈ {0, …, m}, x·t(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ.
+    proof
+    requires for all k ∈ {0, …, m}, C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ ∈ ℂ: from 8
+    note times x, each term keeps its k and gains a power of x
+    let k ∈ {0, …, m}                                                 (J)
+
+    9.1.  t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ
+          D1, from J
+          requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J
+
+    9.2.  (m − k) + 1 = (m + 1) − k
+          algebra
+
+    9.3.  xᵐ⁻ᵏ·x = x⁽ᵐ⁺¹⁾⁻ᵏ
+          calculation
+            xᵐ⁻ᵏ·x = x⁽ᵐ⁻ᵏ⁾⁺¹            mun:exponent-step a := x, m := m − k
+                        = x⁽ᵐ⁺¹⁾⁻ᵏ       substitute line 9.2
+          requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J
+          requires (m − k) + 1 = (m + 1) − k: from 9.2
+
+    9.4.  x·t(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+          calculation
+            x·t(k) = x·(C(m, k)·xᵐ⁻ᵏ·yᵏ)             substitute line 9.1
+                   = C(m, k)·(xᵐ⁻ᵏ·x)·yᵏ             algebra
+                   = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ      substitute line 9.3
+          requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J
+          requires (m − k) + 1 = (m + 1) − k: from 9.2
+
+10. m < m + 1
+    inequalities
+
+11. C(m, m + 1) = 0
+    def:C n := m, k := m + 1, from 10
+
+12. (m + 1) − (m + 1) = 0
+    algebra
+
+13. C(m, m + 1)·x⁽ᵐ⁺¹⁾⁻⁽ᵐ⁺¹⁾·yᵐ⁺¹ = 0
+    calculation
+      C(m, m + 1)·x⁽ᵐ⁺¹⁾⁻⁽ᵐ⁺¹⁾·yᵐ⁺¹ = C(m, m + 1)·x⁰·yᵐ⁺¹               substitute line 12
+                                                  = 0·x⁰·yᵐ⁺¹                     substitute line 11
+                                                  = 0                             algebra
+    requires (m + 1) − (m + 1) = 0: from 12
+
+14. Σ(k = 0 to m + 1) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ = Σ(k = 0 to m) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ + C(m, m + 1)·x⁽ᵐ⁺¹⁾⁻⁽ᵐ⁺¹⁾·yᵐ⁺¹
+    mun:sum-extended-complex a := 0, n := m
+    requires m ≥ 0: from H3
+    requires (m + 1) − (m + 1) = 0: from 12
+    requires for all k ∈ {0, …, m}, C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ ∈ ℂ: from 8
+
+15. Σ(k = 0 to m + 1) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ = Σ(k = 0 to m) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ + 0
+    substitute C(m, m + 1)·x⁽ᵐ⁺¹⁾⁻⁽ᵐ⁺¹⁾·yᵐ⁺¹ = 0 (line 13) into line 14
+    requires for all k ∈ {0, …, m}, C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ ∈ ℂ: from 8
+
+16. x·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+    calculation
+      x·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m) x·t(k)                          mun:sum-scaled-complex a := 0, b := m, c := x
+                             = Σ(k = 0 to m) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ      mun:sum-termwise-complex a := 0, b := m, from 8, 9
+    requires t : {0, …, m} → ℂ: from 2
+
+17. Σ(k = 0 to m + 1) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ = x·(Σ(k = 0 to m) t(k))
+    substitute x·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ (line 16) into line 15
+    requires Σ(k = 0 to m) t(k) ∈ ℂ: from 7
+
+18. For all k ∈ {0, …, m + 1}, p(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ.
+    proof
+    let k ∈ {0, …, m + 1}                                             (J)
+
+    18.1. p(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+          D2, from J
+          requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J
+
+19. x·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m + 1) p(k)
+    calculation
+      x·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m + 1) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ   17
+                             = Σ(k = 0 to m + 1) p(k)                         mun:sum-termwise-complex a := 0, b := m + 1, t := p, from 18
+    requires p : {0, …, m + 1} → ℂ: from 4
+
+20. For all k ∈ {0, …, m}, y·t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ⁺¹.
+    proof
+    note times y, each term gains a power of y and moves to k + 1
+    let k ∈ {0, …, m}                                                 (J)
+
+    20.1.  t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ
+           D1, from J
+           requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J
+
+    20.2.  yᵏ⁺¹ = yᵏ·y
+           mun:exponent-step a := y, m := k
+
+    20.3.  y·t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ⁺¹
+           calculation
+             y·t(k) = y·(C(m, k)·xᵐ⁻ᵏ·yᵏ)               substitute line 20.1
+                    = C(m, k)·xᵐ⁻ᵏ·(yᵏ·y)               algebra
+                    = C(m, k)·xᵐ⁻ᵏ·yᵏ⁺¹                 substitute line 20.2
+           requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J
+
+21. For all k ∈ {1, …, m + 1}, C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ ∈ ℂ.
+    proof
+    requires m − (k − 1) ∈ ℕ₀: from 21.2
+    requires (k − 1) + 1 ∈ ℕ: from 21.4
+    let k ∈ {1, …, m + 1}                                             (J)
+
+    21.1. (m + 1) − k ∈ ℕ₀
+          mun:range-difference a := 1, n := m + 1, from J
+
+    21.2. m − (k − 1) ∈ ℕ₀
+          substitute
+            (m + 1) − k ∈ ℕ₀      21.1
+            m − (k − 1) ∈ ℕ₀      algebra
+
+    21.3. (k − 1) + 1 = k
+          algebra
+
+    21.4. (k − 1) + 1 ∈ ℕ
+          membership, from 21.3
+
+    21.5. C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ ∈ ℂ
+          membership
+          requires m − (k − 1) ∈ ℕ₀: from 21.2
+          requires (k − 1) + 1 = k: from 21.3
+
+22. For all k ∈ {1, …, m + 1}, C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ.
+    proof
+    requires for all k ∈ {1, …, m + 1}, C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ ∈ ℂ: from 21
+    let k ∈ {1, …, m + 1}                                             (J)
+
+    22.1.  m − (k − 1) = (m + 1) − k
+           algebra
+
+    22.2.  (k − 1) + 1 = k
+           algebra
+
+    22.3.  C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+           calculation
+             C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·y⁽ᵏ⁻¹⁾⁺¹    substitute line 22.1
+                                                         = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ                 substitute line 22.2
+           requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 1, n := m + 1, from J
+           requires m − (k − 1) = (m + 1) − k: from 22.1
+           requires (k − 1) + 1 = k: from 22.2
+
+23. C(m, 0 − 1) = 0
+    calculation
+      C(m, 0 − 1) = C(m, −1)    arithmetic
+                  = 0           def:C n := m
+
+24. C(m, 0 − 1)·xᵐ⁺¹·y⁰ = 0
+    calculation
+      C(m, 0 − 1)·xᵐ⁺¹·y⁰ = 0·xᵐ⁺¹·y⁰                substitute line 23
+                                = 0                  algebra
+
+25. Σ(k = 0 to m + 1) C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ = C(m, 0 − 1)·xᵐ⁺¹·y⁰ + Σ(k = 1 to m + 1) C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+    mun:sum-first-complex n := m + 1
+
+26. Σ(k = 0 to m + 1) C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ = Σ(k = 1 to m + 1) C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+    substitute C(m, 0 − 1)·xᵐ⁺¹·y⁰ = 0 (line 24) into line 25
+
+27. For all k ∈ {0, …, m + 1}, q(k) = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ.
+    proof
+    let k ∈ {0, …, m + 1}                                             (J)
+
+    27.1. q(k) = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+          D3, from J
+          requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J
+
+28. y·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m + 1) q(k)
+    calculation
+      y·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m) y·t(k)                                                 mun:sum-scaled-complex a := 0, b := m, c := y
+                             = Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ⁺¹                                      mun:sum-termwise-complex a := 0, b := m, from 20
+                             = Σ(k = 1 to m + 1) C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹        mun:sum-shift-complex a := 0, b := m, c := 1
+                             = Σ(k = 1 to m + 1) C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ                     mun:sum-termwise-complex a := 1, b := m + 1, from 22
+                             = Σ(k = 0 to m + 1) C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ                     26
+                             = Σ(k = 0 to m + 1) q(k)                                               mun:sum-termwise-complex a := 0, b := m + 1, t := q, from 27
+    requires t : {0, …, m} → ℂ: from 2
+    requires q : {0, …, m + 1} → ℂ: from 6
+    requires for all k ∈ {1, …, m + 1}, C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ ∈ ℂ: from 21
+
+29. For all k ∈ {0, …, m + 1}, p(k) + q(k) = C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ.
+    proof
+    note then the two sums add term by term, and Pascal's rule joins the coefficients
+    let k ∈ {0, …, m + 1}                                             (J)
+
+    29.1.  p(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+           D2, from J
+           requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J
+
+    29.2.  q(k) = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+           D3, from J
+           requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J
+
+    29.3.  C(m, k) + C(m, k − 1) = C(m + 1, k)
+           thm:pascal n := m
+
+    29.4.  p(k) + q(k) = C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+           calculation
+             p(k) + q(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ + q(k)                                        substitute line 29.1
+                         = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ + C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ              substitute line 29.2
+                         = (C(m, k) + C(m, k − 1))·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ                               algebra
+                         = C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ                                           substitute line 29.3
+           requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J
+
+30. For all k ∈ {0, …, m}, t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ.
+    proof
+    let k ∈ {0, …, m}                                                 (J)
+
+    30.1. t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ
+          D1, from J
+          requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J
+
+31. Σ(k = 0 to m) t(k) = Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ
+    mun:sum-termwise-complex a := 0, b := m, from 30
+    requires t : {0, …, m} → ℂ: from 2
+
+32. (Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ)·(x + y) = Σ(k = 0 to m + 1) C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+    calculation
+      (Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ)·(x + y) = (Σ(k = 0 to m) t(k))·(x + y)                                 substitute line 31
+                                                    = x·(Σ(k = 0 to m) t(k)) + y·(Σ(k = 0 to m) t(k))         algebra
+                                                    = Σ(k = 0 to m + 1) p(k) + y·(Σ(k = 0 to m) t(k))         substitute line 19
+                                                    = Σ(k = 0 to m + 1) p(k) + Σ(k = 0 to m + 1) q(k)         substitute line 28
+                                                    = Σ(k = 0 to m + 1) (p(k) + q(k))                         mun:sum-add-complex a := 0, b := m + 1, t := p, u := q
+                                                    = Σ(k = 0 to m + 1) C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ        mun:sum-termwise-complex a := 0, b := m + 1, from 29
+    requires Σ(k = 0 to m) t(k) ∈ ℂ: from 7
+    requires p : {0, …, m + 1} → ℂ: from 4
+    requires q : {0, …, m + 1} → ℂ: from 6
+
+
+lemma binomial-complex
+  note        By induction on the power: (x + y)⁰ = 1 is the one term of row
+              0, and (x + y)ᵐ⁺¹ is (x + y)ᵐ·(x + y), which binomial-complex-step
+              turns into row m + 1.
+  let x ∈ ℂ                                                           (H1)
+  let y ∈ ℂ                                                           (H2)
+  let n ∈ ℕ₀                                                          (H3)
+  then        (x + y)ⁿ = Σ(k = 0 to n) C(n, k)·xⁿ⁻ᵏ·yᵏ
+  suffices    for all m ∈ ℕ₀, (x + y)ᵐ = Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ          (G)
+              instantiate m := n in G
+  by          induction on m starting at 0
+
+base
+1.  C(0, 0) = 1
+    mun:binomial-zero-index n := 0
+
+2.  (x + y)⁰ = Σ(k = 0 to 0) C(0, k)·x⁰⁻ᵏ·yᵏ
+    calculation
+      (x + y)⁰ = 1                                         algebra
+                = x⁰·y⁰                                    algebra
+                = C(0, 0)·x⁰·y⁰                            substitute line 1
+                = Σ(k = 0 to 0) C(0, k)·x⁰⁻ᵏ·yᵏ            mun:sum-single-complex a := 0
+
+step
+let m ∈ ℕ₀                                                            (K)
+assume G is true for m, the induction hypothesis                      (IH)
+
+3.  (x + y)ᵐ⁺¹ = Σ(k = 0 to m + 1) C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+    calculation
+      (x + y)ᵐ⁺¹ = (x + y)ᵐ·(x + y)                                                mun:exponent-step a := x + y
+                      = (Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ)·(x + y)                    substitute IH
+                      = Σ(k = 0 to m + 1) C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ           lem:binomial-complex-step
+
+
+lemma sum-in-pairs
+  note        Each term with an even index is taken with the odd one after it.
+  let f : ℕ₀ → ℂ                                                      (H1)
+  let m ∈ ℕ₀                                                          (H2)
+  then Σ(k = 0 to 2m + 1) f(k) = Σ(j = 0 to m) (f(2j) + f(2j + 1))
+
+1.  For all M ∈ ℕ₀, Σ(k = 0 to 2M + 1) f(k) = Σ(j = 0 to M) (f(2j) + f(2j + 1)).
+    induction on M starting at 0
+
+    base
+    1.1.  2·0 + 1 = 0 + 1
+          arithmetic
+
+    1.2.  Σ(k = 0 to 0) f(k) = f(0)
+          mun:sum-single-complex a := 0
+
+    1.3.  Σ(j = 0 to 0) (f(2j) + f(2j + 1)) = f(2·0) + f(2·0 + 1)
+          mun:sum-single-complex a := 0
+
+    1.4.  Σ(k = 0 to 2·0 + 1) f(k) = Σ(j = 0 to 0) (f(2j) + f(2j + 1))
+          calculation
+            Σ(k = 0 to 2·0 + 1) f(k) = Σ(k = 0 to 0 + 1) f(k)                  substitute line 1.1
+                                     = Σ(k = 0 to 0) f(k) + f(0 + 1)           mun:sum-extended-complex a := 0, n := 0
+                                     = f(0) + f(0 + 1)                         substitute line 1.2
+                                     = f(2·0) + f(2·0 + 1)                     arithmetic
+                                     = Σ(j = 0 to 0) (f(2j) + f(2j + 1))       1.3
+
+    step
+    let M ∈ ℕ₀                                                        (K1)
+    assume step 1 is true for M, the induction hypothesis             (IH)
+
+    1.5.  2(M + 1) + 1 = ((2M + 1) + 1) + 1
+          algebra
+
+    1.6.  2M ≥ 0
+          mun:product-nonneg x := 2, y := M, from K1
+
+    1.7.  2M + 1 ≥ 0
+          inequalities, from 1.6
+
+    1.8.  (2M + 1) + 1 ≥ 0
+          inequalities, from 1.6
+
+    1.9.  Σ(j = 0 to M + 1) (f(2j) + f(2j + 1)) = Σ(j = 0 to M) (f(2j) + f(2j + 1)) + (f(2(M + 1)) + f(2(M + 1) + 1))
+          mun:sum-extended-complex a := 0, n := M
+          requires M ≥ 0: from K1
+
+    1.10. Σ(k = 0 to (2M + 1) + 1) f(k) = Σ(k = 0 to 2M + 1) f(k) + f((2M + 1) + 1)
+          mun:sum-extended-complex a := 0, n := 2M + 1
+          requires 2M + 1 ≥ 0: from 1.7
+
+    1.11. Σ(k = 0 to ((2M + 1) + 1) + 1) f(k) = Σ(k = 0 to (2M + 1) + 1) f(k) + f(((2M + 1) + 1) + 1)
+          mun:sum-extended-complex a := 0, n := (2M + 1) + 1
+          requires (2M + 1) + 1 ≥ 0: from 1.8
+
+    1.12. Σ(k = 0 to 2(M + 1) + 1) f(k) = Σ(j = 0 to M + 1) (f(2j) + f(2j + 1))
+          calculation
+            Σ(k = 0 to 2(M + 1) + 1) f(k) = Σ(k = 0 to ((2M + 1) + 1) + 1) f(k)                       substitute line 1.5
+                 = Σ(k = 0 to (2M + 1) + 1) f(k) + f(((2M + 1) + 1) + 1)                              1.11
+                 = (Σ(k = 0 to 2M + 1) f(k) + f((2M + 1) + 1)) + f(((2M + 1) + 1) + 1)                substitute line 1.10
+                 = Σ(k = 0 to 2M + 1) f(k) + (f(2(M + 1)) + f(2(M + 1) + 1))                          algebra
+                 = Σ(j = 0 to M) (f(2j) + f(2j + 1)) + (f(2(M + 1)) + f(2(M + 1) + 1))                substitute IH
+                 = Σ(j = 0 to M + 1) (f(2j) + f(2j + 1))                                              1.9
+          requires f(2(M + 1)) ∈ ℂ: from H1
+          requires f(2(M + 1) + 1) ∈ ℂ: from H1
+
+2.  Σ(k = 0 to 2m + 1) f(k) = Σ(j = 0 to m) (f(2j) + f(2j + 1))
+    instantiate M := m in line 1
+
+
+lemma sum-in-pairs-over-a-range
+  let m ∈ ℕ₀                                                          (H1)
+  let t : {0, …, 2m + 1} → ℂ                                          (H2)
+  then Σ(k = 0 to 2m + 1) t(k) = Σ(j = 0 to m) (t(2j) + t(2j + 1))
+
+let f(k) = t(k)      if k ∈ {0, …, 2m + 1}
+           0         otherwise,  for k ∈ ℕ₀                           (D1)
+     reads the terms, followed by zeros
+
+1.  For all k ∈ {0, …, 2m + 1}, f(k) = t(k).
+    proof
+    let k ∈ {0, …, 2m + 1}                                            (K1)
+
+    1.1.  f(k) = t(k)
+          D1, from K1
+
+2.  For all k ∈ ℕ₀, f(k) ∈ ℂ.
+    proof
+    let k ∈ ℕ₀                                                        (K2)
+
+    2.1.  k ∈ {0, …, 2m + 1} or k ∉ {0, …, 2m + 1}
+          axi:excluded-middle P := k ∈ {0, …, 2m + 1}
+
+    2.2.  f(k) ∈ ℂ
+          cases, from 2.1
+
+          case
+          assume k ∈ {0, …, 2m + 1}                                   (C1)
+
+          2.2.1.  f(k) = t(k)
+                  instantiate k := k in line 1, from C1
+
+          2.2.2.  f(k) ∈ ℂ
+                  membership, from 2.2.1
+                  requires t(k) ∈ ℂ: mun:function-value f := t, from C1
+
+          case
+          assume k ∉ {0, …, 2m + 1}                                   (C2)
+
+          2.2.3.  f(k) = 0
+                  D1, from C2
+
+          2.2.4.  f(k) ∈ ℂ
+                  membership, from 2.2.3
+
+3.  f : ℕ₀ → ℂ
+    mun:function-into, from 2
+    requires f is a function on ℕ₀: from D1
+
+4.  For all j ∈ {0, …, m}, f(2j) + f(2j + 1) = t(2j) + t(2j + 1).
+    proof
+    let j ∈ {0, …, m}                                                 (K3)
+
+    4.1.  j ≤ m
+          mun:range-bounds, from K3
+
+    4.2.  2j + 1 ≤ 2m + 1
+          inequalities
+            j ≤ m              4.1
+            2j ≤ 2m            multiplying by 2
+            2j + 1 ≤ 2m + 1    adding 1
+
+    4.3.  2j ≤ 2m + 1
+          inequalities, from 4.2
+
+    4.4.  2j ∈ {0, …, 2m + 1}
+          def:range0, from 4.3
+
+    4.5.  2j + 1 ∈ {0, …, 2m + 1}
+          def:range0, from 4.2
+
+    4.6.  f(2j) = t(2j)
+          instantiate k := 2j in line 1, from 4.4
+
+    4.7.  f(2j + 1) = t(2j + 1)
+          instantiate k := 2j + 1 in line 1, from 4.5
+
+    4.8.  f(2j) + f(2j + 1) = t(2j) + t(2j + 1)
+          calculation
+            f(2j) + f(2j + 1) = t(2j) + f(2j + 1)      substitute line 4.6
+                              = t(2j) + t(2j + 1)      substitute line 4.7
+
+5.  For all j ∈ {0, …, m}, f(2j) + f(2j + 1) ∈ ℂ.
+    proof
+    let j ∈ {0, …, m}                                                 (K4)
+
+    5.1.  f(2j) + f(2j + 1) ∈ ℂ
+          membership, from 3
+
+6.  For all j ∈ {0, …, m}, t(2j) + t(2j + 1) ∈ ℂ.
+    proof
+    let j ∈ {0, …, m}                                                 (K5)
+
+    6.1.  f(2j) + f(2j + 1) = t(2j) + t(2j + 1)
+          instantiate j := j in line 4, from K5
+
+    6.2.  f(2j) + f(2j + 1) ∈ ℂ
+          instantiate j := j in line 5, from K5
+
+    6.3.  t(2j) + t(2j + 1) ∈ ℂ
+          substitute f(2j) + f(2j + 1) = t(2j) + t(2j + 1) (line 6.1) into line 6.2
+
+7.  Σ(k = 0 to 2m + 1) t(k) = Σ(j = 0 to m) (t(2j) + t(2j + 1))
+    calculation
+      Σ(k = 0 to 2m + 1) t(k) = Σ(k = 0 to 2m + 1) f(k)                mun:sum-termwise-complex a := 0, b := 2m + 1, from 1
+                              = Σ(j = 0 to m) (f(2j) + f(2j + 1))      lem:sum-in-pairs, from 3
+                              = Σ(j = 0 to m) (t(2j) + t(2j + 1))      mun:sum-termwise-complex a := 0, b := m, from 4
+    requires for all k ∈ {0, …, 2m + 1}, f(k) ∈ ℂ: from 2
+    requires for all j ∈ {0, …, m}, f(2j) + f(2j + 1) ∈ ℂ: from 5
+    requires for all j ∈ {0, …, m}, t(2j) + t(2j + 1) ∈ ℂ: from 6
+
+
+lemma equal-imaginary-parts
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let c ∈ ℝ                                                           (H3)
+  let d ∈ ℝ                                                           (H4)
+  assume a + i·b = c + i·d                                            (H5)
+  then b = d
+
+1.  a − i·b = c − i·d
+    calculation
+      a − i·b = conj(a + i·b)      mun:conj-of-parts a := a, b := b
+              = conj(c + i·d)      substitute H5
+              = c − i·d            mun:conj-of-parts a := c, b := d
+
+2.  i·i = −1
+    def:i
+
+3.  i·b = i·d
+    algebra, from H5, 1
+    requires i ∈ ℂ: mun:i-complex
+
+4.  b = d
+    calculation
+      b = −((i·i)·b)       algebra, from 2
+        = −(i·(i·b))       algebra
+        = −(i·(i·d))       substitute line 3
+        = −((i·i)·d)       algebra
+        = d                algebra, from 2
+    requires i ∈ ℂ: mun:i-complex
+
+
+lemma sine-of-an-odd-multiple
+  note        cos(nx) + i·sin(nx) is (cos(x) + i·sin(x))ⁿ, by De Moivre. In
+              the binomial expansion the odd powers of i·sin(x) are i times
+              a real number and the even ones are real, so the odd ones add
+              up to i·sin(nx).
+  let x ∈ ℝ                                                           (H1)
+  let m ∈ ℕ₀                                                          (H2)
+  then sin((2m + 1)·x) = sin(x)·(Σ(j = 0 to m) C(2m + 1, 2j + 1)·(cos(x)²)^(m − j)·(−sin(x)²)^j)
+
+let N = 2m + 1, a natural number                                      (D1)
+     mun:nat0-successor k := 2m
+     reads the odd number
+
+let q = −sin(x)², a real number                                       (D2)
+     membership
+     reads the square of i·sin(x)
+
+let g = cos(x)², a real number                                        (D3)
+     membership
+     reads the square of cos(x)
+
+let v = i·sin(x), a complex number                                    (D4)
+     membership
+     requires i ∈ ℂ: mun:i-complex
+     reads the imaginary part with its i
+
+1.  i·i = −1
+    def:i
+
+2.  v² = q
+    calculation
+      v² = (i·sin(x))²         D4
+         = (i·i)·sin(x)²       algebra
+         = (−1)·sin(x)²        substitute line 1
+         = −sin(x)²            algebra
+         = q                   D2
+    requires i ∈ ℂ: mun:i-complex
+
+3.  For all k ∈ {0, …, N}, N − k ∈ ℕ₀.
+    proof
+    let k ∈ {0, …, N}                                                 (K1)
+
+    3.1.  N − k ∈ ℕ₀
+          mun:range-difference a := 0, n := N, from K1
+
+4.  For all j ∈ {0, …, m}, m − j ∈ ℕ₀.
+    proof
+    let j ∈ {0, …, m}                                                 (K2)
+
+    4.1.  m − j ∈ ℕ₀
+          mun:range-difference a := 0, n := m, from K2
+
+5.  For all j ∈ {0, …, m}, 2j ∈ {0, …, N}.
+    proof
+    let j ∈ {0, …, m}                                                 (K3)
+
+    5.1.  j ≤ m
+          mun:range-bounds, from K3
+
+    5.2.  2j + 1 ≤ 2m + 1
+          inequalities
+            j ≤ m              5.1
+            2j ≤ 2m            multiplying by 2
+            2j + 1 ≤ 2m + 1    adding 1
+
+    5.3.  2j ≤ 2m + 1
+          inequalities, from 5.2
+
+    5.4.  2j ≤ N
+          substitute 2m + 1 = N (D1) into line 5.3
+
+    5.5.  2j ∈ {0, …, N}
+          def:range0, from 5.4
+
+6.  For all j ∈ {0, …, m}, 2j + 1 ∈ {0, …, N}.
+    proof
+    let j ∈ {0, …, m}                                                 (K4)
+
+    6.1.  j ≤ m
+          mun:range-bounds, from K4
+
+    6.2.  2j + 1 ≤ 2m + 1
+          inequalities
+            j ≤ m              6.1
+            2j ≤ 2m            multiplying by 2
+            2j + 1 ≤ 2m + 1    adding 1
+
+    6.3.  2j + 1 ≤ N
+          substitute 2m + 1 = N (D1) into line 6.2
+
+    6.4.  2j + 1 ∈ {0, …, N}
+          def:range0, from 6.3
+
+7.  For all j ∈ {0, …, m}, N − 2j ∈ ℕ₀.
+    proof
+    let j ∈ {0, …, m}                                                 (K5)
+
+    7.1.  2j ∈ {0, …, N}
+          instantiate j := j in line 5, from K5
+
+    7.2.  N − 2j ∈ ℕ₀
+          instantiate k := 2j in line 3, from 7.1
+
+let f(k) = C(N, k)·cos(x)^(N − k)·v^k, for k ∈ {0, …, N}              (D5)
+     reads the k-th term of the binomial expansion of (cos(x) + v)ᴺ
+
+let u(j) = C(N, 2j)·cos(x)^(N − 2j)·q^j, for j ∈ {0, …, m}            (D6)
+     requires for all j ∈ {0, …, m}, N − 2j ∈ ℕ₀: from 7
+     reads the real term with the even index 2j
+
+let w(j) = C(N, 2j + 1)·g^(m − j)·q^j, for j ∈ {0, …, m}              (D7)
+     reads the term with the odd index 2j + 1, without its factor v
+
+8.  For all k ∈ {0, …, N}, f(k) ∈ ℂ.
+    proof
+    let k ∈ {0, …, N}                                                 (K6)
+
+    8.1.  f(k) ∈ ℂ
+          membership, from D5, K6
+          requires N − k ∈ ℕ₀: from 3
+
+9.  For all j ∈ {0, …, m}, u(j) ∈ ℝ.
+    proof
+    let j ∈ {0, …, m}                                                 (K7)
+
+    9.1.  u(j) ∈ ℝ
+          membership, from D6, K7
+          requires N − 2j ∈ ℕ₀: from 7
+
+10. For all j ∈ {0, …, m}, w(j) ∈ ℝ.
+    proof
+    let j ∈ {0, …, m}                                                 (K8)
+
+    10.1. w(j) ∈ ℝ
+          membership, from D7, K8
+          requires m − j ∈ ℕ₀: from 4
+
+11. f : {0, …, N} → ℂ
+    mun:function-into, from 8
+    requires f is a function on {0, …, N}: from D5
+
+12. u : {0, …, m} → ℝ
+    mun:function-into, from 9
+    requires u is a function on {0, …, m}: from D6
+
+13. w : {0, …, m} → ℝ
+    mun:function-into, from 10
+    requires w is a function on {0, …, m}: from D7
+
+14. For all j ∈ {0, …, m}, f(2j) = u(j).
+    proof
+    requires 2j ∈ {0, …, N}: from 14.1
+    requires N − 2j ∈ ℕ₀: from 14.2
+    let j ∈ {0, …, m}                                                 (K9)
+
+    14.1. 2j ∈ {0, …, N}
+          instantiate j := j in line 5, from K9
+
+    14.2. N − 2j ∈ ℕ₀
+          instantiate j := j in line 7, from K9
+
+    14.3. v^(2j) = q^j
+          calculation
+            v^(2j) = (v²)^j      mun:power-of-power a := v, m := 2, n := j
+                   = q^j         substitute line 2
+
+    14.4. f(2j) = C(N, 2j)·cos(x)^(N − 2j)·v^(2j)
+          D5, from 14.1
+          requires N − 2j ∈ ℕ₀: from 14.2
+
+    14.5. f(2j) = u(j)
+          calculation
+            f(2j) = C(N, 2j)·cos(x)^(N − 2j)·v^(2j)      14.4
+                  = C(N, 2j)·cos(x)^(N − 2j)·q^j         substitute line 14.3
+                  = u(j)                                 D6
+          requires 2j ∈ {0, …, N}: from 14.1
+          requires N − 2j ∈ ℕ₀: from 14.2
+          requires j ∈ {0, …, m}: from K9
+
+15. For all j ∈ {0, …, m}, f(2j + 1) = v·w(j).
+    proof
+    requires 2j + 1 ∈ {0, …, N}: from 15.1
+    requires m − j ∈ ℕ₀: from 15.2
+    let j ∈ {0, …, m}                                                 (K10)
+
+    15.1. 2j + 1 ∈ {0, …, N}
+          instantiate j := j in line 6, from K10
+
+    15.2. m − j ∈ ℕ₀
+          instantiate j := j in line 4, from K10
+
+    15.3. N − (2j + 1) ∈ ℕ₀
+          instantiate k := 2j + 1 in line 3, from 15.1
+
+    15.4. v^(2j) = (v²)^j
+          mun:power-of-power a := v, m := 2, n := j
+
+    15.5. v^(2j + 1) = q^j·v
+          calculation
+            v^(2j + 1) = v^(2j)·v      mun:exponent-step a := v, m := 2j
+                       = (v²)^j·v      substitute line 15.4
+                       = q^j·v         substitute line 2
+
+    15.6. N − (2j + 1) = 2(m − j)
+          algebra, from D1
+
+    15.7. cos(x)^(N − (2j + 1)) = g^(m − j)
+          calculation
+            cos(x)^(N − (2j + 1)) = cos(x)^(2(m − j))      substitute line 15.6
+                                  = (cos(x)²)^(m − j)      mun:power-of-power a := cos(x), m := 2, n := m − j
+                                  = g^(m − j)              D3
+          requires m − j ∈ ℕ₀: from 15.2
+          requires N − (2j + 1) ∈ ℕ₀: from 15.3
+
+    15.8. f(2j + 1) = C(N, 2j + 1)·cos(x)^(N − (2j + 1))·v^(2j + 1)
+          D5, from 15.1
+          requires N − (2j + 1) ∈ ℕ₀: from 15.3
+
+    15.9. f(2j + 1) = v·w(j)
+          calculation
+            f(2j + 1) = C(N, 2j + 1)·cos(x)^(N − (2j + 1))·v^(2j + 1)      15.8
+                      = C(N, 2j + 1)·g^(m − j)·v^(2j + 1)                  substitute line 15.7
+                      = C(N, 2j + 1)·g^(m − j)·(q^j·v)                     substitute line 15.5
+                      = v·(C(N, 2j + 1)·g^(m − j)·q^j)                     algebra
+                      = v·w(j)                                             D7
+          requires N − (2j + 1) ∈ ℕ₀: from 15.3
+          requires m − j ∈ ℕ₀: from 15.2
+          requires 2j + 1 ∈ {0, …, N}: from 15.1
+          requires j ∈ {0, …, m}: from K10
+
+16. For all j ∈ {0, …, m}, f(2j) + f(2j + 1) = u(j) + v·w(j).
+    proof
+    requires 2j ∈ {0, …, N}: from 16.1
+    requires 2j + 1 ∈ {0, …, N}: from 16.2
+    let j ∈ {0, …, m}                                                 (K11)
+
+    16.1. 2j ∈ {0, …, N}
+          instantiate j := j in line 5, from K11
+
+    16.2. 2j + 1 ∈ {0, …, N}
+          instantiate j := j in line 6, from K11
+
+    16.3. f(2j) = u(j)
+          instantiate j := j in line 14, from K11
+          requires 2j ∈ {0, …, N}: from 16.1
+
+    16.4. f(2j + 1) = v·w(j)
+          instantiate j := j in line 15, from K11
+          requires 2j + 1 ∈ {0, …, N}: from 16.2
+
+    16.5. f(2j) + f(2j + 1) = u(j) + v·w(j)
+          calculation
+            f(2j) + f(2j + 1) = u(j) + f(2j + 1)      substitute line 16.3
+                              = u(j) + v·w(j)         substitute line 16.4
+          requires 2j ∈ {0, …, N}: from 16.1
+          requires 2j + 1 ∈ {0, …, N}: from 16.2
+
+17. For all j ∈ {0, …, m}, u(j) + v·w(j) ∈ ℂ.
+    proof
+    let j ∈ {0, …, m}                                                 (K12)
+
+    17.1. u(j) + v·w(j) ∈ ℂ
+          membership
+          requires u(j) ∈ ℝ: from 9
+          requires w(j) ∈ ℝ: from 10
+
+18. For all j ∈ {0, …, m}, f(2j) + f(2j + 1) ∈ ℂ.
+    proof
+    requires 2j ∈ {0, …, N}: from 18.1
+    requires 2j + 1 ∈ {0, …, N}: from 18.2
+    let j ∈ {0, …, m}                                                 (K13)
+
+    18.1. 2j ∈ {0, …, N}
+          instantiate j := j in line 5, from K13
+
+    18.2. 2j + 1 ∈ {0, …, N}
+          instantiate j := j in line 6, from K13
+
+    18.3. f(2j) + f(2j + 1) = u(j) + v·w(j)
+          instantiate j := j in line 16, from K13
+          requires 2j ∈ {0, …, N}: from 18.1
+          requires 2j + 1 ∈ {0, …, N}: from 18.2
+
+    18.4. u(j) + v·w(j) ∈ ℂ
+          instantiate j := j in line 17, from K13
+
+    18.5. f(2j) + f(2j + 1) ∈ ℂ
+          substitute f(2j) + f(2j + 1) = u(j) + v·w(j) (line 18.3) into line 18.4
+          requires 2j ∈ {0, …, N}: from 18.1
+          requires 2j + 1 ∈ {0, …, N}: from 18.2
+
+19. (cos(x) + v)^N = Σ(k = 0 to N) f(k)
+    lem:binomial-complex x := cos(x), y := v, n := N, from D5
+
+20. Σ(k = 0 to N) f(k) = Σ(j = 0 to m) (f(2j) + f(2j + 1))
+    lem:sum-in-pairs-over-a-range t := f, from D1, 11
+
+21. For all j ∈ {0, …, m}, v·w(j) ∈ ℂ.
+    proof
+    let j ∈ {0, …, m}                                                 (K14)
+
+    21.1. v·w(j) ∈ ℂ
+          membership
+          requires w(j) ∈ ℝ: from 10
+
+22. v·(Σ(j = 0 to m) w(j)) = Σ(j = 0 to m) v·w(j)
+    mun:sum-scaled-complex a := 0, b := m, c := v, t := w
+    requires w : {0, …, m} → ℂ: from 13
+
+23. (cos(x) + v)^N = Σ(j = 0 to m) u(j) + v·(Σ(j = 0 to m) w(j))
+    calculation
+      (cos(x) + v)^N = Σ(k = 0 to N) f(k)                                      19
+                     = Σ(j = 0 to m) (f(2j) + f(2j + 1))                       20
+                     = Σ(j = 0 to m) (u(j) + v·w(j))                           mun:sum-termwise-complex a := 0, b := m, from 16
+                     = Σ(j = 0 to m) u(j) + Σ(j = 0 to m) v·w(j)               mun:sum-add-complex a := 0, b := m, t := u
+                     = Σ(j = 0 to m) u(j) + v·(Σ(j = 0 to m) w(j))             substitute line 22
+    requires for all j ∈ {0, …, m}, f(2j) + f(2j + 1) ∈ ℂ: from 18
+    requires for all j ∈ {0, …, m}, u(j) + v·w(j) ∈ ℂ: from 17
+    requires for all j ∈ {0, …, m}, v·w(j) ∈ ℂ: from 21
+    requires u : {0, …, m} → ℂ: from 12
+
+24. Σ(j = 0 to m) u(j) ∈ ℝ
+    mun:sum-real a := 0, b := m, from 12
+
+25. Σ(j = 0 to m) w(j) ∈ ℝ
+    mun:sum-real a := 0, b := m, from 13
+
+26. (cos(x) + i·sin(x))^N = cos(N·x) + i·sin(N·x)
+    thm:de-moivre n := N
+
+27. cos(N·x) + i·sin(N·x) = Σ(j = 0 to m) u(j) + i·(sin(x)·(Σ(j = 0 to m) w(j)))
+    calculation
+      cos(N·x) + i·sin(N·x) = (cos(x) + i·sin(x))^N                                            26
+                            = (cos(x) + v)^N                                                   D4
+                            = Σ(j = 0 to m) u(j) + v·(Σ(j = 0 to m) w(j))                      23
+                            = Σ(j = 0 to m) u(j) + (i·sin(x))·(Σ(j = 0 to m) w(j))             D4
+                            = Σ(j = 0 to m) u(j) + i·(sin(x)·(Σ(j = 0 to m) w(j)))             algebra
+    requires i ∈ ℂ: mun:i-complex
+    requires Σ(j = 0 to m) u(j) ∈ ℝ: from 24
+    requires Σ(j = 0 to m) w(j) ∈ ℝ: from 25
+
+28. sin(N·x) = sin(x)·(Σ(j = 0 to m) w(j))
+    lem:equal-imaginary-parts a := cos(N·x), b := sin(N·x), c := Σ(j = 0 to m) u(j), d := sin(x)·(Σ(j = 0 to m) w(j)), from 27
+    requires Σ(j = 0 to m) u(j) ∈ ℝ: from 24
+    requires sin(x)·(Σ(j = 0 to m) w(j)) ∈ ℝ: membership, from 25
+
+29. sin((2m + 1)·x) = sin(x)·(Σ(j = 0 to m) C(2m + 1, 2j + 1)·(cos(x)²)^(m − j)·(−sin(x)²)^j)
+    restate D1, D2, D3, D7, 28
+
+
+lemma cotangent-squared-is-a-root
+  note        Dividing sin((2m + 1)x) by sin(x)²ᵐ⁺¹ leaves a polynomial of
+              degree m in cos(x)²/sin(x)².
+  let x ∈ ℝ                                                           (H1)
+  let m ∈ ℕ₀                                                          (H2)
+  assume sin(x) ≠ 0                                                   (H3)
+  assume sin((2m + 1)·x) = 0                                          (H4)
+  then Σ(j = 0 to m) C(2m + 1, 2j + 1)·(−1)^j·((cos(x)/sin(x))²)^(m − j) = 0
+
+let p = sin(x)², a real number                                        (D1)
+     membership
+     reads the square of the sine
+
+let t = (cos(x)/sin(x))², a real number                               (D2)
+     membership, from H3
+     reads the square of the cotangent
+
+1.  sin(x)² ≠ 0
+    mun:power-nonzero a := sin(x), m := 2, from H3
+
+2.  p ≠ 0
+    substitute sin(x)² = p (D1) into line 1
+
+3.  cos(x)² = t·p
+    calculation
+      cos(x)² = (cos(x)/sin(x))²·sin(x)²      algebra, from H3
+              = t·sin(x)²                     D2
+              = t·p                           D1
+
+4.  For all j ∈ {0, …, m}, m − j ∈ ℕ₀.
+    proof
+    let j ∈ {0, …, m}                                                 (K1)
+
+    4.1.  m − j ∈ ℕ₀
+          mun:range-difference a := 0, n := m, from K1
+
+5.  For all j ∈ {0, …, m}, C(2m + 1, 2j + 1)·(cos(x)²)^(m − j)·(−sin(x)²)^j = p^m·(C(2m + 1, 2j + 1)·(−1)^j·t^(m − j)).
+    proof
+    requires m − j ∈ ℕ₀: from 5.1
+    let j ∈ {0, …, m}                                                 (K2)
+
+    5.1.  m − j ∈ ℕ₀
+          instantiate j := j in line 4, from K2
+
+    5.2.  (cos(x)²)^(m − j) = t^(m − j)·p^(m − j)
+          calculation
+            (cos(x)²)^(m − j) = (t·p)^(m − j)            substitute line 3
+                              = t^(m − j)·p^(m − j)      mun:power-of-product a := t, b := p, n := m − j
+          requires m − j ∈ ℕ₀: from 5.1
+
+    5.3.  −sin(x)² = (−1)·p
+          algebra, from D1
+
+    5.4.  (−sin(x)²)^j = (−1)^j·p^j
+          calculation
+            (−sin(x)²)^j = ((−1)·p)^j        substitute line 5.3
+                         = (−1)^j·p^j        mun:power-of-product a := −1, b := p, n := j
+
+    5.5.  (m − j) + j = m
+          algebra
+
+    5.6.  p^m = p^(m − j)·p^j
+          calculation
+            p^m = p^((m − j) + j)       substitute line 5.5
+                = p^(m − j)·p^j         mun:exponent-sum a := p, m := m − j, n := j
+          requires m − j ∈ ℕ₀: from 5.1
+
+    5.7.  C(2m + 1, 2j + 1)·(cos(x)²)^(m − j)·(−sin(x)²)^j = p^m·(C(2m + 1, 2j + 1)·(−1)^j·t^(m − j))
+          calculation
+            C(2m + 1, 2j + 1)·(cos(x)²)^(m − j)·(−sin(x)²)^j = C(2m + 1, 2j + 1)·(t^(m − j)·p^(m − j))·(−sin(x)²)^j      substitute line 5.2
+                 = C(2m + 1, 2j + 1)·(t^(m − j)·p^(m − j))·((−1)^j·p^j)                                                  substitute line 5.4
+                 = (p^(m − j)·p^j)·(C(2m + 1, 2j + 1)·(−1)^j·t^(m − j))                                                  algebra
+                 = p^m·(C(2m + 1, 2j + 1)·(−1)^j·t^(m − j))                                                              substitute line 5.6
+          requires m − j ∈ ℕ₀: from 5.1
+
+let S = Σ(j = 0 to m) C(2m + 1, 2j + 1)·(−1)^j·t^(m − j), a real number  (D3)
+     mun:sum-real a := 0, b := m
+     reads the polynomial at cos(x)²/sin(x)²
+
+6.  Σ(j = 0 to m) C(2m + 1, 2j + 1)·(cos(x)²)^(m − j)·(−sin(x)²)^j = p^m·S
+    calculation
+      Σ(j = 0 to m) C(2m + 1, 2j + 1)·(cos(x)²)^(m − j)·(−sin(x)²)^j = Σ(j = 0 to m) p^m·(C(2m + 1, 2j + 1)·(−1)^j·t^(m − j))      mun:sum-termwise a := 0, b := m, from 5
+           = p^m·(Σ(j = 0 to m) C(2m + 1, 2j + 1)·(−1)^j·t^(m − j))      mun:sum-scaled a := 0, b := m, c := p^m
+           = p^m·S                                                       D3
+
+7.  (sin(x)·p^m)·S = 0
+    calculation
+      (sin(x)·p^m)·S = sin(x)·(p^m·S)      algebra
+                     = sin(x)·(Σ(j = 0 to m) C(2m + 1, 2j + 1)·(cos(x)²)^(m − j)·(−sin(x)²)^j)      substitute line 6
+                     = sin((2m + 1)·x)      lem:sine-of-an-odd-multiple
+                     = 0                    H4
+
+8.  p^m ≠ 0
+    mun:power-nonzero a := p, from 2
+
+9.  sin(x)·p^m ≠ 0
+    mun:product-nonzero x := sin(x), y := p^m, from H3, 8
+
+10. sin(x)·p^m = 0 or S = 0
+    mun:zero-product x := sin(x)·p^m, y := S, from 7
+
+11. S = 0
+    mun:disjunctive-syllogism-left, from 9, 10
+
+12. Σ(j = 0 to m) C(2m + 1, 2j + 1)·(−1)^j·((cos(x)/sin(x))²)^(m − j) = 0
+    restate D3, D2, 11
+
+
+lemma sine-of-a-multiple-of-pi
+  let k ∈ ℕ₀                                                          (H1)
+  then sin(k·π) = 0
+
+1.  For all j ∈ ℕ₀, sin(j·π) = 0.
+    induction on j starting at 0
+
+    base
+    1.1.  sin(0·π) = 0
+          real arithmetic
+
+    step
+    let j ∈ ℕ₀                                                        (K1)
+    assume step 1 is true for j, the induction hypothesis             (IH)
+
+    1.2.  (j + 1)·π = j·π + π
+          algebra
+
+    1.3.  sin((j + 1)·π) = 0
+          calculation
+            sin((j + 1)·π) = sin(j·π + π)                            substitute line 1.2
+                           = sin(j·π)·cos(π) + cos(j·π)·sin(π)       thm:sin-add a := j·π, b := π
+                           = 0·cos(π) + cos(j·π)·sin(π)              substitute IH
+                           = 0·cos(π) + cos(j·π)·0                   real arithmetic
+                           = 0                                       algebra
+
+2.  sin(k·π) = 0
+    instantiate j := k in line 1
+
+
+lemma quarter-turn-facts
+  let x ∈ (0, π/2)                                                    (H1)
+  then 0 < x. x < π. sin(x) > 0. cos(x) > 0.
+
+1.  0 < x and x < π/2
+    def:open-interval a := 0, b := π/2, from H1
+
+2.  0 < x
+    restate 1
+
+3.  x < π/2
+    restate 1
+
+4.  π > 0
+    mun:pi-positive
+
+5.  π/2 < π
+    inequalities
+      π > 0            4
+      π/2 > 0          multiplying by 1/2
+      0 < π/2          restate
+      π/2 < π          adding π/2
+
+6.  x < π
+    transitivity, from 3, 5
+
+7.  −π/2 < 0
+    inequalities
+      π > 0            4
+      −π/2 < 0         multiplying by −1/2
+
+8.  −π/2 < x
+    transitivity, from 7, 2
+
+9.  x ∈ (0, π)
+    def:open-interval a := 0, b := π, from 2, 6
+
+10. x ∈ (−π/2, π/2)
+    def:open-interval a := −π/2, b := π/2, from 3, 8
+
+11. sin(x) > 0
+    mun:sin-positive a := x, from 9
+
+12. cos(x) > 0
+    mun:cos-positive a := x, from 10
+
+13. 0 < x. x < π. sin(x) > 0. cos(x) > 0.
+    join 2, 6, 11, 12
+
+
+lemma cotangent-squared-bounds
+  note        sin(x) < x and x·cos(x) < sin(x) put 1/x between
+              cos(x)/sin(x) and 1/sin(x), and 1/sin(x)² is
+              cos(x)²/sin(x)² + 1.
+  let x ∈ (0, π/2)                                                    (H1)
+  then (cos(x)/sin(x))² ≤ 1/x². 1/x² ≤ (cos(x)/sin(x))² + 1.
+
+1.  0 < x. x < π. sin(x) > 0. cos(x) > 0.
+    lem:quarter-turn-facts, from H1
+
+2.  0 < x
+    restate 1
+
+3.  sin(x) > 0
+    restate 1
+
+4.  cos(x) > 0
+    restate 1
+
+5.  sin(x) < x. x·cos(x) < sin(x).
+    thm:sin-below-angle a := x, from H1
+
+6.  cos(x)·x < 1·sin(x)
+    calculation
+      cos(x)·x = x·cos(x)      algebra
+               < sin(x)        5
+               = 1·sin(x)      algebra
+
+7.  cos(x)/sin(x) < 1/x
+    mun:cross-multiplied-order a := cos(x), b := x, c := 1, d := sin(x), from 2, 3, 6
+
+8.  cos(x)/sin(x) > 0
+    mun:quotient-positive x := cos(x), y := sin(x), from 3, 4
+
+9.  1/x > 0
+    mun:reciprocal-positive, from 2
+
+10. cos(x)/sin(x) ≥ 0
+    inequalities
+      cos(x)/sin(x) > 0      8
+      cos(x)/sin(x) ≥ 0      weakening
+    requires sin(x) > 0: from 3
+
+11. 1/x ≥ 0
+    inequalities
+      1/x > 0      9
+      1/x ≥ 0      weakening
+    requires x > 0: from 2
+
+12. (cos(x)/sin(x))² < (1/x)²
+    mun:square-less x := cos(x)/sin(x), y := 1/x, from 7, 10, 11
+    requires sin(x) > 0: from 3
+    requires x > 0: from 2
+
+13. 1/x < 1/sin(x)
+    mun:reciprocal-order-strict x := sin(x), y := x, from 2, 3, 5
+
+14. 1/sin(x) > 0
+    mun:reciprocal-positive x := sin(x), from 3
+
+15. 1/sin(x) ≥ 0
+    inequalities
+      1/sin(x) > 0      14
+      1/sin(x) ≥ 0      weakening
+    requires sin(x) > 0: from 3
+
+16. (1/x)² < (1/sin(x))²
+    mun:square-less x := 1/x, y := 1/sin(x), from 11, 13, 15
+    requires sin(x) > 0: from 3
+    requires x > 0: from 2
+
+17. sin(x)² + cos(x)² = 1
+    mun:sin-cos-squares a := x
+
+18. (1/x)² = 1/x²
+    algebra, from 2
+
+19. (cos(x)/sin(x))² < 1/x²
+    calculation
+      (cos(x)/sin(x))² < (1/x)²      12
+                       = 1/x²        18
+    requires sin(x) > 0: from 3
+    requires x > 0: from 2
+
+20. 1/x² < (cos(x)/sin(x))² + 1
+    calculation
+      1/x² = (1/x)²                                   18
+           < (1/sin(x))²                              16
+           = 1·(1/sin(x))²                            algebra
+           = (sin(x)² + cos(x)²)·(1/sin(x))²          substitute line 17
+           = (cos(x)/sin(x))² + 1                     algebra
+    requires sin(x) > 0: from 3
+    requires x > 0: from 2
+
+21. (cos(x)/sin(x))² ≤ 1/x²
+    inequalities
+      (cos(x)/sin(x))² < 1/x²      19
+      (cos(x)/sin(x))² ≤ 1/x²      weakening
+    requires sin(x) > 0: from 3
+    requires x > 0: from 2
+
+22. 1/x² ≤ (cos(x)/sin(x))² + 1
+    inequalities
+      1/x² < (cos(x)/sin(x))² + 1      20
+      1/x² ≤ (cos(x)/sin(x))² + 1      weakening
+    requires sin(x) > 0: from 3
+    requires x > 0: from 2
+
+23. (cos(x)/sin(x))² ≤ 1/x². 1/x² ≤ (cos(x)/sin(x))² + 1.
+    join 21, 22
+
+
+lemma cosine-determines-the-angle
+  let x ∈ [0, π]                                                      (H1)
+  let y ∈ [0, π]                                                      (H2)
+  assume x < y                                                        (H3)
+  then cos(x) ≠ cos(y)
+
+1.  cos(y) < cos(x)
+    mun:cos-decreasing a := x, b := y, from H1, H2, H3
+
+2.  cos(x) ≠ cos(y)
+    inequalities
+      cos(y) < cos(x)      1
+      cos(y) ≠ cos(x)      weakening
+      cos(x) ≠ cos(y)      restate
+
+
+lemma cotangent-squared-determines-the-angle
+  note        The square of the cotangent gives cos(x)², which falls from
+              0 to π/2.
+  let x ∈ (0, π/2)                                                    (H1)
+  let y ∈ (0, π/2)                                                    (H2)
+  assume sin(x) ≠ 0                                                   (H3)
+  assume sin(y) ≠ 0                                                   (H4)
+  assume (cos(x)/sin(x))² = (cos(y)/sin(y))²                          (H5)
+  then x = y
+
+1.  0 < x. x < π. sin(x) > 0. cos(x) > 0.
+    lem:quarter-turn-facts, from H1
+
+2.  0 < y. y < π. sin(y) > 0. cos(y) > 0.
+    lem:quarter-turn-facts x := y, from H2
+
+3.  0 ≤ x
+    inequalities
+      0 < x      1
+      0 ≤ x      weakening
+
+4.  x ≤ π
+    inequalities
+      x < π      1
+      x ≤ π      weakening
+
+5.  x ∈ [0, π]
+    def:interval a := 0, b := π, from 3, 4
+
+6.  0 ≤ y
+    inequalities
+      0 < y      2
+      0 ≤ y      weakening
+
+7.  y ≤ π
+    inequalities
+      y < π      2
+      y ≤ π      weakening
+
+8.  y ∈ [0, π]
+    def:interval a := 0, b := π, x := y, from 6, 7
+
+9.  sin(x)² + cos(x)² = 1
+    mun:sin-cos-squares a := x
+
+10. sin(y)² + cos(y)² = 1
+    mun:sin-cos-squares a := y
+
+11. cos(x)²·sin(y)² = cos(y)²·sin(x)²
+    calculation
+      cos(x)²·sin(y)² = (cos(x)/sin(x))²·(sin(x)²·sin(y)²)      algebra
+                      = (cos(y)/sin(y))²·(sin(x)²·sin(y)²)      substitute H5
+                      = cos(y)²·sin(x)²                         algebra
+    requires sin(x) ≠ 0: from H3
+    requires sin(y) ≠ 0: from H4
+
+12. cos(x)² = cos(y)²
+    calculation
+      cos(x)² = cos(x)²·(sin(y)² + cos(y)²)              algebra, from 10
+              = cos(x)²·sin(y)² + cos(x)²·cos(y)²        algebra
+              = cos(y)²·sin(x)² + cos(x)²·cos(y)²        substitute line 11
+              = cos(y)²·(sin(x)² + cos(x)²)              algebra
+              = cos(y)²                                  algebra, from 9
+
+13. cos(x) ≥ 0
+    inequalities
+      cos(x) > 0      1
+      cos(x) ≥ 0      weakening
+
+14. cos(y) ≥ 0
+    inequalities
+      cos(y) > 0      2
+      cos(y) ≥ 0      weakening
+
+15. cos(x) = cos(y)
+    mun:square-equal x := cos(x), y := cos(y), from 12, 13, 14
+
+16. x = y
+    contradiction
+    suppose x ≠ y                                                     (S1)
+
+    16.1. x < y or y < x
+          mun:unequal-cases, from S1
+
+    16.2. cos(x) ≠ cos(y)
+          cases, from 16.1, contradicting 15
+
+          case
+          assume x < y                                                (C1)
+
+          16.2.1. cos(x) ≠ cos(y)
+                  lem:cosine-determines-the-angle, from C1, 5, 8
+
+          case
+          assume y < x                                                (C2)
+
+          16.2.2. cos(y) ≠ cos(x)
+                  lem:cosine-determines-the-angle x := y, y := x, from C2, 5, 8
+
+          16.2.3. cos(x) ≠ cos(y)
+                  restate 16.2.2
+
+
+lemma angle-below-a-quarter-turn
+  let m ∈ ℕ                                                           (H1)
+  let k ∈ {1, …, m}                                                   (H2)
+  then k·π/(2m + 1) ∈ (0, π/2)
+
+1.  k ≤ m
+    mun:range-bounds, from H2
+
+2.  2k ≤ 2m
+    inequalities
+      k ≤ m              1
+      2k ≤ 2m            multiplying by 2
+
+3.  2k < 2m + 1
+    inequalities, from 2
+
+4.  π > 0
+    mun:pi-positive
+
+5.  2m + 1 > 0
+    inequalities, from H1
+
+6.  k·2 < 1·(2m + 1)
+    calculation
+      k·2 = 2k               algebra
+          < 2m + 1           3
+          = 1·(2m + 1)       algebra
+
+7.  k/(2m + 1) < 1/2
+    mun:cross-multiplied-order a := k, b := 2, c := 1, d := 2m + 1, from 5, 6
+
+8.  π·(k/(2m + 1)) < π·(1/2)
+    mun:less-scaled x := k/(2m + 1), y := 1/2, c := π, from 4, 7
+
+9.  k·π/(2m + 1) < π/2
+    calculation
+      k·π/(2m + 1) = π·(k/(2m + 1))      algebra
+                   < π·(1/2)             8
+                   = π/2                 real arithmetic
+
+10. k > 0
+    inequalities, from H2
+
+11. k·π > 0
+    mun:product-positive x := k, y := π, from 4, 10
+
+12. k·π/(2m + 1) > 0
+    mun:quotient-positive x := k·π, y := 2m + 1, from 5, 11
+
+13. k·π/(2m + 1) ∈ (0, π/2)
+    def:open-interval a := 0, b := π/2, x := k·π/(2m + 1), from 9, 12
+
+
+lemma sum-of-squared-cotangents
+  note        They are the m roots of the polynomial of
+              cotangent-squared-is-a-root, all different, so sum-of-roots
+              gives (2m + 1)·Σ = C(2m + 1, 3).
+  let m ∈ ℕ                                                           (H1)
+  assume for all k ∈ {1, …, m}, sin(k·π/(2m + 1)) ≠ 0                 (H2)
+  then Σ(k = 1 to m) (cos(k·π/(2m + 1))/sin(k·π/(2m + 1)))² = m·(2m − 1)/3
+
+let x(k) = k·π/(2m + 1), for k ∈ {1, …, m}                            (D1)
+     reads the k-th angle
+
+1.  For all k ∈ {1, …, m}, x(k) ∈ (0, π/2).
+    proof
+    let k ∈ {1, …, m}                                                 (K1)
+
+    1.1.  k·π/(2m + 1) ∈ (0, π/2)
+          lem:angle-below-a-quarter-turn, from K1
+
+    1.2.  x(k) = k·π/(2m + 1)
+          D1, from K1
+
+    1.3.  x(k) ∈ (0, π/2)
+          substitute x(k) = k·π/(2m + 1) (line 1.2) into line 1.1
+
+2.  For all k ∈ {1, …, m}, x(k) ∈ ℝ.
+    proof
+    let k ∈ {1, …, m}                                                 (K2)
+
+    2.1.  x(k) ∈ ℝ
+          membership, from D1, K2
+
+3.  For all k ∈ {1, …, m}, sin(x(k)) ≠ 0.
+    proof
+    let k ∈ {1, …, m}                                                 (K3)
+
+    3.1.  sin(k·π/(2m + 1)) ≠ 0
+          instantiate k := k in H2, from K3
+
+    3.2.  x(k) = k·π/(2m + 1)
+          D1, from K3
+
+    3.3.  sin(x(k)) ≠ 0
+          substitute x(k) = k·π/(2m + 1) (line 3.2) into line 3.1
+
+let r(k) = (cos(x(k))/sin(x(k)))², for k ∈ {1, …, m}                  (D2)
+     requires for all k ∈ {1, …, m}, sin(x(k)) ≠ 0: from 3
+     reads the square of the cotangent of the k-th angle
+
+let a(j) = C(2m + 1, 2j + 1)·(−1)^j, for j ∈ ℕ₀                       (D3)
+     reads the coefficient of the (m − j)-th power
+
+4.  For all k ∈ {1, …, m}, r(k) ∈ ℝ.
+    proof
+    let k ∈ {1, …, m}                                                 (K4)
+
+    4.1.  sin(x(k)) ≠ 0
+          instantiate k := k in line 3, from K4
+
+    4.2.  r(k) ∈ ℝ
+          membership, from D2, K4, 4.1
+          requires x(k) ∈ ℝ: from 2
+
+5.  r : {1, …, m} → ℝ
+    mun:function-into, from 4
+    requires r is a function on {1, …, m}: from D2
+
+6.  For all k, l ∈ {1, …, m}, if r(k) = r(l) then k = l.
+    proof
+    let k ∈ {1, …, m}                                                 (K5)
+    let l ∈ {1, …, m}                                                 (K6)
+    assume r(k) = r(l)                                                (K7)
+
+    6.1.  sin(x(k)) ≠ 0
+          instantiate k := k in line 3, from K5
+
+    6.2.  sin(x(l)) ≠ 0
+          instantiate k := l in line 3, from K6
+
+    6.3.  x(k) ∈ (0, π/2)
+          instantiate k := k in line 1, from K5
+
+    6.4.  x(l) ∈ (0, π/2)
+          instantiate k := l in line 1, from K6
+
+    6.5.  r(k) = (cos(x(k))/sin(x(k)))²
+          D2, from K5
+          requires sin(x(k)) ≠ 0: from 6.1
+
+    6.6.  r(l) = (cos(x(l))/sin(x(l)))²
+          D2, from K6
+          requires sin(x(l)) ≠ 0: from 6.2
+
+    6.7.  (cos(x(k))/sin(x(k)))² = (cos(x(l))/sin(x(l)))²
+          calculation
+            (cos(x(k))/sin(x(k)))² = r(k)                         6.5
+                                   = r(l)                         K7
+                                   = (cos(x(l))/sin(x(l)))²       6.6
+          requires sin(x(k)) ≠ 0: from 6.1
+          requires sin(x(l)) ≠ 0: from 6.2
+
+    6.8.  x(k) = x(l)
+          lem:cotangent-squared-determines-the-angle x := x(k), y := x(l), from 6.1, 6.2, 6.3, 6.4, 6.7
+
+    6.9.  x(k) = k·π/(2m + 1)
+          D1, from K5
+
+    6.10. x(l) = l·π/(2m + 1)
+          D1, from K6
+
+    6.11. k = l
+          calculation
+            k = (k·π/(2m + 1))·((2m + 1)/π)      algebra
+              = x(k)·((2m + 1)/π)                substitute line 6.9
+              = x(l)·((2m + 1)/π)                substitute line 6.8
+              = (l·π/(2m + 1))·((2m + 1)/π)      substitute line 6.10
+              = l                                algebra
+          requires π > 0: mun:pi-positive
+
+7.  r : {1, …, m} → ℝ is one-to-one
+    def:one-to-one, from 5, 6
+
+8.  For all k ∈ {1, …, m}, Σ(j = 0 to m) a(j)·r(k)^(m − j) = 0.
+    proof
+    let k ∈ {1, …, m}                                                 (K8)
+
+    8.1.  sin(x(k)) ≠ 0
+          instantiate k := k in line 3, from K8
+
+    8.2.  x(k) = k·π/(2m + 1)
+          D1, from K8
+
+    8.3.  r(k) = (cos(x(k))/sin(x(k)))²
+          D2, from K8
+          requires sin(x(k)) ≠ 0: from 8.1
+
+    8.4.  (2m + 1)·x(k) = k·π
+          calculation
+            (2m + 1)·x(k) = (2m + 1)·(k·π/(2m + 1))      substitute line 8.2
+                          = k·π                          algebra
+
+    8.5.  sin((2m + 1)·x(k)) = 0
+          calculation
+            sin((2m + 1)·x(k)) = sin(k·π)      substitute line 8.4
+                               = 0             lem:sine-of-a-multiple-of-pi
+
+    8.6.  Σ(j = 0 to m) C(2m + 1, 2j + 1)·(−1)^j·((cos(x(k))/sin(x(k)))²)^(m − j) = 0
+          lem:cotangent-squared-is-a-root x := x(k), from 8.1, 8.5
+          requires x(k) ∈ ℝ: from 2
+
+    8.7.  Σ(j = 0 to m) C(2m + 1, 2j + 1)·(−1)^j·r(k)^(m − j) = 0
+          substitute r(k) = (cos(x(k))/sin(x(k)))² (line 8.3) into line 8.6
+
+    8.8.  Σ(j = 0 to m) a(j)·r(k)^(m − j) = 0
+          restate D3, 8.7
+
+9.  a(0)·(Σ(k = 1 to m) r(k)) = −a(1)
+    thm:sum-of-roots, from 7, 8
+
+10. C(2m + 1, 1) = 2m + 1
+    mun:binomial-one n := 2m + 1
+
+11. a(0) = 2m + 1
+    calculation
+      a(0) = C(2m + 1, 2·0 + 1)·(−1)^0      D3
+           = C(2m + 1, 1)·(−1)^0            arithmetic
+           = (2m + 1)·(−1)^0                substitute line 10
+           = 2m + 1                         algebra
+
+12. C(2m, 2) = m·(2m − 1)
+    calculation
+      C(2m, 2) = 2m·(2m − 1)/2      mun:binomial-two n := 2m
+               = m·(2m − 1)         algebra
+
+13. 2 ≤ 2m
+    inequalities
+      1 ≤ m        H1
+      2 ≤ 2m       multiplying by 2
+
+14. 2 ∈ {0, …, 2m}
+    def:range0 n := 2m, k := 2, from 13
+
+15. C(2m + 1, 2 + 1) = C(2m, 2)·((2m + 1)/(2 + 1))
+    thm:absorption n := 2m, k := 2, from 14
+
+16. a(1) = −(m·(2m − 1)·((2m + 1)/3))
+    calculation
+      a(1) = C(2m + 1, 2·1 + 1)·(−1)^1                     D3
+           = C(2m + 1, 2 + 1)·(−1)^1                       arithmetic
+           = (C(2m, 2)·((2m + 1)/(2 + 1)))·(−1)^1          substitute line 15
+           = (m·(2m − 1)·((2m + 1)/(2 + 1)))·(−1)^1        substitute line 12
+           = −(m·(2m − 1)·((2m + 1)/3))                    algebra
+
+let S = Σ(k = 1 to m) r(k), a real number                             (D4)
+     mun:sum-real a := 1, b := m, from 5
+     reads the sum of the squared cotangents
+
+17. a(0)·S = −a(1)
+    restate D4, 9
+
+18. (2m + 1)·S = m·(2m − 1)·((2m + 1)/3)
+    calculation
+      (2m + 1)·S = a(0)·S                                   substitute line 11
+                 = −a(1)                                    17
+                 = −(−(m·(2m − 1)·((2m + 1)/3)))            substitute line 16
+                 = m·(2m − 1)·((2m + 1)/3)                  algebra
+
+19. S = m·(2m − 1)/3
+    calculation
+      S = ((2m + 1)·S)/(2m + 1)                             algebra
+        = (m·(2m − 1)·((2m + 1)/3))/(2m + 1)                substitute line 18
+        = m·(2m − 1)/3                                      algebra
+
+20. Σ(k = 1 to m) (cos(k·π/(2m + 1))/sin(k·π/(2m + 1)))² = m·(2m − 1)/3
+    restate D2, D4, 19, D1
+
+
+lemma partial-sum-near-its-limit
+  note        With x = kπ/(2m + 1), 1/x² is (2m + 1)²/π²·(1/k²), and it
+              lies between cos(x)²/sin(x)² and cos(x)²/sin(x)² + 1. Summed
+              over k, the bounds are ((2m + 1)² − 3(2m + 1) + 2)/6 and
+              ((2m + 1)² − 1)/6.
+  let m ∈ ℕ                                                           (H1)
+  then |Σ(k = 1 to m) 1/k² − π²/6| ≤ π²·(1/m)
+
+let N = 2m + 1, a natural number                                      (D1)
+     mun:nat0-successor k := 2m
+     reads the odd number
+
+1.  π > 0
+    mun:pi-positive
+
+2.  N > 0
+    inequalities, from D1
+
+3.  For all k ∈ {1, …, m}, k·π/(2m + 1) ∈ (0, π/2).
+    proof
+    let k ∈ {1, …, m}                                                 (K1)
+
+    3.1.  k·π/(2m + 1) ∈ (0, π/2)
+          lem:angle-below-a-quarter-turn, from K1
+
+4.  For all k ∈ {1, …, m}, sin(k·π/(2m + 1)) ≠ 0.
+    proof
+    let k ∈ {1, …, m}                                                 (K2)
+
+    4.1.  k·π/(2m + 1) ∈ (0, π/2)
+          instantiate k := k in line 3, from K2
+
+    4.2.  0 < k·π/(2m + 1). k·π/(2m + 1) < π. sin(k·π/(2m + 1)) > 0. cos(k·π/(2m + 1)) > 0.
+          lem:quarter-turn-facts x := k·π/(2m + 1), from 4.1
+
+    4.3.  sin(k·π/(2m + 1)) ≠ 0
+          inequalities
+            sin(k·π/(2m + 1)) > 0      4.2
+            sin(k·π/(2m + 1)) ≠ 0      weakening
+
+let r(k) = (cos(k·π/(2m + 1))/sin(k·π/(2m + 1)))², for k ∈ {1, …, m}  (D2)
+     requires for all k ∈ {1, …, m}, sin(k·π/(2m + 1)) ≠ 0: from 4
+     reads the square of the cotangent of the k-th angle
+
+let q = N²/π², a real number                                          (D3)
+     membership
+     requires π > 0: from 1
+     reads what takes 1/k² to 1/x² for the k-th angle x
+
+5.  For all k ∈ {1, …, m}, r(k) ≤ q·(1/k²) and q·(1/k²) ≤ r(k) + 1.
+    proof
+    let k ∈ {1, …, m}                                                 (K3)
+
+    5.1.  k·π/(2m + 1) ∈ (0, π/2)
+          instantiate k := k in line 3, from K3
+
+    5.2.  sin(k·π/(2m + 1)) ≠ 0
+          instantiate k := k in line 4, from K3
+
+    5.3.  k·π/(2m + 1) > 0
+          def:open-interval a := 0, b := π/2, x := k·π/(2m + 1), from 5.1
+
+    5.4.  (cos(k·π/(2m + 1))/sin(k·π/(2m + 1)))² ≤ 1/(k·π/(2m + 1))². 1/(k·π/(2m + 1))² ≤ (cos(k·π/(2m + 1))/sin(k·π/(2m + 1)))² + 1.
+          lem:cotangent-squared-bounds x := k·π/(2m + 1), from 5.1
+          requires sin(k·π/(2m + 1)) ≠ 0: from 5.2
+          requires k·π/(2m + 1) > 0: from 5.3
+
+    5.5.  r(k) = (cos(k·π/(2m + 1))/sin(k·π/(2m + 1)))²
+          D2, from K3
+          requires sin(k·π/(2m + 1)) ≠ 0: from 5.2
+
+    5.6.  1/(k·π/(2m + 1))² = q·(1/k²)
+          calculation
+            1/(k·π/(2m + 1))² = (2m + 1)²/π²·(1/k²)      algebra
+                              = N²/π²·(1/k²)             D1
+                              = q·(1/k²)                 D3
+          requires π > 0: from 1
+
+    5.7.  r(k) ≤ q·(1/k²)
+          calculation
+            r(k) = (cos(k·π/(2m + 1))/sin(k·π/(2m + 1)))²      5.5
+                 ≤ 1/(k·π/(2m + 1))²                           5.4
+                 = q·(1/k²)                                    5.6
+
+    5.8.  q·(1/k²) ≤ r(k) + 1
+          calculation
+            q·(1/k²) = 1/(k·π/(2m + 1))²                                 5.6
+                     ≤ (cos(k·π/(2m + 1))/sin(k·π/(2m + 1)))² + 1        5.4
+                     = r(k) + 1                                          substitute line 5.5
+          requires sin(k·π/(2m + 1)) ≠ 0: from 5.2
+
+    5.9.  r(k) ≤ q·(1/k²) and q·(1/k²) ≤ r(k) + 1
+          join 5.7, 5.8
+
+6.  For all k ∈ {1, …, m}, r(k) ≤ q·(1/k²).
+    proof
+    let k ∈ {1, …, m}                                                 (K4)
+
+    6.1.  r(k) ≤ q·(1/k²) and q·(1/k²) ≤ r(k) + 1
+          instantiate k := k in line 5, from K4
+
+    6.2.  r(k) ≤ q·(1/k²)
+          restate 6.1
+
+7.  For all k ∈ {1, …, m}, q·(1/k²) ≤ r(k) + 1.
+    proof
+    let k ∈ {1, …, m}                                                 (K5)
+
+    7.1.  r(k) ≤ q·(1/k²) and q·(1/k²) ≤ r(k) + 1
+          instantiate k := k in line 5, from K5
+
+    7.2.  q·(1/k²) ≤ r(k) + 1
+          restate 7.1
+
+8.  For all k ∈ {1, …, m}, r(k) ∈ ℝ.
+    proof
+    let k ∈ {1, …, m}                                                 (K6)
+
+    8.1.  sin(k·π/(2m + 1)) ≠ 0
+          instantiate k := k in line 4, from K6
+
+    8.2.  r(k) ∈ ℝ
+          membership, from D2, K6, 8.1
+
+9.  r : {1, …, m} → ℝ
+    mun:function-into, from 8
+    requires r is a function on {1, …, m}: from D2
+
+let S = Σ(k = 1 to m) r(k), a real number                             (D4)
+     mun:sum-real a := 1, b := m, from 9
+     reads the sum of the squared cotangents
+
+let T = Σ(k = 1 to m) 1/k², a real number                             (D5)
+     mun:sum-real a := 1, b := m
+     reads the partial sum of the series
+
+10. S = m·(2m − 1)/3
+    calculation
+      S = Σ(k = 1 to m) r(k)                                                   D4
+        = Σ(k = 1 to m) (cos(k·π/(2m + 1))/sin(k·π/(2m + 1)))²                 D2
+        = m·(2m − 1)/3                                                         lem:sum-of-squared-cotangents, from 4
+
+11. q·T = Σ(k = 1 to m) q·(1/k²)
+    calculation
+      q·T = q·(Σ(k = 1 to m) 1/k²)      D5
+          = Σ(k = 1 to m) q·(1/k²)      mun:sum-scaled a := 1, b := m, c := q
+
+12. S ≤ q·T
+    calculation
+      S = Σ(k = 1 to m) r(k)            D4
+        ≤ Σ(k = 1 to m) q·(1/k²)        mun:sum-le a := 1, b := m, from 6, 9
+        = q·T                           11
+
+13. 1 ≤ m
+    inequalities, from H1
+
+14. Σ(k = 1 to m) 1 = m
+    calculation
+      Σ(k = 1 to m) 1 = (m − 1 + 1)·1      mun:sum-constant a := 1, b := m, c := 1, from 13
+                      = m                  algebra
+
+15. q·T ≤ S + m
+    calculation
+      q·T = Σ(k = 1 to m) q·(1/k²)                      11
+          ≤ Σ(k = 1 to m) (r(k) + 1)                    mun:sum-le a := 1, b := m, from 7, 9
+          = Σ(k = 1 to m) r(k) + Σ(k = 1 to m) 1        mun:sum-add a := 1, b := m, from 9
+          = S + Σ(k = 1 to m) 1                         D4
+          = S + m                                       substitute line 14
+
+16. S − 1/3 ≤ q·T
+    inequalities, from 12
+
+17. N²/6 − N/2 ≤ q·T
+    calculation
+      N²/6 − N/2 = m·(2m − 1)/3 − 1/3      algebra, from D1
+                 = S − 1/3                 substitute line 10
+                 ≤ q·T                     16
+
+18. N²/6 − 1/6 ≤ N²/6
+    inequalities
+
+19. q·T ≤ N²/6
+    calculation
+      q·T ≤ S + m                    15
+          = m·(2m − 1)/3 + m         substitute line 10
+          = N²/6 − 1/6               algebra, from D1
+          ≤ N²/6                     18
+
+let c = π²/N², a real number                                          (D6)
+     membership
+     reads 1/q
+
+20. π² > 0
+    mun:power-positive a := π, m := 2, from 1
+
+21. N² > 0
+    mun:power-positive a := N, m := 2, from 2
+
+22. π²/N² > 0
+    mun:quotient-positive x := π², y := N², from 20, 21
+
+23. c > 0
+    calculation
+      c = π²/N²      D6
+        > 0          22
+
+24. c·(q·T) = T
+    calculation
+      c·(q·T) = (π²/N²)·(q·T)            D6
+              = (π²/N²)·((N²/π²)·T)      D3
+              = T                        algebra
+    requires π > 0: from 1
+
+25. c·(q·T) ≤ c·(N²/6)
+    mun:multiply-le x := q·T, y := N²/6, from 19, 23
+
+26. c·(N²/6 − N/2) ≤ c·(q·T)
+    mun:multiply-le x := N²/6 − N/2, y := q·T, from 17, 23
+
+27. T ≤ π²/6
+    calculation
+      T = c·(q·T)              24
+        ≤ c·(N²/6)             25
+        = (π²/N²)·(N²/6)       D6
+        = π²/6                 algebra
+
+28. π²/6 − π²·(1/(2N)) ≤ T
+    calculation
+      π²/6 − π²·(1/(2N)) = (π²/N²)·(N²/6 − N/2)      algebra
+                         = c·(N²/6 − N/2)            D6
+                         ≤ c·(q·T)                   26
+                         = T                         24
+
+29. m > 0
+    inequalities, from H1
+
+30. 0 < 3m
+    inequalities
+      m > 0        29
+      3m > 0       multiplying by 3
+      0 < 3m       restate
+
+31. m ≤ 4m
+    inequalities
+      0 < 3m       30
+      m < 4m       adding m
+      m ≤ 4m       weakening
+
+32. m ≤ 4m + 2
+    inequalities, from 31
+
+33. m ≤ 2N
+    calculation
+      m ≤ 4m + 2            32
+        = 2(2m + 1)         algebra
+        = 2N                D1
+
+34. 2N > 0
+    mun:product-positive x := 2, y := N, from 2
+
+35. 1/(2N) ≤ 1/m
+    mun:reciprocal-order x := m, y := 2N, from 29, 33, 34
+
+36. π²·(1/(2N)) ≤ π²·(1/m)
+    mun:multiply-le x := 1/(2N), y := 1/m, c := π², from 20, 35
+
+37. π²/6 − π²·(1/m) ≤ π²/6 − π²·(1/(2N))
+    inequalities
+      π²·(1/(2N)) ≤ π²·(1/m)                          36
+      −π²·(1/(2N)) ≥ −π²·(1/m)                        multiplying by −1
+      −π²·(1/m) ≤ −π²·(1/(2N))                        restate
+      π²/6 − π²·(1/m) ≤ π²/6 − π²·(1/(2N))            adding π²/6
+
+38. π²/6 − π²·(1/m) ≤ T
+    transitivity, from 37, 28
+
+39. 1/m > 0
+    mun:reciprocal-positive x := m, from 29
+
+40. π²·(1/m) > 0
+    mun:product-positive x := π², y := 1/m, from 20, 39
+
+41. π²/6 ≤ π²/6 + π²·(1/m)
+    inequalities
+      π²·(1/m) > 0                    40
+      0 < π²·(1/m)                    restate
+      π²/6 < π²/6 + π²·(1/m)          adding π²/6
+      π²/6 ≤ π²/6 + π²·(1/m)          weakening
+
+42. T ≤ π²/6 + π²·(1/m)
+    transitivity, from 27, 41
+
+43. |T − π²/6| ≤ π²·(1/m)
+    mun:abs-difference-le x := T, c := π²/6, δ := π²·(1/m), from 38, 42
+
+44. |Σ(k = 1 to m) 1/k² − π²/6| ≤ π²·(1/m)
+    restate D5, 43
+
+
+theorem basel
+  note        The partial sums stay within π²/n of π²/6. That is
+              partial-sum-near-its-limit, which compares 1/x² with
+              cos(x)²/sin(x)² at the angles kπ/(2n + 1), as Cauchy did.
+  then Σ(k = 1 to ∞) 1/k² = π²/6
+
+1.  For all k ∈ ℕ, 1/k² ∈ ℝ.
+    proof
+    let k ∈ ℕ                                                         (K1)
+
+    1.1.  1/k² ∈ ℝ
+          membership
+
+2.  For all n ∈ ℕ, Σ(k = 1 to n) 1/k² ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K2)
+
+    2.1.  Σ(k = 1 to n) 1/k² ∈ ℝ
+          mun:sum-real a := 1, b := n
+
+3.  For all n ∈ ℕ, |Σ(k = 1 to n) 1/k² − π²/6| ≤ π²·(1/n).
+    proof
+    let n ∈ ℕ                                                         (K3)
+
+    3.1.  |Σ(k = 1 to n) 1/k² − π²/6| ≤ π²·(1/n)
+          lem:partial-sum-near-its-limit m := n
+
+4.  For all n ∈ ℕ, 1/n ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K4)
+
+    4.1.  1/n ∈ ℝ
+          membership
+
+5.  For all n ∈ ℕ, π²·(1/n) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K5)
+
+    5.1.  π²·(1/n) ∈ ℝ
+          membership
+
+6.  lim(n → ∞) 1/n = 0
+    thm:limit-one-over-n
+
+7.  lim(n → ∞) π²·(1/n) = π²·0
+    thm:limit-multiple a := (n ∈ ℕ ↦ 1/n), c := π², L := 0, from 6
+    requires (n ∈ ℕ ↦ 1/n) : ℕ → ℝ: mun:function-into, from 4
+
+8.  π²·0 = 0
+    real arithmetic
+
+9.  lim(n → ∞) π²·(1/n) = 0
+    substitute π²·0 = 0 (line 8) into line 7
+
+10. lim(n → ∞) Σ(k = 1 to n) 1/k² = π²/6
+    thm:limit-by-a-bound a := (n ∈ ℕ ↦ Σ(k = 1 to n) 1/k²), e := (n ∈ ℕ ↦ π²·(1/n)), L := π²/6, from 3, 9
+    requires (n ∈ ℕ ↦ Σ(k = 1 to n) 1/k²) : ℕ → ℝ: mun:function-into, from 2
+    requires (n ∈ ℕ ↦ π²·(1/n)) : ℕ → ℝ: mun:function-into, from 5
+
+11. Σ(k = 1 to ∞) 1/k² = π²/6
+    thm:series-value t := (k ∈ ℕ ↦ 1/k²), L := π²/6, from 10
+    requires (k ∈ ℕ ↦ 1/k²) : ℕ → ℝ: mun:function-into, from 1
+

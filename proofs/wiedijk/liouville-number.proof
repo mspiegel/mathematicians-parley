@@ -1,3 +1,5 @@
+import definition         stdlib/sequences/sequence-limit
+import definition         stdlib/sequences/series
 import definition         stdlib/counting/factorial
 import mundane theorem    stdlib/counting/factorial-nat
 import mundane theorem    stdlib/numbers/multiply-le-nonneg
@@ -25,10 +27,11 @@ import mundane theorem    stdlib/functions/function-into
 import theorem            stdlib/numbers/bernoulli-inequality
 import theorem            stdlib/numbers/archimedean-natural
 import mundane theorem    stdlib/reasoning/disjunctive-syllogism-left
-import theorem            stdlib/calculus/monotone-limit
-import theorem            stdlib/calculus/limit-at-most
-import theorem            stdlib/calculus/limit-at-least
-import definition         stdlib/calculus/series-sum
+import theorem            stdlib/sequences/monotone-limit
+import theorem            stdlib/sequences/limit-at-most
+import theorem            stdlib/sequences/limit-at-least
+import theorem            stdlib/sequences/series-value
+import definition         stdlib/polynomials/integer-polynomial
 import definition         stdlib/polynomials/transcendental
 import theorem            stdlib/polynomials/algebraic-root
 import theorem            proofs/wiedijk/liouville/liouville
@@ -88,7 +91,7 @@ lemma partial-sum-real
   then s(m) ∈ ℝ
 
 1.  s(m) = Σ(k = 1 to m) 1/2^(k!)
-    D0, from H1
+    D0
 
 2.  Σ(k = 1 to m) 1/2^(k!) ∈ ℝ
     mun:sum-real a := 1, b := m
@@ -97,9 +100,9 @@ lemma partial-sum-real
     substitute Σ(k = 1 to m) 1/2^(k!) = s(m) (line 1) into line 2
 
 lemma tail-bound
-  note        The terms after the n-th are at most 1/2^A, 1/2^(A + 1), …,
+  note        The terms after the n-th are at most 1/2ᴬ, 1/2ᴬ⁺¹, …,
               with A = (n + 1)!, since (n + 1 + j)! ≥ A + j; so j of them add
-              to at most 2/2^A − 2/2^(A + j).
+              to at most 2/2ᴬ − 2/2ᴬ⁺ʲ.
   let n ∈ ℕ                                                           (H1)
   then For all j ∈ ℕ₀, s(n + j) − s(n) ≤ 2/2^((n + 1)!) − 2/2^((n + 1)! + j).
 
@@ -113,17 +116,17 @@ let A = (n + 1)!, a natural number                                    (D1)
 2.  s(n) ∈ ℝ
     lem:partial-sum-real m := n
 
-3.  For all j ∈ ℕ₀, s(n + j) − s(n) ≤ 2/2^A − 2/2^(A + j).
+3.  For all j ∈ ℕ₀, s(n + j) − s(n) ≤ 2/2ᴬ − 2/2ᴬ⁺ʲ.
     induction on j starting at 0
 
     base
-    3.1.  s(n) − s(n) = 2/2^A − 2/2^A
+    3.1.  s(n) − s(n) = 2/2ᴬ − 2/2ᴬ
           algebra, from 2
 
-    3.2.  s(n) − s(n) ≤ 2/2^A − 2/2^A
+    3.2.  s(n) − s(n) ≤ 2/2ᴬ − 2/2ᴬ
           inequalities
-            s(n) − s(n) = 2/2^A − 2/2^A     3.1
-            s(n) − s(n) ≤ 2/2^A − 2/2^A     weakening
+            s(n) − s(n) = 2/2ᴬ − 2/2ᴬ       3.1
+            s(n) − s(n) ≤ 2/2ᴬ − 2/2ᴬ       weakening
           requires s(n) ∈ ℝ: from 2
 
     step
@@ -157,39 +160,39 @@ let A = (n + 1)!, a natural number                                    (D1)
             A + j ≤ (n + 1 + j)!      3.9
             A + j ≤ (n + j + 1)!      algebra
 
-    3.11. 2^(A + j) ≤ 2^((n + j + 1)!)
+    3.11. 2ᴬ⁺ʲ ≤ 2^((n + j + 1)!)
           mun:power-exponent-le a := 2, m := A + j, n := (n + j + 1)!, from 3.10
 
-    3.12. 2^(A + j) > 0
+    3.12. 2ᴬ⁺ʲ > 0
           mun:power-positive a := 2, m := A + j
 
-    3.13. 1/2^((n + j + 1)!) ≤ 1/2^(A + j)
-          mun:reciprocal-order x := 2^(A + j), y := 2^((n + j + 1)!), from 3.4, 3.11, 3.12
+    3.13. 1/2^((n + j + 1)!) ≤ 1/2ᴬ⁺ʲ
+          mun:reciprocal-order x := 2ᴬ⁺ʲ, y := 2^((n + j + 1)!), from 3.4, 3.11, 3.12
 
     3.14. A + j + 1 = A + (j + 1)
           algebra
 
-    3.15. 2^(A + j)·2 = 2^(A + (j + 1))
+    3.15. 2ᴬ⁺ʲ·2 = 2ᴬ⁺⁽ʲ⁺¹⁾
           calculation
-            2^(A + j)·2 = 2^(A + j + 1)      mun:exponent-step a := 2, m := A + j
-                        = 2^(A + (j + 1))    substitute line 3.14
+            2ᴬ⁺ʲ·2 = 2ᴬ⁺ʲ⁺¹                  mun:exponent-step a := 2, m := A + j
+                        = 2ᴬ⁺⁽ʲ⁺¹⁾    substitute line 3.14
 
-    3.16. 2/(2^(A + j)·2) = 1/2^(A + j)
+    3.16. 2/(2ᴬ⁺ʲ·2) = 1/2ᴬ⁺ʲ
           algebra
 
-    3.17. 2/2^(A + (j + 1)) = 1/2^(A + j)
-          substitute 2^(A + j)·2 = 2^(A + (j + 1)) (line 3.15) into line 3.16
+    3.17. 2/2ᴬ⁺⁽ʲ⁺¹⁾ = 1/2ᴬ⁺ʲ
+          substitute 2ᴬ⁺ʲ·2 = 2ᴬ⁺⁽ʲ⁺¹⁾ (line 3.15) into line 3.16
 
-    3.18. s(n + j) − s(n) + 1/2^((n + j + 1)!) ≤ 2/2^A − 2/2^(A + j) + 1/2^(A + j)
+    3.18. s(n + j) − s(n) + 1/2^((n + j + 1)!) ≤ 2/2ᴬ − 2/2ᴬ⁺ʲ + 1/2ᴬ⁺ʲ
           inequalities, from IH, 3.13
           requires s(n) ∈ ℝ: from 2
           requires s(n + j) ∈ ℝ: lem:partial-sum-real m := n + j, from 3.3
 
-    3.19. s(n + (j + 1)) − s(n) ≤ 2/2^A − 2/2^(A + (j + 1))
+    3.19. s(n + (j + 1)) − s(n) ≤ 2/2ᴬ − 2/2ᴬ⁺⁽ʲ⁺¹⁾
           calculation
             s(n + (j + 1)) − s(n) = s(n + j) − s(n) + 1/2^((n + j + 1)!)    algebra, from 3.6, 3.8
-                                  ≤ 2/2^A − 2/2^(A + j) + 1/2^(A + j)       3.18
-                                  = 2/2^A − 2/2^(A + (j + 1))               algebra, from 3.17
+                                  ≤ 2/2ᴬ − 2/2ᴬ⁺ʲ + 1/2ᴬ⁺ʲ                  3.18
+                                  = 2/2ᴬ − 2/2ᴬ⁺⁽ʲ⁺¹⁾                algebra, from 3.17
           requires s(n) ∈ ℝ: from 2
           requires s(n + j) ∈ ℝ: lem:partial-sum-real m := n + j, from 3.3
 
@@ -339,7 +342,7 @@ lemma later-at-most
           requires s(n) ∈ ℝ: lem:partial-sum-real m := n
 
 lemma scaled-sum-integer
-  note        2^((n + 1)!) is (2^(n!))^n·2^(n!), so it carries 2^(n!)·s(n),
+  note        2^((n + 1)!) is (2^(n!))ⁿ·2^(n!), so it carries 2^(n!)·s(n),
               an integer, to an integer, and the new term to 1.
   then For all n ∈ ℕ, 2^(n!)·s(n) ∈ ℤ.
   by          induction on n starting at 1
@@ -364,33 +367,33 @@ assume the theorem is true for n, the induction hypothesis            (IH)
 5.  (n + 1)! = n!·(n + 1)
     def:factorial
 
-6.  2^((n + 1)!) = (2^(n!))^n·2^(n!)
+6.  2^((n + 1)!) = (2^(n!))ⁿ·2^(n!)
     calculation
       2^((n + 1)!) = 2^(n!·(n + 1))          substitute line 5
-                   = (2^(n!))^(n + 1)        mun:power-of-power a := 2, m := n!, n := n + 1
-                   = (2^(n!))^n·2^(n!)       mun:exponent-step a := 2^(n!), m := n
+                   = (2^(n!))ⁿ⁺¹             mun:power-of-power a := 2, m := n!, n := n + 1
+                   = (2^(n!))ⁿ·2^(n!)        mun:exponent-step a := 2^(n!), m := n
 
 7.  2^((n + 1)!)·s(n + 1) = 2^((n + 1)!)·s(n) + 1
     algebra, from 4
     requires s(n) ∈ ℝ: lem:partial-sum-real m := n
 
-8.  2^((n + 1)!)·s(n + 1) = (2^(n!))^n·(2^(n!)·s(n)) + 1
+8.  2^((n + 1)!)·s(n + 1) = (2^(n!))ⁿ·(2^(n!)·s(n)) + 1
     substitute
       2^((n + 1)!)·s(n + 1) = 2^((n + 1)!)·s(n) + 1             7
-      2^((n + 1)!)·s(n + 1) = (2^(n!))^n·(2^(n!)·s(n)) + 1      algebra, from 6
+      2^((n + 1)!)·s(n + 1) = (2^(n!))ⁿ·(2^(n!)·s(n)) + 1       algebra, from 6
     requires s(n) ∈ ℝ: lem:partial-sum-real m := n
 
-9.  (2^(n!))^n·(2^(n!)·s(n)) + 1 ∈ ℤ
+9.  (2^(n!))ⁿ·(2^(n!)·s(n)) + 1 ∈ ℤ
     membership, from IH
 
 10. 2^((n + 1)!)·s(n + 1) ∈ ℤ
-    substitute (2^(n!))^n·(2^(n!)·s(n)) + 1 = 2^((n + 1)!)·s(n + 1) (line 8) into line 9
+    substitute (2^(n!))ⁿ·(2^(n!)·s(n)) + 1 = 2^((n + 1)!)·s(n + 1) (line 8) into line 9
 
 theorem liouville-number
   note        The partial sums s(r) rise to a limit L, and 2^(r!)·s(r) is an
               integer, so s(r) is a fraction p/q with q = 2^(r!). L is past
-              s(r) by at most 2/2^((r + 1)!), which is 2/(q^N·2^(r!·(m + 1)))
-              where r = m + N; that falls below every c/q^N with c > 0 once
+              s(r) by at most 2/2^((r + 1)!), which is 2/(qᴺ·2^(r!·(m + 1)))
+              where r = m + N; that falls below every c/qᴺ with c > 0 once
               2^(r!·(m + 1)) > 2/c. Liouville's theorem forbids it for an
               algebraic L of degree N.
   i ranges over ℕ
@@ -437,7 +440,7 @@ theorem liouville-number
             s(n) ≤ s(1) + 2/2^((1 + 1)!)     instantiate i := n in line 6, from K3
                  = 1                         5
 
-8.  L ∈ ℝ. s(n) → L as n → ∞.
+8.  L ∈ ℝ. lim(n → ∞) s(n) = L.
     obtain L: thm:monotone-limit x := (n ∈ ℕ ↦ s(n)), B := 1, from 2, 7
     requires (n ∈ ℕ ↦ s(n)) : ℕ → ℝ: mun:function-into, from 1
 
@@ -445,14 +448,14 @@ theorem liouville-number
     contradiction
     suppose L is algebraic                                            (S)
 
-    9.1.  F : ℂ → ℂ. F is a polynomial with integer coefficients and deg(F) ∈ ℕ and F(L) = 0.
+    9.1.  F : ℂ → ℂ. deg(F) ∈ ℕ. F(L) = 0. F is a polynomial with integer coefficients.
           obtain F: thm:algebraic-root α := L, from S
 
     let N = deg(F), a natural number                                  (D1)
         from 9.1
         reads the degree of F
 
-    9.2.  c ∈ ℝ. c > 0. For all p ∈ ℤ, for all q ∈ ℕ, L = p/q or c/q^N < |L − p/q|.
+    9.2.  c ∈ ℝ. c > 0. For all p ∈ ℤ, for all q ∈ ℕ, L = p/q or c/qᴺ < |L − p/q|.
           obtain c: thm:liouville α := L, from D1, 9.1
 
     9.3.  m ∈ ℕ. m > 2/c.
@@ -479,13 +482,13 @@ theorem liouville-number
     9.7.  d·s(r) ∈ ℤ
           substitute 2^(r!) = d (D3) into line 9.6
 
-    9.8.  L = (d·s(r))/d or c/d^N < |L − (d·s(r))/d|
+    9.8.  L = (d·s(r))/d or c/dᴺ < |L − (d·s(r))/d|
           instantiate p := d·s(r), q := d in line 9.2, from 9.7
 
-    9.9.   L = s(r) or c/d^N < |L − s(r)|
+    9.9.   L = s(r) or c/dᴺ < |L − s(r)|
            substitute
-             L = (d·s(r))/d or c/d^N < |L − (d·s(r))/d|      9.8
-             L = s(r) or c/d^N < |L − s(r)|                  algebra
+             L = (d·s(r))/d or c/dᴺ < |L − (d·s(r))/d|       9.8
+             L = s(r) or c/dᴺ < |L − s(r)|                   algebra
            requires s(r) ∈ ℝ: lem:partial-sum-real m := r
 
     9.10.  For all i ≥ r + 1, s(r + 1) ≤ s(i).
@@ -558,24 +561,24 @@ theorem liouville-number
            inequalities, from 9.21, 9.22
            requires s(r) ∈ ℝ: lem:partial-sum-real m := r
 
-    9.24.  c/d^N < 2/e
+    9.24.  c/dᴺ < 2/e
            calculation
-             c/d^N < |L − s(r)|      mun:disjunctive-syllogism-left P := L = s(r), Q := c/d^N < |L − s(r)|, from 9.9, 9.16
+             c/dᴺ < |L − s(r)|        mun:disjunctive-syllogism-left P := L = s(r), Q := c/dᴺ < |L − s(r)|, from 9.9, 9.16
                    ≤ 2/e             mun:abs-difference-le x := L, c := s(r), δ := 2/e, from 9.19, 9.23
            requires s(r) ∈ ℝ: lem:partial-sum-real m := r
 
     let Q = 2^(r!·N), a natural number                                (D5)
         mun:power-nat a := 2, m := r!·N
-        reads d^N
+        reads dᴺ
 
     let R = 2^(r!·(m + 1)), a natural number                          (D6)
         mun:power-nat a := 2, m := r!·(m + 1)
-        reads e over d^N
+        reads e over dᴺ
 
-    9.25.  2^(r!·N) = (2^(r!))^N
+    9.25.  2^(r!·N) = (2^(r!))ᴺ
            mun:power-of-power a := 2, m := r!, n := N
 
-    9.26.  d^N = Q
+    9.26.  dᴺ = Q
            algebra, from D3, D5, 9.25
 
     9.27.  (r + 1)! = r!·(r + 1)
@@ -594,7 +597,7 @@ theorem liouville-number
 
     9.30.  c/Q < 2/(Q·R)
            substitute
-             c/d^N < 2/e        9.24
+             c/dᴺ < 2/e         9.24
              c/Q < 2/e          substitute line 9.26
              c/Q < 2/(Q·R)      substitute line 9.29
 
@@ -633,10 +636,10 @@ theorem liouville-number
              1·(m + 1) ≤ r!·(m + 1)     9.37
              m + 1 ≤ r!·(m + 1)         algebra
 
-    9.39.  2^(m + 1) ≤ 2^(r!·(m + 1))
+    9.39.  2ᵐ⁺¹ ≤ 2^(r!·(m + 1))
            mun:power-exponent-le a := 2, m := m + 1, n := r!·(m + 1), from 9.38
 
-    9.40.  2^(m + 1) ≤ R
+    9.40.  2ᵐ⁺¹ ≤ R
            substitute 2^(r!·(m + 1)) = R (D6) into line 9.39
 
     9.41.  m < 1 + 1·(m + 1)
@@ -645,8 +648,8 @@ theorem liouville-number
     9.42.  m < R
            calculation
              m < 1 + 1·(m + 1)                9.41
-               ≤ (1 + 1)^(m + 1)              thm:bernoulli-inequality x := 1, n := m + 1
-               = 2^(m + 1)                    arithmetic
+               ≤ (1 + 1)ᵐ⁺¹                   thm:bernoulli-inequality x := 1, n := m + 1
+               = 2ᵐ⁺¹                         arithmetic
                ≤ R                            9.40
 
     9.43.  2/c < R
@@ -665,7 +668,21 @@ theorem liouville-number
 10. L is transcendental
     def:transcendental, from 9
 
-11. Σ(k = 1 to ∞) 1/2^(k!) is transcendental
+11. For all k ∈ ℕ, 1/2^(k!) ∈ ℝ.
+    proof
+    let k ∈ ℕ                                                         (K4)
+
+    11.1. 1/2^(k!) ∈ ℝ
+          membership
+
+12. lim(n → ∞) Σ(k = 1 to n) 1/2^(k!) = L
+    restate D0, 8
+
+13. Σ(k = 1 to ∞) 1/2^(k!) = L
+    thm:series-value t := (k ∈ ℕ ↦ 1/2^(k!)), from 12
+    requires (k ∈ ℕ ↦ 1/2^(k!)) : ℕ → ℝ: mun:function-into, from 11
+
+14. Σ(k = 1 to ∞) 1/2^(k!) is transcendental
     substitute
       L is transcendental                           10
-      Σ(k = 1 to ∞) 1/2^(k!) is transcendental      def:series-sum, from D0, 8
+      Σ(k = 1 to ∞) 1/2^(k!) is transcendental      substitute line 13

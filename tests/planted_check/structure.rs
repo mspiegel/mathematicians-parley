@@ -69,13 +69,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "cite one line twice in a requires line's list",
             vec![edit(
-                "proofs/wiedijk/mean-value.proof",
-                Some(
-                    "    requires b − a ≠ 0: weakening, from 1\n    requires f(a) ∈ ℝ: from H4, 2\n    requires f(b) ∈ ℝ: from H4, 3\n    requires a ∈ [a, b]: from 2\n    requires b ∈ [a, b]: from 3\n\n22."
-                        .to_string(),
-                ),
-                "    requires b − a ≠ 0: weakening, from 1\n    requires f(a) ∈ ℝ: from H4, H4, 2\n    requires f(b) ∈ ℝ: from H4, 3\n    requires a ∈ [a, b]: from 2\n    requires b ∈ [a, b]: from 3\n\n22."
-                    .to_string(),
+                "proofs/wiedijk/erdos-szekeres.proof",
+                Some("requires a(i) ∈ ℝ: from H4, 4.3.1".to_string()),
+                "requires a(i) ∈ ℝ: from H4, H4, 4.3.1".to_string(),
             )],
             "cites H4 more than once",
         ),
@@ -101,7 +97,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "cite a line inside a block that has closed",
             vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("    16.2.  c < b\n           inequalities, from 12, 16.1".to_string()), "    16.2.  c < b\n           inequalities, from 12, 16.1.1".to_string()),
+                edit("proofs/wiedijk/reals-uncountable.proof", Some("    def:upper-bound, from 13\n".to_string()), "    def:upper-bound, from 10.2\n".to_string()),
             ],
             "inside a block that has closed",
         ),
@@ -149,9 +145,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "cite a line that comes after the step",
             vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("    16.2.  c < b\n           inequalities, from 12, 16.1".to_string()), "    16.2.  c < b\n           inequalities, from 12, 16.3".to_string()),
+                edit("proofs/wiedijk/reals-uncountable.proof", Some("    def:upper-bound, from 13\n".to_string()), "    def:upper-bound, from 15\n".to_string()),
             ],
-            "step 16.2 cites line 16.3, which comes after it",
+            "step 14 cites line 15, which comes after it",
         ),
         case(
             "cite a line that does not exist",
@@ -297,7 +293,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "two theorems of one file that cite each other",
             vec![
-                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("    def:odd n := n², from 2".to_string()), "    lem:even-square n := n², from 2".to_string()),
+                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("    mun:odd-form n := n², from 2".to_string()), "    lem:even-square n := n², from 2".to_string()),
             ],
             "closes a cycle of citations: even-square → odd-square → even-square",
         ),
@@ -366,16 +362,16 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "say a case is the claim when it is not",
             vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("assume f(c) = 0, which is the claim".to_string()), "assume f(c) = 1, which is the claim".to_string()),
+                edit("proofs/setmm/square-not-prime.proof", Some("assume |A| = 1, which is the claim".to_string()), "assume |A| = 2, which is the claim".to_string()),
             ],
-            "case C2 says it is the claim of step 16, and it is not",
+            "case C1 says it is the claim of step 11, and it is not",
         ),
         case(
             "say a case with steps is the claim",
             vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("assume 0 < f(c)                                                   (C3)".to_string()), "assume 0 < f(c), which is the claim                               (C3)".to_string()),
+                edit("proofs/setmm/square-not-prime.proof", Some("assume |A| = A²                                                   (C2)".to_string()), "assume |A| = A², which is the claim                               (C2)".to_string()),
             ],
-            "case C3 is the claim and has steps of its own",
+            "case C2 is the claim and has steps of its own",
         ),
         case(
             "say a line is the claim outside any cases block",
@@ -495,7 +491,7 @@ pub(super) fn cases() -> Vec<Case> {
             "an induction whose base part has no steps",
             vec![edit(
                 "proofs/setmm/divisor-of-power.proof",
-                Some("base\n1.  K divides M^1\n    restate H4\n".to_string()),
+                Some("base\n1.  K divides M¹\n    restate H4\n".to_string()),
                 "base\n".to_string(),
             )],
             "has no steps, so nothing shows what it owes",
@@ -529,7 +525,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "a label given twice outside the theorems",
             vec![
-                edit("proofs/wiedijk/geometric-series.proof", Some("       reads the geometric series: the powers of a, from a^0 up to a^n\n".to_string()), "       reads the geometric series: the powers of a, from a^0 up to a^n\n\ndefine H(n) := n + 1, for n ∈ ℕ                                    (D1)\n       reads one more than n\n".to_string()),
+                edit("proofs/wiedijk/geometric-series.proof", Some("       reads the geometric series: the powers of a, from a⁰ up to aⁿ\n".to_string()), "       reads the geometric series: the powers of a, from a^0 up to a^n\n\ndefine H(n) := n + 1, for n ∈ ℕ                                    (D1)\n       reads one more than n\n".to_string()),
             ],
             "label D1 is already used at line 5",
         ),
@@ -643,11 +639,11 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "an induction hypothesis naming a step of a theorem proved by induction",
             vec![edit(
-                "proofs/wiedijk/liouville-number.proof",
-                Some("assume the theorem is true for j, the induction hypothesis            (IH)".to_string()),
-                "assume step 1 is true for j, the induction hypothesis                 (IH)".to_string(),
+                "proofs/hammack/fibonacci-numbers.proof",
+                Some("assume the theorem is true for k, the induction hypothesis            (IH)".to_string()),
+                "assume step 1 is true for k, the induction hypothesis                 (IH)".to_string(),
             )],
-            "the theorem has no step 1; its induction hypothesis says `assume the theorem is true for j, the induction hypothesis`",
+            "the theorem has no step 1; its induction hypothesis says `assume the theorem is true for k, the induction hypothesis`",
         ),
         case(
             "a theorem proved by contradiction whose block ends on no contradiction",
@@ -728,7 +724,7 @@ pub(super) fn cases() -> Vec<Case> {
             "a step of the proof citing the goal of the suffices line",
             vec![edit(
                 "proofs/setmm/bernoulli-inequality.proof",
-                Some("      (A − 1)·k + 1 ≤ A^k              IH\n".to_string()),
+                Some("      (A − 1)·k + 1 ≤ Aᵏ               IH\n".to_string()),
                 "      (A − 1)·k + 1 ≤ A^k              G\n".to_string(),
             )],
             "step 4 cites G, which is not in scope here",
@@ -749,7 +745,7 @@ pub(super) fn cases() -> Vec<Case> {
             "a part proved by cases",
             vec![edit(
                 "proofs/setmm/prime-divides-power.proof",
-                Some("    by          proof\n    assume P divides Q^(m + 1)".to_string()),
+                Some("    by          proof\n    assume P divides Qᵐ⁺¹".to_string()),
                 "    by          cases\n    assume P divides Q^(m + 1)".to_string(),
             )],
             "`by` inside a block names proof or contradiction, whose blocks open with lines; cases opens parts",
@@ -767,7 +763,7 @@ pub(super) fn cases() -> Vec<Case> {
             "a part's by line after its first step",
             vec![edit(
                 "proofs/setmm/prime-divides-power.proof",
-                Some("    3.1.  Q^0 = 1\n          algebra\n".to_string()),
+                Some("    3.1.  Q⁰ = 1\n          algebra\n".to_string()),
                 "    3.1.  Q^0 = 1\n          algebra\n    by          proof\n".to_string(),
             )],
             "`by` in a block comes after its part's openers, before its first step",
@@ -794,7 +790,7 @@ pub(super) fn cases() -> Vec<Case> {
             "a part proved by proof that lets and assumes nothing",
             vec![edit(
                 "proofs/setmm/prime-divides-power.proof",
-                Some("    by          proof\n    assume P divides Q^0                                              (C1)\n".to_string()),
+                Some("    by          proof\n    assume P divides Q⁰                                               (C1)\n".to_string()),
                 "    by          proof\n".to_string(),
             )],
             "the base part of step 3 is proved by `proof` and does not open with `let` or `assume` after its `by` line",
@@ -803,7 +799,7 @@ pub(super) fn cases() -> Vec<Case> {
             "a part proved by proof assuming what it does not owe",
             vec![edit(
                 "proofs/setmm/prime-divides-power.proof",
-                Some("    assume P divides Q^(m + 1)                                        (C2)".to_string()),
+                Some("    assume P divides Qᵐ⁺¹                                             (C2)".to_string()),
                 "    assume P divides Q^m                                              (C2)".to_string(),
             )],
             "the step part of step 3 opens a proof block assuming",

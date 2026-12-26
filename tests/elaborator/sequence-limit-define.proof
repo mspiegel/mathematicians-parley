@@ -1,0 +1,91 @@
+import definition         stdlib/sequences/sequence-limit
+
+theorem a-sequence-limit-unfolded
+  note        The define is cited by its slots, x and L; the letter it binds
+              is neither.
+  ε ranges over ℝ
+  n ranges over ℕ
+  let y : ℕ → ℝ                                                       (H1)
+  let M ∈ ℝ                                                           (H2)
+  assume lim(m → ∞) y(m) = M                                          (H3)
+  then for all ε > 0, there exists N ∈ ℕ such that |y(n) − M| < ε for all n ≥ N
+
+1.  For all ε > 0, there exists N ∈ ℕ such that |y(n) − M| < ε for all n ≥ N.
+    def:sequence-limit x := y, L := M, from H3
+
+theorem a-sequence-limit-folded
+  note        The meaning gives the limit back, written with any letter.
+  ε ranges over ℝ
+  n ranges over ℕ
+  let y : ℕ → ℝ                                                       (H1)
+  let M ∈ ℝ                                                           (H2)
+  assume for all ε > 0, there exists N ∈ ℕ such that |y(n) − M| < ε for all n ≥ N    (H3)
+  then lim(k → ∞) y(k) = M
+
+1.  lim(k → ∞) y(k) = M
+    def:sequence-limit x := y, L := M, from H3
+
+theorem a-sequence-limit-with-its-letter-renamed
+  note        Two limits differing only in the letter they bind are one
+              formula, of a named sequence and of a formula alike.
+  let y : ℕ → ℝ                                                       (H1)
+  let M ∈ ℝ                                                           (H2)
+  assume lim(m → ∞) (y(m) + 1/m) = M                                  (H3)
+  then lim(k → ∞) (y(k) + 1/k) = M
+
+1.  lim(k → ∞) (y(k) + 1/k) = M
+    restate H3
+
+theorem no-sequence-limit-is-not-a-limit
+  note        Its negation writes ≠ for =, one formula with not (…).
+  let y : ℕ → ℝ                                                       (H1)
+  let M ∈ ℝ                                                           (H2)
+  assume lim(n → ∞) y(n) ≠ M                                          (H3)
+  then not (lim(m → ∞) y(m) = M)
+
+1.  not (lim(m → ∞) y(m) = M)
+    restate H3
+
+theorem a-limit-of-a-formula-unfolded
+  note        A formula after the bracket is the sequence sending n ∈ ℕ to it.
+  ε ranges over ℝ
+  n ranges over ℕ
+  assume lim(n → ∞) 1/n = 0                                           (H1)
+  then for all ε > 0, there exists N ∈ ℕ such that |1/n − 0| < ε for all n ≥ N
+
+1.  For all ε > 0, there exists N ∈ ℕ such that |1/n − 0| < ε for all n ≥ N.
+    def:sequence-limit x := (n ∈ ℕ ↦ 1/n), L := 0, from H1
+
+theorem a-limit-of-a-formula-folded-from-its-line-less-zero
+  note        The line leaves out the − 0 the meaning has at L := 0, and the
+              sequence is a formula's map, which the meaning applies.
+  ε ranges over ℝ
+  n ranges over ℕ
+  let A ∈ ℝ                                                           (H1)
+  assume for all ε > 0, there exists N ∈ ℕ such that |A/n| < ε for all n ≥ N    (H2)
+  then lim(n → ∞) A/n = 0
+
+1.  lim(n → ∞) A/n = 0
+    def:sequence-limit x := (n ∈ ℕ ↦ A/n), L := 0, from H2
+
+theorem a-named-sequence-folded-from-its-line-less-zero
+  note        The same of a named sequence.
+  ε ranges over ℝ
+  n ranges over ℕ
+  let y : ℕ → ℝ                                                       (H1)
+  assume for all ε > 0, there exists N ∈ ℕ such that |y(n)| < ε for all n ≥ N    (H2)
+  then lim(n → ∞) y(n) = 0
+
+1.  lim(n → ∞) y(n) = 0
+    def:sequence-limit x := y, L := 0, from H1, H2
+
+theorem a-limit-of-a-formula-folded
+  note        The line as the meaning has it, its − 0 written.
+  ε ranges over ℝ
+  n ranges over ℕ
+  let A ∈ ℝ                                                           (H1)
+  assume for all ε > 0, there exists N ∈ ℕ such that |A/n − 0| < ε for all n ≥ N    (H2)
+  then lim(n → ∞) A/n = 0
+
+1.  lim(n → ∞) A/n = 0
+    def:sequence-limit x := (n ∈ ℕ ↦ A/n), L := 0, from H2

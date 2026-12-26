@@ -1,0 +1,12 @@
+theorem a-divisor-a-range-puts-above-zero
+  note        k is above 0 by the range it is in, and says so in no line of
+              its own.
+  let m ∈ ℕ                                                           (H1)
+  let q ∈ ℝ                                                           (H2)
+  assume q > 0                                                        (H3)
+  let k ∈ {1, …, m}                                                   (H4)
+  then (3m + 1)/(k·q) = (3m + 1)/q·(1/k)
+
+1.  (3m + 1)/(k·q) = (3m + 1)/q·(1/k)
+    algebra
+    requires q > 0: from H3

@@ -1,3 +1,4 @@
+import definition         stdlib/sequences/sequence-limit
 import mundane theorem    stdlib/counting/factorial-nat
 import mundane theorem    stdlib/counting/factorial-nonzero
 import mundane theorem    stdlib/numbers/multiply-cancel
@@ -142,10 +143,10 @@ theorem a-define-joined-under-a-limit
   let K ∈ ℝ                                                           (H2)
   let S(n) = Σ(k = 1 to n) t(k), for n ∈ ℕ                            (D1)
          reads the n-th partial sum
-  assume S(n) → K as n → ∞                                            (H3)
-  then Σ(k = 1 to n) t(k) → K as n → ∞
+  assume lim(n → ∞) S(n) = K                                          (H3)
+  then lim(n → ∞) Σ(k = 1 to n) t(k) = K
 
-1.  Σ(k = 1 to n) t(k) → K as n → ∞
+1.  lim(n → ∞) Σ(k = 1 to n) t(k) = K
     restate D1, H3
 
 theorem a-defined-function-under-a-sum

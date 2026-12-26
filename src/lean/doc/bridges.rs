@@ -11,7 +11,6 @@ pub enum BridgeModule {
     Numbers,
     Functions,
     Sums,
-    Calculus,
     Factorials,
     Polynomials,
     Sets,
@@ -20,6 +19,7 @@ pub enum BridgeModule {
     Matrices,
     Geometry,
     ZF,
+    Reasoning,
 }
 
 impl BridgeModule {
@@ -32,7 +32,6 @@ impl BridgeModule {
         BridgeModule::Numbers,
         BridgeModule::Functions,
         BridgeModule::Sums,
-        BridgeModule::Calculus,
         BridgeModule::Factorials,
         BridgeModule::Polynomials,
         BridgeModule::Sets,
@@ -41,6 +40,7 @@ impl BridgeModule {
         BridgeModule::Matrices,
         BridgeModule::Geometry,
         BridgeModule::ZF,
+        BridgeModule::Reasoning,
     ];
 
     /// The module's name, as a file imports it and as its namespace
@@ -54,7 +54,6 @@ impl BridgeModule {
             BridgeModule::Numbers => "Numbers",
             BridgeModule::Functions => "Functions",
             BridgeModule::Sums => "Sums",
-            BridgeModule::Calculus => "Calculus",
             BridgeModule::Factorials => "Factorials",
             BridgeModule::Polynomials => "Polynomials",
             BridgeModule::Sets => "Sets",
@@ -63,6 +62,7 @@ impl BridgeModule {
             BridgeModule::Matrices => "Matrices",
             BridgeModule::Geometry => "Geometry",
             BridgeModule::ZF => "ZF",
+            BridgeModule::Reasoning => "Reasoning",
         }
     }
 

@@ -1,6 +1,5 @@
 module
 
-public import Geometry
 public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.InnerProductSpace.Defs
@@ -32,9 +31,9 @@ public section
 
 namespace Parley.Tests.Stdlib.Geometry.OnLine
 
-theorem on_line (P : ℂ) (A : ℂ) (B : ℂ) (hH4 : P ∈ LeanBridges.Geometry.line A B) (hH5 : A ≠ B) :
+theorem on_line (P : ℂ) (A : ℂ) (B : ℂ) (hH4 : Collinear ℝ {A, B, P}) (hH5 : A ≠ B) :
     Collinear ℝ {A, B, P} := by
-  -- 1. def:geometry-on-line, from H4, H5
-  exact ((Parley.Items.Stdlib.Geometry.def_on_line (A := A) (B := B) (P := P) hH5)).mp hH4
+  -- 1. def:geometry-on-line, from H4
+  exact hH4
 
 end Parley.Tests.Stdlib.Geometry.OnLine

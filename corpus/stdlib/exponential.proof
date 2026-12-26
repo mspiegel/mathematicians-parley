@@ -1,0 +1,551 @@
+import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/derivatives/nth-derivative
+import definition         stdlib/derivatives/derivative
+import definition         stdlib/logarithms/exp
+import definition         stdlib/numbers/abs
+import definition         stdlib/numbers/min
+import definition         stdlib/sets/subset
+import theorem            stdlib/derivatives/next-derivative
+import theorem            stdlib/derivatives/derivative-value
+import theorem            stdlib/logarithms/one-plus-at-most-exp
+import mundane theorem    stdlib/derivatives/interval-centre
+import mundane theorem    stdlib/derivatives/interval-member
+import mundane theorem    stdlib/derivatives/interval-shrinks
+import mundane theorem    stdlib/derivatives/nth-derivative-function
+import mundane theorem    stdlib/functions/function-domain
+import mundane theorem    stdlib/logarithms/exp-positive
+import mundane theorem    stdlib/logarithms/exp-sum
+import mundane theorem    stdlib/numbers/abs-bounds
+import mundane theorem    stdlib/numbers/abs-nonneg
+import mundane theorem    stdlib/numbers/abs-positive
+import mundane theorem    stdlib/numbers/abs-product
+import mundane theorem    stdlib/numbers/abs-quotient
+import mundane theorem    stdlib/numbers/abs-square
+import mundane theorem    stdlib/numbers/divide-le
+import mundane theorem    stdlib/numbers/lt-min
+import mundane theorem    stdlib/numbers/min-real
+import mundane theorem    stdlib/numbers/multiply-le
+import mundane theorem    stdlib/numbers/multiply-le-nonneg
+import mundane theorem    stdlib/numbers/product-nonneg
+import mundane theorem    stdlib/numbers/quotient-positive
+import mundane theorem    stdlib/numbers/square-nonneg
+import mundane theorem    stdlib/sets/in-subset
+import mundane theorem    stdlib/sets/subset-self
+
+
+
+mundane theorem exp-near-zero
+  note        Write u for exp(t) − 1 − t, which is at least 0. As
+              1 − t ≤ exp(−t), (1 − t)·exp(t) ≤ 1, which says
+              (1 − t)·u ≤ t²; and 1 − t is at least 1/2.
+  let t ∈ ℝ                                                           (H1)
+  assume |t| ≤ 1/2                                                    (H2)
+  then |exp(t) − 1 − t| ≤ 2·t²
+
+let u = exp(t) − 1 − t, a real number                                 (D1)
+    membership
+    reads how far exp(t) is above its line at 0
+
+1.  1 + t ≤ exp(t)
+    thm:one-plus-at-most-exp x := t
+
+2.  exp(t) − 1 − t ≥ 0
+    inequalities
+      1 + t ≤ exp(t)           1
+      0 ≤ exp(t) − 1 − t       adding −1 − t
+      exp(t) − 1 − t ≥ 0       restate
+
+3.  u ≥ 0
+    substitute u = exp(t) − 1 − t (D1) into line 2
+
+4.  1 + −t ≤ exp(−t)
+    thm:one-plus-at-most-exp x := −t
+
+5.  exp(t) > 0
+    mun:exp-positive x := t
+
+6.  exp(t) ≥ 0
+    inequalities
+      exp(t) > 0      5
+      exp(t) ≥ 0      weakening
+
+7.  (1 + −t)·exp(t) ≤ 1
+    calculation
+      (1 + −t)·exp(t) ≤ exp(−t)·exp(t)      mun:multiply-le-nonneg x := 1 + −t, y := exp(−t), c := exp(t), from 4, 6
+                      = exp(−t + t)         mun:exp-sum a := −t, b := t
+                      = exp(0)              algebra
+                      = 1                   real arithmetic
+
+8.  t ≤ |t|
+    mun:abs-bounds x := t
+
+9.  t ≤ 1/2
+    transitivity, from H2, 8
+
+10. 1/2 ≤ 1 + −t
+    inequalities
+      t ≤ 1/2                  9
+      −t ≥ −1/2                multiplying by −1
+      1 + −t ≥ 1/2             adding 1
+      1/2 ≤ 1 + −t             restate
+
+11. 1/2·u ≤ (1 + −t)·u
+    mun:multiply-le-nonneg x := 1/2, y := 1 + −t, c := u, from 3, 10
+
+12. (1 + −t)·u = (1 + −t)·exp(t) − 1 + t²
+    algebra, from D1
+
+13. (1 + −t)·exp(t) − 1 + t² ≤ t²
+    inequalities
+      (1 + −t)·exp(t) ≤ 1                 7
+      (1 + −t)·exp(t) − 1 + t² ≤ t²       adding −1 + t²
+
+14. 1/2·u ≤ t²
+    calculation
+      1/2·u ≤ (1 + −t)·u                      11
+            = (1 + −t)·exp(t) − 1 + t²        12
+            ≤ t²                              13
+
+15. u ≤ 2·t²
+    inequalities
+      1/2·u ≤ t²      14
+      u ≤ 2·t²        multiplying by 2
+
+16. |u| = u
+    def:abs x := u, from 3
+
+17. |exp(t) − 1 − t| ≤ 2·t²
+    calculation
+      |exp(t) − 1 − t| = |u|       D1
+                       = u         16
+                       ≤ 2·t²      15
+
+theorem derivative-exp-multiple
+  note        With w = x − c, the difference quotient of exp(s·x) at c is
+              exp(s·c)·(exp(s·w) − 1)/w. By exp-near-zero it is within
+              2·s²·exp(s·c)·|w| of s·exp(s·c).
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let s ∈ ℝ                                                           (H3)
+  let c ∈ ℝ                                                           (H4)
+  let r ∈ ℝ                                                           (H5)
+  assume r > 0                                                        (H6)
+  assume (c − r, c + r) ⊆ D                                           (H7)
+  assume for all x ∈ D, h(x) = exp(s·x)                               (H8)
+  then h has derivative s·exp(s·c) at c
+  suffices    for all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of h, and (|(h(x) − h(c))/(x − c) − s·exp(s·c)| < ε for all x ∈ ℝ with 0 < |x − c| < δ)    (G)
+              def:has-derivative f := h, L := s·exp(s·c), from G
+  by          proof
+
+let ε ∈ ℝ                                                             (K1)
+assume ε > 0                                                          (A1)
+
+let E = exp(s·c), a real number                                       (D1)
+    membership
+    reads exp(s·x) at c
+
+1.  exp(s·c) > 0
+    mun:exp-positive x := s·c
+
+2.  E > 0
+    substitute E = exp(s·c) (D1) into line 1
+
+3.  E ≥ 0
+    inequalities
+      E > 0      2
+      E ≥ 0      weakening
+
+4.  s² ≥ 0
+    mun:square-nonneg x := s
+
+5.  E·s² ≥ 0
+    mun:product-nonneg x := E, y := s², from 3, 4
+
+let d = 2·(E·s²) + 1, a real number                                   (D2)
+    membership
+    reads one more than the bound on the quotient's slope
+
+6.  2·(E·s²) ≥ 0
+    inequalities
+      E·s² ≥ 0              5
+      2·(E·s²) ≥ 0          multiplying by 2
+
+7.  d > 0
+    inequalities, from D2, 6
+
+8.  ε/d > 0
+    mun:quotient-positive x := ε, y := d, from A1, 7
+
+9.  d ≠ 0
+    inequalities
+      d > 0      7
+      d ≠ 0      weakening
+
+10. |s| ≥ 0
+    mun:abs-nonneg x := s
+
+let k = 2·(|s| + 1), a real number                                    (D3)
+    membership
+    reads twice one more than the size of s
+
+11. 2·|s| ≥ 0
+    inequalities
+      |s| ≥ 0               10
+      2·|s| ≥ 0             multiplying by 2
+
+12. k > 0
+    inequalities, from D3, 11
+
+13. 1/k > 0
+    mun:quotient-positive x := 1, y := k, from 12
+
+14. k ≠ 0
+    inequalities
+      k > 0      12
+      k ≠ 0      weakening
+
+let q = min(1/k, ε/d), a real number                                  (D4)
+    mun:min-real x := 1/k, y := ε/d, from 9, 14
+    reads how near c brings the quotient within ε
+
+let m = min(r, q), a real number                                      (D5)
+    mun:min-real x := r, y := q
+    reads the smaller of r and q
+
+15. 0 < q
+    mun:lt-min z := 0, x := 1/k, y := ε/d, from D4, 8, 9, 13, 14
+
+16. 0 < m
+    mun:lt-min z := 0, x := r, y := q, from D5, H6, 15
+
+17. (c − m, c + m) ⊆ D
+    mun:interval-shrinks a := c, p := r, from D5, H1, H7
+
+18. (c − m, c + m) ⊆ the domain of h
+    substitute
+      (c − m, c + m) ⊆ D                    17
+      (c − m, c + m) ⊆ the domain of h      mun:function-domain f := h
+
+19. c ∈ (c − m, c + m)
+    mun:interval-centre a := c, δ := m, from 16
+
+20. c ∈ D
+    mun:in-subset, from 17, 19
+
+21. h(c) = exp(s·c)
+    instantiate x := c in H8, from 20
+
+22. h(c) = E
+    substitute E = exp(s·c) (D1) into line 21
+
+23. |E| = E
+    def:abs x := E, from 3
+
+24. |(h(x) − h(c))/(x − c) − s·exp(s·c)| < ε for all x ∈ ℝ with 0 < |x − c| < m
+    proof
+    let x ∈ ℝ                                                         (K2)
+    assume 0 < |x − c| < m                                            (A2)
+
+    24.1.  x ∈ (c − m, c + m)
+           mun:interval-member a := c, δ := m, from A2
+
+    24.2.  x ∈ D
+           mun:in-subset, from 17, 24.1
+
+    24.3.  h(x) = exp(s·x)
+           instantiate x := x in H8, from 24.2
+
+    let w = x − c, a real number                                      (D6)
+        membership
+        reads how far x is from c
+
+    24.4.  w ≠ 0
+           mun:abs-positive x := w, from A2, D6
+
+    24.5.  0 < |w|
+           substitute w = x − c (D6) into A2
+
+    24.6.   |w| ≠ 0
+           inequalities
+             0 < |w|       24.5
+             |w| > 0       restate
+             |w| ≠ 0       weakening
+
+    24.7.  |w| < r. |w| < q.
+           mun:lt-min z := |w|, x := r, y := q, from A2, D5, D6
+
+    24.8.  |w| < 1/k. |w| < ε/d.
+           mun:lt-min z := |w|, x := 1/k, y := ε/d, from D4, 9, 14, 24.7
+
+    24.9.   |w| ≤ 1/k
+           inequalities
+             |w| < 1/k      24.8
+             |w| ≤ 1/k      weakening
+           requires k ≠ 0: from 14
+
+    24.10.  |w| ≤ ε/d
+           inequalities
+             |w| < ε/d      24.8
+             |w| ≤ ε/d      weakening
+           requires d ≠ 0: from 9
+
+    24.11. k·|w| ≤ 1
+           calculation
+             k·|w| ≤ k·(1/k)      mun:multiply-le x := |w|, y := 1/k, c := k, from 12, 24.9
+                   = 1            algebra
+           requires k ≠ 0: from 14
+
+    24.12. |s·w| = |s|·|w|
+           mun:abs-product x := s, y := w
+
+    24.13. k·|w| = 2·(|s|·|w|) + 2·|w|
+           algebra, from D3
+
+    24.14. 2·|w| > 0
+           inequalities
+             0 < |w|           24.5
+             0 < 2·|w|         multiplying by 2
+             2·|w| > 0         restate
+
+    24.15. 2·(|s|·|w|) ≤ 2·(|s|·|w|) + 2·|w|
+           inequalities
+             2·|w| > 0                                  24.14
+             2·(|s|·|w|) + 2·|w| > 2·(|s|·|w|)          adding 2·(|s|·|w|)
+             2·(|s|·|w|) + 2·|w| ≥ 2·(|s|·|w|)          weakening
+             2·(|s|·|w|) ≤ 2·(|s|·|w|) + 2·|w|          restate
+
+    24.16. 2·(|s|·|w|) ≤ 1
+           calculation
+             2·(|s|·|w|) ≤ 2·(|s|·|w|) + 2·|w|      24.15
+                         = k·|w|                    24.13
+                         ≤ 1                        24.11
+
+    24.17. |s|·|w| ≤ 1/2
+           inequalities
+             2·(|s|·|w|) ≤ 1       24.16
+             |s|·|w| ≤ 1/2         multiplying by 1/2
+
+    24.18. |s·w| ≤ 1/2
+           substitute |s·w| = |s|·|w| (line 24.12) into line 24.17
+
+    24.19. |exp(s·w) − 1 − s·w| ≤ 2·(s·w)²
+           mun:exp-near-zero t := s·w, from 24.18
+
+    24.20. h(x) = E·exp(s·w)
+           calculation
+             h(x) = exp(s·x)               24.3
+                  = exp(s·c + s·w)         algebra, from D6
+                  = exp(s·c)·exp(s·w)      mun:exp-sum a := s·c, b := s·w
+                  = E·exp(s·w)             D1
+
+    let u = exp(s·w) − 1 − s·w, a real number                         (D7)
+        membership
+        reads how far exp(s·w) is above its line at 0
+
+    24.21. (h(x) − h(c))/(x − c) − s·exp(s·c) = E·u/w
+           calculation
+             (h(x) − h(c))/(x − c) − s·exp(s·c) = (E·exp(s·w) − h(c))/(x − c) − s·exp(s·c)      substitute line 24.20
+                                                = (E·exp(s·w) − E)/(x − c) − s·exp(s·c)         substitute line 22
+                                                = (E·exp(s·w) − E)/w − s·exp(s·c)               D6
+                                                = (E·exp(s·w) − E)/w − s·E                      D1
+                                                = E·(exp(s·w) − 1 − s·w)/w       algebra
+                                                = E·u/w                          D7
+           requires x − c ≠ 0: from D6, 24.4
+           requires w ≠ 0: from 24.4
+
+    24.22.  |w|² = w²
+           mun:abs-square x := w
+
+    24.23. |E·u| ≤ 2·(E·s²)·|w|²
+           calculation
+             |E·u| = |E|·|u|              mun:abs-product x := E, y := u
+                   = E·|u|                substitute line 23
+                   ≤ E·(2·(s·w)²)         mun:multiply-le x := |u|, y := 2·(s·w)², c := E, from D7, 2, 24.19
+                   = 2·(E·s²)·w²          algebra
+                   = 2·(E·s²)·|w|²        substitute line 24.22
+
+    24.24. |E·u/w| ≤ 2·(E·s²)·|w|
+           calculation
+             |E·u/w| = |E·u|/|w|                    mun:abs-quotient x := E·u, y := w, from 24.4
+                     ≤ 2·(E·s²)·|w|²/|w|            mun:divide-le x := |E·u|, y := 2·(E·s²)·|w|², c := |w|, from 24.5, 24.23
+                     = 2·(E·s²)·|w|                 algebra
+           requires |w| ≠ 0: from 24.6
+
+    24.25.  2·(E·s²)·|w| < 2·(E·s²)·|w| + |w|
+           inequalities
+             0 < |w|                                     24.5
+             2·(E·s²)·|w| < 2·(E·s²)·|w| + |w|           adding 2·(E·s²)·|w|
+
+    24.26.  2·(E·s²)·|w| + |w| = d·|w|
+           algebra, from D2
+
+    24.27. 2·(E·s²)·|w| < d·|w|
+           calculation
+             2·(E·s²)·|w| < 2·(E·s²)·|w| + |w|      24.25
+                          = d·|w|                   24.26
+
+    24.28. d·|w| ≤ ε
+           calculation
+             d·|w| ≤ d·(ε/d)      mun:multiply-le x := |w|, y := ε/d, c := d, from 7, 24.10
+                   = ε            algebra
+           requires d ≠ 0: from 9
+
+    24.29. |(h(x) − h(c))/(x − c) − s·exp(s·c)| < ε
+           calculation
+             |(h(x) − h(c))/(x − c) − s·exp(s·c)| = |E·u/w|               substitute line 24.21
+                                                  ≤ 2·(E·s²)·|w|          24.24
+                                                  < d·|w|                 24.27
+                                                  ≤ ε                     24.28
+           requires w ≠ 0: from 24.4
+           requires x − c ≠ 0: from D6, 24.4
+
+25. There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of h, and (|(h(x) − h(c))/(x − c) − s·exp(s·c)| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    exhibit, from 16, 18, 24
+
+theorem derivative-exp
+  note        exp(x) is exp(1·x).
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let r ∈ ℝ                                                           (H4)
+  assume r > 0                                                        (H5)
+  assume (c − r, c + r) ⊆ D                                           (H6)
+  assume for all x ∈ D, h(x) = exp(x)                                 (H7)
+  then h has derivative exp(c) at c
+
+1.  For all x ∈ D, h(x) = exp(1·x).
+    proof
+    let x ∈ D                                                         (K1)
+
+    1.1.  x ∈ ℝ
+          mun:in-subset, from H1, K1
+
+    1.2.  h(x) = exp(1·x)
+          calculation
+            h(x) = exp(x)        instantiate x := x in H7, from K1
+                 = exp(1·x)      algebra, from 1.1
+
+2.  h has derivative 1·exp(1·c) at c
+    thm:derivative-exp-multiple s := 1, from H1, H5, H6, 1
+
+3.  1·exp(1·c) = exp(c)
+    algebra
+
+4.  h has derivative exp(c) at c
+    substitute 1·exp(1·c) = exp(c) (line 3) into line 2
+
+theorem exp-nth-derivative
+  note        By induction: the k-th derivative is exp, so its derivative at
+              every x is exp(x).
+  let f : ℝ → ℝ                                                       (H1)
+  assume for all x ∈ ℝ, f(x) = exp(x)                                 (H2)
+  then for all k ∈ ℕ₀, for all x ∈ ℝ, x ∈ the domain of f⁽ᵏ⁾ and f⁽ᵏ⁾(x) = exp(x)
+
+1.  For all k ∈ ℕ₀, for all x ∈ ℝ, x ∈ the domain of f⁽ᵏ⁾ and f⁽ᵏ⁾(x) = exp(x).
+    induction on k starting at 0
+
+    base
+    1.1.  f⁽⁰⁾ = f
+          def:nth-derivative
+
+    1.2.  For all x ∈ ℝ, x ∈ the domain of f⁽⁰⁾ and f⁽⁰⁾(x) = exp(x).
+          proof
+          let x ∈ ℝ                                                   (K1)
+
+          1.2.1.  x ∈ the domain of f
+                  substitute
+                    x ∈ ℝ                       K1
+                    x ∈ the domain of f         mun:function-domain
+
+          1.2.2.  f(x) = exp(x)
+                  instantiate x := x in H2
+
+          1.2.3.  x ∈ the domain of f and f(x) = exp(x)
+                  join 1.2.1, 1.2.2
+
+          1.2.4.  x ∈ the domain of f⁽⁰⁾ and f⁽⁰⁾(x) = exp(x)
+                  substitute f⁽⁰⁾ = f (line 1.1) into line 1.2.3
+
+    step
+    let k ∈ ℕ₀                                                        (K1)
+    assume step 1 is true for k, the induction hypothesis             (IH)
+
+    1.3.  The domain of f⁽ᵏ⁾ ⊆ ℝ. f⁽ᵏ⁾ : the domain of f⁽ᵏ⁾ → ℝ.
+          mun:nth-derivative-function D := ℝ
+          requires ℝ ⊆ ℝ: mun:subset-self X := ℝ
+
+    1.4.  (f⁽ᵏ⁾)′ = f⁽ᵏ⁺¹⁾
+          thm:next-derivative D := ℝ
+          requires ℝ ⊆ ℝ: mun:subset-self X := ℝ
+
+    1.5.  For all x ∈ the domain of f⁽ᵏ⁾, f⁽ᵏ⁾(x) = exp(x).
+          proof
+          let x ∈ the domain of f⁽ᵏ⁾                                  (K2)
+
+          1.5.1.  x ∈ ℝ
+                  mun:in-subset, from K2, 1.3
+
+          1.5.2.  x ∈ the domain of f⁽ᵏ⁾. f⁽ᵏ⁾(x) = exp(x).
+                  instantiate x := x in IH, from 1.5.1
+
+          1.5.3.  f⁽ᵏ⁾(x) = exp(x)
+                  restate 1.5.2
+
+    1.6.  For all x ∈ ℝ, x ∈ the domain of f⁽ᵏ⁺¹⁾ and f⁽ᵏ⁺¹⁾(x) = exp(x).
+          proof
+          let x ∈ ℝ                                                   (K3)
+
+          1.6.1.  For all y ∈ (x − 1, x + 1), y ∈ the domain of f⁽ᵏ⁾.
+                  proof
+                  let y ∈ (x − 1, x + 1)                              (K4)
+
+                  1.6.1.1.  y ∈ the domain of f⁽ᵏ⁾. f⁽ᵏ⁾(y) = exp(y).
+                            instantiate x := y in IH
+
+                  1.6.1.2.  y ∈ the domain of f⁽ᵏ⁾
+                            restate 1.6.1.1
+
+          1.6.2.  (x − 1, x + 1) ⊆ the domain of f⁽ᵏ⁾
+                  def:subset, from 1.6.1
+
+          1.6.3.  f⁽ᵏ⁾ has derivative exp(x) at x
+                  thm:derivative-exp D := the domain of f⁽ᵏ⁾, h := f⁽ᵏ⁾, c := x, r := 1, from 1.3, 1.5, 1.6.2
+
+          1.6.4.  x ∈ the domain of (f⁽ᵏ⁾)′. (f⁽ᵏ⁾)′(x) = exp(x).
+                  thm:derivative-value D := the domain of f⁽ᵏ⁾, f := f⁽ᵏ⁾, c := x, L := exp(x), from 1.3, 1.6.3
+
+          1.6.5.  x ∈ the domain of (f⁽ᵏ⁾)′ and (f⁽ᵏ⁾)′(x) = exp(x)
+                  restate 1.6.4
+
+          1.6.6.  x ∈ the domain of f⁽ᵏ⁺¹⁾ and f⁽ᵏ⁺¹⁾(x) = exp(x)
+                  substitute (f⁽ᵏ⁾)′ = f⁽ᵏ⁺¹⁾ (line 1.4) into line 1.6.5
+
+theorem exp-increasing
+  note        exp(b) is exp(a)·exp(b − a), and exp(b − a) is at least
+              1 + (b − a), which is at least 1.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  then exp(a) ≤ exp(b)
+
+1.  1 + (b − a) ≤ exp(b − a)
+    thm:one-plus-at-most-exp x := b − a
+
+2.  1 ≤ 1 + (b − a)
+    inequalities
+      a ≤ b                  H3
+      1 ≤ 1 + (b − a)        adding 1 − a
+
+3.  1 ≤ exp(b − a)
+    transitivity, from 2, 1
+
+4.  exp(a) > 0
+    mun:exp-positive x := a
+
+5.  exp(a) ≤ exp(b)
+    calculation
+      exp(a) = exp(a)·1               algebra
+             ≤ exp(a)·exp(b − a)      mun:multiply-le x := 1, y := exp(b − a), c := exp(a), from 3, 4
+             = exp(a + (b − a))       mun:exp-sum a := a, b := b − a
+             = exp(b)                 algebra

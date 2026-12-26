@@ -1,4 +1,4 @@
-import definition         stdlib/calculus/tends-to
+import definition         stdlib/sequences/sequence-limit
 import theorem            stdlib/numbers/archimedean-natural
 import mundane theorem    stdlib/numbers/abs-difference-lt
 
@@ -14,21 +14,21 @@ theorem squeeze-for-sequences
   let c : ℕ → ℝ                                                       (H3)
   let L ∈ ℝ                                                           (H4)
   assume there is M ∈ ℤ with (a(n) ≤ b(n) and b(n) ≤ c(n)) for all n > M   (H5)
-  assume a(n) → L as n → ∞                                            (H6)
-  assume c(n) → L as n → ∞                                            (H7)
-  then        b(n) → L as n → ∞
+  assume lim(n → ∞) a(n) = L                                          (H6)
+  assume lim(n → ∞) c(n) = L                                          (H7)
+  then lim(n → ∞) b(n) = L
   suffices    for all ε > 0, there exists N ∈ ℕ such that |b(n) − L| < ε for all n ≥ N   (G)
-              def:tends-to x := b, from G
+              def:sequence-limit x := b, from G
   by          proof
 
 let ε ∈ ℝ                                                             (K1)
 assume ε > 0                                                          (A1)
 
 1.  For all ε > 0, there exists N ∈ ℕ such that |a(n) − L| < ε for all n ≥ N.
-    def:tends-to x := a, from H6
+    def:sequence-limit x := a, from H6
 
 2.  For all ε > 0, there exists N ∈ ℕ such that |c(n) − L| < ε for all n ≥ N.
-    def:tends-to x := c, from H7
+    def:sequence-limit x := c, from H7
 
 3.  There exists N ∈ ℕ such that |a(n) − L| < ε for all n ≥ N.
     instantiate ε := ε in line 1, from A1

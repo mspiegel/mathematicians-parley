@@ -3,8 +3,6 @@ module
 public import Mathlib.Algebra.Group.DivInvMonoid
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Group.Unbundled.Abs
-public import Mathlib.Analysis.Complex.Order
-public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Order.Interval.Finset.Defs
@@ -30,9 +28,6 @@ namespace Parley.Tests.Stdlib.Numbers.AbsQuotient
 theorem abs_quotient (x : ℝ) (y : ℝ) (hH3 : y ≠ 0) :
     abs (x / y) = abs x / abs y := by
   -- 1. mun:numbers-abs-quotient, from H3
-  have r252_1 : abs y > 0 := by
-    have hI : abs y > 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (y : ℂ)))).mp (by exact_mod_cast hH3))
-    exact hI
   exact (Parley.Items.Stdlib.Numbers.mun_abs_quotient (x := x) (y := y) hH3)
 
 end Parley.Tests.Stdlib.Numbers.AbsQuotient

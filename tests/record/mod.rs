@@ -11,8 +11,8 @@ use std::slice;
 
 use parley::checker::record::{
     Added, AlgebraMade, Cited, DomainSaid, DroppedIn, Facing, First, FirstAt, InDomain,
-    NonzeroBy, OrderFact, OrderPart, Restated, RowAndColumn, Shown, ShownPart,
-    StatedIn, SuppliedBy, Unfolded, Weighed, REQUIRES_PREFIX,
+    MemberBound, NonzeroBy, OrderFact, OrderPart, Restated, RowAndColumn, Shown,
+    ShownPart, StatedIn, SuppliedBy, Unfolded, Weighed, REQUIRES_PREFIX,
 };
 use parley::checker::CheckedCorpus;
 use parley::citing::finite::{FiniteBy, Making};
@@ -292,33 +292,7 @@ pub fn printed_but(
     }
     for (line, applied) in &record.domains_read {
         for one in applied {
-            let by = match &one.said {
-                DomainSaid::Line { at, .. } => place(at),
-                DomainSaid::Introduced(at) => {
-                    format!("its introduction, {}", place(at))
-                }
-                DomainSaid::TakenFrom(at) => {
-                    format!("the set it is taken from, {}", place(at))
-                }
-                DomainSaid::Member { set } => {
-                    format!("the claim's member, of {}", g.print(set))
-                }
-                DomainSaid::SumRange { range } => {
-                    format!("the sum's range, {}", g.print(range))
-                }
-                DomainSaid::LimitIndex => "the sequence's index".to_string(),
-                DomainSaid::Shown { shown, .. } => shown_words(shown, g),
-                DomainSaid::ShownReadOut { shown, read, .. } => {
-                    format!(
-                        "{}, written out as {}",
-                        shown_words(shown, g),
-                        g.print(read)
-                    )
-                }
-                DomainSaid::Supplied(by) => {
-                    format!("what supplies a hypothesis, {}", supplier(g, by))
-                }
-            };
+            let by = domain_said(&one.said, g);
             let whose = match one.define() {
                 Some(_) => "define's",
                 None => "map's",
@@ -442,6 +416,9 @@ pub fn printed_but(
         }
     }
     for (line, reads) in &record.identities_dropped {
+        // The facts a step's memberships read are read in the order the
+        // values its citation gives are asked in, which says nothing.
+        let mut facts: Vec<String> = Vec::new();
         for read in reads {
             let formula = match &read.read {
                 DroppedIn::Claim => "its claim".to_string(),
@@ -455,6 +432,14 @@ pub fn printed_but(
                 DroppedIn::Case { line } => format!("its case at page line {line}"),
                 DroppedIn::Hypothesis { index } => format!("hypothesis {index}"),
                 DroppedIn::Instance { line } => format!("line {line} at its values"),
+                DroppedIn::Condition { index, line } => match line {
+                    true => format!("the line supplying its condition {index}"),
+                    false => format!("its condition {index} at its values"),
+                },
+                DroppedIn::Guard { index, line } => match line {
+                    true => format!("the line putting its value {index} in its set"),
+                    false => format!("the membership of its value {index}"),
+                },
                 DroppedIn::Concluded { index } => {
                     format!("its item's sentence {index} at its values")
                 }
@@ -473,6 +458,10 @@ pub fn printed_but(
                         false => format!("its chain's {end} end"),
                     }
                 }
+                DroppedIn::ChainJoint { link, before } => match before {
+                    true => format!("the end its chain's link {link} meets"),
+                    false => format!("the start of its chain's link {link}"),
+                },
                 DroppedIn::RuleValue { claim } => match claim {
                     true => "the claim's side its recursion's rule meets".to_string(),
                     false => "its recursion's rule at the claim's point".to_string(),
@@ -495,12 +484,23 @@ pub fn printed_but(
                     false => format!("its link at page line {line}"),
                 },
                 DroppedIn::Fact => "a fact a membership read".to_string(),
+                DroppedIn::DefineEquation { at, right } => {
+                    let side = if *right { "right" } else { "left" };
+                    let line = at.line;
+                    match at.in_chain {
+                        Some(link) => format!(
+                            "the {side} side of its chain's link {link}, its define read out"
+                        ),
+                        None => format!(
+                            "the {side} side at page line {line}, its define read out"
+                        ),
+                    }
+                }
             };
             // A requires line turned round holds each drop on the other side.
             let turned = matches!(read.read, DroppedIn::Requires { line } if flipped(&reason_at(line)));
             for d in &read.drops {
-                writeln!(
-                    out,
+                let said = format!(
                     "{} reads {formula}, {}, without the {} of {} at {:?}, leaving {} {}",
                     reason_at(*line),
                     g.print(&sides_turned(&read.formula, turned)),
@@ -509,9 +509,16 @@ pub fn printed_but(
                     side_turned(&read.formula, &d.at, turned),
                     g.print(&d.left),
                     shown_words(&d.shown, g)
-                )
-                .unwrap();
+                );
+                match read.read {
+                    DroppedIn::Fact => facts.push(said),
+                    _ => writeln!(out, "{said}").unwrap(),
+                }
             }
+        }
+        facts.sort();
+        for said in facts {
+            writeln!(out, "{said}").unwrap();
         }
     }
     for (line, names) in &record.defines_read {
@@ -604,6 +611,7 @@ fn making(made: &Making, g: &Grammar) -> String {
         Making::Powerset(a) => format!("Powerset({})", finite_why(a, g)),
         Making::Builder(a) => format!("Builder({})", finite_why(a, g)),
         Making::Image(a) => format!("Image({})", finite_why(a, g)),
+        Making::Mapped(a) => format!("Mapped({})", finite_why(a, g)),
         Making::Coset(a) => format!("Coset({})", finite_why(a, g)),
         Making::Applied(name) => format!("Applied({name:?})"),
         Making::Functions(a, b) => {
@@ -968,16 +976,63 @@ fn order_part(part: &OrderPart, flipped: bool) -> String {
         write!(said, " weakened from {w:?}").unwrap();
     }
     if let Some(c) = &part.combination {
-        write!(said, " as {}", weighed(c)).unwrap();
+        write!(said, " as {}", weighed(c, &order_fact)).unwrap();
     }
     said
 }
 
+/// What puts a define's or a map's argument in its domain.
+fn domain_said(said: &DomainSaid, g: &Grammar) -> String {
+    match said {
+        DomainSaid::Line { at, .. } => place(at),
+        DomainSaid::Introduced(at) => {
+            format!("its introduction, {}", place(at))
+        }
+        DomainSaid::TakenFrom(at) => {
+            format!("the set it is taken from, {}", place(at))
+        }
+        DomainSaid::Member { set } => {
+            format!("the claim's member, of {}", g.print(set))
+        }
+        DomainSaid::SumRange { range } => {
+            format!("the sum's range, {}", g.print(range))
+        }
+        DomainSaid::Shown { shown, .. } => shown_words(shown, g),
+        DomainSaid::ShownReadOut { shown, read, .. } => {
+            format!(
+                "{}, written out as {}",
+                shown_words(shown, g),
+                g.print(read)
+            )
+        }
+        DomainSaid::Supplied(by) => {
+            format!("what supplies a hypothesis, {}", supplier(g, by))
+        }
+        DomainSaid::Between { low, high } => {
+            let bound = |b: &MemberBound| {
+                format!("{} by {}", g.print(&b.bound), g.print(&b.member))
+            };
+            format!(
+                "its ends, at least the first by {}, at most the last by {}",
+                weighed(low, &bound),
+                weighed(high, &bound)
+            )
+        }
+        DomainSaid::Valued { typed, by, at } => format!(
+            "the type {}, from {}, its own argument {} there by {}",
+            g.print(typed),
+            supplier(g, by),
+            g.print(&at.arg),
+            domain_said(&at.said, g)
+        ),
+    }
+}
+
 /// How an order step's part combines its facts (`record::Weighed`): each
 /// fact and the claim denied at its multiple, and a split's two readings.
-fn weighed(found: &Weighed<OrderFact>) -> String {
-    let added = |a: &Added<OrderFact>| match a {
-        Added::Fact(f) => order_fact(f),
+fn weighed<F>(found: &Weighed<F>, fact: &dyn Fn(&F) -> String) -> String {
+    let added = |a: &Added<F>| match a {
+        Added::Fact(f) => fact(f),
         Added::Denied => "the claim denied".to_string(),
     };
     match found {
@@ -989,8 +1044,8 @@ fn weighed(found: &Weighed<OrderFact>) -> String {
         Weighed::Split { at, below, above } => format!(
             "{} taken both ways, below ({}), above ({})",
             added(at),
-            weighed(below),
-            weighed(above)
+            weighed(below, fact),
+            weighed(above, fact)
         ),
     }
 }
@@ -1161,7 +1216,10 @@ fn supplier(g: &Grammar, by: &SuppliedBy) -> String {
             }
             said
         }
-        SuppliedBy::Through { carrier, member } => {
+        // How the fact met the line at the member is a backend's to read.
+        SuppliedBy::Through {
+            carrier, member, ..
+        } => {
             format!(
                 "through {} and {}",
                 supplier(g, carrier),

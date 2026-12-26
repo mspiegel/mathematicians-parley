@@ -1,3 +1,5 @@
+import definition         stdlib/integrals/integral
+
 theorem integral-letters
   note        The integral's notation, ∫(a to b) f(t) dt, binds the letter
               after d, whichever it is: the define writes the integrand over
@@ -25,4 +27,54 @@ theorem integral-over-a-letter-in-use
   then J = ∫(a to b) t dt
 
 1.  J = ∫(a to b) t dt
+    D1
+
+theorem integral-of-a-named-function
+  note        f may be a function on more than the interval: the integral is
+              of f(t) for t between the ends.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let f : ℝ → ℝ                                                       (H3)
+  let A = ∫(a to b) f(t) dt                                           (D1)
+         reads the integral of f from a to b
+  then A = ∫(a to b) f(s) ds
+
+1.  A = ∫(a to b) f(s) ds
+    D1
+
+theorem integral-of-a-quotient
+  note        A condition of the integrand is asked for every t from a to b.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume for all t ∈ [a, b], t ≠ 0                                    (H3)
+  let Q = ∫(a to b) 1/t dt                                            (D1)
+         requires for all t ∈ [a, b], t ≠ 0: from H3
+         reads the integral of 1/t from a to b
+  then Q = ∫(a to b) 1/u du
+
+1.  Q = ∫(a to b) 1/u du
+    D1
+    requires for all t ∈ [a, b], t ≠ 0: from H3
+
+theorem integral-to-a-letter
+  note        An end may be a letter, so an integral is a function of it.
+  let a ∈ ℝ                                                           (H1)
+  let f : ℝ → ℝ                                                       (H2)
+  let G(x) = ∫(a to x) f(t) dt, for x ∈ ℝ                             (D1)
+         reads the integral of f from a up to x
+  let c ∈ ℝ                                                           (H3)
+  then G(c) = ∫(a to c) f(t) dt
+
+1.  G(c) = ∫(a to c) f(t) dt
+    D1
+
+theorem integral-on-its-domain
+  note        g is a function on the interval alone, and the integral asks it
+              for no value outside.
+  let g : [0, 1] → ℝ                                                  (H1)
+  let A = ∫(0 to 1) g(t) dt                                           (D1)
+         reads the integral of g from 0 to 1
+  then A = ∫(0 to 1) g(s) ds
+
+1.  A = ∫(0 to 1) g(s) ds
     D1

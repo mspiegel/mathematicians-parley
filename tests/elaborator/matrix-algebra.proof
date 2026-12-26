@@ -59,7 +59,7 @@ theorem matrix-algebra-complex
   let t ∈ ℂ                                                           (H2)
   let A be an n × n matrix over ℂ                                     (H3)
   let B be an n × n matrix over ℂ                                     (H4)
-  let I = the n × n identity matrix                                   (H5)
+  let I be the n × n identity matrix                                  (H5)
       reads the identity
   then (t · I − A) · B = t · B − A · B + A^0 · B − B
 

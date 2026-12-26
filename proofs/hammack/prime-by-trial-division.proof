@@ -44,7 +44,7 @@ lemma divisor-exceeds-root
           join H3, 2.3
 
     2.5.  If 2 ≤ d and d ≤ √p then not (d divides p).
-          instantiate n := d in H5, from H2
+          instantiate n := d in H5
 
     2.6.  not (d divides p)
           mun:modus-ponens P := 2 ≤ d and d ≤ √p, from 2.4, 2.5, contradicting H4

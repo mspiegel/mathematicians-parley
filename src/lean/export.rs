@@ -5,9 +5,10 @@
 //! numbers of its name, type and value (`format_ndjson.md` in its
 //! repository). This reads the names, the expressions and the declarations,
 //! and answers two questions of a declaration: which axioms it rests on, and
-//! which arithmetic its statement does in which type.
+//! whether its statement subtracts or divides in a type that computes
+//! otherwise than the page does.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use indexmap::IndexMap;
 use serde_json::{from_str, Value};
@@ -294,6 +295,16 @@ impl Export {
         }
     }
 
+    /// Whether the export declares an axiom beyond Lean's own. It declares
+    /// what the declarations asked for reach and nothing else, so where it
+    /// declares none, none of them rests on one: `axioms` walks all that one
+    /// declaration reaches, and is for saying which do where some may.
+    pub fn declares_axioms(&self) -> bool {
+        self.decls.iter().any(|(name, d)| {
+            d.kind == "axiom" && !STANDARD_AXIOMS.contains(&name.as_str())
+        })
+    }
+
     /// Every axiom a declaration rests on, through the types and values of
     /// every constant it reaches.
     pub fn axioms(&self, decl: &str) -> BTreeSet<String> {
@@ -353,10 +364,10 @@ impl Export {
         }
     }
 
-    /// Each arithmetic operation a declaration's statement does, by the
-    /// operation and the type it is done in, counted.
-    pub fn arithmetic(&self, decl: &str) -> BTreeMap<(String, String), usize> {
-        let mut out = BTreeMap::new();
+    /// Each operation a declaration's statement does in a type that computes
+    /// otherwise than the page does (`unfaithful`), said once.
+    pub fn unfaithful(&self, decl: &str) -> BTreeSet<String> {
+        let mut out = BTreeSet::new();
         let Some(d) = self.decls.get(decl) else {
             return out;
         };
@@ -374,7 +385,7 @@ impl Export {
                             .first()
                             .and_then(|t| self.spine(*t).constant)
                             .unwrap_or_default();
-                        *out.entry((op.to_string(), ty)).or_insert(0) += 1;
+                        out.extend(unfaithful(op, &ty));
                     }
                     // A head that is no constant, the map of
                     // `(fun y => y + 1) x`, does arithmetic of its own.
@@ -461,7 +472,7 @@ pub const STANDARD_AXIOMS: [&str; 3] = ["propext", "Classical.choice", "Quot.sou
 /// Why an operation in a type is not the page's: subtraction and negation
 /// in ℕ stop at 0, and division in ℕ or ℤ rounds down. None where the type
 /// computes as the page does.
-pub fn unfaithful(op: &str, ty: &str) -> Option<String> {
+fn unfaithful(op: &str, ty: &str) -> Option<String> {
     match (op, ty) {
         ("subtraction" | "negation", "Nat") => {
             Some(format!("{op} in ℕ, where it stops at 0"))
@@ -471,5 +482,50 @@ pub fn unfaithful(op: &str, ty: &str) -> Option<String> {
             if ty == "Nat" { "ℕ" } else { "ℤ" }
         )),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An export of `t : a - b`, the subtraction in the type `ty`, whose
+    /// proof is the constant `proof`, an axiom.
+    fn export_of(ty: &str, proof: &str) -> Export {
+        let names = ["HSub", "hSub", ty, proof, "t"];
+        let mut lines: Vec<String> = Vec::new();
+        for (i, name) in names.iter().enumerate() {
+            // `hSub` is written under `HSub`, and the rest stand alone.
+            let pre = usize::from(i == 1);
+            lines.push(format!(
+                r#"{{"in":{},"str":{{"pre":{pre},"str":"{name}"}}}}"#,
+                i + 1
+            ));
+        }
+        for (i, name) in [2, 3, 4].iter().enumerate() {
+            lines.push(format!(r#"{{"ie":{i},"const":{{"name":{name},"us":[]}}}}"#));
+        }
+        lines.push(r#"{"ie":3,"app":{"fn":0,"arg":1}}"#.to_string());
+        lines.push(r#"{"axiom":{"name":4,"type":1}}"#.to_string());
+        lines.push(r#"{"thm":{"name":5,"type":3,"value":2}}"#.to_string());
+        Export::read(&lines.join("\n")).expect("the export reads")
+    }
+
+    #[test]
+    fn a_subtraction_in_the_naturals_is_not_the_pages() {
+        let said = export_of("Nat", "propext").unfaithful("t");
+        assert_eq!(
+            said.into_iter().collect::<Vec<_>>(),
+            ["subtraction in ℕ, where it stops at 0"]
+        );
+        assert!(export_of("Rat", "propext").unfaithful("t").is_empty());
+    }
+
+    #[test]
+    fn a_proof_left_as_sorry_declares_an_axiom() {
+        let left = export_of("Rat", "sorryAx");
+        assert!(left.declares_axioms());
+        assert_eq!(left.axioms("t"), BTreeSet::from(["sorryAx".to_string()]));
+        assert!(!export_of("Rat", "propext").declares_axioms());
     }
 }

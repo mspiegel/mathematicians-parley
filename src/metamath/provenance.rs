@@ -715,24 +715,28 @@ impl<'a> Elaborator<'a> {
                 },
             );
         }
-        let SuppliedBy::Through { carrier, member } = by else {
-            return Ok(None);
-        };
-        self.through_proof(&carrier, &member, term, scope, facts)
+        self.through_proof(&by, term, scope, facts)
     }
 
     /// ( scope -> term ) for a membership a function's type or a subset
     /// carries (`SuppliedBy::Through`), from the two facts the record names:
     /// the carrier and the member's membership; None where the record's
-    /// facts do not give it.
+    /// facts do not give it, or `by` is no such record.
     pub(in crate::metamath) fn through_proof(
         &mut self,
-        carrier: &SuppliedBy,
-        member: &SuppliedBy,
+        by: &SuppliedBy,
         term: &Rpn,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<Route<Proof>>> {
+        let SuppliedBy::Through {
+            carrier,
+            member,
+            meeting,
+        } = by
+        else {
+            return Ok(None);
+        };
         let wanted = self.to_term(term);
         if wanted.label() == Some("wcel") && wanted.children().len() == 2 {
             let typed = self.through_type(carrier, member, &wanted, scope, facts)?;
@@ -742,10 +746,23 @@ impl<'a> Elaborator<'a> {
         }
         // A "for all" the carrier's line says of each member: `for all k ∈
         // ℕ₀, F(k) ∈ ℝ` at m, or `for all x ∈ ℝ, 1 + x² > 0` at x.
-        match carrier {
-            SuppliedBy::Line(at) => self.line_for_all(at, term, false, scope, facts),
-            _ => Ok(None),
-        }
+        let SuppliedBy::Line(at) = &**carrier else {
+            return Ok(None);
+        };
+        // `0 ≠ 1 + u²` of `for all x ∈ ℝ, 1 + x² ≠ 0`, which the record met
+        // turned: the line says it at the member from its other side.
+        let turned = match meeting {
+            Some(met) if met.turned => self.turned_claim(term),
+            _ => None,
+        };
+        let Some((said, _)) = turned else {
+            return self.line_for_all(at, term, false, scope, facts);
+        };
+        let made = self.line_for_all(at, &said, false, scope, facts)?;
+        Ok(made
+            .and_then(Route::built)
+            .and_then(|p| self.turned_proof(scope, &said, p))
+            .map(|back| Built(back.proof)))
     }
 
     /// `through_proof` for a membership `wanted`, by a function's type or a

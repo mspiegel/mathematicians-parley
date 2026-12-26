@@ -2,10 +2,12 @@ import theorem            stdlib/divisibility/divides-gcd
 import definition         stdlib/divisibility/divides
 import mundane theorem    stdlib/divisibility/divides-one
 import definition         stdlib/divisibility/even
+import mundane theorem    stdlib/divisibility/even-form
 import mundane theorem    stdlib/divisibility/even-or-odd
 import definition         stdlib/divisibility/gcd
 import mundane theorem    stdlib/divisibility/not-both
 import definition         stdlib/divisibility/odd
+import mundane theorem    stdlib/divisibility/odd-form
 import definition         stdlib/numbers/irrational
 import mundane theorem    stdlib/numbers/pos-int-nat
 import mundane theorem    stdlib/numbers/rational-coprime
@@ -20,7 +22,7 @@ lemma odd-square
   then n² is odd
 
 1.  k ∈ ℤ. n = 2k + 1.
-    obtain k: def:odd, from H2
+    obtain k: mun:odd-form, from H2
 
 2.  n² = 2(2k² + 2k) + 1
     calculation
@@ -29,7 +31,7 @@ lemma odd-square
          = 2(2k² + 2k) + 1     algebra
 
 3.  n² is odd
-    def:odd n := n², from 2
+    mun:odd-form n := n², from 2
 
 
 lemma even-square
@@ -122,13 +124,13 @@ theorem sqrt2-irrational
           requires q ≠ 0: weakening, from 2.1
 
     2.4.  p² is even
-          def:even n := p², from 2.3
+          mun:even-form n := p², from 2.3
 
     2.5.  p is even
           lem:even-square n := p, from 2.4
 
     2.6.  r ∈ ℤ. p = 2r.
-          obtain r: def:even n := p, from 2.5
+          obtain r: mun:even-form n := p, from 2.5
 
     2.7.  2q² = 4r²
           calculation
@@ -140,13 +142,13 @@ theorem sqrt2-irrational
           algebra, from 2.7
 
     2.9.  q² is even
-          def:even n := q², from 2.8
+          mun:even-form n := q², from 2.8
 
     2.10. q is even
           lem:even-square n := q, from 2.9
 
     2.11. s ∈ ℤ. q = 2s.
-          obtain s: def:even n := q, from 2.10
+          obtain s: mun:even-form n := q, from 2.10
 
     2.12. 2 divides p
           def:divides d := 2, n := p, from 2.6

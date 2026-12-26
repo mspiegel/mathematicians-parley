@@ -6,14 +6,20 @@ public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.AddTorsor
+public import Mathlib.Analysis.Normed.Group.Defs
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Normed.Ring.Basic
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
+public import Mathlib.Data.Set.Defs
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Affine
+public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -46,11 +52,11 @@ theorem angle_sum (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : LeanBridges.Geometry.Tria
   have s3 : EuclideanGeometry.angle E B C = EuclideanGeometry.angle B C A := by exact (Parley.Stdlib.Geometry.AlternateAngles.alternate_angles (P := C) (Q := A) (R := B) (S := E) (by (have h := hH4; rw [LeanBridges.Geometry.triangle_rot_312 A B C] at h; exact h) : LeanBridges.Geometry.Triangle C A B) s1d s1g)
   -- 4. mun:opposite-sides-off-line A := B, B := C, P := E, Q := A, from 1
   have s4a : B ≠ C := by exact (Parley.Items.Stdlib.Geometry.mun_opposite_sides_off_line_1 (A := B) (B := C) (P := E) (Q := A) s1g)
-  have s4b : ¬ E ∈ LeanBridges.Geometry.line B C := by exact (Parley.Items.Stdlib.Geometry.mun_opposite_sides_off_line_2 (A := B) (B := C) (P := E) (Q := A) s1g)
+  have s4b : ¬ Collinear ℝ {B, C, E} := by exact (Parley.Items.Stdlib.Geometry.mun_opposite_sides_off_line_2 (A := B) (B := C) (P := E) (Q := A) s1g)
   -- 5. calculation
-  have r2315_1 : LeanBridges.Geometry.Triangle C B E := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := E) (Q := B) (R := C) s4a s4b); rw [LeanBridges.Geometry.triangle_swap_13 E B C] at h; exact h) : LeanBridges.Geometry.Triangle C B E)
+  have r2337_1 : LeanBridges.Geometry.Triangle C B E := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := E) (Q := B) (R := C) s4a s4b); rw [LeanBridges.Geometry.triangle_swap_13 E B C] at h; exact h) : LeanBridges.Geometry.Triangle C B E)
   calc EuclideanGeometry.angle B A C + EuclideanGeometry.angle A B C + EuclideanGeometry.angle B C A = EuclideanGeometry.angle D B A + EuclideanGeometry.angle A B C + EuclideanGeometry.angle B C A := congrArg (fun t : ℝ => t + EuclideanGeometry.angle A B C + EuclideanGeometry.angle B C A) s2.symm
     _ = EuclideanGeometry.angle D B A + EuclideanGeometry.angle A B C + EuclideanGeometry.angle E B C := congrArg (fun t : ℝ => EuclideanGeometry.angle D B A + EuclideanGeometry.angle A B C + t) s3.symm
-    _ = (180 : ℝ) * Real.pi / 180 := by exact (Parley.Stdlib.Geometry.AnglesOnALine.angles_on_a_line (P := A) (Q := C) (R := B) (S := D) (T := E) s1e s1h s1f r2315_1)
+    _ = (180 : ℝ) * Real.pi / 180 := by exact (Parley.Stdlib.Geometry.AnglesOnALine.angles_on_a_line (P := A) (Q := C) (R := B) (S := D) (T := E) s1e s1h s1f r2337_1)
 
 end Parley.Stdlib.Geometry.AngleSum

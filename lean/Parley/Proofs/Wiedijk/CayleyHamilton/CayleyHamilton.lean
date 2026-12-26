@@ -99,10 +99,7 @@ theorem cayley_hamilton (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ
     set G : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => t ^ k.toNat • F (k - 1) with hD8
     -- 11.1. membership, from D8, 7
     -- 11.2. thm:product-with-the-adjugate A := t·I − A, from D1
-    have s11_2 : (t • I - A) * Matrix.adjugate (t • I - A) = Matrix.det (t • I - A) • I := by
-      simp only [hD1] at ⊢
-      push_cast at ⊢
-      (have h := (Parley.Items.Stdlib.Matrices.thm_product_with_the_adjugate (n := n) hH1 (A := t • I - A)); push_cast at h; exact h)
+    have s11_2 : (t • I - A) * Matrix.adjugate (t • I - A) = Matrix.det (t • I - A) • I := by exact (Parley.Items.Stdlib.Matrices.thm_product_with_the_adjugate (n := n) hH1 (A := t • I - A))
     -- 11.3. instantiate t := t in line 1
     have s11_3 : Matrix.adjugate (t • I - A) = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • B k) := by exact (s1b t)
     -- 11.4. calculation
@@ -117,7 +114,7 @@ theorem cayley_hamilton (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ
       have s11_5_1 : t ^ (k + 1).toNat = t ^ k.toNat * t := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := t) (m := k) (le_trans (by norm_num) (Finset.mem_Icc.mp hK5).1))
       -- 11.5.2. algebra
       have s11_5_2 : k + 1 - 1 = k := by ring1
-      -- 11.5.3. D8, from K5
+      -- 11.5.3. D8
       have s11_5_3 : G k = t ^ k.toNat • F (k - 1) := by simp (disch := omega) only [hD8]
       -- 11.5.4. calculation
       have s11_5_4 : G (k + 1) = t ^ (k + 1).toNat • F k := by
@@ -193,7 +190,7 @@ theorem cayley_hamilton (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ
       have r212_1 : k ∈ Finset.Icc (0 : ℤ) n := by exact hK7
       calc t ^ k.toNat • E k = t ^ k.toNat • c k • I := by simp (disch := omega) only [hD6]
         _ = (c k * t ^ k.toNat) • I := by linear_combination (norm := matrix_expand)
-    -- 11.17. mun:matrix-sum-termwise a := 0, b := n, from H3, 9, 11.16
+    -- 11.17. mun:matrix-sum-termwise a := 0, b := n, from 9, 11.16
     have s11_17 : (∑ k ∈ Finset.Icc (0 : ℤ) n, t ^ k.toNat • E k) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (c k * t ^ k.toNat) • I) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_termwise (n := n) hH1 (a := (0 : ℤ)) (b := n) (X := (fun k : ℤ => t ^ k.toNat • E k)) (Set.mapsTo_univ _ _) (Y := (fun k : ℤ => (c k * t ^ k.toNat) • I)) (Set.mapsTo_univ _ _) s11_16)
     -- 11.18. mun:matrix-sum-of-multiples a := 0, b := n, M := I
     have s11_18 : (∑ k ∈ Finset.Icc (0 : ℤ) n, (c k * t ^ k.toNat) • I) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (c k * t ^ k.toNat : ℂ)) • I := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_of_multiples (c := (fun k : ℤ => c k * t ^ k.toNat)) (n := n) hH1 (a := (0 : ℤ)) (b := n) (M := I))
@@ -221,7 +218,7 @@ theorem cayley_hamilton (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ
     have s13_2 : C k = E k := by exact (s12 k r248_1)
     -- 13.3. algebra
     have s13_3 : k + 1 - 1 = k := by ring1
-    -- 13.4. D7, from K9
+    -- 13.4. D7
     have s13_4 : H k = A ^ k.toNat * F (k - 1) := by simp (disch := omega) only [hD7]
     -- 13.5. calculation
     have s13_5 : H (k + 1) = A ^ (k + 1).toNat * F k := by

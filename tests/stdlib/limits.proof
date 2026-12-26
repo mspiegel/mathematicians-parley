@@ -1,0 +1,318 @@
+import definition         stdlib/limits/limit
+import theorem            stdlib/limits/limit-order
+import theorem            stdlib/limits/limit-unique
+import theorem            stdlib/limits/limit-sum
+import theorem            stdlib/limits/limit-difference
+import theorem            stdlib/limits/limit-scaled
+import theorem            stdlib/limits/limit-bounded-near
+import theorem            stdlib/limits/limit-product
+import mundane theorem    stdlib/limits/punctured-interval-distance
+import mundane theorem    stdlib/limits/punctured-interval-in-both
+import mundane theorem    stdlib/limits/punctured-interval-shrinks
+import mundane theorem    stdlib/limits/bounded-times-small
+import mundane theorem    stdlib/limits/punctured-interval-point
+import theorem            stdlib/limits/limit-constant
+import theorem            stdlib/limits/limit-identity
+import theorem            stdlib/limits/limit-local
+import theorem            stdlib/limits/limit-squeeze
+import theorem            stdlib/limits/limit-at-most
+import theorem            stdlib/limits/limit-at-least
+import mundane theorem    stdlib/sets/subset-self
+import definition         stdlib/numbers/min
+import mundane theorem    stdlib/limits/punctured-interval-member
+import mundane theorem    stdlib/limits/punctured-interval-real
+import mundane theorem    stdlib/numbers/abs-difference-lt
+import mundane theorem    stdlib/functions/function-value
+
+theorem a-point-near-two
+  let y ∈ ℝ                                                           (H1)
+  assume 0 < |y − 2| < 1                                              (H2)
+  then y ∈ (2 − 1, 2 + 1) ∖ {2}
+
+1.  y ∈ (2 − 1, 2 + 1) ∖ {2}
+    mun:punctured-interval-member x := y, a := 2, δ := 1, from H2
+
+theorem a-limit-not-above-another
+  let g : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  let K ∈ ℝ                                                           (H3)
+  let N ∈ ℝ                                                           (H4)
+  assume lim(t → c) g(t) = K                                          (H5)
+  assume lim(t → c) g(t) = N                                          (H6)
+  then N ≤ K
+
+1.  N ≤ K
+    thm:limit-order D := ℝ, f := g, a := c, L := K, M := N, from H5, H6
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-function-has-one-limit
+  let g : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  let K ∈ ℝ                                                           (H3)
+  let N ∈ ℝ                                                           (H4)
+  assume lim(t → c) g(t) = K                                          (H5)
+  assume lim(t → c) g(t) = N                                          (H6)
+  then K = N
+
+1.  K = N
+    thm:limit-unique D := ℝ, f := g, a := c, L := K, M := N, from H5, H6
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-point-of-a-punctured-interval-is-near
+  let c ∈ ℝ                                                           (H1)
+  let y ∈ (c − 2, c + 2) ∖ {c}                                        (H2)
+  then 0 < |y − c| < 2
+
+1.  0 < |y − c| < 2
+    mun:punctured-interval-distance x := y, a := c, δ := 2, from H2
+
+theorem a-punctured-interval-in-two-sets
+  let S ⊆ ℝ                                                           (H1)
+  let T ⊆ ℝ                                                           (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume (c − 1, c + 1) ∖ {c} ⊆ S                                     (H4)
+  assume (c − 2, c + 2) ∖ {c} ⊆ T                                     (H5)
+  then (c − min(1, 2), c + min(1, 2)) ∖ {c} ⊆ S ∩ T
+
+1.  (c − min(1, 2), c + min(1, 2)) ∖ {c} ⊆ S ∩ T
+    mun:punctured-interval-in-both D := S, E := T, a := c, p := 1, q := 2, from H1, H2, H4, H5
+
+theorem a-smaller-punctured-interval
+  let S ⊆ ℝ                                                           (H1)
+  let c ∈ ℝ                                                           (H2)
+  let w ∈ ℝ                                                           (H3)
+  assume (c − 1, c + 1) ∖ {c} ⊆ S                                     (H4)
+  then (c − min(1, w), c + min(1, w)) ∖ {c} ⊆ S
+
+1.  (c − min(1, w), c + min(1, w)) ∖ {c} ⊆ S
+    mun:punctured-interval-shrinks D := S, a := c, p := 1, q := w, from H1, H4
+
+theorem a-limit-of-a-sum
+  let u : ℝ → ℝ                                                       (H1)
+  let v : ℝ → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let K ∈ ℝ                                                           (H4)
+  let N ∈ ℝ                                                           (H5)
+  assume lim(t → c) u(t) = K                                          (H6)
+  assume lim(t → c) v(t) = N                                          (H7)
+  then lim(t → c) (u + v)(t) = K + N
+
+1.  lim(t → c) (u + v)(t) = K + N
+    thm:limit-sum D := ℝ, E := ℝ, f := u, g := v, a := c, L := K, M := N, from H6, H7
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-limit-of-a-difference
+  let u : ℝ → ℝ                                                       (H1)
+  let v : ℝ → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let K ∈ ℝ                                                           (H4)
+  let N ∈ ℝ                                                           (H5)
+  assume lim(t → c) u(t) = K                                          (H6)
+  assume lim(t → c) v(t) = N                                          (H7)
+  then lim(t → c) (u − v)(t) = K − N
+
+1.  lim(t → c) (u − v)(t) = K − N
+    thm:limit-difference D := ℝ, E := ℝ, f := u, g := v, a := c, L := K, M := N, from H6, H7
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-small-product
+  let y ∈ ℝ                                                           (H1)
+  let z ∈ ℝ                                                           (H2)
+  assume |y| < 2                                                      (H3)
+  assume |z| < 3                                                      (H4)
+  then |y·z| < 2·3
+
+1.  |y·z| < 2·3
+    mun:bounded-times-small C := y, u := z, K := 2, d := 3, from H3, H4
+
+theorem a-limit-of-a-multiple
+  let u : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  let K ∈ ℝ                                                           (H3)
+  assume lim(t → c) u(t) = K                                          (H4)
+  then lim(t → c) (3·u)(t) = 3·K
+
+1.  lim(t → c) (3·u)(t) = 3·K
+    thm:limit-scaled D := ℝ, f := u, a := c, L := K, c := 3, from H4
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-function-bounded-near-its-limit
+  δ ranges over ℝ
+  let u : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  let K ∈ ℝ                                                           (H3)
+  assume lim(t → c) u(t) = K                                          (H4)
+  then there exists δ > 0 such that |u(x)| < |K| + 1 for all x ∈ ℝ with 0 < |x − c| < δ
+
+1.  There exists δ > 0 such that |u(x)| < |K| + 1 for all x ∈ ℝ with 0 < |x − c| < δ.
+    thm:limit-bounded-near D := ℝ, f := u, a := c, L := K, from H4
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-limit-of-a-product
+  let u : ℝ → ℝ                                                       (H1)
+  let v : ℝ → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let K ∈ ℝ                                                           (H4)
+  let N ∈ ℝ                                                           (H5)
+  assume lim(t → c) u(t) = K                                          (H6)
+  assume lim(t → c) v(t) = N                                          (H7)
+  then lim(t → c) (u·v)(t) = K·N
+
+1.  lim(t → c) (u·v)(t) = K·N
+    thm:limit-product D := ℝ, E := ℝ, f := u, g := v, a := c, L := K, M := N, from H6, H7
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-point-beside-two
+  then 0 < |2 + 1/2 − 2| < 1
+
+1.  0 < |2 + 1/2 − 2| < 1
+    mun:punctured-interval-point a := 2, m := 1
+
+theorem a-limit-of-a-constant
+  let u : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  assume for all t ∈ ℝ, u(t) = 5                                      (H3)
+  assume (c − 1, c + 1) ∖ {c} ⊆ ℝ                                     (H4)
+  then lim(t → c) u(t) = 5
+
+1.  lim(t → c) u(t) = 5
+    thm:limit-constant A := ℝ, f := u, a := c, C := 5, r := 1, from H3, H4
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-limit-of-the-identity
+  let u : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  assume for all t ∈ ℝ, u(t) = t                                      (H3)
+  assume (c − 1, c + 1) ∖ {c} ⊆ ℝ                                     (H4)
+  then lim(t → c) u(t) = c
+
+1.  lim(t → c) u(t) = c
+    thm:limit-identity A := ℝ, f := u, a := c, r := 1, from H3, H4
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-limit-of-an-agreeing-function
+  let u : ℝ → ℝ                                                       (H1)
+  let v : ℝ → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let K ∈ ℝ                                                           (H4)
+  assume (c − 1, c + 1) ∖ {c} ⊆ ℝ ∩ ℝ                                 (H5)
+  assume for all t ∈ (c − 1, c + 1) ∖ {c}, u(t) = v(t)                (H6)
+  assume lim(t → c) u(t) = K                                          (H7)
+  then lim(t → c) v(t) = K
+
+1.  lim(t → c) v(t) = K
+    thm:limit-local D := ℝ, E := ℝ, f := u, g := v, a := c, L := K, r := 1, from H5, H6, H7
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-squeezed-limit
+  let u : ℝ → ℝ                                                       (H1)
+  let v : ℝ → ℝ                                                       (H2)
+  let w : ℝ → ℝ                                                       (H3)
+  let c ∈ ℝ                                                           (H4)
+  let K ∈ ℝ                                                           (H5)
+  assume for all t ∈ ℝ with 0 < |t − c| < 1, v(t) ≤ u(t) ≤ w(t)       (H6)
+  assume lim(t → c) v(t) = K                                          (H7)
+  assume lim(t → c) w(t) = K                                          (H8)
+  then lim(t → c) u(t) = K
+
+1.  lim(t → c) u(t) = K
+    thm:limit-squeeze D := ℝ, f := u, g := v, h := w, a := c, L := K, r := 1, from H6, H7, H8
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-limit-below-a-bound
+  let u : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  let K ∈ ℝ                                                           (H3)
+  assume u(t) ≤ 4 for all t ∈ ℝ with 0 < |t − c| < 1                  (H4)
+  assume lim(t → c) u(t) = K                                          (H5)
+  then K ≤ 4
+
+1.  K ≤ 4
+    thm:limit-at-most D := ℝ, f := u, a := c, L := K, B := 4, r := 1, from H4, H5
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-limit-above-a-bound
+  let u : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  let K ∈ ℝ                                                           (H3)
+  assume 4 ≤ u(t) for all t ∈ ℝ with 0 < |t − c| < 1                  (H4)
+  assume lim(t → c) u(t) = K                                          (H5)
+  then 4 ≤ K
+
+1.  4 ≤ K
+    thm:limit-at-least D := ℝ, f := u, a := c, L := K, B := 4, r := 1, from H4, H5
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem limit-unfolded
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  assume lim(x → c) f(x) = L                                          (H5)
+  then for all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of f, and (|f(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ)
+
+1.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of f, and (|f(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    def:limit, from H5
+
+theorem a-line-tends-to-its-value
+  note        2x + 1 is within ε of 3 wherever x is within ε/2 of 1.
+  ε, δ range over ℝ
+  let g : ℝ → ℝ                                                       (H1)
+  assume for all x ∈ ℝ, g(x) = 2·x + 1                                (H2)
+  then lim(x → 1) g(x) = 3
+
+1.  For all ε > 0, there exists δ > 0 such that (1 − δ, 1 + δ) ∖ {1} ⊆ the domain of g, and (|g(x) − 3| < ε for all x ∈ ℝ with 0 < |x − 1| < δ).
+    proof
+    let ε ∈ ℝ                                                         (K1)
+    assume ε > 0                                                      (A1)
+
+    1.1.  ε/2 > 0
+          inequalities
+            ε > 0            A1
+            ε/2 > 0          multiplying by 1/2
+
+    1.2.  For all x ∈ ℝ with 0 < |x − 1| < ε/2, |g(x) − 3| < ε.
+          proof
+          let x ∈ ℝ                                                   (K2)
+          assume 0 < |x − 1| < ε/2                                    (A2)
+
+          1.2.1.  g(x) = 2·x + 1
+                  instantiate x := x in H2
+
+          1.2.2.  1 − ε/2 < x and x < 1 + ε/2
+                  mun:abs-difference-lt c := 1, δ := ε/2, from A2
+
+          1.2.3.  3 − ε < 2·x + 1
+                  inequalities
+                    1 − ε/2 < x              1.2.2
+                    2 − ε < 2·x              multiplying by 2
+                    3 − ε < 2·x + 1          adding 1
+
+          1.2.4.  3 − ε < g(x)
+                  transitivity, from 1.2.3, 1.2.1
+
+          1.2.5.  2·x + 1 < 3 + ε
+                  inequalities
+                    x < 1 + ε/2              1.2.2
+                    2·x < 2 + ε              multiplying by 2
+                    2·x + 1 < 3 + ε          adding 1
+
+          1.2.6.  g(x) < 3 + ε
+                  transitivity, from 1.2.1, 1.2.5
+
+          1.2.7.  3 − ε < g(x) and g(x) < 3 + ε
+                  join 1.2.4, 1.2.6
+
+          1.2.8.  |g(x) − 3| < ε
+                  mun:abs-difference-lt x := g(x), c := 3, δ := ε, from 1.2.7
+                  requires g(x) ∈ ℝ: mun:function-value f := g
+
+    1.3.  (1 − ε/2, 1 + ε/2) ∖ {1} ⊆ the domain of g
+          mun:punctured-interval-real f := g, a := 1, δ := ε/2
+
+    1.4.  There exists δ > 0 such that (1 − δ, 1 + δ) ∖ {1} ⊆ the domain of g, and (|g(x) − 3| < ε for all x ∈ ℝ with 0 < |x − 1| < δ).
+          exhibit, from 1.1, 1.2, 1.3
+
+2.  lim(x → 1) g(x) = 3
+    def:limit f := g, a := 1, L := 3, from 1

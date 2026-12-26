@@ -15,10 +15,11 @@
 use std::mem;
 
 use super::*;
-use crate::checker::record::{CallBelow, RecursionStep};
+use crate::checker::record::{CallBelow, DefineSide, RecursionStep};
 use crate::corpus::{ArgumentRole, HeadArgument, RecursionRule};
 use crate::metamath::recursion::{part_of, Lexical, Order, Recurrence};
 use crate::metamath::tables::Row;
+use crate::term::same;
 
 /// A term proved equal to another under the scope.
 struct Equal {
@@ -72,6 +73,68 @@ struct Taken<'r> {
 }
 
 impl<'a> Elaborator<'a> {
+    /// A step citing a symbol a define gives by recursion, `f♯⁽¹⁾ = …`: the
+    /// side the checker recorded as writing the symbol
+    /// (`CheckedTheorem::define_sides`) is the symbol's function at its
+    /// index (`symbol_function`), which is the recorded rule's value there
+    /// (`recursion_value`), and that is the other side.
+    pub(super) fn by_symbol(
+        &mut self,
+        step: &Step,
+        term: &Rpn,
+        scope: &Rpn,
+        held: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let whole = self.to_term(term);
+        let (Some("wceq"), [a, b]) = (whole.label(), whole.children()) else {
+            return Err(self.unreached(
+                step.line,
+                "a symbol given by recursion is cited for a claim that is no equation",
+            ));
+        };
+        let turned = match self.checked.define_sides.get(&step.just.line) {
+            Some(DefineSide::Left) => false,
+            Some(DefineSide::Right) => true,
+            _ => return Err(self.unreached(
+                step.line,
+                "the checker recorded no side of the equation that writes the symbol",
+            )),
+        };
+        let (one, other) = if turned { (b, a) } else { (a, b) };
+        let start = self.itself(&self.rpn(one), scope).proof;
+        let (value, proof) = take!(self.recursion_value(one, one, start, scope, held)?);
+        let (said, want) = (self.rpn(&value), self.rpn(other));
+        // The rule binds the letters the define was written with, f♯⁽¹⁾ =
+        // the function g with g(x) = f♯⁽⁰⁾(x + 1), and the page may bind
+        // others.
+        let proof = match said == want {
+            true => proof,
+            false if self.rebound(&said, &want) => {
+                let renamed = take!(self.rebound_proof(&value, other)?);
+                let same = t!(&said, &want, "wceq");
+                let renamed = pf!(self.b; same, scope, renamed, "a1i");
+                self.b.ap(
+                    "eqtrd",
+                    &binds! {"ph" => scope, "A" => self.rpn(one), "B" => &said, "C" => &want},
+                    &[&proof, &renamed],
+                )
+            }
+            false => {
+                return Ok(Route::no(
+                    "the recorded rule's value is not the other side as written",
+                ))
+            }
+        };
+        if !turned {
+            return Ok(Built(proof));
+        }
+        Ok(Built(self.b.ap(
+            "eqcomd",
+            &binds! {"ph" => scope, "A" => self.rpn(one), "B" => self.rpn(other)},
+            &[&proof],
+        )))
+    }
+
     /// (value, ( scope -> one = value )) taken one step further where
     /// `value` is a name's part of a recursion's function at a point: the
     /// recorded rule's value there (`recursion_steps`). Any other value is
@@ -364,7 +427,7 @@ impl<'a> Elaborator<'a> {
     /// D e. _V for a set of points: a product of sets, each a number
     /// system set.mm says is a set (`CLOSED_SETHOOD`).
     fn set_closed(&mut self, d: &Rpn) -> Checked<Proof> {
-        match self.closed_set(&self.to_term(d)) {
+        match self.closed_set(&self.to_term(d))? {
             Built(p) => Ok(p),
             Declined(why) => Err(why.into_problem(&self.thm.path, self.at)),
         }
@@ -480,14 +543,36 @@ impl<'a> Elaborator<'a> {
             &binds! {"A" => d, "R" => &r, "F" => f, "G" => g, "X" => x},
             &[&pf!(self.b; f, "eqid")],
         );
-        let applied = t!(x, p, g, "co");
         let at_x = t!(x, f, "cfv");
-        let recurred = self.b.ap(
+        let in_f = t!(x, p, g, "co");
+        let mut recurred = self.b.ap(
             "syl2anc",
             &binds! {"ph" => scope, "ps" => &founded_claim, "ch" => t!(x, d, "wcel"),
-            "th" => t!(at_x, applied, "wceq")},
+            "th" => t!(at_x, in_f, "wceq")},
             &[&taken.founded, &taken.inside, &law],
         );
+        // G as its rules spell it, where F spells it apart: the two are one
+        // map by renaming, closed (`recurrence`).
+        let g = match &made.step_as_written {
+            Some(written) => {
+                let same = take!(self.step_respelt(g, written)?);
+                let turned = self.b.ap(
+                    "oveqi",
+                    &binds! {"A" => g, "B" => written, "C" => x, "D" => p},
+                    &[&same],
+                );
+                let now = t!(x, p, written, "co");
+                let turned = pf!(self.b; t!(in_f, now, "wceq"), scope, turned, "a1i");
+                recurred = self.b.ap(
+                    "eqtrd",
+                    &binds! {"ph" => scope, "A" => &at_x, "B" => &in_f, "C" => &now},
+                    &[&recurred, &turned],
+                );
+                written
+            }
+            None => g,
+        };
+        let applied = t!(x, p, g, "co");
         // G over its other letters.
         let (z, w) = (&made.point_letter, &made.function_letter);
         let (a, b) = (&made.free_point, &made.free_function);
@@ -548,6 +633,45 @@ impl<'a> Elaborator<'a> {
             &[&recurred, &evaluated],
         );
         Ok(Built((state, moved)))
+    }
+
+    /// |- G = G', a recursion's step spelt apart and as its rules spell it:
+    /// one map over the same letters and sets, whose rules differ in the
+    /// letters they bind alone (`letters_renamed`), by `mpoeq3ia`.
+    fn step_respelt(&mut self, apart: &Rpn, written: &Rpn) -> Checked<Route<Proof>> {
+        let (one, other) = (self.to_term(apart), self.to_term(written));
+        let ([x, y, a, b, c], [x2, y2, a2, b2, d]) = (one.children(), other.children())
+        else {
+            return Err(
+                self.unreached(self.at, "a recursion's step that is no map of two")
+            );
+        };
+        let maps = one.label() == Some("cmpo") && other.label() == Some("cmpo");
+        let over_the_same = [(x, x2), (y, y2), (a, a2), (b, b2)]
+            .iter()
+            .all(|(p, q)| same(p, q));
+        if !maps || !over_the_same {
+            return Err(self.unreached(
+                self.at,
+                "a recursion's step spelt two ways over different letters or sets",
+            ));
+        }
+        let inner = take!(self.letters_renamed(c, d)?);
+        let (x, y, a, b, c, d) = (
+            self.rpn(x),
+            self.rpn(y),
+            self.rpn(a),
+            self.rpn(b),
+            self.rpn(c),
+            self.rpn(d),
+        );
+        let held = t!(t!(x, "cv"), a, "wcel", t!(y, "cv"), b, "wcel", "wa");
+        let inside = pf!(self.b; t!(c, d, "wceq"), held, inner, "a1i");
+        Ok(Built(self.b.ap(
+            "mpoeq3ia",
+            &binds! {"x" => &x, "y" => &y, "A" => &a, "B" => &b, "C" => &c, "D" => &d},
+            &[&inside],
+        )))
     }
 
     /// ( scope -> ( F |` Pred ( T , D , X ) ) e. _V ): F is a function
@@ -688,7 +812,7 @@ impl<'a> Elaborator<'a> {
                 &[&first, &second],
             )));
         }
-        let made = take!(self.closed_set(&said));
+        let made = take!(self.closed_set(&said)?);
         Ok(Built(pf!(self.b; claim, scope, made, "a1i")))
     }
 
@@ -1201,13 +1325,17 @@ impl<'a> Elaborator<'a> {
                 swaps.push((p.place.clone(), p.value.clone()));
             }
         }
+        // A symbol is written as the function itself at its point.
         let mut name_terms = Vec::new();
         for name in &made.said.names {
-            name_terms.push(self.name_term(name)?);
+            name_terms.push(match made.slot {
+                Some(_) => made.function.clone(),
+                None => self.name_term(name)?,
+            });
         }
         let mut calls = Vec::new();
         let read = self.calls_read_out(chain, taken, &swaps, &name_terms, &mut calls);
-        let deciders = self.calls_deciding(rule, step, places)?;
+        let deciders = self.calls_deciding(made, rule, step, places)?;
         for call in &calls {
             let inner = self.to_term(&call.inner);
             let y = self.rpn(&inner.children()[0]);
@@ -1250,6 +1378,11 @@ impl<'a> Elaborator<'a> {
                 );
                 from = t!(from, label, "cfv");
                 to = t!(to, label, "cfv");
+            }
+            // A symbol written there is that value already.
+            if made.slot.is_some() {
+                self.know(&known, t!(call.from, call.to, "wceq"), proof);
+                continue;
             }
             // The name applied there is that part (`standard_proof`).
             let applied = self.to_term(&call.to);
@@ -1384,14 +1517,20 @@ impl<'a> Elaborator<'a> {
 
     /// For each call the rule makes, as the step's value writes it, the
     /// index at which it is below the head (`CallBelow::at`): the record's
-    /// calls read at the values the record gives the head's letters.
+    /// calls read at the values the record gives the head's letters, and
+    /// with what fills a symbol's slot in the place of the slot's letter:
+    /// f⁽ᵏ⁾ of the rule for f⁽ᵏ⁺¹⁾ is (g′)⁽ᵐ⁾ in a step on (g′)⁽ᵐ⁺¹⁾.
     fn calls_deciding(
         &mut self,
+        made: &Recurrence,
         rule: &RecursionRule,
         step: &RecursionStep,
         places: &[Place],
     ) -> Checked<Vec<(Rpn, usize)>> {
         let mut letters = IndexMap::new();
+        if let Some(slot) = &made.slot {
+            letters.insert(slot.letter.clone(), slot.term.clone());
+        }
         for (i, head) in rule.head.iter().enumerate() {
             match head {
                 HeadArgument::Numeral(_) => {}
@@ -1417,7 +1556,7 @@ impl<'a> Elaborator<'a> {
         Ok(out)
     }
 
-    /// A recorded call read with the head's letters at their values.
+    /// A recorded call read with each of `letters` at its value.
     fn call_read(
         &mut self,
         below: &CallBelow,

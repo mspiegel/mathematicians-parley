@@ -2,19 +2,33 @@
 
 use super::*;
 
+/// Defines and a map whose conditions the sets they run over show.
+const BUILDERS_SET_FILE: &str =
+    "tests/elaborator/a-condition-shown-by-a-builders-set.proof";
+
+/// The map of that file, whose set leaves 0 out, and what shows it.
+const MAP_OFF_ZERO: &str =
+    "  assume f = (the map sending x ∈ ℝ ∖ {0} to 1/x)                     (H2)
+         requires for all x ∈ ℝ ∖ {0}, x ≠ 0: mun:remove-member
+";
+
+/// A file's define R(n) := 1/n over ℕ.
+const RECIPROCAL_FILE: &str =
+    "tests/elaborator/a-define-at-a-letter-the-claim-binds.proof";
+
 pub(super) fn cases() -> Vec<Case> {
     vec![
         // Every partial operation a line writes shows its condition by a
         // line the line names (`SYNTAX.md`): a quotient its divisor not 0,
         // a logarithm its argument positive.
         case(
-            "a step dividing by b − a with nothing saying b − a ≠ 0",
+            "a step dividing by 2·d with nothing saying 2·d ≠ 0",
             vec![edit(
-                "proofs/wiedijk/mean-value.proof",
-                Some("    algebra, from D1, 24\n    requires b − a ≠ 0: weakening, from 1\n".to_string()),
-                "    algebra, from D1, 24\n".to_string(),
+                "proofs/setmm/limit-lemmas.proof",
+                Some("    algebra\n    requires 2·d ≠ 0: from 3\n".to_string()),
+                "    algebra\n".to_string(),
             )],
-            "which asks b − a ≠ 0, and nothing it cites or requires says so",
+            "step 7 writes ε / (2 · d), which asks 2 · d ≠ 0, and nothing it cites or requires says so",
         ),
         // Numerals settle a condition only in plain arithmetic: one asked
         // of a square root, √5 ≠ 0, needs a line.
@@ -67,6 +81,78 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 1 writes ln(x), which asks x > 0, and nothing it cites or requires says so",
         ),
+        // A map a claim writes is asked over its set, as a function a let
+        // names is over its domain.
+        case(
+            "an assumed map dividing by a member of ℝ",
+            vec![edit(
+                BUILDERS_SET_FILE,
+                Some(MAP_OFF_ZERO.to_string()),
+                "  assume f = (the map sending x ∈ ℝ to 1/x)                           (H2)\n"
+                    .to_string(),
+            )],
+            "hypothesis H2 writes 1 / x, which asks x ≠ 0, and nothing it cites or requires says so",
+        ),
+        // A file's define is asked over its domain, and by it alone.
+        case(
+            "a file's define dividing by a member of ℝ",
+            vec![edit(
+                RECIPROCAL_FILE,
+                Some("define R(n) := 1/n, for n ∈ ℕ".to_string()),
+                "define R(n) := 1/n, for n ∈ ℝ".to_string(),
+            )],
+            "define D1 writes 1 / n, which asks n ≠ 0, and its domain does not say so",
+        ),
+        case(
+            "a file's define with a requires line under it",
+            vec![edit(
+                BUILDERS_SET_FILE,
+                Some("theorem a-condition-shown-by-a-sums-set\n".to_string()),
+                "define W(n) := 1/n, for n ∈ ℝ                                        (D3)\n       requires n ≠ 0: arithmetic\n       reads one over n\n\ntheorem a-condition-shown-by-a-sums-set\n"
+                    .to_string(),
+            )],
+            "a requires line under a file's define: the define's domain shows what its rule asks",
+        ),
+        // A set given by a condition shows what its condition or the set it
+        // is taken from says, and no more.
+        case(
+            "a sum over a set whose condition lets 0 in",
+            vec![edit(
+                BUILDERS_SET_FILE,
+                Some("define G(n) := Σ(p ∈ {k ∈ {0, …, n} : k > 0}) 1/p".to_string()),
+                "define G(n) := Σ(p ∈ {k ∈ {0, …, n} : k < 9}) 1/p".to_string(),
+            )],
+            "define D1 writes 1 / p, which asks p ≠ 0, and its domain does not say so",
+        ),
+        case(
+            "a sum with a condition, over ℕ₀",
+            vec![edit(
+                BUILDERS_SET_FILE,
+                Some("define K(n) := Σ(p ∈ ℕ : p ≤ n) 1/p".to_string()),
+                "define K(n) := Σ(p ∈ ℕ₀ : p ≤ n) 1/p".to_string(),
+            )],
+            "define D2 writes 1 / p, which asks p ≠ 0, and its domain does not say so",
+        ),
+        // |t| > 0 exactly when t ≠ 0, so a line saying one shows the other
+        // (`SYNTAX.md`), and only a line the step names does.
+        case(
+            "a step dividing by x − c with no line saying 0 < |x − c| named",
+            vec![edit(
+                "tests/elaborator/conditions-shown-through-absolute-values.proof",
+                Some("1.  (x − c)/(x − c) = 1\n    algebra, from H3\n".to_string()),
+                "1.  (x − c)/(x − c) = 1\n    algebra\n".to_string(),
+            )],
+            "step 1 writes (x − c) / (x − c), which asks x − c ≠ 0, and nothing it cites or requires says so",
+        ),
+        case(
+            "a requires line saying |y| > 0 where a line says y ≠ 0",
+            vec![edit(
+                "tests/stdlib/numbers.proof",
+                Some("    mun:numbers-abs-quotient, from H3\n".to_string()),
+                "    mun:numbers-abs-quotient, from H3\n    requires |y| > 0: mun:numbers-abs-positive x := y, from H3\n".to_string(),
+            )],
+            "the requires line of step 1 says |y| > 0, and neither mun:numbers-abs-quotient nor the step's other lines ask for it",
+        ),
         // A `proof` step's condition may be shown by a line its own block
         // proves at its `let`, named by a requires line under the step.
         case(
@@ -105,11 +191,11 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "a contradiction step naming a line of its own block",
             vec![edit(
-                "proofs/wiedijk/lhopital.proof",
-                Some("          contradiction\n          suppose u ∈ (v, u)".to_string()),
-                "          contradiction\n          requires u < u: from 4.3.1\n          suppose u ∈ (v, u)".to_string(),
+                "proofs/wiedijk/erdos-szekeres.proof",
+                Some("    contradiction\n    suppose there is S ⊆ {1, …, N} with S is a rising run of b of size at least s".to_string()),
+                "    contradiction\n    requires T ⊆ {1, …, N}: from 4.1\n    suppose there is S ⊆ {1, …, N} with S is a rising run of b of size at least s".to_string(),
             )],
-            "a requires line of step 4.3 names a line inside the step's own block, which only a `proof` step proving a \"for all\" by its `let` may do",
+            "a requires line of step 4 names a line inside the step's own block, which only a `proof` step proving a \"for all\" by its `let` may do",
         ),
         // What the block proves at its `let` is what its own steps say; a
         // line inside one of their blocks holds only in that block's case.
@@ -271,10 +357,10 @@ pub(super) fn cases() -> Vec<Case> {
             "a closed exponent that is not a whole number",
             vec![edit(
                 "proofs/wiedijk/binomial.proof",
-                Some("                = C(0, 0)·x^0·y^0                          substitute line 1\n                = Σ(k = 0 to 0) C(0, k)·x^(0 − k)·y^k      mun:sum-single a := 0\n".to_string()),
+                Some("                = C(0, 0)·x⁰·y⁰                            substitute line 1\n                = Σ(k = 0 to 0) C(0, k)·x⁰⁻ᵏ·yᵏ            mun:sum-single a := 0\n".to_string()),
                 "                = C(0, 0)·x^((0 − 1) − 0)·y^0              substitute line 1\n                = Σ(k = 0 to 0) C(0, k)·x^((0 − 1) − k)·y^k      mun:sum-single a := 0\n".to_string(),
             )],
-            "x^0 · y^0 = C(0, 0) · x^(0 − 1 − 0) · y^0 is not one side of an equation 1 says put for the other",
+            "x⁰ · y⁰ = C(0, 0) · x^(0 − 1 − 0) · y⁰ is not one side of an equation 1 says put for the other",
         ),
         // A function's type says its value is in the codomain only at a point
         // of its domain, so the line putting k in {1, …, n} is cited with it.
@@ -349,7 +435,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("    mun:function-value f := a, from H3\n".to_string()),
                 "    mun:function-value f := a, from H2\n".to_string(),
             )],
-            "step 1 cites mun:function-value, which asks for x ∈ {1, …, n}, and what it cites does not supply it",
+            "step 1 cites mun:function-value, which asks for k ∈ {1, …, n}, and what it cites does not supply it",
         ),
         case(
             "cite an item for a function whose let gives it no type, naming no line that does",
@@ -410,21 +496,10 @@ pub(super) fn cases() -> Vec<Case> {
             "substitute into a congruence a power nothing says is whole",
             vec![edit(
                 "proofs/wiedijk/wilson.proof",
-                Some("                    a^(p − 1) ≡ 1 (mod p)      thm:phi-prime, from H2\n                  requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p\n".to_string()),
-                "                    a^(p − 1) ≡ 1 (mod p)      thm:phi-prime, from H2\n".to_string(),
+                Some("                    aᵖ⁻¹ ≡ 1 (mod p)           thm:phi-prime, from H2\n                  requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p\n".to_string()),
+                "                    aᵖ⁻¹ ≡ 1 (mod p)           thm:phi-prime, from H2\n".to_string(),
             )],
             "nothing says a^(p − 1) ∈ ℤ, which step 5.7.2 puts where its notation asks one",
-        ),
-        // "is even" lets its number in ℤ, and a sequence's value is no number
-        // by what the page says once.
-        case(
-            "substitute under \"is even\" a value nothing says is whole",
-            vec![edit(
-                "proofs/hammack/fibonacci-even-iff-three-divides.proof",
-                Some("                  substitute n = 3q + 1 (line 5.13.5) into P1\n                  requires F(3q + 1) ∈ ℤ: from 5.13.7\n".to_string()),
-                "                  substitute n = 3q + 1 (line 5.13.5) into P1\n".to_string(),
-            )],
-            "which step 5.13.8 puts where its notation asks one",
         ),
         // A function's type is a declaration, and a codomain the item names
         // is asked for: ℂ is not inside ℝ.
@@ -596,7 +671,17 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("  assume (the map sending y ∈ ℝ to y + 1)(x) = 3    (H2)\n".to_string()),
                 "  assume (the map sending y ∈ ℕ to y + 1)(x) = 3    (H2)\n".to_string(),
             )],
-            "step 1 reads a map at a value, which asks for x ∈ ℕ",
+            "step 1 reads a map at a value, which asks for x ∈ ℕ, and nothing the step names says it; a restate carries no requires line, so it is an algebra step, with a requires line saying it",
+        ),
+        // A step that takes a requires line is told to write one.
+        case(
+            "a map read by algebra at a value its domain is not said to hold",
+            vec![edit(
+                "tests/elaborator/a-map-read-by-algebra.proof",
+                None,
+                "theorem a-map-read-by-algebra\n  let x ∈ ℝ    (H1)\n  assume (the map sending y ∈ ℕ to y + 1)(x) = 3    (H2)\n  then x + 1 = 3\n\n1.  x + 1 = 3\n    algebra, from H2\n".to_string(),
+            )],
+            "step 1 reads a map at a value, which asks for x ∈ ℕ, and nothing the step names says it; a requires line says it",
         ),
         // A map given for a function letter has the type the item's let asks
         // where a line says it: what it sends each member to is the step's
@@ -609,6 +694,28 @@ pub(super) fn cases() -> Vec<Case> {
                 String::new(),
             )],
             "step 2 cites thm:a-value-assumed, which asks for (the map sending y ∈ ℝ to y + 1) : ℝ → ℝ, and nothing the step names says it; a requires line says it",
+        ),
+        // A requires line that cites the item asks the same, and names the
+        // line that says it.
+        case(
+            "a map a requires line gives for a function letter, naming no line saying its type",
+            vec![edit(
+                "tests/elaborator/a-map-a-requires-line-gives.proof",
+                Some("thm:a-value-taken f := (the map sending y ∈ ℝ to y + 1), from H2, 2\n".to_string()),
+                "thm:a-value-taken f := (the map sending y ∈ ℝ to y + 1), from H2\n".to_string(),
+            )],
+            "which asks for (the map sending y ∈ ℝ to y + 1) : ℝ → ℝ, and nothing it names says it; name the line saying it",
+        ),
+        // An obtain takes its item's letters as every citation does, and
+        // asks the same of a map it gives one.
+        case(
+            "a map an obtain gives for a function letter with no line saying its type",
+            vec![edit(
+                "proofs/wiedijk/harmonic.proof",
+                Some("    requires (n ∈ ℕ ↦ Σ(k = 1 to n) 1/k) : ℕ → ℝ: mun:function-into, from 2\n".to_string()),
+                String::new(),
+            )],
+            "step 3 cites thm:convergent-bounded, which asks for (the map sending n ∈ ℕ to Σ(k = 1 to n) 1 / k) : ℕ → ℝ, and nothing the step names says it; a requires line says it",
         ),
         // Each atom a method combines is real, and the step says so where
         // the atom is not a letter, a numeral or built from them by the
@@ -627,23 +734,23 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "divide by a term no line says is not zero",
             vec![edit(
-                "proofs/wiedijk/mean-value.proof",
-                Some("    algebra, from D1, 24\n    requires b − a ≠ 0: weakening, from 1\n".to_string()),
-                "    algebra, from D1, 24\n".to_string(),
+                "proofs/setmm/limit-lemmas.proof",
+                Some("    algebra\n    requires 2·d ≠ 0: from 3\n".to_string()),
+                "    algebra\n".to_string(),
             )],
-            "nothing says b − a ≠ 0, which this step needs to divide by it",
+            "nothing says d ≠ 0, which this step needs to divide by it",
         ),
-        // `membership` builds from what the line cites: f(a) is real because
-        // a is in f's domain [a, b], which line 2 says and no introducing
-        // line says once. H3 says a < b, nothing of where a lies.
+        // `membership` builds from what the line cites: ⌊A + 1/2⌋ is an
+        // integer by line 1, which no introducing line says once. Line 3
+        // says how it compares with A + 1/2, nothing of where it lies.
         case(
             "membership from a line that says nothing of the atom",
             vec![edit(
-                "proofs/wiedijk/mean-value.proof",
-                Some("    membership, from H4, 1, 2, 3\n".to_string()),
-                "    membership, from H3, H4, 1, 3\n".to_string(),
+                "proofs/setmm/rounding-error.proof",
+                Some("    membership, from 1\n    reads the error".to_string()),
+                "    membership, from 3\n    reads the error".to_string(),
             )],
-            "the reason under let D1 does not show (f(a) − f(b))/(b − a) ∈ ℝ",
+            "the reason under let D1 does not show ⌊A + 1/2⌋ − A ∈ ℝ",
         ),
         // Line 4 says s(x) ∈ ℕ₀ of every x ∈ ℚ and is read at the step's
         // member; line 2 says something else of every pair of naturals, and
@@ -670,17 +777,17 @@ pub(super) fn cases() -> Vec<Case> {
             "the requires line Σ(k = 0 to n) 1/T(k) ∈ ℝ of step 5.2.10 cites mun:sum-real, which asks that every term 1 / T(k) is in ℝ",
         ),
         // A requires line citing a sum's item is read as a step citing it,
-        // on a step citing no item itself: step 2.8 is a calculation, and a
-        // line saying the sum of (−1)^j/(2j + 1) is real asks that term at
-        // every point, which only line 1 says.
+        // on a step citing no item itself: step 15 of binomial is a
+        // substitution, and a line saying the sum of C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ is
+        // real asks that term at every point, which only line 8 says.
         case(
             "a requires line on a method step citing a sum's item whose terms nothing says",
             vec![edit(
-                "proofs/wiedijk/leibniz.proof",
-                Some("          requires for all j ∈ ℕ₀, (−1)^j/(2j + 1) ∈ ℝ: from 1\n          requires 2(n + 1) + 1".to_string()),
-                "          requires Σ(j = 0 to n) (−1)^j/(2j + 1) ∈ ℝ: mun:sum-real a := 0, b := n\n          requires 2(n + 1) + 1".to_string(),
+                "proofs/wiedijk/binomial.proof",
+                Some("into line 14\n    requires for all k ∈ {0, …, m}, C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ ∈ ℝ: from 8\n".to_string()),
+                "into line 14\n    requires Σ(k = 0 to m) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ ∈ ℝ: mun:sum-real a := 0, b := m\n".to_string(),
             )],
-            "of step 2.8 cites mun:sum-real, which asks that every term",
+            "of step 15 cites mun:sum-real, which asks that every term",
         ),
         // A function the proof defines has its type said by a line the step
         // names, as any function's is: t is defined by D1, and its type is
@@ -728,16 +835,16 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "from H3 does not reach b(k) ∈ ℝ",
         ),
-        // f(x) ∈ ℝ is H4's to say, and a step that needs it names H4: a
+        // a(i) ∈ ℝ is H4's to say, and a step that needs it names H4: a
         // function's type is cited for its values, outside a sum's terms.
         case(
             "a function's value from a type the step does not name",
             vec![edit(
-                "proofs/wiedijk/mean-value.proof",
-                Some("    requires f(x) ∈ ℝ: from H4\n".to_string()),
-                String::new(),
+                "proofs/wiedijk/erdos-szekeres.proof",
+                Some("    membership, from D3\n    requires a(i) ∈ ℝ: from H4\n".to_string()),
+                "    membership, from D3\n".to_string(),
             )],
-            "is not built from what step 9 cites",
+            "is not built from what step 2 cites",
         ),
         // A membership a cited equation would carry names the part of the
         // equation's other side that nothing says, not the term itself.

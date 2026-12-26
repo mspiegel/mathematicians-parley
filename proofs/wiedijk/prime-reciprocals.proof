@@ -1,0 +1,1251 @@
+import theorem            proofs/setmm/size-of-union/size-of-union
+import theorem            proofs/wiedijk/subsets/subsets-count
+import mundane theorem    stdlib/counting/card-empty
+import mundane theorem    stdlib/counting/card-finite
+import mundane theorem    stdlib/counting/card-nat0
+import mundane theorem    stdlib/counting/card-subset
+import mundane theorem    stdlib/counting/finite-part
+import mundane theorem    stdlib/counting/range-size
+import theorem            stdlib/counting/size-of-image
+import theorem            stdlib/divisibility/count-of-multiples
+import definition         stdlib/divisibility/divides
+import mundane theorem    stdlib/divisibility/divides-le
+import definition         stdlib/divisibility/prime
+import theorem            stdlib/divisibility/square-times-distinct-primes
+import mundane theorem    stdlib/functions/function-into
+import definition         stdlib/functions/image
+import mundane theorem    stdlib/numbers/abs-difference-lt
+import mundane theorem    stdlib/numbers/exponent-step
+import mundane theorem    stdlib/numbers/floor-below
+import mundane theorem    stdlib/numbers/integer-step
+import mundane theorem    stdlib/numbers/le-cases
+import mundane theorem    stdlib/numbers/less-scaled
+import mundane theorem    stdlib/numbers/nat-closure
+import mundane theorem    stdlib/numbers/nat-plus-nat0
+import mundane theorem    stdlib/numbers/power-nat
+import mundane theorem    stdlib/numbers/quotient-nonneg
+import mundane theorem    stdlib/numbers/square-le
+import axiom              stdlib/reasoning/excluded-middle
+import mundane theorem    stdlib/reasoning/or-left
+import mundane theorem    stdlib/reasoning/or-right
+import theorem            stdlib/sequences/convergent-bounded
+import theorem            stdlib/sequences/monotone-limit
+import definition         stdlib/sequences/sequence-limit
+import mundane theorem    stdlib/sets/in-subset
+import mundane theorem    stdlib/sets/in-union-left
+import mundane theorem    stdlib/sets/in-union-right
+import definition         stdlib/sets/set-builder
+import mundane theorem    stdlib/sets/set-builder-empty
+import mundane theorem    stdlib/sets/set-builder-subset
+import definition         stdlib/sets/singleton
+import definition         stdlib/sets/subset
+import mundane theorem    stdlib/sets/subset-antisymmetric
+import mundane theorem    stdlib/sets/subset-self
+import mundane theorem    stdlib/sets/subset-transitive
+import definition         stdlib/sets/union
+import mundane theorem    stdlib/sums/product-integer
+import definition         stdlib/sums/range
+import definition         stdlib/sums/range-between
+import mundane theorem    stdlib/sums/range-bounds
+import mundane theorem    stdlib/sums/range-end
+import mundane theorem    stdlib/sums/range-extended
+import mundane theorem    stdlib/sums/range-finite
+import mundane theorem    stdlib/sums/range-in-integers
+import mundane theorem    stdlib/sums/sum-add-one
+import mundane theorem    stdlib/sums/sum-empty-set
+
+
+define R(n) := Σ(p ∈ {k ∈ {1, …, n} : k is prime}) 1/p, for n ∈ ℕ     (D1)
+       reads the sum of 1/p over the primes p up to n
+
+lemma primes-in-naturals
+  note        The primes up to n are natural numbers, and finitely many.
+  let n ∈ ℕ                                                           (H1)
+  then {k ∈ {1, …, n} : k is prime} ⊆ ℕ and {k ∈ {1, …, n} : k is prime} is finite
+
+1.  {k ∈ {1, …, n} : k is prime} ⊆ {1, …, n}
+    mun:set-builder-subset
+
+2.  For all k ∈ {1, …, n}, k ∈ ℕ.
+    proof
+    let k ∈ {1, …, n}                                                 (K1)
+
+    2.1.  k ∈ ℕ and k ≤ n
+          def:range, from K1
+
+    2.2.  k ∈ ℕ
+          restate 2.1
+
+3.  {1, …, n} ⊆ ℕ
+    def:subset, from 2
+
+4.  {k ∈ {1, …, n} : k is prime} ⊆ ℕ
+    mun:subset-transitive, from 1, 3
+
+5.  {1, …, n} is finite
+    mun:range-finite
+
+6.  {k ∈ {1, …, n} : k is prime} is finite
+    mun:finite-part, from 1, 5
+
+7.  {k ∈ {1, …, n} : k is prime} ⊆ ℕ and {k ∈ {1, …, n} : k is prime} is finite
+    join 4, 6
+
+
+lemma next-is-prime
+  note        A prime n + 1 joins the primes up to n, and 1/(n + 1) the sum.
+  let n ∈ ℕ                                                           (H1)
+  assume n + 1 is prime                                               (H2)
+  then R(n + 1) = R(n) + 1/(n + 1)
+
+1.  {k ∈ {1, …, n} : k is prime} ⊆ ℕ and {k ∈ {1, …, n} : k is prime} is finite
+    lem:primes-in-naturals
+
+2.  {k ∈ {1, …, n + 1} : k is prime} ⊆ ℕ and {k ∈ {1, …, n + 1} : k is prime} is finite
+    lem:primes-in-naturals n := n + 1
+
+3.  n + 1 ∉ {k ∈ {1, …, n} : k is prime}
+    contradiction
+    suppose n + 1 ∈ {k ∈ {1, …, n} : k is prime}                      (S1)
+
+    3.1.  n + 1 ∈ {1, …, n} and n + 1 is prime
+          def:set-builder u := n + 1, from S1
+
+    3.2.  n + 1 ∈ ℕ and n + 1 ≤ n
+          def:range, from 3.1
+
+    3.3.  not n + 1 ≤ n
+          inequalities, contradicting 3.2
+
+4.  For all u ∈ {k ∈ {1, …, n + 1} : k is prime}, u ∈ {k ∈ {1, …, n} : k is prime} ∪ {n + 1}.
+    proof
+    let u ∈ {k ∈ {1, …, n + 1} : k is prime}                          (K1)
+
+    4.1.  u ∈ {1, …, n + 1} and u is prime
+          def:set-builder, from K1
+
+    4.2.  u ∈ ℕ and u ≤ n + 1
+          def:range, from 4.1
+
+    4.3.  u < n + 1 or u = n + 1
+          mun:le-cases, from 4.2
+
+    4.4.  u ∈ {k ∈ {1, …, n} : k is prime} ∪ {n + 1}
+          cases, from 4.3
+
+          case
+          assume u < n + 1                                            (C1)
+
+          4.4.1.  u + 1 ≤ n + 1
+                  mun:integer-step, from C1, 4.2
+
+          4.4.2.  u ≤ n
+                  inequalities
+                    u + 1 ≤ n + 1      4.4.1
+                    u ≤ n              adding −1
+            requires u ∈ ℕ: from 4.2
+
+          4.4.3.  u ∈ {1, …, n}
+                  def:range, from 4.2, 4.4.2
+
+          4.4.4.  u ∈ {k ∈ {1, …, n} : k is prime}
+                  def:set-builder, from 4.1, 4.4.3
+
+          4.4.5.  u ∈ {k ∈ {1, …, n} : k is prime} ∪ {n + 1}
+                  mun:in-union-left, from 4.4.4
+
+          case
+          assume u = n + 1                                            (C2)
+
+          4.4.6.  u ∈ {n + 1}
+                  def:singleton, from C2
+
+          4.4.7.  u ∈ {k ∈ {1, …, n} : k is prime} ∪ {n + 1}
+                  mun:in-union-right, from 4.4.6
+
+5.  For all u ∈ {k ∈ {1, …, n} : k is prime} ∪ {n + 1}, u ∈ {k ∈ {1, …, n + 1} : k is prime}.
+    proof
+    let u ∈ {k ∈ {1, …, n} : k is prime} ∪ {n + 1}                    (K2)
+
+    5.1.  u ∈ {k ∈ {1, …, n} : k is prime} or u ∈ {n + 1}
+          def:union, from K2
+
+    5.2.  u ∈ {k ∈ {1, …, n + 1} : k is prime}
+          cases, from 5.1
+
+          case
+          assume u ∈ {k ∈ {1, …, n} : k is prime}                     (C3)
+
+          5.2.1.  u ∈ {1, …, n} and u is prime
+                  def:set-builder, from C3
+
+          5.2.2.  u ∈ {1, …, n + 1}
+                  mun:range-extended, from 5.2.1
+
+          5.2.3.  u ∈ {k ∈ {1, …, n + 1} : k is prime}
+                  def:set-builder, from 5.2.1, 5.2.2
+
+          case
+          assume u ∈ {n + 1}                                          (C4)
+
+          5.2.4.  u = n + 1
+                  def:singleton, from C4
+
+          5.2.5.  n + 1 ∈ {1, …, n + 1}
+                  mun:range-end
+
+          5.2.6.  n + 1 ∈ {k ∈ {1, …, n + 1} : k is prime}
+                  def:set-builder u := n + 1, from H2, 5.2.5
+
+          5.2.7.  u ∈ {k ∈ {1, …, n + 1} : k is prime}
+                  substitute n + 1 = u (line 5.2.4) into line 5.2.6
+
+6.  {k ∈ {1, …, n + 1} : k is prime} ⊆ {k ∈ {1, …, n} : k is prime} ∪ {n + 1}
+    def:subset, from 4
+
+7.  {k ∈ {1, …, n} : k is prime} ∪ {n + 1} ⊆ {k ∈ {1, …, n + 1} : k is prime}
+    def:subset, from 5
+
+8.  {k ∈ {1, …, n + 1} : k is prime} = {k ∈ {1, …, n} : k is prime} ∪ {n + 1}
+    mun:subset-antisymmetric, from 6, 7
+
+9.  {k ∈ {1, …, n} : k is prime} ∪ {n + 1} ⊆ ℕ
+    substitute {k ∈ {1, …, n + 1} : k is prime} = {k ∈ {1, …, n} : k is prime} ∪ {n + 1} (line 8) into line 2
+
+10. Σ(p ∈ {k ∈ {1, …, n} : k is prime} ∪ {n + 1}) 1/p = Σ(p ∈ {k ∈ {1, …, n} : k is prime}) 1/p + 1/(n + 1)
+    mun:sum-add-one X := ℕ, from 1, 3, 9
+
+11. Σ(p ∈ {k ∈ {1, …, n + 1} : k is prime}) 1/p = Σ(p ∈ {k ∈ {1, …, n} : k is prime}) 1/p + 1/(n + 1)
+    substitute {k ∈ {1, …, n} : k is prime} ∪ {n + 1} = {k ∈ {1, …, n + 1} : k is prime} (line 8) into line 10
+
+12. R(n + 1) = R(n) + 1/(n + 1)
+    calculation
+      R(n + 1) = Σ(p ∈ {k ∈ {1, …, n + 1} : k is prime}) 1/p                    D1
+               = Σ(p ∈ {k ∈ {1, …, n} : k is prime}) 1/p + 1/(n + 1)            11
+               = R(n) + 1/(n + 1)                       D1
+
+
+lemma next-is-not-prime
+  note        Where n + 1 is not prime, the primes up to n + 1 are the primes
+              up to n.
+  let n ∈ ℕ                                                           (H1)
+  assume not (n + 1 is prime)                                         (H2)
+  then R(n + 1) = R(n)
+
+1.  For all u ∈ {k ∈ {1, …, n + 1} : k is prime}, u ∈ {k ∈ {1, …, n} : k is prime}.
+    proof
+    let u ∈ {k ∈ {1, …, n + 1} : k is prime}                          (K1)
+
+    1.1.  u ∈ {1, …, n + 1} and u is prime
+          def:set-builder, from K1
+
+    1.2.  u ∈ ℕ and u ≤ n + 1
+          def:range, from 1.1
+
+    1.3.  u < n + 1 or u = n + 1
+          mun:le-cases, from 1.2
+
+    1.4.  u ∈ {k ∈ {1, …, n} : k is prime}
+          cases, from 1.3
+
+          case
+          assume u < n + 1                                            (C1)
+
+          1.4.1.  u + 1 ≤ n + 1
+                  mun:integer-step, from C1, 1.2
+
+          1.4.2.  u ≤ n
+                  inequalities
+                    u + 1 ≤ n + 1      1.4.1
+                    u ≤ n              adding −1
+                  requires u ∈ ℕ: from 1.2
+
+          1.4.3.  u ∈ {1, …, n}
+                  def:range, from 1.2, 1.4.2
+
+          1.4.4.  u ∈ {k ∈ {1, …, n} : k is prime}
+                  def:set-builder, from 1.1, 1.4.3
+
+          case
+          assume u = n + 1                                            (C2)
+
+          1.4.5.  n + 1 is prime
+                  substitute u = n + 1 (C2) into line 1.1, contradicting H2
+
+2.  For all u ∈ {k ∈ {1, …, n} : k is prime}, u ∈ {k ∈ {1, …, n + 1} : k is prime}.
+    proof
+    let u ∈ {k ∈ {1, …, n} : k is prime}                              (K2)
+
+    2.1.  u ∈ {1, …, n} and u is prime
+          def:set-builder, from K2
+
+    2.2.  u ∈ {1, …, n + 1}
+          mun:range-extended, from 2.1
+
+    2.3.  u ∈ {k ∈ {1, …, n + 1} : k is prime}
+          def:set-builder, from 2.1, 2.2
+
+3.  {k ∈ {1, …, n + 1} : k is prime} ⊆ {k ∈ {1, …, n} : k is prime}
+    def:subset, from 1
+
+4.  {k ∈ {1, …, n} : k is prime} ⊆ {k ∈ {1, …, n + 1} : k is prime}
+    def:subset, from 2
+
+5.  {k ∈ {1, …, n + 1} : k is prime} = {k ∈ {1, …, n} : k is prime}
+    mun:subset-antisymmetric, from 3, 4
+
+6.  R(n + 1) = R(n)
+    calculation
+      R(n + 1) = Σ(p ∈ {k ∈ {1, …, n + 1} : k is prime}) 1/p      D1
+               = Σ(p ∈ {k ∈ {1, …, n} : k is prime}) 1/p          substitute line 5
+               = R(n)                                             D1
+
+
+lemma no-primes-up-to-one
+  note        1 is not prime, so R(1) is a sum of nothing.
+  then R(1) = 0
+
+1.  For all k ∈ {1, …, 1}, not (k is prime).
+    proof
+    let k ∈ {1, …, 1}                                                 (K1)
+
+    1.1.  k ∈ ℕ and k ≤ 1
+          def:range, from K1
+
+    1.2.  not (k is prime)
+          contradiction
+          suppose k is prime                                          (S1)
+
+          1.2.1.  k > 1
+                  def:prime, from S1
+
+          1.2.2.  not k > 1
+                  inequalities, from 1.1, contradicting 1.2.1
+
+2.  {k ∈ {1, …, 1} : k is prime} = ∅
+    mun:set-builder-empty, from 1
+
+3.  Σ(p ∈ ∅) 1/p = 0
+    mun:sum-empty-set X := ℕ
+
+4.  R(1) = 0
+    calculation
+      R(1) = Σ(p ∈ {k ∈ {1, …, 1} : k is prime}) 1/p      D1
+           = Σ(p ∈ ∅) 1/p                                 substitute line 2
+           = 0                                            3
+
+
+lemma reciprocal-sum-grows
+  note        Going from n to n + 1 adds 1/(n + 1) or nothing, so every R(n)
+              is a real number and none is above the next.
+  let n ∈ ℕ                                                           (H1)
+  then R(n) ∈ ℝ. R(n) ≤ R(n + 1).
+
+1.  For all m ∈ ℕ, R(m) ∈ ℝ.
+    induction on m starting at 1
+
+    base
+    1.1.  R(1) = 0
+          lem:no-primes-up-to-one
+
+    1.2.  R(1) ∈ ℝ
+          membership, from 1.1
+
+    step
+    let m ∈ ℕ                                                         (K1)
+    assume step 1 is true for m, the induction hypothesis             (IH)
+
+    1.3.  m + 1 is prime or not (m + 1 is prime)
+          axi:excluded-middle P := m + 1 is prime
+
+    1.4.  R(m + 1) ∈ ℝ
+          cases, from 1.3
+
+          case
+          assume m + 1 is prime                                       (C1)
+
+          1.4.1.  R(m + 1) = R(m) + 1/(m + 1)
+                  lem:next-is-prime n := m, from C1
+
+          1.4.2.  R(m + 1) ∈ ℝ
+                  membership, from IH, 1.4.1
+
+          case
+          assume not (m + 1 is prime)                                 (C2)
+
+          1.4.3.  R(m + 1) = R(m)
+                  lem:next-is-not-prime n := m, from C2
+
+          1.4.4.  R(m + 1) ∈ ℝ
+                  membership, from IH, 1.4.3
+
+2.  R(n) ∈ ℝ
+    instantiate m := n in line 1
+
+3.  n + 1 is prime or not (n + 1 is prime)
+    axi:excluded-middle P := n + 1 is prime
+
+4.  0 ≤ 1/(n + 1)
+    mun:quotient-nonneg
+    requires n + 1 > 0: inequalities, from H1
+
+5.  R(n) ≤ R(n + 1)
+    cases, from 3
+
+    case
+    assume n + 1 is prime                                             (C3)
+
+    5.1.  R(n + 1) = R(n) + 1/(n + 1)
+          lem:next-is-prime, from C3
+
+    5.2.  R(n) ≤ R(n) + 1/(n + 1)
+          inequalities
+            0 ≤ 1/(n + 1)                4
+            R(n) ≤ R(n) + 1/(n + 1)      adding R(n)
+          requires R(n) ∈ ℝ: from 2
+
+    5.3.  R(n) ≤ R(n + 1)
+          transitivity, from 5.2, 5.1
+          requires R(n) ∈ ℝ: from 2
+
+    case
+    assume not (n + 1 is prime)                                       (C4)
+
+    5.4.  R(n + 1) = R(n)
+          lem:next-is-not-prime, from C4
+
+    5.5.  R(n) ≤ R(n + 1)
+          inequalities
+            R(n + 1) = R(n)      5.4
+            R(n + 1) ≥ R(n)      weakening
+            R(n) ≤ R(n + 1)      restate
+          requires R(n) ∈ ℝ: from 2
+
+6.  R(n) ∈ ℝ. R(n) ≤ R(n + 1).
+    join 2, 5
+
+
+lemma few-with-a-large-prime
+  note        Among 1, …, x the multiples of a prime p number at most x/p, so
+              those with a prime factor from K + 1 to K + j number at most
+              the sum of x/p over these primes. By induction on j.
+  let x ∈ ℕ                                                           (H1)
+  let K ∈ ℕ                                                           (H2)
+  let A(j) = {m ∈ {1, …, x} : there is p ∈ {K + 1, …, K + j} with p is prime and p divides m}, for j ∈ ℕ₀  (D2)
+       reads the numbers up to x with a prime factor from K + 1 to K + j
+  then for all j ∈ ℕ₀, |A(j)| ≤ x·(R(K + j) − R(K))
+
+1.  For all j ∈ ℕ₀, K + j ∈ ℕ.
+    mun:nat-plus-nat0
+
+2.  R(K) ∈ ℝ. R(K) ≤ R(K + 1).
+    lem:reciprocal-sum-grows n := K
+
+3.  For all j ∈ ℕ₀, |A(j)| ≤ x·(R(K + j) − R(K)).
+    induction on j starting at 0
+
+    base
+    3.1.  For all m ∈ {1, …, x}, not (there is p ∈ {K + 1, …, K} with p is prime and p divides m).
+          proof
+          let m ∈ {1, …, x}                                           (K1)
+          by          contradiction
+          suppose there is p ∈ {K + 1, …, K} with p is prime and p divides m  (S1)
+
+          3.1.1.  p ∈ {K + 1, …, K}. p is prime and p divides m.
+                  obtain p from S1
+
+          3.1.2.  K + 1 ≤ p. p ≤ K.
+                  mun:range-bounds, from 3.1.1
+
+          3.1.3.  not p ≤ K
+                  inequalities, from 3.1.2, contradicting 3.1.2
+
+    3.2.  {m ∈ {1, …, x} : there is p ∈ {K + 1, …, K} with p is prime and p divides m} = ∅
+          mun:set-builder-empty, from 3.1
+
+    3.3.  |A(0)| = x·(R(K + 0) − R(K))
+          calculation
+            |A(0)| = |{m ∈ {1, …, x} : there is p ∈ {K + 1, …, K} with p is prime and p divides m}|      D2
+                   = |∅|                       substitute line 3.2
+                   = 0                         mun:card-empty
+                   = x·(R(K + 0) − R(K))       algebra
+          requires R(K) ∈ ℝ: from 2
+
+    3.4.  |A(0)| ≤ x·(R(K + 0) − R(K))
+          inequalities
+            |A(0)| = x·(R(K + 0) − R(K))      3.3
+            |A(0)| ≤ x·(R(K + 0) − R(K))      weakening
+          requires R(K) ∈ ℝ: from 2
+
+    step
+    let j ∈ ℕ₀                                                        (K2)
+    assume step 3 is true for j, the induction hypothesis             (IH)
+
+    3.5.  K + j ∈ ℕ
+          instantiate j := j in line 1
+
+    3.6.  K + (j + 1) ∈ ℕ
+          instantiate j := j + 1 in line 1
+
+    3.7.  K + j + 1 ∈ ℕ
+          mun:nat-closure, from 3.5
+
+    3.8.  For all m ∈ A(j + 1), m ∈ {1, …, x} and (m ∈ A(j) or (K + j + 1 is prime and K + j + 1 divides m)).
+          proof
+          let m ∈ A(j + 1)                                            (K3)
+
+          3.8.1.  m ∈ {1, …, x} and there is p ∈ {K + 1, …, K + (j + 1)} with p is prime and p divides m
+                  def:set-builder u := m, from D2, K3
+
+          3.8.2.  m ∈ ℕ and m ≤ x
+                  def:range, from 3.8.1
+
+          3.8.3.  p ∈ {K + 1, …, K + (j + 1)}. p is prime and p divides m.
+                  obtain p from line 3.8.1
+
+          3.8.4.  K + 1 ≤ p. p ≤ K + (j + 1).
+                  mun:range-bounds, from 3.8.3
+
+          3.8.5.  p < K + (j + 1) or p = K + (j + 1)
+                  mun:le-cases, from 3.8.4
+
+          3.8.6.  m ∈ A(j) or (K + j + 1 is prime and K + j + 1 divides m)
+                  cases, from 3.8.5
+
+                  case
+                  assume p < K + (j + 1)                              (C1)
+
+                  3.8.6.1.  p + 1 ≤ K + (j + 1)
+                            mun:integer-step, from C1
+
+                  3.8.6.2.  p ≤ K + j
+                            inequalities
+                              p + 1 ≤ K + (j + 1)      3.8.6.1
+                              p ≤ K + j                adding −1
+
+                  3.8.6.3.  p ∈ {K + 1, …, K + j}
+                            def:range-between, from 3.8.4, 3.8.6.2
+
+                  3.8.6.4.  there is p ∈ {K + 1, …, K + j} with p is prime and p divides m
+                            exhibit, from 3.8.3, 3.8.6.3
+                            requires m ∈ ℤ: from 3.8.2
+
+                  3.8.6.5.  m ∈ A(j)
+                            def:set-builder u := m, from D2, 3.8.1, 3.8.6.4
+
+                  3.8.6.6.  m ∈ A(j) or (K + j + 1 is prime and K + j + 1 divides m)
+                            mun:or-left, from 3.8.6.5
+
+                  case
+                  assume p = K + (j + 1)                              (C2)
+
+                  3.8.6.7.  p = K + j + 1
+                            algebra, from C2
+
+                  3.8.6.8.  K + j + 1 is prime and K + j + 1 divides m
+                            substitute p = K + j + 1 (line 3.8.6.7) into line 3.8.3
+                            requires m ∈ ℤ: from 3.8.2
+                            requires K + j + 1 ∈ ℕ: from 3.7
+
+                  3.8.6.9.  m ∈ A(j) or (K + j + 1 is prime and K + j + 1 divides m)
+                            mun:or-right, from 3.8.6.8
+
+          3.8.7.  m ∈ {1, …, x} and (m ∈ A(j) or (K + j + 1 is prime and K + j + 1 divides m))
+                  join 3.8.1, 3.8.6
+
+    3.9.  {1, …, x} is finite
+          mun:range-finite
+
+    3.10. A(j) ⊆ {1, …, x}
+          mun:set-builder-subset, from D2
+
+    3.11. A(j) is finite
+          mun:finite-part, from 3.9, 3.10
+
+    3.12. R(K + j) ∈ ℝ. R(K + j) ≤ R(K + j + 1).
+          lem:reciprocal-sum-grows n := K + j, from 3.5
+
+    3.13. R(K + j + 1) ∈ ℝ. R(K + j + 1) ≤ R(K + j + 1 + 1).
+          lem:reciprocal-sum-grows n := K + j + 1, from 3.7
+
+    3.14. K + j + 1 is prime or not (K + j + 1 is prime)
+          axi:excluded-middle P := K + j + 1 is prime
+
+    3.15. |A(j + 1)| ≤ x·(R(K + j + 1) − R(K))
+          cases, from 3.14
+
+          case
+          note the new numbers are the multiples of K + j + 1
+          assume K + j + 1 is prime                                   (C3)
+
+          3.15.1. For all m ∈ A(j + 1), m ∈ A(j) ∪ {m ∈ {1, …, x} : K + j + 1 divides m}.
+                  proof
+                  let m ∈ A(j + 1)                                    (K4)
+
+                  3.15.1.1. m ∈ {1, …, x} and (m ∈ A(j) or (K + j + 1 is prime and K + j + 1 divides m))
+                            instantiate m := m in line 3.8, from K4
+
+                  3.15.1.2. m ∈ A(j) or (K + j + 1 is prime and K + j + 1 divides m)
+                            restate 3.15.1.1
+
+                  3.15.1.3. m ∈ A(j) ∪ {m ∈ {1, …, x} : K + j + 1 divides m}
+                            cases, from 3.15.1.2
+
+                            case
+                            assume m ∈ A(j)                           (C4)
+
+                            3.15.1.3.1. m ∈ A(j) ∪ {m ∈ {1, …, x} : K + j + 1 divides m}
+                                        mun:in-union-left, from C4
+
+                            case
+                            assume K + j + 1 is prime and K + j + 1 divides m  (C5)
+
+                            3.15.1.3.2. m ∈ {m ∈ {1, …, x} : K + j + 1 divides m}
+                                        def:set-builder u := m, from C5, 3.15.1.1
+
+                            3.15.1.3.3. m ∈ A(j) ∪ {m ∈ {1, …, x} : K + j + 1 divides m}
+                                        mun:in-union-right, from 3.15.1.3.2
+
+          3.15.2. A(j + 1) ⊆ A(j) ∪ {m ∈ {1, …, x} : K + j + 1 divides m}
+                  def:subset, from 3.15.1
+
+          3.15.3. {m ∈ {1, …, x} : K + j + 1 divides m} ⊆ {1, …, x}
+                  mun:set-builder-subset
+
+          3.15.4. {m ∈ {1, …, x} : K + j + 1 divides m} is finite
+                  mun:finite-part, from 3.9, 3.15.3
+
+          3.15.5. |{m ∈ {1, …, x} : K + j + 1 divides m}| ≤ x/(K + j + 1)
+                  calculation
+                    |{m ∈ {1, …, x} : K + j + 1 divides m}| = ⌊x/(K + j + 1)⌋      thm:count-of-multiples
+                                                           ≤ x/(K + j + 1)         mun:floor-below x := x/(K + j + 1)
+                  requires K + j + 1 ∈ ℕ: from 3.7
+
+          3.15.6. |A(j)| + |{m ∈ {1, …, x} : K + j + 1 divides m}| ≤ x·(R(K + j) − R(K)) + x/(K + j + 1)
+                  inequalities, from IH, 3.15.5
+                  requires R(K) ∈ ℝ: from 2
+                  requires R(K + j) ∈ ℝ: from 3.12
+                  requires K + j ∈ ℕ: from 3.5
+                  requires |A(j)| ∈ ℕ₀: mun:card-nat0, from 3.11
+                  requires |{m ∈ {1, …, x} : K + j + 1 divides m}| ∈ ℕ₀: mun:card-nat0, from 3.15.4
+
+          3.15.7. R(K + j + 1) = R(K + j) + 1/(K + j + 1)
+                  lem:next-is-prime n := K + j, from C3, 3.5
+
+          3.15.8. |A(j + 1)| ≤ x·(R(K + j + 1) − R(K))
+                  calculation
+                    |A(j + 1)| ≤ |A(j) ∪ {m ∈ {1, …, x} : K + j + 1 divides m}|          mun:card-subset, from 3.15.2
+                               ≤ |A(j)| + |{m ∈ {1, …, x} : K + j + 1 divides m}|        thm:size-of-union, from 3.11, 3.15.4
+                               ≤ x·(R(K + j) − R(K)) + x/(K + j + 1)                     3.15.6
+                               = x·(R(K + j) + 1/(K + j + 1) − R(K))                     algebra
+                               = x·(R(K + j + 1) − R(K))                                 substitute line 3.15.7
+                  requires R(K) ∈ ℝ: from 2
+                  requires R(K + j) ∈ ℝ: from 3.12
+                  requires K + j ∈ ℕ: from 3.5
+
+          case
+          note no new numbers join
+          assume not (K + j + 1 is prime)                             (C6)
+
+          3.15.9. For all m ∈ A(j + 1), m ∈ A(j).
+                  proof
+                  let m ∈ A(j + 1)                                    (K5)
+
+                  3.15.9.1. m ∈ {1, …, x} and (m ∈ A(j) or (K + j + 1 is prime and K + j + 1 divides m))
+                            instantiate m := m in line 3.8, from K5
+
+                  3.15.9.2. m ∈ A(j) or (K + j + 1 is prime and K + j + 1 divides m)
+                            restate 3.15.9.1
+
+                  3.15.9.3. m ∈ A(j)
+                            cases, from 3.15.9.2
+
+                            case
+                            assume m ∈ A(j), which is the claim       (C7)
+
+                            case
+                            assume K + j + 1 is prime and K + j + 1 divides m  (C8)
+
+                            3.15.9.3.1. K + j + 1 is prime
+                                        restate C8, contradicting C6
+
+          3.15.10. A(j + 1) ⊆ A(j)
+                   def:subset, from 3.15.9
+
+          3.15.11. R(K + j + 1) = R(K + j)
+                   lem:next-is-not-prime n := K + j, from C6, 3.5
+
+          3.15.12. |A(j + 1)| ≤ x·(R(K + j + 1) − R(K))
+                   calculation
+                     |A(j + 1)| ≤ |A(j)|                               mun:card-subset, from 3.15.10
+                                ≤ x·(R(K + j) − R(K))                  IH
+                                = x·(R(K + j + 1) − R(K))              substitute line 3.15.11
+                   requires K + j ∈ ℕ: from 3.5
+
+    3.16. |A(j + 1)| ≤ x·(R(K + (j + 1)) − R(K))
+          calculation
+            |A(j + 1)| ≤ x·(R(K + j + 1) − R(K))         3.15
+                       = x·(R(K + (j + 1)) − R(K))       algebra
+          requires R(K) ∈ ℝ: from 2
+          requires R(K + j + 1) ∈ ℝ: from 3.13
+          requires K + j + 1 ∈ ℕ: from 3.7
+          requires K + (j + 1) ∈ ℕ: from 3.6
+
+
+lemma few-with-small-primes-only
+  note        A number whose primes are all at most K is a product of
+              different primes from 1 to K times a square s². There are 2ᴷ
+              choices of the primes, and up to q² at most q of s.
+  let q ∈ ℕ                                                           (H1)
+  let K ∈ ℕ                                                           (H2)
+  then |{m ∈ {1, …, q²} : for all p ∈ ℕ, if p is prime and p divides m then p ≤ K}| ≤ q·2ᴷ
+
+let U(j) = {m ∈ {1, …, q²} : there is Y ⊆ {1, …, K} with there is s ∈ {1, …, j} with m = (∏(y ∈ Y) y)·s²}, for j ∈ ℕ₀  (D2)
+     reads the numbers up to q² that are such a product times s² for an s from 1 to j
+
+1.  |{1, …, K}| = K
+    mun:range-size
+
+2.  |𝒫{1, …, K}| = 2ᴷ
+    thm:subsets-count, from 1
+
+3.  {1, …, K} is finite
+    mun:range-finite
+
+4.  𝒫{1, …, K} is finite
+    mun:card-finite, from 2
+
+5.  {1, …, K} ⊆ ℤ
+    mun:range-in-integers
+
+6.  {1, …, q²} is finite
+    mun:range-finite
+
+7.  For all j ∈ ℕ₀, |U(j)| ≤ j·2ᴷ.
+    induction on j starting at 0
+
+    base
+    7.1.  For all m ∈ {1, …, q²}, not (there is Y ⊆ {1, …, K} with there is s ∈ {1, …, 0} with m = (∏(y ∈ Y) y)·s²).
+          proof
+          let m ∈ {1, …, q²}                                          (K1)
+          by          contradiction
+          suppose there is Y ⊆ {1, …, K} with there is s ∈ {1, …, 0} with m = (∏(y ∈ Y) y)·s²  (S1)
+
+          7.1.1.  Y ⊆ {1, …, K}. s ∈ {1, …, 0}. m = (∏(y ∈ Y) y)·s².
+                  obtain Y, s from S1
+
+          7.1.2.  s ∈ ℕ and s ≤ 0
+                  def:range, from 7.1.1
+
+          7.1.3.  not s ≤ 0
+                  inequalities, from 7.1.2, contradicting 7.1.2
+
+    7.2.  {m ∈ {1, …, q²} : there is Y ⊆ {1, …, K} with there is s ∈ {1, …, 0} with m = (∏(y ∈ Y) y)·s²} = ∅
+          mun:set-builder-empty, from 7.1
+
+    7.3.  |U(0)| = 0·2ᴷ
+          calculation
+            |U(0)| = |{m ∈ {1, …, q²} : there is Y ⊆ {1, …, K} with there is s ∈ {1, …, 0} with m = (∏(y ∈ Y) y)·s²}|      D2
+                   = |∅|           substitute line 7.2
+                   = 0             mun:card-empty
+                   = 0·2ᴷ          algebra
+
+    7.4.  |U(0)| ≤ 0·2ᴷ
+          inequalities
+            |U(0)| = 0·2ᴷ      7.3
+            |U(0)| ≤ 0·2ᴷ      weakening
+
+    step
+    let j ∈ ℕ₀                                                        (K2)
+    assume step 7 is true for j, the induction hypothesis             (IH)
+
+    let g(Y) = (∏(y ∈ Y) y)·(j + 1)², for Y ∈ 𝒫{1, …, K}              (D3)
+           reads the number that the primes in Y make with the square of j + 1
+
+    7.5.  For all Y ∈ 𝒫{1, …, K}, g(Y) ∈ ℤ.
+          proof
+          let Y ∈ 𝒫{1, …, K}                                          (K3)
+
+          7.5.1.  Y ⊆ {1, …, K}
+                  restate K3
+
+          7.5.2.  Y is finite
+                  mun:finite-part, from 3, 7.5.1
+
+          7.5.3.  Y ⊆ ℤ
+                  mun:subset-transitive, from 5, 7.5.1
+
+          7.5.4.  ∏(y ∈ Y) y ∈ ℤ
+                  mun:product-integer, from 7.5.2, 7.5.3
+
+          7.5.5.  g(Y) ∈ ℤ
+                  membership, from D3, 7.5.4
+                  requires Y ∈ 𝒫{1, …, K}: from K3
+
+    7.6.  g : 𝒫{1, …, K} → ℤ
+          mun:function-into E := g, from 7.5
+          requires g is a function on 𝒫{1, …, K}: from D3
+
+    7.7.  𝒫{1, …, K} ⊆ 𝒫{1, …, K}
+          mun:subset-self
+
+    7.8.  g[𝒫{1, …, K}] is finite. |g[𝒫{1, …, K}]| ≤ |𝒫{1, …, K}|.
+          thm:size-of-image, from 4, 7.6
+
+    7.9.  |g[𝒫{1, …, K}]| ≤ 2ᴷ
+          substitute |𝒫{1, …, K}| = 2ᴷ (line 2) into line 7.8
+
+    7.10. For all m ∈ U(j + 1), m ∈ U(j) ∪ g[𝒫{1, …, K}].
+          proof
+          let m ∈ U(j + 1)                                            (K4)
+
+          7.10.1. m ∈ {1, …, q²} and there is Y ⊆ {1, …, K} with there is s ∈ {1, …, j + 1} with m = (∏(y ∈ Y) y)·s²
+                  def:set-builder u := m, from D2, K4
+
+          7.10.2. Y ⊆ {1, …, K}. s ∈ {1, …, j + 1}. m = (∏(y ∈ Y) y)·s².
+                  obtain Y, s from line 7.10.1
+
+          7.10.3. s ∈ ℕ and s ≤ j + 1
+                  def:range, from 7.10.2
+
+          7.10.4. s < j + 1 or s = j + 1
+                  mun:le-cases, from 7.10.3
+
+          7.10.5. m ∈ U(j) ∪ g[𝒫{1, …, K}]
+                  cases, from 7.10.4
+
+                  case
+                  assume s < j + 1                                    (C1)
+
+                  7.10.5.1. s + 1 ≤ j + 1
+                            mun:integer-step, from C1
+
+                  7.10.5.2. s ≤ j
+                            inequalities
+                              s + 1 ≤ j + 1      7.10.5.1
+                              s ≤ j              adding −1
+
+                  7.10.5.3. s ∈ {1, …, j}
+                            def:range, from 7.10.5.2
+
+                  7.10.5.4. there is Y ⊆ {1, …, K} with there is s ∈ {1, …, j} with m = (∏(y ∈ Y) y)·s²
+                            exhibit, from 7.10.2, 7.10.5.3
+
+                  7.10.5.5. m ∈ U(j)
+                            def:set-builder u := m, from D2, 7.10.1, 7.10.5.4
+
+                  7.10.5.6. m ∈ U(j) ∪ g[𝒫{1, …, K}]
+                            mun:in-union-left, from 7.10.5.5
+
+                  case
+                  assume s = j + 1                                    (C2)
+
+                  7.10.5.7. m = g(Y)
+                            calculation
+                              m = (∏(y ∈ Y) y)·s²              7.10.2
+                                = (∏(y ∈ Y) y)·(j + 1)²        substitute C2
+                                = g(Y)                         D3
+                            requires Y ∈ 𝒫{1, …, K}: from 7.10.2
+
+                  7.10.5.8. Y ∈ 𝒫{1, …, K}
+                            restate 7.10.2
+
+                  7.10.5.9. there is S ∈ 𝒫{1, …, K} with m = g(S)
+                            exhibit, from 7.10.5.7, 7.10.5.8
+
+                  7.10.5.10. m ∈ g[𝒫{1, …, K}]
+                             def:image u := m, from 7.6, 7.7, 7.10.5.9
+
+                  7.10.5.11. m ∈ U(j) ∪ g[𝒫{1, …, K}]
+                             mun:in-union-right, from 7.10.5.10
+
+    7.11. U(j + 1) ⊆ U(j) ∪ g[𝒫{1, …, K}]
+          def:subset, from 7.10
+
+    7.12. U(j) ⊆ {1, …, q²}
+          mun:set-builder-subset, from D2
+
+    7.13. U(j) is finite
+          mun:finite-part, from 6, 7.12
+
+    7.14. |U(j)| + |g[𝒫{1, …, K}]| ≤ j·2ᴷ + 2ᴷ
+          inequalities, from IH, 7.9
+          requires |U(j)| ∈ ℕ₀: mun:card-nat0, from 7.13
+          requires |g[𝒫{1, …, K}]| ∈ ℕ₀: mun:card-nat0, from 7.8
+
+    7.15. |U(j + 1)| ≤ (j + 1)·2ᴷ
+          calculation
+            |U(j + 1)| ≤ |U(j) ∪ g[𝒫{1, …, K}]|          mun:card-subset, from 7.11
+                       ≤ |U(j)| + |g[𝒫{1, …, K}]|        thm:size-of-union, from 7.8, 7.13
+                       ≤ j·2ᴷ + 2ᴷ                       7.14
+                       = (j + 1)·2ᴷ                      algebra
+
+8.  For all m ∈ {m ∈ {1, …, q²} : for all p ∈ ℕ, if p is prime and p divides m then p ≤ K}, m ∈ U(q).
+    proof
+    let m ∈ {m ∈ {1, …, q²} : for all p ∈ ℕ, if p is prime and p divides m then p ≤ K}  (K5)
+
+    8.1.  m ∈ {1, …, q²} and for all p ∈ ℕ, if p is prime and p divides m then p ≤ K
+          def:set-builder u := m, from K5
+
+    8.2.  m ∈ ℕ and m ≤ q²
+          def:range, from 8.1
+
+    8.3.  There is Y ⊆ {p ∈ {1, …, m} : p is prime and p divides m} with there is s ∈ ℕ with m = (∏(y ∈ Y) y)·s².
+          thm:square-times-distinct-primes, from 8.2
+
+    8.4.  Y ⊆ {p ∈ {1, …, m} : p is prime and p divides m}. s ∈ ℕ. m = (∏(y ∈ Y) y)·s².
+          obtain Y, s from line 8.3
+
+    8.5.  For all u ∈ Y, u ∈ {1, …, K}.
+          proof
+          let u ∈ Y                                                   (K6)
+
+          8.5.1.  u ∈ {p ∈ {1, …, m} : p is prime and p divides m}
+                  mun:in-subset, from K6, 8.4
+
+          8.5.2.  u ∈ {1, …, m} and (u is prime and u divides m)
+                  def:set-builder, from 8.5.1
+
+          8.5.3.  u ∈ ℕ and u ≤ m
+                  def:range, from 8.2, 8.5.2
+
+          8.5.4.  u ≤ K
+                  instantiate p := u in line 8.1, from 8.5.2
+
+          8.5.5.  u ∈ {1, …, K}
+                  def:range, from 8.5.3, 8.5.4
+
+    8.6.  Y ⊆ {1, …, K}
+          def:subset, from 8.5
+
+    8.7.  Y is finite
+          mun:finite-part, from 3, 8.6
+
+    8.8.  Y ⊆ ℤ
+          mun:subset-transitive, from 5, 8.6
+
+    8.9.  ∏(y ∈ Y) y ∈ ℤ
+          mun:product-integer, from 8.7, 8.8
+
+    8.10. m = s²·∏(y ∈ Y) y
+          algebra, from 8.4
+          requires ∏(y ∈ Y) y ∈ ℤ: from 8.9
+
+    8.11. s² divides m
+          def:divides d := s², n := m, k := ∏(y ∈ Y) y, from 8.9, 8.10
+
+    8.12. s² ≤ m
+          mun:divides-le, from 8.2, 8.11
+
+    8.13. s² ≤ q²
+          transitivity, from 8.12, 8.2
+
+    8.14. s ≤ q
+          mun:square-le, from 8.13
+          requires s ≥ 0: inequalities, from 8.4
+          requires q ≥ 0: inequalities, from H1
+
+    8.15. s ∈ {1, …, q}
+          def:range, from 8.14
+
+    8.16. there is Y ⊆ {1, …, K} with there is s ∈ {1, …, q} with m = (∏(y ∈ Y) y)·s²
+          exhibit, from 8.4, 8.6, 8.15
+
+    8.17. m ∈ U(q)
+          def:set-builder u := m, from D2, 8.1, 8.16
+
+9.  {m ∈ {1, …, q²} : for all p ∈ ℕ, if p is prime and p divides m then p ≤ K} ⊆ U(q)
+    def:subset, from 8
+
+10. |U(q)| ≤ q·2ᴷ
+    instantiate j := q in line 7
+
+11. |{m ∈ {1, …, q²} : for all p ∈ ℕ, if p is prime and p divides m then p ≤ K}| ≤ q·2ᴷ
+    calculation
+      |{m ∈ {1, …, q²} : for all p ∈ ℕ, if p is prime and p divides m then p ≤ K}| ≤ |U(q)|      mun:card-subset, from 9
+                 ≤ q·2ᴷ      10
+
+
+theorem prime-reciprocals-unbounded
+  note        The proof of Erdos. If every R(n) were at most M, the sums would
+              have a limit, and from some K on they would grow by less
+              than 1/2. Then of the numbers from 1 to q², q = 2ᴷ⁺¹, fewer
+              than half have a prime factor above K, and the others, a
+              product of different primes up to K times a square, number at
+              most q·2ᴷ, which is the other half. So together they are
+              fewer than q².
+  let M ∈ ℝ                                                           (H1)
+  then there is n ∈ ℕ with R(n) > M
+  by          contradiction
+
+suppose there is no n ∈ ℕ with R(n) > M                               (S1)
+
+1.  For all n ∈ ℕ, R(n) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    1.1.  R(n) ∈ ℝ. R(n) ≤ R(n + 1).
+          lem:reciprocal-sum-grows
+
+    1.2.  R(n) ∈ ℝ
+          restate 1.1
+
+2.  For all n ∈ ℕ, R(n) ≤ R(n + 1).
+    proof
+    let n ∈ ℕ                                                         (K2)
+
+    2.1.  R(n) ∈ ℝ. R(n) ≤ R(n + 1).
+          lem:reciprocal-sum-grows
+
+    2.2.  R(n) ≤ R(n + 1)
+          restate 2.1
+
+3.  For all n ∈ ℕ, R(n) ≤ M.
+    proof
+    let n ∈ ℕ                                                         (K3)
+    by          contradiction
+    suppose not R(n) ≤ M                                              (S2)
+
+    3.1.  R(n) > M
+          inequalities, from S2
+          requires R(n) ∈ ℝ: from 1
+
+    3.2.  there is n ∈ ℕ with R(n) > M
+          exhibit, from 3.1, contradicting S1
+
+4.  R : ℕ → ℝ
+    mun:function-into E := R, from 1
+    requires R is a function on ℕ: from D1
+
+5.  L ∈ ℝ. lim(n → ∞) R(n) = L.
+    obtain L: thm:monotone-limit x := R, from 2, 3, 4
+
+6.  For all ε ∈ ℝ with ε > 0, there is N ∈ ℕ with for all n ∈ ℕ with n ≥ N, |R(n) − L| < ε.
+    def:sequence-limit x := R, from 5
+
+7.  There is N ∈ ℕ with for all n ∈ ℕ with n ≥ N, |R(n) − L| < 1/4.
+    instantiate ε := 1/4 in line 6
+    requires 1/4 > 0: arithmetic
+
+8.  K ∈ ℕ. For all n ∈ ℕ with n ≥ K, |R(n) − L| < 1/4.
+    obtain K from line 7
+
+let q = 2ᴷ⁺¹, a natural number                                        (D2)
+     mun:power-nat a := 2, m := K + 1
+     reads a power of 2 whose square is the count of numbers looked at
+
+let x = q², a natural number                                          (D3)
+     mun:power-nat a := q, m := 2
+     reads the count of numbers looked at
+
+9.  |R(K) − L| < 1/4
+    instantiate n := K in line 8
+    requires K ≥ K: inequalities
+
+10. |R(K + x) − L| < 1/4
+    instantiate n := K + x in line 8
+    requires K + x ≥ K: inequalities, from D3
+
+11. R(K) ∈ ℝ
+    instantiate n := K in line 1
+
+12. R(K + x) ∈ ℝ
+    instantiate n := K + x in line 1
+
+13. L − 1/4 < R(K) and R(K) < L + 1/4
+    mun:abs-difference-lt, from 9, 11
+
+14. L − 1/4 < R(K + x) and R(K + x) < L + 1/4
+    mun:abs-difference-lt, from 10, 12
+
+15. L + 1/4 < R(K) + 1/2
+    inequalities
+      L − 1/4 < R(K)      13
+      L + 1/4 < R(K) + 1/2      adding 1/2
+    requires R(K) ∈ ℝ: from 11
+
+16. R(K + x) < R(K) + 1/2
+    transitivity, from 14, 15
+    requires R(K) ∈ ℝ: from 11
+    requires R(K + x) ∈ ℝ: from 12
+
+17. R(K + x) − R(K) < 1/2
+    inequalities
+      R(K + x) < R(K) + 1/2      16
+      R(K + x) − R(K) < 1/2      adding −R(K)
+    requires R(K) ∈ ℝ: from 11
+    requires R(K + x) ∈ ℝ: from 12
+
+18. For all j ∈ ℕ₀, |{m ∈ {1, …, x} : there is p ∈ {K + 1, …, K + j} with p is prime and p divides m}| ≤ x·(R(K + j) − R(K)).
+    lem:few-with-a-large-prime
+    requires for all j ∈ ℕ₀, K + j ∈ ℕ: mun:nat-plus-nat0
+
+19. |{m ∈ {1, …, x} : there is p ∈ {K + 1, …, K + x} with p is prime and p divides m}| ≤ x·(R(K + x) − R(K))
+    instantiate j := x in line 18
+
+20. |{m ∈ {1, …, q²} : for all p ∈ ℕ, if p is prime and p divides m then p ≤ K}| ≤ q·2ᴷ
+    lem:few-with-small-primes-only
+
+21. |{m ∈ {1, …, x} : for all p ∈ ℕ, if p is prime and p divides m then p ≤ K}| ≤ q·2ᴷ
+    substitute q² = x (D3) into line 20
+
+22. q = 2ᴷ·2
+    calculation
+      q = 2ᴷ⁺¹      D2
+        = 2ᴷ·2      mun:exponent-step a := 2, m := K
+
+23. q·2ᴷ = x·(1/2)
+    calculation
+      q·2ᴷ = q·(2ᴷ·2)·(1/2)      algebra
+           = q·q·(1/2)           substitute line 22
+           = q²·(1/2)            algebra
+           = x·(1/2)             D3
+
+24. For all m ∈ {1, …, x}, m ∈ {m ∈ {1, …, x} : for all p ∈ ℕ, if p is prime and p divides m then p ≤ K} ∪ {m ∈ {1, …, x} : there is p ∈ {K + 1, …, K + x} with p is prime and p divides m}.
+    proof
+    let m ∈ {1, …, x}                                                 (K4)
+
+    24.1. m ∈ ℕ and m ≤ x
+          def:range, from K4
+
+    24.2. (there is p ∈ {K + 1, …, K + x} with p is prime and p divides m) or not (there is p ∈ {K + 1, …, K + x} with p is prime and p divides m)
+          axi:excluded-middle P := there is p ∈ {K + 1, …, K + x} with p is prime and p divides m
+
+    24.3. m ∈ {m ∈ {1, …, x} : for all p ∈ ℕ, if p is prime and p divides m then p ≤ K} ∪ {m ∈ {1, …, x} : there is p ∈ {K + 1, …, K + x} with p is prime and p divides m}
+          cases, from 24.2
+
+          case
+          assume there is p ∈ {K + 1, …, K + x} with p is prime and p divides m  (C1)
+
+          24.3.1. m ∈ {m ∈ {1, …, x} : there is p ∈ {K + 1, …, K + x} with p is prime and p divides m}
+                  def:set-builder u := m, from C1, K4
+
+          24.3.2. m ∈ {m ∈ {1, …, x} : for all p ∈ ℕ, if p is prime and p divides m then p ≤ K} ∪ {m ∈ {1, …, x} : there is p ∈ {K + 1, …, K + x} with p is prime and p divides m}
+                  mun:in-union-right, from 24.3.1
+
+          case
+          assume not (there is p ∈ {K + 1, …, K + x} with p is prime and p divides m)  (C2)
+
+          24.3.3. For all p ∈ ℕ, if p is prime and p divides m then p ≤ K.
+                  proof
+                  let p ∈ ℕ                                           (K5)
+                  assume p is prime and p divides m                   (K6)
+                  by          contradiction
+                  suppose not p ≤ K                                   (S3)
+
+                  24.3.3.1. K < p
+                            inequalities, from S3
+
+                  24.3.3.2. K + 1 ≤ p
+                            mun:integer-step, from 24.3.3.1
+
+                  24.3.3.3. p ≤ m
+                            mun:divides-le, from K6
+
+                  24.3.3.4. x ≤ K + x
+                            inequalities, from 8
+
+                  24.3.3.5. p ≤ K + x
+                            transitivity, from 24.3.3.3, 24.1, 24.3.3.4
+
+                  24.3.3.6. p ∈ {K + 1, …, K + x}
+                            def:range-between, from 24.3.3.2, 24.3.3.5
+
+                  24.3.3.7. there is p ∈ {K + 1, …, K + x} with p is prime and p divides m
+                            exhibit, from K6, 24.3.3.6, contradicting C2
+
+          24.3.4. m ∈ {m ∈ {1, …, x} : for all p ∈ ℕ, if p is prime and p divides m then p ≤ K}
+                  def:set-builder u := m, from K4, 24.3.3
+
+          24.3.5. m ∈ {m ∈ {1, …, x} : for all p ∈ ℕ, if p is prime and p divides m then p ≤ K} ∪ {m ∈ {1, …, x} : there is p ∈ {K + 1, …, K + x} with p is prime and p divides m}
+                  mun:in-union-left, from 24.3.4
+
+25. {1, …, x} ⊆ {m ∈ {1, …, x} : for all p ∈ ℕ, if p is prime and p divides m then p ≤ K} ∪ {m ∈ {1, …, x} : there is p ∈ {K + 1, …, K + x} with p is prime and p divides m}
+    def:subset, from 24
+
+26. {1, …, x} is finite
+    mun:range-finite
+
+27. {m ∈ {1, …, x} : for all p ∈ ℕ, if p is prime and p divides m then p ≤ K} ⊆ {1, …, x}
+    mun:set-builder-subset
+
+28. {m ∈ {1, …, x} : for all p ∈ ℕ, if p is prime and p divides m then p ≤ K} is finite
+    mun:finite-part, from 26, 27
+
+29. {m ∈ {1, …, x} : there is p ∈ {K + 1, …, K + x} with p is prime and p divides m} ⊆ {1, …, x}
+    mun:set-builder-subset
+
+30. {m ∈ {1, …, x} : there is p ∈ {K + 1, …, K + x} with p is prime and p divides m} is finite
+    mun:finite-part, from 26, 29
+
+31. |{m ∈ {1, …, x} : for all p ∈ ℕ, if p is prime and p divides m then p ≤ K}| + |{m ∈ {1, …, x} : there is p ∈ {K + 1, …, K + x} with p is prime and p divides m}| ≤ q·2ᴷ + x·(R(K + x) − R(K))
+    inequalities, from 19, 21
+    requires |{m ∈ {1, …, x} : for all p ∈ ℕ, if p is prime and p divides m then p ≤ K}| ∈ ℕ₀: mun:card-nat0, from 28
+    requires |{m ∈ {1, …, x} : there is p ∈ {K + 1, …, K + x} with p is prime and p divides m}| ∈ ℕ₀: mun:card-nat0, from 30
+    requires R(K) ∈ ℝ: from 11
+    requires R(K + x) ∈ ℝ: from 12
+
+32. x·(R(K + x) − R(K)) < x·(1/2)
+    mun:less-scaled, from 17
+    requires R(K + x) − R(K) ∈ ℝ: membership, from 11, 12
+    requires x > 0: from D3
+
+33. x·(1/2) + x·(R(K + x) − R(K)) < x·(1/2) + x·(1/2)
+    inequalities
+      x·(R(K + x) − R(K)) < x·(1/2)                                 32
+      x·(1/2) + x·(R(K + x) − R(K)) < x·(1/2) + x·(1/2)             adding x·(1/2)
+    requires R(K) ∈ ℝ: from 11
+    requires R(K + x) ∈ ℝ: from 12
+
+34. x < x
+    calculation
+      x = |{1, …, x}|                       mun:range-size
+        ≤ |{m ∈ {1, …, x} : for all p ∈ ℕ, if p is prime and p divides m then p ≤ K} ∪ {m ∈ {1, …, x} : there is p ∈ {K + 1, …, K + x} with p is prime and p divides m}|      mun:card-subset, from 25
+        ≤ |{m ∈ {1, …, x} : for all p ∈ ℕ, if p is prime and p divides m then p ≤ K}| + |{m ∈ {1, …, x} : there is p ∈ {K + 1, …, K + x} with p is prime and p divides m}|      thm:size-of-union, from 28, 30
+        ≤ q·2ᴷ + x·(R(K + x) − R(K))        31
+        = x·(1/2) + x·(R(K + x) − R(K))     substitute line 23
+        < x·(1/2) + x·(1/2)                 33
+        = x                                 algebra
+
+35. not x < x
+    inequalities, contradicting 34
+
+
+theorem prime-reciprocals
+  note        A sum with a limit is bounded, and the sums R(n) are not:
+              prime-reciprocals-unbounded passes any bound B.
+  then there is no L ∈ ℝ with lim(n → ∞) R(n) = L
+  by          contradiction
+
+suppose there is L ∈ ℝ with lim(n → ∞) R(n) = L                       (S1)
+
+1.  L ∈ ℝ. lim(n → ∞) R(n) = L.
+    obtain L from S1
+
+2.  For all n ∈ ℕ, R(n) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    2.1.  R(n) ∈ ℝ. R(n) ≤ R(n + 1).
+          lem:reciprocal-sum-grows
+
+    2.2.  R(n) ∈ ℝ
+          restate 2.1
+
+3.  R : ℕ → ℝ
+    mun:function-into E := R, from 2
+    requires R is a function on ℕ: from D1
+
+4.  B ∈ ℝ. For all m ∈ ℕ, R(m) ≤ B.
+    obtain B: thm:convergent-bounded x := R, from 1, 3
+
+5.  N ∈ ℕ. R(N) > B.
+    obtain N: thm:prime-reciprocals-unbounded M := B
+
+6.  R(N) ≤ B
+    instantiate m := N in line 4
+
+7.  not R(N) > B
+    inequalities, from 6, contradicting 5
+    requires R(N) ∈ ℝ: from 2
+

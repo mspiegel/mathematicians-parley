@@ -1,0 +1,17 @@
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/sums/product-reindex
+
+theorem a-pairing-given-by-its-rule
+  note        r(k) is in {1, …, n} by r's type, where the map z ↦ z is read,
+              and is n − k by its define.
+  let n ∈ ℕ                                                           (H1)
+  let r(k) = n − k, for k ∈ {0, …, n − 1}                             (D1)
+         reads n counted down
+  assume r : {0, …, n − 1} → {1, …, n} is one-to-one and onto         (H2)
+  assume {0, …, n − 1} is finite                                      (H3)
+  assume for all z ∈ {1, …, n}, z ∈ ℝ                                 (H4)
+  then ∏(z ∈ {1, …, n}) z = ∏(k ∈ {0, …, n − 1}) (n − k)
+
+1.  ∏(z ∈ {1, …, n}) z = ∏(k ∈ {0, …, n − 1}) (n − k)
+    mun:product-reindex t := (z ∈ {1, …, n} ↦ z), g := r, from D1, H2, H3
+    requires (z ∈ {1, …, n} ↦ z) : {1, …, n} → ℝ: mun:function-into, from H4

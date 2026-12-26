@@ -7,6 +7,7 @@ use super::node::{Node, Whole};
 use super::notation_id::{LiteralId, NotationId, Spelling, NO_LITERAL};
 use super::symbol::Symbol;
 use super::token::is_letter;
+use crate::corpus::define::LetterRuns;
 use crate::corpus::{Record, RecordKind};
 use crate::notations::LOGICAL_NOT;
 use crate::outcome::{Built, Checked, Problem};
@@ -114,6 +115,23 @@ pub struct Join {
     pub first: usize,
     pub then: usize,
     pub by: Wrap,
+}
+
+/// A notation's `maps` line, `hole 2 over hole 1 in ℕ`: a formula in the
+/// letter another hole writes, which the node it builds holds as the function
+/// sending each n ∈ ℕ to it. `lim(n → ∞) 1/n = 0` is said of `n ∈ ℕ ↦ 1/n`,
+/// and `lim(n → ∞) x(n) = L` of x. A series' line, `hole 3 over hole 1 from
+/// hole 2`, takes the whole numbers from what hole 2 holds on in place of ℕ,
+/// and an integral's, `hole 3 over hole 4 between holes 1 and 2`, the closed
+/// interval between what the two hold.
+#[derive(Clone, Copy, Debug)]
+pub struct Maps {
+    /// The hole holding the formula, counted from 1.
+    pub formula: usize,
+    /// The hole holding the letter.
+    pub letter: usize,
+    /// What the letter runs over.
+    pub runs: LetterRuns,
 }
 
 /// One binder of a pattern that spells a binder once for each of several
@@ -329,11 +347,8 @@ pub struct Notation {
     pub nests: Option<Vec<Nest>>,
     pub bounds: Option<Bounds>,
     pub joins: Option<Join>,
-    /// For a spelling that writes fewer holes than the notation it spells,
-    /// the hole of that notation it fills with a notation of no holes, the
-    /// set the page names in words: "there is a polynomial q with …" is
-    /// "there is q ∈ (the polynomials) with …" (`fills`).
-    pub fill: Option<Wrap>,
+    /// A hole read as a function of the letter another writes (`maps`).
+    pub maps: Option<Maps>,
     /// A hole that may be followed by more of its kind (`repeats`).
     pub repeat: Option<Repeat>,
     /// Whether a name the text introduces with the same letter is read as
@@ -442,6 +457,22 @@ impl Notation {
         }
     }
 
+    /// The category of the hole that child `child` of the node this pattern
+    /// builds was read from: the hole `places` puts there, where the node
+    /// lays its holes out otherwise or leaves some out, as `lim(_ → _) _(_)
+    /// = _` holds holes 2, 3 and 5.
+    pub fn node_hole(&self, child: usize) -> Option<&str> {
+        let hole = match &self.places {
+            Some(places) => places.get(child)?.checked_sub(1)?,
+            None => child,
+        };
+        // A formula read as a function (`maps`) is one in the node.
+        if self.maps.is_some_and(|m| m.formula == hole + 1) {
+            return Some("function");
+        }
+        self.holes.get(hole).map(String::as_str)
+    }
+
     /// The literals that follow the first part (`literals_after`): the
     /// words that show the text writes this notation.
     pub fn following(&self) -> &[Symbol] {
@@ -471,17 +502,6 @@ impl Notation {
                 }
             };
             return Some(Binds::new(vec![0], (2..2 + after).collect()));
-        }
-        // A filled hole is a part of the node the page never writes, so the
-        // written holes from it on stand one place further along.
-        if let Some(f) = &self.fill {
-            let shift = |holes: &[usize]| -> Vec<usize> {
-                holes
-                    .iter()
-                    .map(|h| if *h + 1 >= f.hole { h + 1 } else { *h })
-                    .collect()
-            };
-            return Some(Binds::new(shift(&binds.held), shift(&binds.body)));
         }
         if self.places.is_none() && self.joins.is_none() {
             return Some(Binds {
@@ -545,9 +565,6 @@ regex!(SPELLS, r"^\s*(\S+)\s+(\S+)");
 // `wraps hole 2 in powerset`: the node built puts that hole's term inside
 // the named notation, so `for all X ⊆ A` is `for all X ∈ 𝒫A` exactly.
 regex!(WRAPS, r"^\s*hole\s+(\d+)\s+in\s+(\S+)\s*$");
-// `fills hole 2 with polynomials`: the node built has, as that hole of the
-// notation spelt, the named notation of no holes, which the page never writes.
-regex!(FILLS, r"^\s*hole\s+(\d+)\s+with\s+(\S+)\s*$");
 // `repeats hole 4 after , building _ csn cun`: the hole may be followed by
 // more of its kind, each after the separator, and each adds that term,
 // with `_` its own, to what the node stands for. `repeats holes 3 and 4
@@ -654,6 +671,12 @@ pub fn repeat_of(r: &Record, written: usize) -> Checked<Option<Repeat>> {
 regex!(
     JOINS,
     r"^\s*hole\s+(\d+)\s+to\s+hole\s+(\d+)\s+by\s+(\S+)\s*$"
+);
+// `maps hole 2 over hole 1 in ℕ`, `maps hole 3 over hole 1 from hole 2`,
+// `maps hole 3 over hole 4 between holes 1 and 2` (`Maps`).
+regex!(
+    MAPS,
+    r"^\s*hole\s+(\d+)\s+over\s+hole\s+(\d+)\s+(?:in\s+ℕ|from\s+hole\s+(\d+)|between\s+holes\s+(\d+)\s+and\s+(\d+))\s*$"
 );
 // `bounds hole 1 by hole 2, joined to hole 3 by conjunction`: the name in
 // hole 1 ranges over its declared set, holes 1 to 2 are the condition, and
@@ -856,7 +879,6 @@ pub fn compile_notations(
         let folded = NEGATES.captures(r.field_or_empty("negates"));
         let spells = SPELLS.captures(r.field_or_empty("spells"));
         let wraps = WRAPS.captures(r.field_or_empty("wraps"));
-        let fills = FILLS.captures(r.field_or_empty("fills"));
         let places: Option<Vec<usize>> = r.field("places").map(|p| {
             p.split_whitespace()
                 .filter_map(|n| n.parse::<usize>().ok())
@@ -923,9 +945,44 @@ pub fn compile_notations(
                 })
             }
         };
+        let maps: Option<Maps> = match r.field("maps") {
+            None => None,
+            Some(said) => {
+                let Some(m) = MAPS.captures(said) else {
+                    return Err(Problem::new(
+                        &r.path,
+                        r.lines.get("maps").copied().unwrap_or(r.line),
+                        format!(
+                            "notation {}: `maps {}` is none of `hole N over hole M in ℕ`, `hole N over hole M from hole K` and `hole N over hole M between holes J and K`",
+                            r.name,
+                            str::trim(said)
+                        ),
+                    ));
+                };
+                Some(Maps {
+                    formula: m[1].parse().unwrap(),
+                    letter: m[2].parse().unwrap(),
+                    runs: match (m.get(3), m.get(4), m.get(5)) {
+                        (Some(from), _, _) => {
+                            LetterRuns::From(from.as_str().parse().unwrap())
+                        }
+                        (None, Some(from), Some(to)) => LetterRuns::Between {
+                            from: from.as_str().parse().unwrap(),
+                            to: to.as_str().parse().unwrap(),
+                        },
+                        _ => LetterRuns::Naturals,
+                    },
+                })
+            }
+        };
         let binds = binding(r)?;
         let instead = instead_of(r)?;
-        let (holes, yields) = categories(r, raw, binds.as_ref());
+        let (mut holes, yields) = categories(r, raw, binds.as_ref());
+        // Its `sort` field says what the node holds, a function, where the
+        // text writes the function's value.
+        if let Some(hole) = maps.and_then(|m| holes.get_mut(m.formula - 1)) {
+            *hole = "any".to_string();
+        }
         let repeat = repeat_of(r, holes.len())?;
         let mut shapes: Vec<Vec<Part>> = Vec::new();
         for pat in patterns_of(raw) {
@@ -1038,9 +1095,7 @@ pub fn compile_notations(
                 nests: nests.clone(),
                 bounds: bounds.clone(),
                 joins: joins.clone(),
-                fill: fills
-                    .as_ref()
-                    .map(|f| Wrap::new(f[1].parse().unwrap(), &f[2])),
+                maps,
                 repeat: repeat.clone(),
                 shadowed: r.field("shadowed").is_some(),
                 phrase: r.phrase.is_some(),
@@ -1068,14 +1123,7 @@ pub fn compile_notations(
     // `not (n is odd)`, down to what stands in the outer node.
     let mut literals: IndexMap<String, String> = IndexMap::new();
     let mut yields: IndexMap<String, String> = IndexMap::new();
-    let mut whole_sorts: IndexMap<String, String> = IndexMap::new();
     for n in &out {
-        if let Some((_, result)) = n.sort.as_deref().and_then(|s| s.rsplit_once('→'))
-        {
-            whole_sorts
-                .entry(n.key().to_string())
-                .or_insert_with(|| str::trim(result).to_string());
-        }
         literals
             .entry(n.key().to_string())
             .or_insert_with(|| n.literal.clone());
@@ -1095,14 +1143,6 @@ pub fn compile_notations(
             let literal = literals.get(&w.name).cloned().unwrap_or_default();
             let made = yields.get(&w.name).cloned().unwrap_or_default();
             w.fill_in(literal, made);
-        }
-        // A filled set's node is the whole sort its record gives, `set of
-        // function from number to number`, since what it holds is what a
-        // name its binder introduces is.
-        if let Some(f) = &mut n.fill {
-            let literal = literals.get(&f.name).cloned().unwrap_or_default();
-            let made = whole_sorts.get(&f.name).cloned().unwrap_or_default();
-            f.fill_in(literal, made);
         }
         let joining = n.joins.as_mut().map(|j| &mut j.by);
         let bounding = n.bounds.as_mut().and_then(|b| b.join.as_mut());

@@ -1,0 +1,394 @@
+import definition         stdlib/derivatives/derivative
+import definition         stdlib/derivatives/nth-derivative
+import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/derivatives/differentiable-at
+import axiom              stdlib/reasoning/excluded-middle
+import definition         stdlib/counting/factorial
+import definition         stdlib/sums/range-between
+import mundane theorem    stdlib/derivatives/derivative-function
+import mundane theorem    stdlib/functions/equal-functions-at-a-point
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/numbers/nat0-successor
+import mundane theorem    stdlib/derivatives/nth-derivative-function
+import mundane theorem    stdlib/derivatives/nth-derivative-value
+import mundane theorem    stdlib/derivatives/nth-derivatives-defined
+import mundane theorem    stdlib/calculus/open-interval-real
+import mundane theorem    stdlib/sums/range-bounds
+import mundane theorem    stdlib/sets/set-builder-subset
+import mundane theorem    stdlib/sets/subset-self
+import mundane theorem    stdlib/sums/sum-real
+import mundane theorem    stdlib/sums/sum-termwise
+import theorem            stdlib/derivatives/derivative-finite-sum
+import theorem            stdlib/derivatives/derivative-shift
+
+define taylor-polynomial: the Taylor polynomial of f of degree n at c is
+       the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ,
+       for f a function from reals to reals, n ∈ ℕ₀, c ∈ the domain of f⁽ⁿ⁾    (D1)
+       reads the polynomial of degree n agreeing with f's derivatives at c
+
+theorem derivative-first
+  note        Taking the derivative first and then k more is taking k + 1:
+              by induction on k, each side taken once more.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  then (f′)⁽ᵏ⁾ = f⁽ᵏ⁺¹⁾
+
+1.  For all m ∈ ℕ₀, (f′)⁽ᵐ⁾ = f⁽ᵐ⁺¹⁾.
+    induction on m starting at 0
+
+    base
+    1.1.  f⁽⁰⁾ = f
+          def:nth-derivative
+
+    1.2.  f⁽⁰⁺¹⁾ = (f⁽⁰⁾)′
+          def:nth-derivative
+
+    1.3.  f⁽⁰⁺¹⁾ = f′
+          substitute f⁽⁰⁾ = f (line 1.1) into line 1.2
+
+    1.4.  (f′)⁽⁰⁾ = f′
+          def:nth-derivative
+
+    1.5.  (f′)⁽⁰⁾ = f⁽⁰⁺¹⁾
+          transitivity, from 1.4, 1.3
+
+    step
+    let m ∈ ℕ₀                                                        (K1)
+    assume step 1 is true for m, the induction hypothesis             (K2)
+
+    1.6.  (f′)⁽ᵐ⁺¹⁾ = ((f′)⁽ᵐ⁾)′
+          def:nth-derivative
+
+    1.7.  (f′)⁽ᵐ⁺¹⁾ = (f⁽ᵐ⁺¹⁾)′
+          substitute (f′)⁽ᵐ⁾ = f⁽ᵐ⁺¹⁾ (K2) into line 1.6
+
+    1.8.  f⁽ᵐ⁺¹⁺¹⁾ = (f⁽ᵐ⁺¹⁾)′
+          def:nth-derivative
+
+    1.9.  (f′)⁽ᵐ⁺¹⁾ = f⁽ᵐ⁺¹⁺¹⁾
+          transitivity, from 1.7, 1.8
+
+2.  (f′)⁽ᵏ⁾ = f⁽ᵏ⁺¹⁾
+    instantiate m := k in line 1
+
+mundane theorem derivative-first-value
+  note        `derivative-first` with f′ given a name, and its two sides then
+              taken at a point where they are defined.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let E ⊆ ℝ                                                           (H3)
+  let g : E → ℝ                                                       (H4)
+  assume g = f′                                                       (H5)
+  let k ∈ ℕ₀                                                          (H6)
+  let c ∈ the domain of f⁽ᵏ⁺¹⁾                                        (H7)
+  then f⁽ᵏ⁺¹⁾(c) = g⁽ᵏ⁾(c)
+
+1.  For all m ∈ ℕ₀, g⁽ᵐ⁾ = f⁽ᵐ⁺¹⁾.
+    induction on m starting at 0
+
+    base
+    1.1.  f⁽⁰⁾ = f
+          def:nth-derivative
+
+    1.2.  f⁽⁰⁺¹⁾ = (f⁽⁰⁾)′
+          def:nth-derivative
+
+    1.3.  f⁽⁰⁺¹⁾ = f′
+          substitute f⁽⁰⁾ = f (line 1.1) into line 1.2
+
+    1.4.  g⁽⁰⁾ = g
+          def:nth-derivative
+
+    1.5.  g⁽⁰⁾ = f′
+          transitivity, from 1.4, H5
+
+    1.6.  g⁽⁰⁾ = f⁽⁰⁺¹⁾
+          transitivity, from 1.5, 1.3
+
+    step
+    let m ∈ ℕ₀                                                        (K1)
+    assume step 1 is true for m, the induction hypothesis             (K2)
+
+    1.7.  g⁽ᵐ⁺¹⁾ = (g⁽ᵐ⁾)′
+          def:nth-derivative
+
+    1.8.  g⁽ᵐ⁺¹⁾ = (f⁽ᵐ⁺¹⁾)′
+          substitute g⁽ᵐ⁾ = f⁽ᵐ⁺¹⁾ (K2) into line 1.7
+
+    1.9.  f⁽ᵐ⁺¹⁺¹⁾ = (f⁽ᵐ⁺¹⁾)′
+          def:nth-derivative
+
+    1.10.  g⁽ᵐ⁺¹⁾ = f⁽ᵐ⁺¹⁺¹⁾
+          transitivity, from 1.8, 1.9
+
+2.  g⁽ᵏ⁾ = f⁽ᵏ⁺¹⁾
+    instantiate m := k in line 1
+
+3.  f⁽ᵏ⁺¹⁾ = g⁽ᵏ⁾
+    restate 2
+
+4.  the domain of f⁽ᵏ⁺¹⁾ ⊆ ℝ. f⁽ᵏ⁺¹⁾ : the domain of f⁽ᵏ⁺¹⁾ → ℝ.
+    mun:nth-derivative-function k := k + 1, from H1
+
+5.  the domain of g⁽ᵏ⁾ ⊆ ℝ. g⁽ᵏ⁾ : the domain of g⁽ᵏ⁾ → ℝ.
+    mun:nth-derivative-function D := E, f := g, from H3
+
+6.  f⁽ᵏ⁺¹⁾(c) = g⁽ᵏ⁾(c)
+    mun:equal-functions-at-a-point X := the domain of f⁽ᵏ⁺¹⁾, Y := the domain of g⁽ᵏ⁾, f := f⁽ᵏ⁺¹⁾, g := g⁽ᵏ⁾, Z := ℝ, from H7, 3, 4, 5
+
+mundane theorem derivative-first-at-a-point
+  note        `derivative-first-value` of f′ itself.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  let c ∈ the domain of f⁽ᵏ⁺¹⁾                                        (H4)
+  then f⁽ᵏ⁺¹⁾(c) = (f′)⁽ᵏ⁾(c)
+
+1.  f′ : {t ∈ ℝ : f is differentiable at t} → ℝ
+    mun:derivative-function, from H1
+
+2.  {t ∈ ℝ : f is differentiable at t} ⊆ ℝ
+    mun:set-builder-subset
+
+3.  f⁽ᵏ⁺¹⁾(c) = (f′)⁽ᵏ⁾(c)
+    mun:derivative-first-value E := {t ∈ ℝ : f is differentiable at t}, g := f′, from H1, H4, 1, 2
+
+theorem taylor-polynomial-derivative
+  note        P is Σ a(k)·tᵏ taken at t = x − c, with a(k) = f⁽ᵏ⁾(c)/k!, so
+              its derivative at x is Σ (k + 1)·a(k + 1)·(x − c)ᵏ. There
+              (k + 1)·a(k + 1) is f⁽ᵏ⁺¹⁾(c)/k!, the coefficient of f′'s own
+              Taylor polynomial.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let n ∈ ℕ₀                                                          (H3)
+  let c ∈ ℝ                                                           (H4)
+  assume c ∈ the domain of f⁽ⁿ⁺¹⁾                                     (H5)
+  let P : ℝ → ℝ                                                       (H6)
+  assume P = the Taylor polynomial of f of degree n + 1 at c          (H7)
+  let Q : ℝ → ℝ                                                       (H8)
+  assume Q = the Taylor polynomial of f′ of degree n at c             (H9)
+  then for all x ∈ ℝ, P has derivative Q(x) at x
+
+let a(k) = f⁽ᵏ⁾(c)/k!    if k ≤ n + 1
+           0             otherwise,  for k ∈ ℕ₀                       (D2)
+    reads the coefficients of P, with 0 after them
+
+1.  For all j ∈ {0, …, n + 1}, c ∈ the domain of f⁽ʲ⁾.
+    mun:nth-derivatives-defined k := n + 1, from H1, H5
+
+2.  For all k ∈ {0, …, n + 1}, a(k) = f⁽ᵏ⁾(c)/k!.
+    proof
+    let k ∈ {0, …, n + 1}                                             (K1)
+
+    2.1.  k ≤ n + 1
+          mun:range-bounds a := 0, b := n + 1, from K1
+
+    2.2.  a(k) = f⁽ᵏ⁾(c)/k!
+          D2, from 2.1
+
+3.  For all k ∈ ℕ₀, a(k) ∈ ℝ.
+    proof
+    let k ∈ ℕ₀                                                        (K2)
+
+    3.1.  k ≤ n + 1 or not k ≤ n + 1
+          axi:excluded-middle P := k ≤ n + 1
+
+    3.2.  a(k) ∈ ℝ
+          cases, from 3.1
+
+          case
+          assume k ≤ n + 1                                            (C1)
+
+          3.2.1.  k ∈ {0, …, n + 1}
+                  def:range-between a := 0, b := n + 1
+                  requires 0 ≤ k: from K2
+                  requires k ≤ n + 1: from C1
+
+          3.2.2.  c ∈ the domain of f⁽ᵏ⁾
+                  instantiate j := k in line 1, from 3.2.1
+
+          3.2.3.  f⁽ᵏ⁾(c) ∈ ℝ
+                  mun:nth-derivative-value, from H1, 3.2.2
+
+          3.2.4.  a(k) = f⁽ᵏ⁾(c)/k!
+                  D2, from C1
+
+          3.2.5.  a(k) ∈ ℝ
+                  membership, from 3.2.3, 3.2.4
+
+          case
+          assume not k ≤ n + 1                                        (C2)
+
+          3.2.6.  a(k) = 0
+                  D2, from C2
+
+          3.2.7.  a(k) ∈ ℝ
+                  membership, from 3.2.6
+
+4.  a : ℕ₀ → ℝ
+    mun:function-into, from 3
+    requires a is a function on ℕ₀: from D2
+
+let g(t) = Σ(k = 0 to n + 1) a(k)·tᵏ, for t ∈ ℝ                       (D3)
+    reads P moved so that c is at 0
+
+5.  For all t ∈ ℝ, g(t) = Σ(k = 0 to n + 1) a(k)·tᵏ.
+    D3
+
+6.  For all t ∈ ℝ, g(t) ∈ ℝ.
+    proof
+    let t ∈ ℝ                                                         (K3)
+
+    6.1.  g(t) ∈ ℝ
+          membership, from D3, 4
+
+7.  g : ℝ → ℝ
+    mun:function-into, from 6
+    requires g is a function on ℝ: from D3
+
+8.  the Taylor polynomial of f of degree n + 1 at c = the function R on ℝ with R(x) = Σ(k = 0 to n + 1) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ
+    D1, from H5
+
+9.  P = the function R on ℝ with R(x) = Σ(k = 0 to n + 1) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ
+    transitivity, from H7, 8
+
+10. For all s ∈ ℝ, P(s) = g(s − c).
+    proof
+    let s ∈ ℝ                                                         (K4)
+
+    10.1. P(s) = (the function R on ℝ with R(x) = Σ(k = 0 to n + 1) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ)(s)
+          substitute line 9
+
+    10.2. P(s) = Σ(k = 0 to n + 1) f⁽ᵏ⁾(c)/k!·(s − c)ᵏ
+          restate 10.1
+
+    10.3. For all k ∈ {0, …, n + 1}, f⁽ᵏ⁾(c)/k!·(s − c)ᵏ = a(k)·(s − c)ᵏ.
+          proof
+          let k ∈ {0, …, n + 1}                                       (K5)
+
+          10.3.1. a(k) = f⁽ᵏ⁾(c)/k!
+                  instantiate k := k in line 2, from K5
+
+          10.3.2. f⁽ᵏ⁾(c)/k!·(s − c)ᵏ = a(k)·(s − c)ᵏ
+                  substitute a(k) = f⁽ᵏ⁾(c)/k! (line 10.3.1)
+
+    10.4. For all k ∈ {0, …, n + 1}, a(k)·(s − c)ᵏ ∈ ℝ.
+          membership, from 4
+
+    10.5. For all k ∈ {0, …, n + 1}, f⁽ᵏ⁾(c)/k!·(s − c)ᵏ ∈ ℝ.
+          proof
+          let k ∈ {0, …, n + 1}                                       (K6)
+
+          10.5.1. f⁽ᵏ⁾(c)/k!·(s − c)ᵏ = a(k)·(s − c)ᵏ
+                  instantiate k := k in line 10.3, from K6
+
+          10.5.2. a(k)·(s − c)ᵏ ∈ ℝ
+                  instantiate k := k in line 10.4, from K6
+
+          10.5.3. f⁽ᵏ⁾(c)/k!·(s − c)ᵏ ∈ ℝ
+                  substitute f⁽ᵏ⁾(c)/k!·(s − c)ᵏ = a(k)·(s − c)ᵏ (line 10.5.1) into line 10.5.2
+
+    10.6. P(s) = g(s − c)
+          calculation
+            P(s) = Σ(k = 0 to n + 1) f⁽ᵏ⁾(c)/k!·(s − c)ᵏ      10.2
+                 = Σ(k = 0 to n + 1) a(k)·(s − c)ᵏ            mun:sum-termwise a := 0, b := n + 1, from 10.3, 10.4, 10.5
+                 = g(s − c)                                   D3
+
+11. (f′)⁽ⁿ⁾ = f⁽ⁿ⁺¹⁾
+    thm:derivative-first k := n, from H1
+
+12. c ∈ the domain of (f′)⁽ⁿ⁾
+    substitute (f′)⁽ⁿ⁾ = f⁽ⁿ⁺¹⁾ (line 11) into H5
+
+13. the Taylor polynomial of f′ of degree n at c = the function R on ℝ with R(x) = Σ(k = 0 to n) (f′)⁽ᵏ⁾(c)/k!·(x − c)ᵏ
+    D1, from 12
+
+14. Q = the function R on ℝ with R(x) = Σ(k = 0 to n) (f′)⁽ᵏ⁾(c)/k!·(x − c)ᵏ
+    transitivity, from H9, 13
+
+15. For all x ∈ ℝ, P has derivative Q(x) at x.
+    proof
+    let x ∈ ℝ                                                         (K7)
+
+    15.1. ℝ ⊆ ℝ
+          mun:subset-self X := ℝ
+
+    15.2. ((x − c) − 1, (x − c) + 1) ⊆ ℝ
+          mun:open-interval-real a := (x − c) − 1, b := (x − c) + 1
+
+    15.3. For all k ∈ {0, …, n}, (k + 1)·a(k + 1)·(x − c)ᵏ ∈ ℝ.
+          membership, from 4
+
+    15.4. g has derivative Σ(k = 0 to n) (k + 1)·a(k + 1)·(x − c)ᵏ at x − c
+          thm:derivative-finite-sum D := ℝ, r := 1, h := g, c := x − c, from 4, 5, 7, 15.1, 15.2
+
+    15.5. P has derivative Σ(k = 0 to n) (k + 1)·a(k + 1)·(x − c)ᵏ at x
+          thm:derivative-shift h := P, b := c, c := x, from 7, 10, 15.4
+          requires Σ(k = 0 to n) (k + 1)·a(k + 1)·(x − c)ᵏ ∈ ℝ: mun:sum-real a := 0, b := n, from 15.3
+
+    15.6. Q(x) = (the function R on ℝ with R(x) = Σ(k = 0 to n) (f′)⁽ᵏ⁾(c)/k!·(x − c)ᵏ)(x)
+          substitute line 14
+
+    15.7. Q(x) = Σ(k = 0 to n) (f′)⁽ᵏ⁾(c)/k!·(x − c)ᵏ
+          restate 15.6
+
+    15.8. For all k ∈ {0, …, n}, (k + 1)·a(k + 1)·(x − c)ᵏ = (f′)⁽ᵏ⁾(c)/k!·(x − c)ᵏ.
+          proof
+          let k ∈ {0, …, n}                                           (K8)
+
+          15.8.1. k ≤ n
+                  mun:range-bounds a := 0, b := n, from K8
+
+          15.8.2. k + 1 ≤ n + 1
+                  inequalities, from 15.8.1
+
+          15.8.3. a(k + 1) = f⁽ᵏ⁺¹⁾(c)/(k + 1)!
+                  D2, from 15.8.2
+
+          15.8.4. k + 1 ∈ {0, …, n + 1}
+                  def:range-between k := k + 1, a := 0, b := n + 1
+                  requires 0 ≤ k + 1: inequalities, from K8
+                  requires k + 1 ≤ n + 1: from 15.8.2
+
+          15.8.5. c ∈ the domain of f⁽ᵏ⁺¹⁾
+                  instantiate j := k + 1 in line 1, from 15.8.4
+
+          15.8.6. f⁽ᵏ⁺¹⁾(c) ∈ ℝ
+                  mun:nth-derivative-value k := k + 1, from H1, 15.8.5
+
+          15.8.7. f⁽ᵏ⁺¹⁾(c) = (f′)⁽ᵏ⁾(c)
+                  mun:derivative-first-at-a-point, from H1, 15.8.5
+
+          15.8.8. (k + 1)! = k!·(k + 1)
+                  def:factorial n := k
+
+          15.8.9. (k + 1)·a(k + 1)·(x − c)ᵏ = (f′)⁽ᵏ⁾(c)/k!·(x − c)ᵏ
+                  calculation
+                    (k + 1)·a(k + 1)·(x − c)ᵏ = (k + 1)·(f⁽ᵏ⁺¹⁾(c)/(k + 1)!)·(x − c)ᵏ        substitute line 15.8.3
+                                               = (k + 1)·(f⁽ᵏ⁺¹⁾(c)/(k!·(k + 1)))·(x − c)ᵏ    substitute line 15.8.8
+                                               = f⁽ᵏ⁺¹⁾(c)/k!·(x − c)ᵏ                        algebra
+                                               = (f′)⁽ᵏ⁾(c)/k!·(x − c)ᵏ                        substitute line 15.8.7
+                  requires f⁽ᵏ⁺¹⁾(c) ∈ ℝ: from 15.8.6
+                  requires k + 1 ∈ ℕ: mun:nat0-successor
+
+    15.9. For all k ∈ {0, …, n}, (f′)⁽ᵏ⁾(c)/k!·(x − c)ᵏ ∈ ℝ.
+          proof
+          let k ∈ {0, …, n}                                           (K9)
+
+          15.9.1. (k + 1)·a(k + 1)·(x − c)ᵏ = (f′)⁽ᵏ⁾(c)/k!·(x − c)ᵏ
+                  instantiate k := k in line 15.8, from K9
+
+          15.9.2. (k + 1)·a(k + 1)·(x − c)ᵏ ∈ ℝ
+                  instantiate k := k in line 15.3, from K9
+
+          15.9.3. (f′)⁽ᵏ⁾(c)/k!·(x − c)ᵏ ∈ ℝ
+                  substitute (k + 1)·a(k + 1)·(x − c)ᵏ = (f′)⁽ᵏ⁾(c)/k!·(x − c)ᵏ (line 15.9.1) into line 15.9.2
+
+    15.10. Σ(k = 0 to n) (k + 1)·a(k + 1)·(x − c)ᵏ = Q(x)
+          calculation
+            Σ(k = 0 to n) (k + 1)·a(k + 1)·(x − c)ᵏ = Σ(k = 0 to n) (f′)⁽ᵏ⁾(c)/k!·(x − c)ᵏ    mun:sum-termwise a := 0, b := n, from 15.3, 15.8, 15.9
+                                                     = Q(x)                                      15.7
+
+    15.11. P has derivative Q(x) at x
+          substitute Σ(k = 0 to n) (k + 1)·a(k + 1)·(x − c)ᵏ = Q(x) (line 15.10) into line 15.5

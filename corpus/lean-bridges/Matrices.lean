@@ -519,51 +519,44 @@ theorem matrix_with_real_entries (n : ℤ) (_h1 : 0 < n) (m : ℤ) (_h2 : 0 < m)
   rw [hx, Complex.ofReal_re]
 
 /-- `def:stdlib/matrices/determinant`: the determinant as a sum over the
-permutations of {1, …, n} as the page has them, maps on the set itself.
+permutations of {1, …, n} as the page has them.
 Each is an `Equiv.Perm` of that set, one for one; `Matrix.det_apply`, of
 the transpose reindexed to the set, is the same sum over those. -/
 theorem determinant (n : ℤ) (_h1 : 0 < n)
     (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K) :
     Matrix.det A = (∑ᶠ σ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) n : Set ℤ)),
-      ((LeanBridges.Functions.sgn σ : K) * (∏ x ∈ Finset.Icc (1 : ℤ) n,
-        (entry A x (LeanBridges.Functions.valueOf σ x) : K)) : K)) := by
+      ((LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) n : Set ℤ) σ : K) * (∏ x ∈ Finset.Icc (1 : ℤ) n,
+        (entry A x (σ x) : K)) : K)) := by
   classical
   set X : Set ℤ := Set.Icc (1 : ℤ) n with hX
-  let φ : Equiv.Perm ↥X → (↥X → ℤ) := fun e x => (e x : ℤ)
-  have hφ : Function.Injective φ := by
-    intro e f h
-    ext x
-    exact congrFun h x
+  let φ : Equiv.Perm ↥X → (ℤ → ℤ) := fun e => LeanBridges.Functions.ofSub e
+  have hφ : Function.Injective φ := fun e f h =>
+    DFunLike.coe_injective (LeanBridges.Functions.ofSub_injective h)
   have himage : LeanBridges.Functions.permutations X = φ '' Set.univ := by
-    ext g
-    constructor
-    · rintro ⟨e, he⟩
-      exact ⟨e, trivial, funext fun x => (he x).symm⟩
-    · rintro ⟨e, -, rfl⟩
-      exact ⟨e, fun x => rfl⟩
+    rw [LeanBridges.Functions.permutations_eq_range, Set.image_univ]
   rw [himage, finsum_mem_image hφ.injOn, finsum_mem_univ, finsum_eq_sum_of_fintype]
   let τ : ↥(Finset.Icc (1 : ℤ) n) ≃ ↥X :=
     Equiv.subtypeEquivRight (fun x => by simp [hX])
   rw [← Matrix.det_transpose, ← Matrix.det_reindex_self τ, Matrix.det_apply]
   refine Finset.sum_congr rfl fun e _ => ?_
-  have hfin : X.Finite ∧ ∃ f : Equiv.Perm ↥X, ∀ x, φ e x = f x :=
-    ⟨Set.finite_Icc _ _, e, fun _ => rfl⟩
-  have hsgn : (LeanBridges.Functions.sgn (φ e) : K) = ((Equiv.Perm.sign e : ℤˣ) : ℤ) := by
+  have hfin : X.Finite ∧ ∃ f : Equiv.Perm ↥X, ∀ x : ↥X, φ e x = f x :=
+    ⟨Set.finite_Icc _ _, e, fun x => LeanBridges.Functions.ofSub_apply _ x.2⟩
+  have hsgn : (LeanBridges.Functions.sgn X (φ e) : K) = ((Equiv.Perm.sign e : ℤˣ) : ℤ) := by
     unfold LeanBridges.Functions.sgn
     rw [dite_eq_left hfin]
     have hchoose : hfin.2.choose = e := by
       ext x
-      exact (hfin.2.choose_spec x).symm
+      rw [← hfin.2.choose_spec x]
+      exact LeanBridges.Functions.ofSub_apply _ x.2
     rw [hchoose]
     congr <;> exact Subsingleton.elim _ _
   have hprod : (∏ x ∈ Finset.Icc (1 : ℤ) n,
-      (entry A x (LeanBridges.Functions.valueOf (φ e) x) : K))
+      (entry A x (φ e x) : K))
       = ∏ i : ↥X, (Matrix.reindex τ τ A.transpose) (e i) i := by
     rw [← Finset.prod_coe_sort]
     refine Fintype.prod_equiv τ _ _ fun x => ?_
     have hx : (x : ℤ) ∈ X := Finset.mem_Icc.mp x.2
-    have hv : LeanBridges.Functions.valueOf (φ e) (x : ℤ) = (e ⟨x, hx⟩ : ℤ) := by
-      simp [LeanBridges.Functions.valueOf, hx, φ]
+    have hv : φ e (x : ℤ) = (e ⟨x, hx⟩ : ℤ) := LeanBridges.Functions.ofSub_apply _ hx
     have hm : ((e ⟨x, hx⟩ : ℤ)) ∈ Finset.Icc (1 : ℤ) n :=
       Finset.mem_Icc.mpr (e ⟨x, hx⟩).2
     have hboth : (x : ℤ) ∈ Finset.Icc (1 : ℤ) n ∧ ((e ⟨x, hx⟩ : ℤ)) ∈ Finset.Icc (1 : ℤ) n :=
@@ -647,22 +640,19 @@ theorem permutations_finite (n : ℤ) (_h1 : 0 ≤ n) :
     (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) n : Set ℤ)).Finite := by
   classical
   have : Fintype ↥(Set.Icc (1 : ℤ) n) := (Set.finite_Icc (1 : ℤ) n).fintype
-  refine (Set.finite_range (fun e : Equiv.Perm ↥(Set.Icc (1 : ℤ) n) =>
-    fun x => ((e x : ↥(Set.Icc (1 : ℤ) n)) : ℤ))).subset ?_
-  rintro g ⟨e, he⟩
-  exact ⟨e, funext fun x => (he x).symm⟩
+  rw [LeanBridges.Functions.permutations_eq_range]
+  exact Set.finite_range _
 
 /-- `mun:stdlib/matrices/permutation-value`: a permutation of {1, …, n}
 takes each of its members to one of them. -/
 theorem permutation_value (n : ℤ) (_h1 : 0 ≤ n)
-    (σ : ↥((Set.Icc (1 : ℤ) n : Set ℤ)) → ℤ)
+    (σ : ℤ → ℤ)
     (h2 : σ ∈ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) n : Set ℤ))
     (x : ℤ) (h3 : x ∈ Finset.Icc (1 : ℤ) n) :
-    LeanBridges.Functions.valueOf σ x ∈ Finset.Icc (1 : ℤ) n := by
-  obtain ⟨e, he⟩ := h2
+    σ x ∈ Finset.Icc (1 : ℤ) n := by
+  obtain ⟨⟨e, he⟩, -⟩ := h2
   have hx : x ∈ (Set.Icc (1 : ℤ) n : Set ℤ) := by simpa using h3
-  have hv : LeanBridges.Functions.valueOf σ x = (e ⟨x, hx⟩ : ℤ) := by
-    simp [LeanBridges.Functions.valueOf, hx, he]
+  have hv : σ x = (e ⟨x, hx⟩ : ℤ) := he ⟨x, hx⟩
   rw [hv]
   exact Finset.mem_Icc.mpr (e ⟨x, hx⟩).2
 

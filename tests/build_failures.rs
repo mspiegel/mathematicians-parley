@@ -90,7 +90,7 @@ fn built_file(root: &Path, name: &str) -> PathBuf {
 fn a_refused_theorem_and_what_cites_it_are_not_built_and_the_rest_is() {
     let root = small_tree("refused", None);
     // A clean build first, so that each file has an old copy to remove.
-    let clean = metamath::run(&root, None, metamath::unmeasured);
+    let clean = metamath::run(&root, &[], metamath::unmeasured);
     assert_eq!(clean.status, 0, "{}{}", clean.printed, clean.complained);
     let (cited, citer, other) = (
         built_file(&root, CITED),
@@ -108,7 +108,7 @@ fn a_refused_theorem_and_what_cites_it_are_not_built_and_the_rest_is() {
     .unwrap();
     let check = checker::run(&Disk::new(root.clone()));
     assert_eq!(check.status, 1, "the planted defect is a problem");
-    let built = metamath::run(&root, None, metamath::unmeasured);
+    let built = metamath::run(&root, &[], metamath::unmeasured);
 
     assert!(
         built.printed.starts_with(&check.printed),
@@ -147,7 +147,7 @@ fn a_problem_outside_every_theorem_ends_the_build_with_the_check() {
     );
     let check = checker::run(&Disk::new(root.clone()));
     assert_eq!(check.status, 1, "{}", check.printed);
-    let built = metamath::run(&root, None, metamath::unmeasured);
+    let built = metamath::run(&root, &[], metamath::unmeasured);
     assert_eq!(built.status, 1);
     assert_eq!(built.printed, check.printed, "the build is the check alone");
     assert!(
@@ -185,6 +185,7 @@ fn every_lean_failure_is_found_in_one_run_and_the_rest_is_built() {
             continue;
         };
         let module = key
+            .text
             .strip_prefix("namespace ")
             .and_then(|rest| rest.lines().next())
             .filter(|m| m.starts_with("Parley.Items.Stdlib."));

@@ -19,7 +19,9 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
+public import Mathlib.Data.Set.Defs
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Affine
+public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -40,7 +42,7 @@ public section
 
 namespace Parley.Stdlib.Geometry.RightAngleAlong
 
-theorem right_angle_along (P : ℂ) (H : ℂ) (S : ℂ) (T : ℂ) (hH5 : P ≠ H) (hH6 : S ≠ H) (hH7 : EuclideanGeometry.angle P H S = (90 : ℝ) * Real.pi / 180) (hH8 : T ∈ LeanBridges.Geometry.line H S) (hH9 : T ≠ H) (hH10 : P ≠ S) (hH11 : LeanBridges.Geometry.Triangle P H T) :
+theorem right_angle_along (P : ℂ) (H : ℂ) (S : ℂ) (T : ℂ) (hH5 : P ≠ H) (hH6 : S ≠ H) (hH7 : EuclideanGeometry.angle P H S = (90 : ℝ) * Real.pi / 180) (hH8 : Collinear ℝ {H, S, T}) (hH9 : T ≠ H) (hH10 : P ≠ S) (hH11 : LeanBridges.Geometry.Triangle P H T) :
     EuclideanGeometry.angle P H T = (90 : ℝ) * Real.pi / 180 := by
   -- 1. mun:on-line-cases P := T, Q := H, R := S, from H6, H8
   have s1 : (((T = H ∨ Sbtw ℝ H T S) ∨ T = S) ∨ Sbtw ℝ H S T) ∨ Sbtw ℝ T H S := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_cases (P := T) (Q := H) (R := S) (Ne.symm hH6) hH8)

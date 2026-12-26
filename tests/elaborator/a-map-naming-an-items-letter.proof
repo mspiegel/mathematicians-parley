@@ -1,0 +1,33 @@
+import definition         stdlib/continuity/continuous-on
+
+theorem a-map-whose-value-is-named-as-the-defines-set
+  note        The define's own set is D, and D here is the map's value: the
+              map's rule at x is the page's D, not the define's.
+  ε, δ range over ℝ
+  let C ⊆ ℝ                                                           (H1)
+  let D ∈ ℝ                                                           (H2)
+  assume C ⊆ the domain of (the function h on C with h(x) = D)        (H3)
+  assume for all c ∈ C, for all ε > 0, there exists δ > 0 such that |(the function h on C with h(x) = D)(x) − (the function h on C with h(x) = D)(c)| < ε for all x ∈ C with |x − c| < δ    (H4)
+  then (the function h on C with h(x) = D) is continuous on C
+
+1.  (the function h on C with h(x) = D) is continuous on C
+    def:continuous-on f := (the function h on C with h(x) = D), from H3, H4
+
+theorem a-map-of-one-value-is-real
+  let D ⊆ ℝ                                                           (H1)
+  let C ∈ ℝ                                                           (H2)
+  then for all x ∈ D, (the function h on D with h(x) = C)(x) ∈ ℝ
+
+1.  For all x ∈ D, (the function h on D with h(x) = C)(x) ∈ ℝ.
+    membership
+
+theorem a-map-of-one-value-cited-without-the-value
+  note        The value the cited theorem's C stands for is read off the map
+              at x, which is C there: x is the "for all"'s own letter, and
+              no value outside it can name it.
+  let D ⊆ ℝ                                                           (H1)
+  let C ∈ ℝ                                                           (H2)
+  then for all x ∈ D, (the function h on D with h(x) = C)(x) ∈ ℝ
+
+1.  For all x ∈ D, (the function h on D with h(x) = C)(x) ∈ ℝ.
+    thm:a-map-of-one-value-is-real, from H1

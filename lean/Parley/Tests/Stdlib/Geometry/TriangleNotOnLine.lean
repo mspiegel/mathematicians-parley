@@ -1,8 +1,20 @@
 module
 
 public import Geometry
+public import Mathlib.Analysis.CStarAlgebra.Classes
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.Defs
+public import Mathlib.Analysis.Normed.Field.Basic
+public import Mathlib.Analysis.Normed.Group.AddTorsor
+public import Mathlib.Analysis.Normed.Group.Defs
+public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Analysis.Normed.Ring.Basic
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Basic.Complex.Basic
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
+public import Mathlib.Data.Set.Defs
+public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -21,7 +33,7 @@ public section
 namespace Parley.Tests.Stdlib.Geometry.TriangleNotOnLine
 
 theorem triangle_not_on_line (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : LeanBridges.Geometry.Triangle P Q R) :
-    ¬ P ∈ LeanBridges.Geometry.line Q R := by
+    ¬ Collinear ℝ {Q, R, P} := by
   -- 1. mun:geometry-triangle-not-on-line, from H4
   exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := P) (Q := Q) (R := R) hH4)
 

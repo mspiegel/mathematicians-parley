@@ -12,11 +12,13 @@ use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
+use rustc_hash::FxHashSet;
+
 use indexmap::{IndexMap, IndexSet};
 
 use super::calculators::Respelt;
 use super::matcher::ItemHypotheses;
-use super::recursion::{CallsRead, Recurrence};
+use super::recursion::{CallsRead, Recurrence, SymbolKey};
 use super::{Facts, Lines, Written};
 use crate::checker::record::{
     AlgebraMade, CheckedTheorem, HeldByLines, IdentityDropped, NotZero,
@@ -79,7 +81,7 @@ fn cited_text(thm: &Theorem, items: &IndexMap<String, Item>) -> String {
         match items.get(&name) {
             Some(Item::Record(r)) => {
                 parts.extend(r.hypotheses.iter().map(|h| h.text.as_str()));
-                parts.extend(r.conclusions.iter().map(|(text, _)| text.as_str()));
+                parts.extend(r.conclusions.iter().map(|stated| stated.text()));
             }
             Some(Item::Theorem(t)) => {
                 parts.extend(t.hypotheses.iter().map(|h| h.text.as_str()));
@@ -592,6 +594,12 @@ pub struct Elaborator<'a> {
     pub recursion_maps: IndexMap<String, IndexMap<String, Rpn>>,
     pub recursions: IndexMap<Rpn, Recurrence>,
     pub recurring: Option<CallsRead>,
+    /// A symbol given by recursion with a term in its slot -> its function
+    /// (`symbol_function`).
+    pub symbol_functions: IndexMap<SymbolKey, Rpn>,
+    /// The letters symbols' functions bind, in the order first drawn, which
+    /// the next one binds again (`function_letter`).
+    pub symbol_letters: Vec<String>,
     pub file_given: bool,
     pub last: Option<String>,
     /// The scope frames, innermost last.
@@ -629,6 +637,11 @@ pub struct Elaborator<'a> {
     /// bind, made the first time a page letter is given a setvar
     /// (`Elaborator::phrase_bound`).
     pub(super) phrase_bound: OnceCell<BTreeSet<String>>,
+    /// Each map a phrase the page writes means, f′ of f, its bound letters
+    /// canonical (`bound_canonical`): a phrase applied to
+    /// a value, f′(c), is a term the page writes as it stands, and is not
+    /// read as its rule at the value (`applies_page_map`).
+    pub(super) phrase_maps: FxHashSet<Rpn>,
 }
 
 /// What a phrase a define gives says: its slots' letters, in the order the
@@ -639,7 +652,8 @@ pub struct PhraseMeaning {
     /// The meaning, each letter it binds already the kernel variable it is
     /// in every theorem (`Elaborator::phrase_meanings`).
     pub meaning: Node,
-    /// Those variables.
+    /// Those variables, and those of every phrase the meaning writes, at
+    /// any depth (`Elaborator::phrase_letters`).
     pub own: BTreeSet<String>,
 }
 
@@ -787,6 +801,8 @@ impl<'a> Elaborator<'a> {
             from_outside: IndexMap::new(),
             recursion_maps: IndexMap::new(),
             recursions: IndexMap::new(),
+            symbol_functions: IndexMap::new(),
+            symbol_letters: Vec::new(),
             recurring: None,
             file_given: false,
             last: None,
@@ -804,6 +820,7 @@ impl<'a> Elaborator<'a> {
             readings: OnceCell::new(),
             phrases: OnceCell::new(),
             phrase_bound: OnceCell::new(),
+            phrase_maps: FxHashSet::default(),
         }
     }
 

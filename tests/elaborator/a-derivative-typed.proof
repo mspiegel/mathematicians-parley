@@ -1,3 +1,5 @@
+import definition         stdlib/derivatives/derivative
+
 theorem a-derivative-typed
   note        f′ : ℝ → ℝ says what the derivative of f is; it names nothing new.
   let f : ℝ → ℝ    (H1)

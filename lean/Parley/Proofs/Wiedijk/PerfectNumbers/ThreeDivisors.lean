@@ -1,5 +1,6 @@
 module
 
+public import Sums
 public import Batteries.Util.ExtendedBinder
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Group.Int.Defs
@@ -55,10 +56,10 @@ lemma three_divisors (m : ℤ) (hH1 : 0 < m) (e : ℤ) (hH2 : 0 < e) (hH3 : e �
   -- 7. transitivity, from H4, H5
   have s7 : 1 < m := by exact lt_trans hH4 hH5
   -- 8. calculation
-  have r300_1 : 1 ≠ e := ne_of_lt (by linarith only [hH4])
-  have r300_2 : 1 ≠ m := ne_of_lt (by linarith only [s7])
-  have r300_3 : e ≠ m := ne_of_lt (by linarith only [hH5])
+  have r302_1 : 1 ≠ e := ne_of_lt (by linarith only [hH4])
+  have r302_2 : 1 ≠ m := ne_of_lt (by linarith only [s7])
+  have r302_3 : e ≠ m := ne_of_lt (by linarith only [hH5])
   calc (ArithmeticFunction.sigma 1 m.toNat : ℤ) ≥ (∑ᶠ d ∈ ({(1 : ℤ), e, m} : Set ℤ), (d : ℤ)) := by exact (Parley.Items.Stdlib.Divisibility.mun_sigma_part (Y := ({(1 : ℤ), e, m} : Set ℤ)) (n := m) hH1 s6)
-    _ = 1 + e + m := by exact (Parley.Items.Stdlib.Sums.mun_sum_of_three (a := (1 : ℤ)) (b := e) (c := m) r300_1 r300_2 r300_3)
+    _ = 1 + e + m := by exact (Parley.Items.Stdlib.Sums.mun_sum_of_three (a := (1 : ℤ)) (b := e) (c := m) r302_1 r302_2 r302_3)
 
 end Parley.Proofs.Wiedijk.PerfectNumbers.ThreeDivisors

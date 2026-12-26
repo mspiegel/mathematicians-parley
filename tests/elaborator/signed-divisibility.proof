@@ -1,3 +1,6 @@
+import definition         stdlib/divisibility/even
+import definition         stdlib/divisibility/odd
+
 theorem a-negative-number
   note        Divisibility of integers: worked at the sizes, the sign turned by
               `dvdsnegb`.

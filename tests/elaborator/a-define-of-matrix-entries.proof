@@ -1,0 +1,40 @@
+import mundane theorem    stdlib/functions/function-value
+import theorem            stdlib/polynomials/product-of-linear-factors
+
+theorem entries-of-a-value
+  note        p's rule is an entry of a matrix X gives, and says what p is
+              on; the step does not cite X's type.
+  let n ∈ ℕ                                                           (H1)
+  let d ∈ ℕ₀                                                          (H2)
+  let X : {0, …, d} → the n × n matrices over ℝ                       (H3)
+  let i ∈ {1, …, n}                                                   (H4)
+  let j ∈ {1, …, n}                                                   (H5)
+  let k ∈ {0, …, d}                                                   (H6)
+  then X(k)(i, j) ∈ ℝ
+
+let p(m) = X(m)(i, j), for m ∈ {0, …, d}                              (D1)
+    reads entry (i, j) of each matrix
+
+1.  p(k) ∈ ℝ
+    mun:function-value f := p, from H6
+
+2.  X(k)(i, j) ∈ ℝ
+    substitute p(k) = X(k)(i, j) (D1) into line 1
+    requires k ∈ {0, …, d}: from H6
+
+theorem entries-a-permutation-takes
+  note        p's rule is an entry at x and at the permutation's value at x,
+              and the item asks p's type, which the let says.
+  let n ∈ ℕ                                                           (H1)
+  let P be an n × n matrix over ℝ                                     (H2)
+  let a ∈ the permutations of {1, …, n}                               (H3)
+  then there is g : {0, …, n} → ℝ with for all t ∈ ℝ, ∏(x = 1 to n) (t·P(x, a(x)) − P(x, a(x))) = Σ(k = 0 to n) g(k)·tᵏ
+
+let p(x) = P(x, a(x)), for x ∈ {1, …, n}                              (D1)
+    reads the entries of P that a takes
+
+1.  There is g : {0, …, n} → ℝ with for all t ∈ ℝ, ∏(x = 1 to n) (t·p(x) − p(x)) = Σ(k = 0 to n) g(k)·tᵏ.
+    thm:product-of-linear-factors
+
+2.  There is g : {0, …, n} → ℝ with for all t ∈ ℝ, ∏(x = 1 to n) (t·P(x, a(x)) − P(x, a(x))) = Σ(k = 0 to n) g(k)·tᵏ.
+    restate D1, 1

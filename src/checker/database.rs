@@ -20,7 +20,7 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{
     categories_of, holes_in, patterns_of, Grammar, Node, Sorts, TERM_SORTS,
 };
-use crate::notations::{COMPLEXES, FUNCTION_TYPE, LOGICAL_NOT};
+use crate::notations::{FUNCTION_TYPE, LOGICAL_NOT};
 use crate::outcome::{Built, Declined};
 use crate::sorts::introduction::{Form, Introduction};
 use crate::sorts::{infer, settled, unlabel, Env};
@@ -545,7 +545,9 @@ pub fn check_statements(
     record_sorts: &IndexMap<usize, Sorts>,
 ) {
     for (i, r) in records.iter().enumerate() {
-        if !r.kind.is_item() {
+        // A record a phrase's define makes is read, and its problems told,
+        // at the define (`structure::check_phrases`).
+        if !r.kind.is_item() || r.phrase.is_some() {
             continue;
         }
         let sorts = &record_sorts[&i];
@@ -562,19 +564,19 @@ pub fn check_statements(
                 );
             }
         }
-        let mut places: Vec<(&str, usize)> = r
+        let mut places: Vec<Written> = r
             .hypotheses
             .iter()
             .filter(|h| h.kind == Intro::Assume)
-            .map(|h| (h.text.as_str(), h.line))
+            .map(|h| Written::new(unlabel(&h.text), &r.path, h.line))
             .collect();
-        places.extend(r.conclusions.iter().map(|(t, n)| (t.as_str(), *n)));
-        for (text, no) in places {
-            for sentence in Written::new(unlabel(text), &r.path, no).sentences() {
+        places.extend(r.conclusions.iter().cloned());
+        for written in places {
+            for sentence in written.sentences() {
                 if let Err(p) = sentence.read(env.g, sorts) {
                     report.say(
                         &r.path,
-                        no,
+                        written.line(),
                         format!("{} {}: {}", r.header(), r.name, p.message),
                     );
                 }
@@ -693,22 +695,22 @@ pub fn check_unsorted(
         if !r.kind.is_item() {
             continue;
         }
-        let mut places: Vec<(&str, usize)> = r
+        let mut places: Vec<Written> = r
             .hypotheses
             .iter()
             .filter(|h| h.kind == Intro::Assume)
-            .map(|h| (h.text.as_str(), h.line))
+            .map(|h| Written::new(unlabel(&h.text), &r.path, h.line))
             .collect();
         if r.kind.is_fact() {
-            places.extend(r.conclusions.iter().map(|(t, n)| (t.as_str(), *n)));
+            places.extend(r.conclusions.iter().cloned());
         }
         let mut trees: Vec<(usize, Node)> = Vec::new();
-        for (text, no) in places {
-            for sentence in Written::new(unlabel(text), &r.path, no).sentences() {
+        for written in places {
+            for sentence in written.sentences() {
                 let Ok(tree) = sentence.read(env.g, &record_sorts[&i]) else {
                     continue; // check_statements says so
                 };
-                trees.push((no, tree));
+                trees.push((written.line(), tree));
             }
         }
         // What the `let` lines say, and every name a line puts in a set
@@ -747,13 +749,12 @@ pub fn check_unsorted(
 }
 
 /// What each form a `let` line takes is called (`introduction::Form`).
-const INTRODUCTIONS: [&str; 13] = [
+const INTRODUCTIONS: [&str; 12] = [
     "a membership",
     "a thing not in a set",
     "an arbitrary element",
     "an arbitrary set or point",
     "a function on a set",
-    "a polynomial",
     "a function",
     "a function with a property",
     "a part of a set",
@@ -864,22 +865,6 @@ pub fn introduction_problem(
     }
     if asserts(&introduced, env, sorts) {
         return Some(says_more(body));
-    }
-    // A polynomial is one of set.mm's, a function from ℂ to ℂ whose values
-    // its coefficients give, so its type says ℂ on both sides (`SYNTAX.md`,
-    // a polynomial says what it takes).
-    if let Form::Polynomial { typed, .. } = &introduced.form {
-        let on_complex = |set: &Node| set.spelling() == COMPLEXES;
-        if let Ok(node) = read(&introduced.part(typed)) {
-            if let [_, from, to] = node.children() {
-                if !(on_complex(from) && on_complex(to)) {
-                    return Some(format!(
-                        "`let {}` says a polynomial takes or gives something other than complex numbers; a polynomial is a function from ℂ to ℂ",
-                        prefix(body, 40)
-                    ));
-                }
-            }
-        }
     }
     if let Form::FunctionBeing { .. } = introduced.form {
         if introduced.asserted(env.g, sorts).is_err() {

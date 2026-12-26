@@ -80,10 +80,7 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
     have s4_1 : h u = f u := by simp (disch := omega) only [hD2, ↓ite_eq_left hK2]
     -- 4.2. mun:value-in-image, from D1, K2
     have r239_1 : C ⊆ A := by exact s2a
-    have s4_2 : f u ∈ R := by
-      simp only [hD1] at ⊢
-      push_cast at ⊢
-      (have h := (Parley.Items.Stdlib.Functions.mun_value_in_image (X := A) (Y := C) (f := f) (s := u) (W := B) r239_1 hK2 hH3.1); push_cast at h; exact h)
+    have s4_2 : f u ∈ R := by exact (Parley.Items.Stdlib.Functions.mun_value_in_image (X := A) (Y := C) (f := f) (s := u) (W := B) r239_1 hK2 hH3.1)
     -- 4.3. calculation
     have r243_1 : u ∈ A := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := C) (Y := A) (u := u) s2a hK2)
     have s4_3 : h v = f u := by
@@ -215,7 +212,7 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
       have s8_2_11 : h (g b) = LeanBridges.Functions.inverse g B (g b) := by simp (disch := omega) only [hD2, ↓ite_eq_right s8_2_10b]
       -- 8.2.12. calculation
       have s8_2_12 : b = h (g b) := by
-        calc b = LeanBridges.Functions.inverse g B (g b) := (Parley.Items.Stdlib.Functions.mun_inverse_value (X := A) (Y := B) (g := g) (y := b) hH4 hK7).symm
+        calc b = LeanBridges.Functions.inverse g B (g b) := by exact (Parley.Items.Stdlib.Functions.mun_inverse_value (X := A) (Y := B) (g := g) (y := b) hH4 hK7).symm
           _ = h (g b) := s8_2_11.symm
       -- 8.2.13. exhibit, from 8.2.10, 8.2.12
       exact ⟨g b, s8_2_10a, s8_2_12⟩

@@ -281,12 +281,11 @@ pub(super) struct AgreementAsked<'a> {
     pub(super) found: Vec<super::super::doc::forms::FormDifference>,
     /// What the reading gives, as Lean states it at the citation's values.
     pub(super) compared: &'a Printed,
-    /// The claim as Lean states it.
+    /// The claim as Lean states it, turned round where the item's equation
+    /// faces it the other way.
     pub(super) claim: &'a Printed,
     /// The claim with the identity elements dropped.
     pub(super) claim_read: &'a Printed,
-    /// Whether the item's equation faces the claim the other way.
-    pub(super) turned: bool,
     /// The sets whose counts differ only in form.
     pub(super) counted: &'a [Printed],
     /// The exponents whose powers differ only in form.
@@ -301,7 +300,8 @@ pub(super) struct AgreementAsked<'a> {
 
 /// How a cited item agrees with its claim (`Proof::agreement`).
 pub(super) struct Agreement {
-    /// Whether `exact` alone closes the line.
+    /// Whether `exact` alone closes the line, of the item turned round where
+    /// it faces the claim the other way.
     pub(super) agrees: bool,
     /// Whether the identity elements dropped are all that stands apart.
     pub(super) by_identities: bool,
@@ -469,9 +469,15 @@ pub(super) struct ChainPrinted {
 /// any other is worked in the least number type that holds every term,
 /// from ℤ, as the claim it proves is written.
 pub(super) fn chain_printed(writer: &Writer, terms: &[Node]) -> Route<ChainPrinted> {
+    // A map's value that is a number, g(Y) of g : 𝒫X → ℤ, is a number beside
+    // the chain's others.
+    let of_member = |t: &Node| match writer.member_kind(t) {
+        Some(super::super::expr::Members::Numbers(_)) => !writer.is_number(t),
+        kind => kind.is_some(),
+    };
     let of_sets = terms
         .iter()
-        .any(|t| writer.members_of(t).is_some() || writer.member_kind(t).is_some());
+        .any(|t| writer.members_of(t).is_some() || of_member(t));
     let of_counts = terms.iter().any(|t| writer.counts(t));
     // A chain of matrices, G(k + 1) = t^(k + 1)·F(k), is of their type.
     let of_matrices = terms.iter().any(|t| t.sort().is("matrix"));
@@ -540,6 +546,9 @@ pub(super) struct CalcRow<'c> {
     pub(super) index: usize,
     /// The chain line the row is.
     pub(super) line: &'c ChainLine,
+    /// The line of the calculation's own reason, by which the checker
+    /// records what a row citing a define alone reads (`domains_read`).
+    pub(super) calculation: usize,
     /// The relation the row joins its terms by.
     pub(super) relation: &'c str,
     /// The modulus of a congruence, as Lean writes it.
@@ -1330,7 +1339,18 @@ pub(super) fn written_out_as(
             .iter()
             .filter_map(|&i| value_wider(&defines[i], writer))
             .max();
-        let moved = match wider {
+        // A statement of that type already, every place of it, is where it is
+        // to be.
+        let there = |loc: &super::super::doc::Location| {
+            at.iter()
+                .filter(|place| place.at == *loc)
+                .flat_map(|place| &place.stated)
+                .all(|s| {
+                    matches!(super::super::doc::forms::relation_type(s),
+                        Some(super::super::doc::LeanType::Num(n)) if Some(n) >= wider)
+                })
+        };
+        let moved = match wider.filter(|_| !locs.iter().all(there)) {
             Some(Num::Rat) => Some("qify"),
             Some(Num::Real) => Some("rify"),
             _ => None,
@@ -1357,7 +1377,7 @@ pub(super) fn written_out_as(
 
 /// The type of a define's value where it is wider than its name's: Lean
 /// holds the name in its own type, and states its equation in the value's.
-fn value_wider(d: &CitedDefine, writer: &Writer) -> Option<Num> {
+pub(super) fn value_wider(d: &CitedDefine, writer: &Writer) -> Option<Num> {
     match (writer.carrier(&d.name), writer.carrier(&d.value)) {
         (Route::Built(name), Route::Built(value)) if value > name => Some(value),
         _ => None,

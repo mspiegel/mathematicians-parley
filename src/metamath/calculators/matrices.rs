@@ -1020,7 +1020,7 @@ impl<'a> Elaborator<'a> {
             &held.domain.set(),
             &to.set(),
             scope,
-            &respelt.equations
+            &respelt
         )?);
         let spaces = self.b.ap(
             "oveq2d",

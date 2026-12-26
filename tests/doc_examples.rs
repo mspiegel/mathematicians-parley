@@ -3,8 +3,9 @@
 //! An example is a fenced block, and its opening fence says what it is:
 //!
 //! - `proof`: text of a proof file. It is found, line by line, in a proof
-//!   under `proofs/` or `tests/`, which the build checks, elaborates and
-//!   verifies as it does every proof: an example quoted from a theorem is
+//!   under `proofs/`, `tests/` or the standard library's `corpus/stdlib/`,
+//!   which the build checks, elaborates and verifies as it does every
+//!   proof: an example quoted from a theorem or a library define is
 //!   found in that theorem, and one no theorem says is given a proof of its
 //!   own under `tests/docs/`. A line that is `...`, or a step number and
 //!   `...`, stands for lines the example leaves out, and the lines between
@@ -25,7 +26,7 @@ use std::{fs, mem};
 const DOCUMENTS: &[&str] = &["docs/SYNTAX.md", "docs/GRAMMAR.md"];
 
 /// Where a `proof` example is looked for, and where a `records` one is.
-const PROOFS: &[&str] = &["proofs", "tests"];
+const PROOFS: &[&str] = &["proofs", "tests", "corpus/stdlib"];
 const RECORDS: &[&str] = &["corpus"];
 
 struct Example {

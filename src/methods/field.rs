@@ -49,12 +49,11 @@ pub const NEG: &str = "cneg";
 /// range, written over the range as a set or from one end to the other; and
 /// the range such a product runs over, `{0, …, 22}`, which it reads with the
 /// product.
-pub const NATIVE_OPERATIONS: [&str; 9] = [
+pub const NATIVE_OPERATIONS: [&str; 8] = [
     "additive",
     "multiplicative",
     "unary-minus",
     "power",
-    "superscript",
     "juxtaposition",
     "product-over",
     "product",

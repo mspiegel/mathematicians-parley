@@ -10,7 +10,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
-public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Rat.Cast.CharZero
 public import Mathlib.Data.Rat.Cast.Defs
@@ -19,8 +18,6 @@ public import Mathlib.Data.Rat.Cast.Order
 public import Mathlib.Data.Rat.Init
 public import Mathlib.Order.Basic
 public import Mathlib.Order.Defs.PartialOrder
-public import Mathlib.Order.Filter.AtTopBot.Defs
-public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
@@ -39,11 +36,8 @@ public import Mathlib.Tactic.Positivity.Core
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
-public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Numbers
+public import Parley.Items.Stdlib.Sequences
 
 /-! Written from proofs/hammack/two-over-square-limit.proof by parley build lean. -/
 
@@ -52,7 +46,7 @@ public section
 namespace Parley.Proofs.Hammack.TwoOverSquareLimit.TwoOverSquareLimit
 
 theorem two_over_square_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → a n = 5 + 2 / (n : ℝ) ^ 2) :
-    Filter.Tendsto (fun n : ℤ => (a n : ℝ)) Filter.atTop (nhds 5) := by
+    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - 5) < ε))) := by
   -- the theorem. proof
   have hG : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - 5) < ε)) := by
     intro ε
@@ -110,7 +104,7 @@ theorem two_over_square_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → a 
       exact Eq.trans_lt s3_18 s3_13
     -- 4. exhibit, from 3
     exact ⟨N, s2a, s3⟩
-  -- the suffices line. def:tends-to L := 5, from G
-  exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := a) (L := (5 : ℝ)))).mpr hG
+  -- the suffices line. def:sequence-limit L := 5, from G
+  exact hG
 
 end Parley.Proofs.Hammack.TwoOverSquareLimit.TwoOverSquareLimit

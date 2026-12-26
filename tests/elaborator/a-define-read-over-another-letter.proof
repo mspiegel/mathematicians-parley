@@ -21,7 +21,7 @@ theorem a-define-step-over-b
   then s(m) ∈ ℝ
 
 1.  s(m) = Σ(b = 1 to m) 1/2^(b!)
-    D0, from H1
+    D0
 
 2.  Σ(b = 1 to m) 1/2^(b!) ∈ ℝ
     mun:sum-real a := 1, b := m

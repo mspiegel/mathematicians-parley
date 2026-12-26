@@ -1,0 +1,22 @@
+import mundane theorem    stdlib/counting/card-equal
+import mundane theorem    stdlib/counting/card-finite
+
+theorem a-size-from-a-pairing
+  note        |Y| is only then known to be a number, by the calculation.
+  let X be a set                                                      (H1)
+  let Y be a set                                                      (H2)
+  let m ∈ ℕ₀                                                          (H3)
+  assume |X| = m + 1                                                  (H4)
+  assume there is a bijection from X to Y                             (H5)
+  then |Y| = m + 1
+
+1.  X is finite
+    mun:card-finite m := m + 1, from H4
+
+2.  |X| = |Y|
+    mun:card-equal, from H5, 1
+
+3.  |Y| = m + 1
+    calculation
+      |Y| = |X|        2
+          = m + 1      H4

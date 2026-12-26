@@ -64,7 +64,8 @@ pub(in crate::metamath) enum Reads<'r> {
     /// As the checker met the two (`met`, the first term in the tree
     /// `said_in`): each define it read out, in the tree it read it in
     /// (`Meeting::unfolded`); a map the two write where it read one as its
-    /// rule (`Meeting::respells`); identity elements dropped where it
+    /// rule (`Meeting::respells`) or read a define out as one
+    /// (`Meeting::reads_out_map`); identity elements dropped where it
     /// dropped them (`Meeting::identities`).
     Met { met: &'r Meeting, said_in: Tree },
     /// Each application of the defines `labels` the step cites, in either
@@ -106,9 +107,12 @@ struct MapRead {
 }
 
 impl<'a> Elaborator<'a> {
-    /// A map's rule with every setvar it binds, but the map's own, renamed to
-    /// letters nothing holds when it is first asked for: one spelling per
-    /// map, so that the rule at any value reads one way wherever it is read.
+    /// A map's rule with every setvar it binds over the map's own letter,
+    /// but that letter, renamed to letters nothing holds when it is first
+    /// asked for: one spelling per map, so that the rule at any value reads
+    /// one way wherever it is read. A part of the rule that does not mention
+    /// the map's letter, a symbol's function given by recursion, keeps its
+    /// letters, so that it is the one term it is wherever else it stands.
     pub(super) fn rule_apart(&mut self, f: &Term) -> Term {
         let key = self.rpn(f);
         if let Some(found) = self.rules_read.get(&key) {
@@ -118,8 +122,11 @@ impl<'a> Elaborator<'a> {
         // The map's own letter, where it binds one, is the rule's to keep;
         // every other is moved apart (`put_apart`).
         let own = bound.variable().map(Symbol::of);
-        let apart: BTreeSet<String> = self
-            .letters_bound(&rule)
+        let around = match own {
+            Some(letter) => self.letters_bound_around(&rule, letter),
+            None => self.letters_bound(&rule),
+        };
+        let apart: BTreeSet<String> = around
             .into_iter()
             .filter(|v| Some(*v) != own)
             .map(|v| v.to_string())
@@ -510,10 +517,6 @@ impl<'a> Elaborator<'a> {
         if (label == "csu" || label == "cprod") && spelt[1] != theirs[1] {
             return spelt[0] == theirs[0] && spelt[2] == theirs[2];
         }
-        // An integral's integrand, under its letter between the ends.
-        if label == "cdit" && spelt[3] != theirs[3] {
-            return spelt[..3] == theirs[..3];
-        }
         // A map's rule, under its letter over the domain.
         if label == "cmpt" && spelt[2] != theirs[2] {
             return spelt[..2] == theirs[..2];
@@ -725,10 +728,7 @@ impl<'a> Elaborator<'a> {
             return Ok(None);
         }
         let wff = self.is_wff(one);
-        let renamed = match wff {
-            true => self.renamed_apart(one, other)?,
-            false => self.class_renamed(one, other)?,
-        };
+        let renamed = self.rebound_proof(one, other)?.built();
         let join = if wff { "wb" } else { "wceq" };
         Ok(renamed
             .map(|renamed| Built(pf!(self.b; t!(a, b, join), where_, renamed, "a1i"))))
@@ -799,13 +799,27 @@ impl<'a> Elaborator<'a> {
         if self.rpn(one) == self.rpn(other) || self.heads_alike(one, other) {
             return Ok(None);
         }
-        if let Some(reads) = self.reading_toward(one, other, &maps.given) {
+        let bare = maps.met_by.iter().any(|row| matches!(row, Row::Identity));
+        if let Some(reads) = self.reading_toward(one, other, &maps.given, bare) {
             return Ok(Some(
                 self.read_and_walked(one, &reads, other, maps, where_, held)?,
             ));
         }
-        let Some(reads) = self.reading_toward(other, one, &maps.want) else {
-            return Ok(None);
+        let Some(reads) = self.reading_toward(other, one, &maps.want, bare) else {
+            // Neither reads to the other. Two maps over sets apart, each
+            // applied, are no one map with its parts to walk: the first is
+            // read, and the walk of its rule to the other reads that.
+            let Some(read) = self.reading_of_two(one, other, maps) else {
+                return Ok(None);
+            };
+            return Ok(Some(self.read_and_walked(
+                one,
+                &[read],
+                other,
+                maps,
+                where_,
+                held,
+            )?));
         };
         let turned = maps.turned();
         let back =
@@ -819,6 +833,28 @@ impl<'a> Elaborator<'a> {
             &binds! {"ph" => where_, "A" => &b, "B" => &a},
             &[&back],
         ))))
+    }
+
+    /// `one` read once at its argument, where it and `other` each apply a
+    /// map their side may read and the two maps are over sets apart: r on ℕ₀
+    /// and n ∈ ℕ ↦ e, each at n. None otherwise.
+    fn reading_of_two(
+        &mut self,
+        one: &Term,
+        other: &Term,
+        maps: &MapsRead,
+    ) -> Option<MapRead> {
+        let (ours, theirs) = (self.applied_map(one)?, self.applied_map(other)?);
+        let over = |map: &Term| match (map.label(), map.children()) {
+            (Some("cmpt"), [_, set, _]) => Some(set.clone()),
+            _ => None,
+        };
+        let (our_set, their_set) = (over(&ours)?, over(&theirs)?);
+        if self.rpn(&our_set) == self.rpn(&their_set) {
+            return None;
+        }
+        self.read_once(other, &maps.want)?;
+        self.read_once(one, &maps.given)
     }
 
     /// Whether two terms have one head: one constructor, and where it wraps
@@ -842,7 +878,8 @@ impl<'a> Elaborator<'a> {
 
     /// Each map applied `term` reads as in turn, its rule at the argument
     /// with the build's names written out, until it has `other`'s head
-    /// (`heads_alike`) or is `other` but for the letters the two bind: the
+    /// (`heads_alike`) or is `other` but for the letters the two bind, or,
+    /// where `bare`, for the identity elements the record drops: the
     /// map applied that each reading reads, and what it reads as. None where
     /// no reading at this place reaches `other`'s head, or a map it would
     /// read is not among `only`.
@@ -851,8 +888,10 @@ impl<'a> Elaborator<'a> {
         term: &Term,
         other: &Term,
         only: &[Rpn],
+        bare: bool,
     ) -> Option<Vec<MapRead>> {
         let want = self.rpn(other);
+        let want_bare = bare.then(|| self.rpn(&self.without_identities(other)));
         let mut reads = Vec::new();
         let mut at = term.clone();
         // A define's rule names other defines, each read again where the
@@ -860,31 +899,42 @@ impl<'a> Elaborator<'a> {
         // as F's rule. Each reading is a define the page names, so their
         // number is bounded by the defines in scope.
         for _ in 0..=self.definitions.len() {
-            let map = self
-                .map_of_several_applied(&at)
-                .or_else(|| self.applied_map(&at))
-                .or_else(|| self.map_at_first_two(&at))?;
-            if !only.contains(&self.rpn(&map)) {
-                return None;
-            }
-            let body = self.applied_body(&at)?;
-            let spelt = self.names_out(&body);
-            let spelt = self.plainly_written(&spelt);
-            reads.push(MapRead {
-                applied: at,
-                body,
-                spelt: spelt.clone(),
-            });
+            let read = self.read_once(&at, only)?;
+            let spelt = read.spelt.clone();
+            reads.push(read);
             let spelt_rpn = self.rpn(&spelt);
             if spelt_rpn == want
                 || self.rebound(&spelt_rpn, &want)
                 || self.heads_alike(&spelt, other)
+                || want_bare
+                    .as_ref()
+                    .is_some_and(|w| *w == self.rpn(&self.without_identities(&spelt)))
             {
                 return Some(reads);
             }
             at = spelt;
         }
         None
+    }
+
+    /// The map `term` applies read at its argument, once; None where it
+    /// applies none, or one not among `only`.
+    fn read_once(&mut self, term: &Term, only: &[Rpn]) -> Option<MapRead> {
+        let map = self
+            .map_of_several_applied(term)
+            .or_else(|| self.applied_map(term))
+            .or_else(|| self.map_at_first_two(term))?;
+        if !only.contains(&self.rpn(&map)) {
+            return None;
+        }
+        let body = self.applied_body(term)?;
+        let spelt = self.names_out(&body);
+        let spelt = self.plainly_written(&spelt);
+        Some(MapRead {
+            applied: term.clone(),
+            body,
+            spelt,
+        })
     }
 
     /// ( where -> term = other ) by each reading in turn (`read_chain`),
@@ -913,12 +963,7 @@ impl<'a> Elaborator<'a> {
             where_,
             held,
             None,
-            &Leaf::Rows(vec![
-                Row::ReadOut(maps.clone()),
-                Row::Renamed,
-                Row::InNoOrder,
-                Row::Plainly,
-            ]),
+            &Leaf::Rows(rows_met(maps)),
         )?);
         Ok(Built(self.chained(
             where_,
@@ -1719,14 +1764,37 @@ impl<'a> Elaborator<'a> {
                 out.want = written;
             }
             Reads::Met { met, said_in } => {
+                if met.drops_identity() {
+                    out.met_by.push(Row::Identity);
+                }
+                if met.crosses_other_form() {
+                    out.met_by.push(Row::OtherForm);
+                }
                 for read_out in met.read_outs() {
                     let maps = self.maps_of_name(&read_out.unfold.name);
+                    // The other tree may have the define written out
+                    // already, as the statement has
+                    // (`CheckedTheorem::ends_written_out`). The record then
+                    // reads nothing out there, and the build writes the
+                    // define's map applied, perhaps with another letter bound, which
+                    // is read as well.
+                    let other: Vec<Rpn> = written
+                        .iter()
+                        .filter(|w| maps.iter().any(|m| self.same_map(w, m)))
+                        .cloned()
+                        .collect();
                     match read_out.tree == said_in {
-                        true => out.given.extend(maps),
-                        false => out.want.extend(maps),
+                        true => {
+                            out.want.extend(other);
+                            out.given.extend(maps);
+                        }
+                        false => {
+                            out.given.extend(other);
+                            out.want.extend(maps);
+                        }
                     }
                 }
-                if met.respells() {
+                if met.respells() || met.reads_out_map() {
                     out.given.extend(written.iter().cloned());
                     out.want.extend(written);
                 }
@@ -1768,6 +1836,11 @@ impl<'a> Elaborator<'a> {
             }
         }
         out
+    }
+
+    /// Whether two maps are one, but for the letter each binds.
+    fn same_map(&self, one: &Rpn, other: &Rpn) -> bool {
+        one == other || self.rebound(one, other)
     }
 
     /// The maps the defined name `name` reads as, as the build spells it
@@ -1864,19 +1937,7 @@ impl<'a> Elaborator<'a> {
             want,
             want_read,
         } = *ends;
-        let mut middle = vec![Row::Renamed, Row::InNoOrder, Row::Plainly];
-        if let Reads::Met { met, .. } = reads {
-            if met.drops_identity() {
-                middle.push(Row::Identity);
-            }
-            if met.crosses_other_form() {
-                middle.push(Row::OtherForm);
-            }
-        }
-        let maps = self.maps_readable(reads, given, want);
-        if !maps.is_empty() {
-            middle.insert(0, Row::ReadOut(maps));
-        }
+        let middle = rows_met(&self.maps_readable(reads, given, want));
         let mut links = Vec::new();
         let wff = self.is_wff(given);
         if self.rpn(given) != self.rpn(given_read) {
@@ -2295,15 +2356,18 @@ impl<'a> Elaborator<'a> {
     }
 
     /// A closed proof that two classes differing in the letter they bind are
-    /// one (`one = other`), by the lemma `rules::CLASS_BOUND` names for the
-    /// binder; else None.
+    /// one (`one = other`), by the letter lemma `rules::BINDERS` names for
+    /// the binder of a class (`Binder::class`); else None.
     pub(super) fn class_renamed(
         &mut self,
         one: &Term,
         other: &Term,
     ) -> Checked<Option<Proof>> {
         let lemma = if one.variable().is_none() && other.label() == one.label() {
-            one.label().and_then(|l| lookup(rules::CLASS_BOUND, l))
+            one.label()
+                .and_then(rules::binder)
+                .filter(|b| b.class)
+                .map(|b| b.letter_lemma)
         } else {
             None
         };
@@ -2407,4 +2471,17 @@ impl<'a> Elaborator<'a> {
         }
         Ok(Some(made))
     }
+}
+
+/// The rows a walk between two terms met as the record says takes: the maps
+/// `maps` lets each read, letters renamed, holes in no order put in order,
+/// the build's own names written out, and what else the two were met by.
+fn rows_met(maps: &MapsRead) -> Vec<Row> {
+    let mut rows = Vec::new();
+    if !maps.is_empty() {
+        rows.push(Row::ReadOut(maps.clone()));
+    }
+    rows.extend([Row::Renamed, Row::InNoOrder, Row::Plainly]);
+    rows.extend(maps.met_by.iter().cloned());
+    rows
 }

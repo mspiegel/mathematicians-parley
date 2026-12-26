@@ -1,5 +1,5 @@
-import definition         stdlib/calculus/limit-at
-import mundane theorem    stdlib/sets/subset-self
+import definition         stdlib/limits/limit
+import mundane theorem    stdlib/limits/punctured-interval-real
 import mundane theorem    stdlib/numbers/abs-difference-lt
 import mundane theorem    stdlib/functions/function-value
 
@@ -7,11 +7,10 @@ theorem four-x-plus-six-limit
   note        4x + 6 is within ε of 2 wherever x is within ε/4 of −1.
   ε, δ range over ℝ
   let f : ℝ → ℝ                                                       (H1)
-  assume for all x ∈ ℝ, f(x) = 4x + 6                                (H2)
-  then        f tends to 2 at −1
-  suffices    for all ε > 0, there exists δ > 0 such that |f(x) − 2| < ε for all x ∈ ℝ with (x ≠ −1 and |x − (−1)| < δ)   (G)
-              def:limit-at D := ℝ, c := −1, L := 2, from G
-              requires ℝ ⊆ ℝ: mun:subset-self
+  assume for all x ∈ ℝ, f(x) = 4x + 6                                 (H2)
+  then        lim(x → −1) f(x) = 2
+  suffices    for all ε > 0, there exists δ > 0 such that (−1 − δ, −1 + δ) ∖ {−1} ⊆ the domain of f, and (|f(x) − 2| < ε for all x ∈ ℝ with 0 < |x − (−1)| < δ)   (G)
+              def:limit a := −1, L := 2, from G
   by          proof
 
 let ε ∈ ℝ                                                             (K1)
@@ -22,10 +21,10 @@ assume ε > 0                                                          (A1)
       ε > 0              A1
       ε/4 > 0            multiplying by 1/4
 
-2.  For all x ∈ ℝ with (x ≠ −1 and |x − (−1)| < ε/4), |f(x) − 2| < ε.
+2.  For all x ∈ ℝ with 0 < |x − (−1)| < ε/4, |f(x) − 2| < ε.
     proof
     let x ∈ ℝ                                                         (K2)
-    assume x ≠ −1 and |x − (−1)| < ε/4                                (A2)
+    assume 0 < |x − (−1)| < ε/4                                       (A2)
 
     2.1.  f(x) = 4x + 6
           instantiate x := x in H2
@@ -58,5 +57,8 @@ assume ε > 0                                                          (A1)
           mun:abs-difference-lt x := f(x), c := 2, δ := ε, from 2.7
           requires f(x) ∈ ℝ: mun:function-value
 
-3.  There exists δ > 0 such that |f(x) − 2| < ε for all x ∈ ℝ with (x ≠ −1 and |x − (−1)| < δ).
-    exhibit, from 1, 2
+3.  (−1 − ε/4, −1 + ε/4) ∖ {−1} ⊆ the domain of f
+    mun:punctured-interval-real a := −1, δ := ε/4
+
+4.  There exists δ > 0 such that (−1 − δ, −1 + δ) ∖ {−1} ⊆ the domain of f, and (|f(x) − 2| < ε for all x ∈ ℝ with 0 < |x − (−1)| < δ).
+    exhibit, from 1, 2, 3

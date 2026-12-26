@@ -6,7 +6,6 @@ public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Rat.Init
-public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
@@ -28,10 +27,10 @@ public section
 
 namespace Parley.Proofs.Setmm.RationalClosure.IrrationalProduct
 
-theorem irrational_product (A : ℝ) (B : ℚ) (hH3 : B ≠ 0) (hH4 : Irrational A) :
-    Irrational (A * (B : ℝ)) := by
+theorem irrational_product (A : ℝ) (B : ℚ) (hH3 : B ≠ 0) (hH4 : True ∧ ¬ (∃ m : ℚ, (m : ℝ) = A)) :
+    (True ∧ ¬ (∃ m : ℚ, (m : ℝ) = A * (B : ℝ))) := by
   -- 1. def:irrational x := A, from H4
-  have s1 : ¬ (∃ m : ℚ, (m : ℝ) = A) := by exact (((Parley.Items.Stdlib.Numbers.def_irrational (x := A))).mp hH4).2
+  have s1 : ¬ (∃ m : ℚ, (m : ℝ) = A) := hH4.2
   -- 2. contradiction
   have s2 : ¬ (∃ m : ℚ, (m : ℝ) = A * (B : ℝ)) := by
     intro hS
@@ -46,6 +45,6 @@ theorem irrational_product (A : ℝ) (B : ℚ) (hH3 : B ≠ 0) (hH4 : Irrational
     have s2_3 : ¬ (∃ m : ℚ, (m : ℝ) = A) := by exact s1
     exact s2_3 s2_2
   -- 3. def:irrational x := A·B, from 2
-  exact ((Parley.Items.Stdlib.Numbers.def_irrational (x := A * (B : ℝ)))).mpr ⟨by trivial, s2⟩
+  exact ⟨by trivial, s2⟩
 
 end Parley.Proofs.Setmm.RationalClosure.IrrationalProduct

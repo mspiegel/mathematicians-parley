@@ -37,8 +37,6 @@ public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Algebra.Ring.Nat
 public import Mathlib.Algebra.Ring.Rat
 public import Mathlib.Analysis.CStarAlgebra.Classes
-public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Order
 public import Mathlib.Analysis.Normed.Field.Basic
@@ -67,6 +65,7 @@ public import Mathlib.Data.Set.Operations
 public import Mathlib.NumberTheory.BernoulliPolynomials
 public import Mathlib.Order.Basic
 public import Mathlib.Order.Interval.Finset.Defs
+public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.Tactic.Lift
 public import Mathlib.Tactic.NormNum.Abs
@@ -82,11 +81,6 @@ public import Mathlib.Tactic.Positivity.Finset
 public import Mathlib.Tactic.Ring.Basic
 public import Mathlib.Tactic.Ring.Common
 public import Mathlib.Tactic.TypeStar
-public import Mathlib.Topology.ContinuousOn
-public import Mathlib.Topology.Defs.Basic
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
 
 /-! Written from corpus/stdlib/polynomials.records by parley build lean. -/
 
@@ -94,13 +88,9 @@ public section
 
 namespace Parley.Items.Stdlib.Polynomials
 
-theorem thm_remainder (p : ℂ → ℂ) (h1 : p ∈ LeanBridges.Polynomials.polynomials) (a : ℂ) :
-    ∃ q : ℂ → ℂ, q ∈ LeanBridges.Polynomials.polynomials ∧ (∀ x : ℂ, p x = (x - a) * q x + p a) :=
+theorem thm_remainder (p : ℂ → ℂ) (h1 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℂ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℂ) ∧ (∀ z : ℂ, p z = (∑ k ∈ Finset.Icc (0 : ℤ) n, (a k * z ^ k.toNat : ℂ))))) (a : ℂ) :
+    ∃ q : ℂ → ℂ, Set.MapsTo q (Set.univ : Set ℂ) (Set.univ : Set ℂ) ∧ ((∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℂ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℂ) ∧ (∀ z : ℂ, q z = (∑ k ∈ Finset.Icc (0 : ℤ) n, (a k * z ^ k.toNat : ℂ))))) ∧ (∀ x : ℂ, p x = (x - a) * q x + p a)) :=
   LeanBridges.Polynomials.remainder p h1 a
-
-theorem mun_polynomial_value (p : ℂ → ℂ) (h1 : p ∈ LeanBridges.Polynomials.polynomials) (x : ℂ) :
-    True :=
-  trivial
 
 theorem thm_coefficients_of_equal_polynomials {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (a : ℤ → K) (b : ℤ → K) (d : ℤ) (h1 : 0 ≤ d) (h2 : ∀ t : K, (∑ j ∈ Finset.Icc (0 : ℤ) d, (a j * t ^ j.toNat : K)) = (∑ j ∈ Finset.Icc (0 : ℤ) d, (b j * t ^ j.toNat : K))) (k : ℤ) (h3 : k ∈ Finset.Icc (0 : ℤ) d) :
     a k = b k :=
@@ -123,39 +113,31 @@ theorem thm_bernoulli_difference (n : ℤ) (h1 : 0 < n) (x : ℂ) :
   by lift n to ℕ using h1.le; simp only [Int.toNat_natCast]; have h := congr_arg (Polynomial.aeval x) (Polynomial.bernoulli_comp_one_add_X n); simp only [Polynomial.aeval_comp, map_add, nsmul_eq_mul, map_mul, map_natCast, map_pow, Polynomial.aeval_X, map_one] at h; push_cast; rw [add_comm x 1, h, (show (n : ℤ) - 1 = ((n - 1 : ℕ) : ℤ) by omega), zpow_natCast]; ring
 
 theorem thm_algebraic_root (α : ℂ) (h2 : IsAlgebraic ℤ α) :
-    ∃ F : ℂ → ℂ, Set.MapsTo F (Set.univ : Set ℂ) (Set.univ : Set ℂ) ∧ ((F ∈ LeanBridges.Polynomials.integerPolynomials ∧ 0 < (LeanBridges.Polynomials.degree F : ℤ)) ∧ F α = 0) :=
+    ∃ F : ℂ → ℂ, Set.MapsTo F (Set.univ : Set ℂ) (Set.univ : Set ℂ) ∧ (((∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℤ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℤ) ∧ (∀ z : ℂ, F z = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * z ^ k.toNat : ℂ))))) ∧ 0 < (LeanBridges.Polynomials.degree F : ℤ)) ∧ F α = 0) :=
   by obtain ⟨F, hF, hd, hα⟩ := LeanBridges.Polynomials.algebraic_root α h2; exact ⟨F, Set.mapsTo_univ _ _, ⟨hF, by exact_mod_cast hd⟩, hα⟩
 
 theorem def_transcendental (α : ℂ) :
     Transcendental ℤ α ↔ ¬ IsAlgebraic ℤ α :=
   by (aesop)
 
-theorem thm_integer_polynomial_at_a_fraction (F : ℂ → ℂ) (h1 : F ∈ LeanBridges.Polynomials.integerPolynomials) (p : ℤ) (q : ℤ) (h3 : 0 < q) :
+theorem thm_integer_polynomial_at_a_fraction (F : ℂ → ℂ) (h1 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℤ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℤ) ∧ (∀ z : ℂ, F z = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * z ^ k.toNat : ℂ))))) (p : ℤ) (q : ℤ) (h3 : 0 < q) :
     ∃ m : ℤ, (m : ℂ) = (q : ℂ) ^ LeanBridges.Polynomials.degree F * F ((p : ℂ) / (q : ℂ)) :=
   LeanBridges.Polynomials.integer_polynomial_at_a_fraction F h1 p q h3
 
-theorem mun_integer_polynomial_real (F : ℂ → ℂ) (h1 : F ∈ LeanBridges.Polynomials.integerPolynomials) (x : ℝ) :
+theorem mun_integer_polynomial_real (F : ℂ → ℂ) (h1 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℤ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℤ) ∧ (∀ z : ℂ, F z = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * z ^ k.toNat : ℂ))))) (x : ℝ) :
     ∃ m : ℝ, (m : ℂ) = F (x : ℂ) :=
   LeanBridges.Polynomials.integer_polynomial_real F h1 x
 
-theorem thm_roots_isolated (F : ℂ → ℂ) (h1 : F ∈ LeanBridges.Polynomials.integerPolynomials) (N : ℤ) (h2 : 0 < N) (h3 : (LeanBridges.Polynomials.degree F : ℤ) = N) (α : ℝ) (h5 : F (α : ℂ) = 0) :
+theorem thm_roots_isolated (F : ℂ → ℂ) (h1 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℤ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℤ) ∧ (∀ z : ℂ, F z = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * z ^ k.toNat : ℂ))))) (N : ℤ) (h2 : 0 < N) (h3 : (LeanBridges.Polynomials.degree F : ℤ) = N) (α : ℝ) (h5 : F (α : ℂ) = 0) :
     ∃ δ : ℝ, δ > 0 ∧ (∀ r : ℝ, abs (α - r) ≤ δ ∧ F (r : ℂ) = 0 → r = α) :=
   LeanBridges.Polynomials.roots_isolated F h1 (by rw [← h3] at h2; exact_mod_cast h2) α
 
-theorem thm_polynomial_on_the_reals_1 (F : ℂ → ℂ) (f : ℝ → ℝ) (h1 : F ∈ LeanBridges.Polynomials.integerPolynomials) (h2 : ∀ x : ℝ, (f x : ℂ) = F (x : ℂ)) :
-    ContinuousOn f (Set.univ : Set ℝ) :=
-  (LeanBridges.Polynomials.polynomial_on_the_reals F h1 f h2).1.continuousOn
+theorem def_polynomial (F : ℂ → ℂ) :
+    (∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℂ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℂ) ∧ (∀ z : ℂ, F z = (∑ k ∈ Finset.Icc (0 : ℤ) n, (a k * z ^ k.toNat : ℂ))))) ↔ (∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℂ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℂ) ∧ (∀ z : ℂ, F z = (∑ k ∈ Finset.Icc (0 : ℤ) n, (a k * z ^ k.toNat : ℂ))))) :=
+  Iff.rfl
 
-theorem thm_polynomial_on_the_reals_2 (F : ℂ → ℂ) (f : ℝ → ℝ) (h1 : F ∈ LeanBridges.Polynomials.integerPolynomials) (h2 : ∀ x : ℝ, (f x : ℂ) = F (x : ℂ)) :
-    ∀ x ∈ (Set.univ : Set ℝ), DifferentiableAt ℝ f x :=
-  fun x _ => (LeanBridges.Polynomials.polynomial_on_the_reals F h1 f h2).2.1 x
-
-theorem thm_polynomial_on_the_reals_3 (F : ℂ → ℂ) (f : ℝ → ℝ) (h1 : F ∈ LeanBridges.Polynomials.integerPolynomials) (h2 : ∀ x : ℝ, (f x : ℂ) = F (x : ℂ)) :
-    True :=
-  trivial
-
-theorem thm_polynomial_on_the_reals_4 (F : ℂ → ℂ) (f : ℝ → ℝ) (h1 : F ∈ LeanBridges.Polynomials.integerPolynomials) (h2 : ∀ x : ℝ, (f x : ℂ) = F (x : ℂ)) :
-    ContinuousOn (deriv f) (Set.univ : Set ℝ) :=
-  (LeanBridges.Polynomials.polynomial_on_the_reals F h1 f h2).2.2.continuousOn
+theorem def_integer_polynomial (F : ℂ → ℂ) :
+    (∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℤ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℤ) ∧ (∀ z : ℂ, F z = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * z ^ k.toNat : ℂ))))) ↔ (∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℤ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℤ) ∧ (∀ z : ℂ, F z = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * z ^ k.toNat : ℂ))))) :=
+  Iff.rfl
 
 end Parley.Items.Stdlib.Polynomials

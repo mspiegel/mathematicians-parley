@@ -42,7 +42,7 @@ use crate::{binds, pf, t, take};
 
 pub(in crate::metamath) use self::pieces::reorders;
 use self::pieces::*;
-pub use self::pieces::{as_class, conjuncts_of, sethood};
+pub use self::pieces::{as_class, binds_somewhere, bound_moved, conjuncts_of, sethood};
 pub(in crate::metamath) use self::standard::Reads;
 
 mod applying;
@@ -51,6 +51,7 @@ mod classes;
 mod closing;
 mod facts;
 mod lemmas;
+mod letters;
 mod pieces;
 mod renaming;
 mod rewriting;
@@ -113,6 +114,9 @@ pub struct Held<'h> {
 pub struct ItemFact {
     /// Its place among the item's hypotheses, counted from 0.
     pub place: usize,
+    /// Which of the things the hypothesis says it is, counted from 0:
+    /// `p : ℂ → ℂ be a polynomial` says p's type and that it is one.
+    pub sentence: usize,
     pub said: Rpn,
     pub proof: Proof,
 }
@@ -141,9 +145,27 @@ pub struct ItemHypotheses {
     pub lemmas: Vec<String>,
     /// The citation's scope, which the items are proved under.
     pub scope: Rpn,
-    /// The facts at the citation, read only for a letter's sethood, which
-    /// its `let` line seals there (`sethoods`).
+    /// The facts at the citation, read only for what a `let` line seals
+    /// there: a letter's sethood (`sethoods`), and the equation of a term it
+    /// names (`item_widened`).
     pub at_citation: Facts,
+}
+
+impl ItemHypotheses {
+    /// What the hypothesis `label` says at the citation, the first fact of
+    /// each thing it says, in the order it says them; empty where the step
+    /// supplies nothing for it.
+    pub fn said_by(&self, label: &str) -> Vec<&ItemFact> {
+        let place = self.labels.iter().position(|l| l.as_deref() == Some(label));
+        let mut said: Vec<&ItemFact> = Vec::new();
+        for item in self.items.iter().filter(|i| Some(i.place) == place) {
+            if said.iter().all(|s| s.sentence != item.sentence) {
+                said.push(item);
+            }
+        }
+        said.sort_by_key(|s| s.sentence);
+        said
+    }
 }
 
 /// The entries a lemma's hypotheses are proved by, in its order

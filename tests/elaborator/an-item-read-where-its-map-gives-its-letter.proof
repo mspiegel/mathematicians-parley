@@ -1,0 +1,17 @@
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/sums/product-reindex
+
+theorem an-item-read-where-its-map-gives-its-letter
+  note        r is given on all of ℕ₀, and the product of the item reads it
+              on a part.
+  let n ∈ ℕ                                                           (H1)
+  let r(k) = n − k, for k ∈ ℕ₀                                        (D1)
+         reads n counted down
+  assume r : {0, …, n} → {0, …, n} is one-to-one and onto             (H2)
+  assume {0, …, n} is finite                                          (H3)
+  assume for all z ∈ {0, …, n}, z ∈ ℝ                                 (H4)
+  then ∏(z ∈ {0, …, n}) z = ∏(k ∈ {0, …, n}) (n − k)
+
+1.  ∏(z ∈ {0, …, n}) z = ∏(k ∈ {0, …, n}) (n − k)
+    mun:product-reindex t := (z ∈ {0, …, n} ↦ z), g := r, from D1, H2, H3
+    requires (z ∈ {0, …, n} ↦ z) : {0, …, n} → ℝ: mun:function-into, from H4

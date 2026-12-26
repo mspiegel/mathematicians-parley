@@ -18,7 +18,9 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
+public import Mathlib.Data.Set.Defs
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Affine
+public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -55,15 +57,15 @@ theorem greater_side_greater_angle (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : LeanBrid
   -- 5. restate 2
   have s5 : dist A B = dist A D := by exact s2c.symm
   -- 6. mun:triangle-not-on-line P := C, Q := B, R := A, from H4
-  have s6 : ¬ C ∈ LeanBridges.Geometry.line B A := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := C) (Q := B) (R := A) (by (have h := hH4; rw [LeanBridges.Geometry.triangle_swap_13 A B C] at h; exact h) : LeanBridges.Geometry.Triangle C B A))
+  have s6 : ¬ Collinear ℝ {B, A, C} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := C) (Q := B) (R := A) (by (have h := hH4; rw [LeanBridges.Geometry.triangle_swap_13 A B C] at h; exact h) : LeanBridges.Geometry.Triangle C B A))
   -- 7. mun:on-line-ends A := B, B := A, from H4
-  have s7 : A ∈ LeanBridges.Geometry.line B A := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := B) (B := A) (Ne.symm hH4.1))
+  have s7 : Collinear ℝ {B, A, A} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := B) (B := A) (Ne.symm hH4.1))
   -- 8. mun:segment-off-line A := B, B := A, P := C, Q := A, X := D, from H4, 2, 6, 7
   have s8 : 0 < Complex.im ((D - B) / (A - B)) * Complex.im ((C - B) / (A - B)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_off_line (A := B) (B := A) (P := C) (Q := A) (X := D) (Ne.symm hH4.1) s7 s6 (by (have h := s2b; rw [sbtw_comm (x := A) (y := D) (z := C)] at h; exact h) : Sbtw ℝ C D A))
   -- 9. mun:triangle-not-on-line P := A, Q := B, R := C, from H4
-  have s9 : ¬ A ∈ LeanBridges.Geometry.line B C := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := A) (Q := B) (R := C) hH4)
+  have s9 : ¬ Collinear ℝ {B, C, A} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := A) (Q := B) (R := C) hH4)
   -- 10. mun:on-line-ends A := B, B := C, from H4
-  have s10 : C ∈ LeanBridges.Geometry.line B C := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := B) (B := C) hH4.2.1)
+  have s10 : Collinear ℝ {B, C, C} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := B) (B := C) hH4.2.1)
   -- 11. mun:segment-off-line A := B, B := C, P := A, Q := C, X := D, from H4, 2, 9, 10
   have s11 : 0 < Complex.im ((D - B) / (C - B)) * Complex.im ((A - B) / (C - B)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_off_line (A := B) (B := C) (P := A) (Q := C) (X := D) hH4.2.1 s10 s9 s2b)
   -- 12. axi:angle-addition-inside A := B, B := A, from H4, 8, 11
@@ -77,8 +79,8 @@ theorem greater_side_greater_angle (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : LeanBrid
   -- 15. inequalities
   have s15 : EuclideanGeometry.angle A B D + EuclideanGeometry.angle D B C > EuclideanGeometry.angle A B D := by linarith only [s13a]
   -- 16. thm:exterior-angle-greater-other A := B, B := C, C := D, D := A, from 2, 4
-  have r304_1 : LeanBridges.Geometry.Triangle B D A := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := B) (Q := D) (R := C) (S := A) (by (have h := s4; rw [LeanBridges.Geometry.triangle_swap_23 B C D] at h; exact h) : LeanBridges.Geometry.Triangle B D C) (by (have h := s2b; rw [sbtw_comm (x := A) (y := D) (z := C)] at h; exact h) : Sbtw ℝ C D A))
-  have s16 : EuclideanGeometry.angle B D A > EuclideanGeometry.angle B C D := by exact (Parley.Stdlib.Geometry.ExteriorAngleGreaterOther.exterior_angle_greater_other (A := B) (B := C) (C := D) (D := A) s4 (by (have h := s2b; rw [sbtw_comm (x := A) (y := D) (z := C)] at h; exact h) : Sbtw ℝ C D A) r304_1)
+  have r326_1 : LeanBridges.Geometry.Triangle B D A := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := B) (Q := D) (R := C) (S := A) (by (have h := s4; rw [LeanBridges.Geometry.triangle_swap_23 B C D] at h; exact h) : LeanBridges.Geometry.Triangle B D C) (by (have h := s2b; rw [sbtw_comm (x := A) (y := D) (z := C)] at h; exact h) : Sbtw ℝ C D A))
+  have s16 : EuclideanGeometry.angle B D A > EuclideanGeometry.angle B C D := by exact (Parley.Stdlib.Geometry.ExteriorAngleGreaterOther.exterior_angle_greater_other (A := B) (B := C) (C := D) (D := A) s4 (by (have h := s2b; rw [sbtw_comm (x := A) (y := D) (z := C)] at h; exact h) : Sbtw ℝ C D A) r326_1)
   -- 17. restate 12
   have s17 : EuclideanGeometry.angle A B C = EuclideanGeometry.angle A B D + EuclideanGeometry.angle D B C := by exact s12.symm
   -- 18. calculation

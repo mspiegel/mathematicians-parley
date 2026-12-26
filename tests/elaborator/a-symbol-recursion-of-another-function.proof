@@ -1,0 +1,67 @@
+import definition         stdlib/derivatives/derivative
+import definition         stdlib/derivatives/nth-derivative
+import definition         stdlib/derivatives/differentiable-at
+import theorem            stdlib/taylor/derivative-first
+
+theorem a-symbol-recursion-at-another-letter
+  note        The define writes its rules with the letter f. A step on h reads them with h in its place, in the call of the rule too.
+  let h : ℝ → ℝ                                                       (H1)
+  let m ∈ ℕ₀                                                          (H2)
+  then h⁽ᵐ⁺¹⁾ = (h⁽ᵐ⁾)′
+
+1.  h⁽ᵐ⁺¹⁾ = (h⁽ᵐ⁾)′
+    def:nth-derivative
+
+theorem a-symbol-recursion-at-a-derivative
+  note        The function in the symbol's slot is no letter, and is written with the define's own, f, standing for something else.
+  let f : ℝ → ℝ                                                       (H1)
+  let m ∈ ℕ₀                                                          (H2)
+  then (f′)⁽ᵐ⁺¹⁾ = ((f′)⁽ᵐ⁾)′
+
+1.  (f′)⁽ᵐ⁺¹⁾ = ((f′)⁽ᵐ⁾)′
+    def:nth-derivative
+
+theorem a-symbol-recursion-under-induction
+  note        The induction puts 0 and m + 1 in for m inside the symbol, which is rewritten in its index.
+  let f : ℝ → ℝ                                                       (H1)
+  let k ∈ ℕ₀                                                          (H2)
+  then f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′
+
+1.  For all m ∈ ℕ₀, f⁽ᵐ⁺¹⁾ = (f⁽ᵐ⁾)′.
+    induction on m starting at 0
+
+    base
+    1.1.  f⁽⁰⁺¹⁾ = (f⁽⁰⁾)′
+          def:nth-derivative
+
+    step
+    let m ∈ ℕ₀                                                        (K1)
+    assume step 1 is true for m, the induction hypothesis             (K2)
+
+    1.2.  f⁽ᵐ⁺¹⁺¹⁾ = (f⁽ᵐ⁺¹⁾)′
+          def:nth-derivative
+
+2.  f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′
+    instantiate m := k in line 1
+
+theorem a-library-theorem-at-a-derivative
+  note        The theorem is read with f′ for its f, so (f′)′ stands inside the recursion, its bound letters spelt otherwise than the claim spells them.
+  let E ⊆ ℝ                                                           (H1)
+  let f : E → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  assume {t ∈ ℝ : f is differentiable at t} ⊆ ℝ                       (H4)
+  assume f′ : {t ∈ ℝ : f is differentiable at t} → ℝ                  (H5)
+  then ((f′)′)⁽ᵏ⁾ = (f′)⁽ᵏ⁺¹⁾
+
+1.  ((f′)′)⁽ᵏ⁾ = (f′)⁽ᵏ⁺¹⁾
+    thm:derivative-first D := {t ∈ ℝ : f is differentiable at t}, f := f′, from H4, H5
+
+theorem a-library-theorem-at-a-derivative-turned-round
+  note        An equation of functions cited the other way round than the item says it.
+  let E ⊆ ℝ                                                           (H1)
+  let f : E → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  then f⁽ᵏ⁺¹⁾ = (f′)⁽ᵏ⁾
+
+1.  f⁽ᵏ⁺¹⁾ = (f′)⁽ᵏ⁾
+    thm:derivative-first D := E, from H1

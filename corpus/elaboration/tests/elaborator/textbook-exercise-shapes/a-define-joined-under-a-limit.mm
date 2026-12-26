@@ -1,14 +1,14 @@
 $( tests/elaborator/textbook-exercise-shapes/a-define-joined-under-a-limit, elaborated from tests/elaborator/textbook-exercise-shapes.proof by parley build.
    Nothing here is assumed.
-   Checked against a set.mm of 51,256 assertions, sha256
-   0d7fb3e59afff60f4cec2287cbb616bf651bbfbf2356a611a43a5c98b5e0462d. $)
+   Checked against a set.mm of 52,144 assertions, sha256
+   72774acaf9f7fcbb79696a50f36c2f695f747e0ccc4d5dd4785e8d3f20bd6b21. $)
 
 $[ stdlib/definitions.mm $]
 
 ${
-  $d j k m n p q $.
-  $d A j k m n p q $.
-  $d B j k m n p q $.
-  tests.elaborator.textbook-exercise-shapes.a-define-joined-under-a-limit $p |- ( ( ( A : NN --> RR /\ B e. RR ) /\ ( n e. NN |-> sum_ k e. ( 1 ... n ) ( A ` k ) ) ~~> B ) -> ( n e. NN |-> sum_ k e. ( 1 ... n ) ( A ` k ) ) ~~> B ) $=
-    ( cn cr wf wcel wa c1 cv cfz co cfv csu cmpt cli wbr vp vj vm wceq wex cvv nnex a1i mptexg syl elisset simpl simpr vq id oveq2d sumeq1d cbvmptv eqid sumex fvmptd3 fveq2d cbvsumv eqtrd eqcomd mpteq2dva breq1d fveq1d bicomd bitrd mpbid ex exlimdv mpd ) EFAGZBFHZIZDEJDKZLMZCKZANZCOZPZBQRZIZSKZTEJTKZLMZUAKZANZUAOZPZUBZSUCZWBWCWJUDHZWLWCEUDHZWMWNWCUEUFTEWIUDUGUHSWJUDUIUHWCWKWBSWCWKWBWCWKIZDEVPWDNZPZBQRZWBWOWBWRWOWCWBWCWKUJVOWBUKUHWOWBDEVPWJNZPZBQRZWRWOWAWTBQWOWAULEULKZWJNZPZWTWOWAULEJXBLMZVSCOZPZXDWAXGUBWODULEVTXFVPXBUBZVQXEVSCXHVPXBJLXHUMZUNUOUPUFWOULEXFXCWOXBEHZIZXCXFXKXCXEWHUAOZXFXKTXBWIXLEWJUDWJUQZWEXBUBZWFXEWHUAXNWEXBJLXNUMZUNZUOZWOXJUKZXLUDHZXKXEWHUAURZUFZUSZXLXFUBZXKXEWHVSUACWGVRUBZWGVRAYDUMZUTZVAZUFZVBZVCVDVBXDWTUBZWOULDEXCWSXBVPUBZXBVPWJYKUMZUTZUPZUFZVBVEWOWRXAWOWQWTBQWOWQXDWTWOWQULEXBWDNZPZXDWQYQUBZWODULEWPYPXHVPXBWDXIUTZUPZUFZWOULEYPXCXKXBWDWJXKWOWKWOXJUJZWCWKUKZUHZVFZVDZVBZYOVBZVEZVGVHVIWOWRXAWBUUIWOWTWABQWOWTXGWAWOWTXDXGWTXDUBWODULEWSXCXHVPXBWJXIUTUPUFWOULEXCXFYIVDVBXGWAUBWOULDEXFVTYKXEVQVSCYKXBVPJLYLUNUOUPUFVBVEVHVIVJVKVL $.
+  $d j k m n p q r s $.
+  $d A j k m n p q r s $.
+  $d B j k m n p q r s $.
+  tests.elaborator.textbook-exercise-shapes.a-define-joined-under-a-limit $p |- ( ( ( A : NN --> RR /\ B e. RR ) /\ A. k e. RR ( 0 < k -> E. m e. NN A. n e. NN ( m <_ n -> ( abs ` ( ( ( j e. NN |-> sum_ p e. ( 1 ... j ) ( A ` p ) ) ` n ) - B ) ) < k ) ) ) -> A. k e. RR ( 0 < k -> E. m e. NN A. n e. NN ( m <_ n -> ( abs ` ( ( ( j e. NN |-> sum_ p e. ( 1 ... j ) ( A ` p ) ) ` n ) - B ) ) < k ) ) ) $=
+    ( cn cr wf wcel wa cc0 cv clt wbr cle c1 cfz co cfv csu cmpt cmin cabs wi wral wrex vs vq vr wceq wex cvv nnex a1i mptexg syl elisset simpl simpr ex exlimdv mpd ) HIAJZBIKZLZMDNZOPZENZFNZQPZVKCHRCNZSTZGNZAUAZGUBZUCZUAZBUDTZUEUAZVHOPZUFZFHUGZEHUHZUFZDIUGZLZUINZUJHRUJNZSTZUKNZAUAZUKUBZUCZULZUIUMZWGWHWOUNKZWQWHHUNKZWRWSWHUOUPUJHWNUNUQURUIWOUNUSURWHWPWGUIWHWPWGWHWPLWHWGWHWPUTVGWGVAURVBVCVD $.
 $}

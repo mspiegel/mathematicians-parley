@@ -46,7 +46,9 @@ theorem shift_by_rational (A : ℂ) (B : ℚ) :
     -- 2.2. calculation
     have s2_2 : A = ((p : ℂ) * (s : ℂ) - (r : ℂ) * (q : ℂ)) / ((q : ℂ) * (s : ℂ)) := by
       calc A = (p : ℂ) / (q : ℂ) - (B : ℂ) := by have hz1 : (q : ℂ) ≠ 0 := (by norm_cast; positivity); linear_combination (norm := (field)) s2_1b
-        _ = (p : ℂ) / (q : ℂ) - (r : ℂ) / (s : ℂ) := by (have h := congrArg (fun t : ℚ => (p : ℚ) / (q : ℚ) - t) s1b; push_cast at h ⊢; exact_mod_cast h)
+        _ = (p : ℂ) / (q : ℂ) - (r : ℂ) / (s : ℂ) := by
+            have e_w : (B : ℂ) = (r : ℂ) / (s : ℂ) := by have h := congrArg (fun x : ℚ => (x : ℂ)) s1b; push_cast at h; linear_combination h
+            exact congrArg (fun t : ℂ => (p : ℂ) / (q : ℂ) - t) e_w
         _ = ((p : ℂ) * (s : ℂ) - (r : ℂ) * (q : ℂ)) / ((q : ℂ) * (s : ℂ)) := by have hz1 : (q : ℂ) ≠ 0 := (by norm_cast; positivity); have hz2 : (s : ℂ) ≠ 0 := (by norm_cast; positivity); field
     -- 2.3. def:rational x := A, from 2.2
     exact ((Parley.Items.Stdlib.Numbers.def_rational (x := A))).mpr ⟨p * s - r * q, q * s, mul_pos (s2_1a) (s1a), by (have h := s2_2; push_cast at h ⊢; exact h)⟩
@@ -58,7 +60,9 @@ theorem shift_by_rational (A : ℂ) (B : ℚ) :
     -- 2.6. calculation
     have s2_6 : A + (B : ℂ) = ((p : ℂ) * (s : ℂ) + (r : ℂ) * (q : ℂ)) / ((q : ℂ) * (s : ℂ)) := by
       calc A + (B : ℂ) = (p : ℂ) / (q : ℂ) + (B : ℂ) := congrArg (fun t : ℂ => t + (B : ℂ)) s2_4b
-        _ = (p : ℂ) / (q : ℂ) + (r : ℂ) / (s : ℂ) := by (have h := congrArg (fun t : ℚ => (p : ℚ) / (q : ℚ) + t) s1b; push_cast at h ⊢; exact_mod_cast h)
+        _ = (p : ℂ) / (q : ℂ) + (r : ℂ) / (s : ℂ) := by
+            have e_w : (B : ℂ) = (r : ℂ) / (s : ℂ) := by have h := congrArg (fun x : ℚ => (x : ℂ)) s1b; push_cast at h; linear_combination h
+            exact congrArg (fun t : ℂ => (p : ℂ) / (q : ℂ) + t) e_w
         _ = ((p : ℂ) * (s : ℂ) + (r : ℂ) * (q : ℂ)) / ((q : ℂ) * (s : ℂ)) := by have hz1 : (q : ℂ) ≠ 0 := (by norm_cast; positivity); have hz2 : (s : ℂ) ≠ 0 := (by norm_cast; positivity); field
     -- 2.7. def:rational x := A + B, from 2.6
     have s2_7 : ∃ m : ℚ, (m : ℂ) = A + (B : ℂ) := ((Parley.Items.Stdlib.Numbers.def_rational (x := A + (B : ℂ)))).mpr ⟨p * s + r * q, q * s, mul_pos (s2_4a) (s1a), by (have h := s2_6; push_cast at h ⊢; exact h)⟩

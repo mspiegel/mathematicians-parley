@@ -18,7 +18,7 @@ use crate::metamath::cited::Subset;
 use crate::metamath::matcher::{Held, ItemFact, Reads, RecordedHypotheses};
 use crate::metamath::provenance::MEMBERSHIP as SAID_ONCE;
 use crate::metamath::tables::{self, Row};
-use crate::notations::{FOR_ALL, PROPERTY_OF};
+use crate::notations::{APPLICATION, FOR_ALL, PROPERTY_OF};
 use crate::rules::System;
 use crate::sorts::introduction::Entries;
 
@@ -887,7 +887,7 @@ impl<'a> Elaborator<'a> {
     /// sets, carried to `wanted` where that spells the sets otherwise
     /// (`written_out_carried`). None where `wanted` is no membership in a set of
     /// maps, or the line writes no type that is held.
-    fn member_of_maps(
+    pub(in crate::metamath) fn member_of_maps(
         &mut self,
         at: &FirstAt,
         wanted: &Rpn,
@@ -902,15 +902,21 @@ impl<'a> Elaborator<'a> {
             return Ok(None);
         }
         let typed = self.recorded_statement(at)?;
+        if self.to_term(&typed).label() != Some("wf") {
+            return Ok(None);
+        }
+        let (typed, type_proof) = match self.held(facts, &typed, scope)? {
+            Some(proof) => (typed, proof),
+            None => match self.type_on_line(at, scope, facts)? {
+                Some(found) => found,
+                None => return Ok(None),
+            },
+        };
         let said = self.to_term(&typed);
-        let (Some("wf"), [domain, codomain, f]) = (said.label(), said.children())
-        else {
+        let [domain, codomain, f] = said.children() else {
             return Ok(None);
         };
         let (domain, codomain, f) = (self.rpn(domain), self.rpn(codomain), self.rpn(f));
-        let Some(type_proof) = self.held(facts, &typed, scope)? else {
-            return Ok(None);
-        };
         let member = t!(f, t!(codomain, domain, "cmap", "co"), "wcel");
         let mut sets = Vec::new();
         for set in [&codomain, &domain] {
@@ -934,6 +940,27 @@ impl<'a> Elaborator<'a> {
         let iff = pf!(self.b; scope, t!(set_b, set_a, "wa"), t!(member, typed, "wb"), both, law, "syl");
         let made = pf!(self.b; scope, member, typed, type_proof, iff, "mpbird");
         self.written_out_carried(&member, made, wanted, scope, facts)
+    }
+
+    /// The function's type the line `at` places says, one that is one-to-one
+    /// or onto read as the function's type (`as_function_type`), with its
+    /// proof under `scope`. None where the line does not say it.
+    fn type_on_line(
+        &mut self,
+        at: &FirstAt,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<(Rpn, Proof)>> {
+        let lines = self.lines.clone();
+        let (Some(Implication::FunctionType { .. }), Some(implying)) =
+            (at.implied, at.implying.as_deref())
+        else {
+            return self.line_fact(at, scope, facts, &lines);
+        };
+        let implying = self.term(implying)?;
+        let says = self.line_says(&at.line, scope, facts, &lines)?;
+        let fact = self.said_on_line(&implying, &says)?;
+        Ok(fact.map(|fact| self.as_function_type(&fact, scope)))
     }
 
     /// A cited function's type whose function the citation's values give
@@ -1920,9 +1947,12 @@ impl<'a> Elaborator<'a> {
 
     /// How the checker shows the permutation of the index condition
     /// `asked`, σ(x) ∈ X, is in the permutations of X
-    /// (`ConditionBy::Permuted`). A condition of another line speaking of a
-    /// letter not in scope here, a sum's τ, is not the one asked. None
-    /// where it recorded that condition otherwise, or not at all.
+    /// (`ConditionBy::Permuted`). That is said of σ and X, whatever the
+    /// argument: a define's `P(x, a(x))` is recorded at its own x, and its
+    /// map is held at a letter the build fixes. A condition of another line
+    /// speaking of a letter not in scope here, a sum's τ, is not the one
+    /// asked. None where it recorded that condition otherwise, or not at
+    /// all.
     fn permuted_condition(&mut self, asked: &Rpn) -> Checked<Option<ConditionBy>> {
         let recorded: Vec<(Node, ConditionBy)> = self
             .checked
@@ -1938,11 +1968,28 @@ impl<'a> Elaborator<'a> {
                 _ => None,
             })
             .collect();
+        let whole = self.to_term(asked);
+        let [index, range] = whole.children() else {
+            return Ok(None);
+        };
+        let ([_, permutation], range) = (index.children(), self.rpn(range)) else {
+            return Ok(None);
+        };
+        let permutation = self.rpn(permutation);
         for (fact, map) in recorded {
-            if !self.in_scope_here(&fact, &mut Vec::new()) {
+            let [value, set] = fact.children() else {
+                continue;
+            };
+            let (APPLICATION, [function, _]) = (value.notation(), value.children())
+            else {
+                continue;
+            };
+            if !self.in_scope_here(function, &mut Vec::new())
+                || !self.in_scope_here(set, &mut Vec::new())
+            {
                 continue;
             }
-            if self.term(&fact)? == *asked {
+            if self.term(function)? == permutation && self.term(set)? == range {
                 return Ok(Some(map));
             }
         }
@@ -2284,7 +2331,16 @@ impl<'a> Elaborator<'a> {
             if at.implied == Some(Implication::WiderCodomain) {
                 return self.type_widened(wanted, facts, scope);
             }
-            return self.held(facts, wanted, scope);
+            if let Some(p) = self.held(facts, wanted, scope)? {
+                return Ok(Some(p));
+            }
+            // A type the step's facts lack, or one asked over a set the
+            // line writes by a define's name, {0, …, 2m + 1} for the line's
+            // {0, …, N}: the line's own, carried as the record met the two.
+            let Some((said, proof)) = self.type_on_line(at, scope, facts)? else {
+                return Ok(None);
+            };
+            return self.line_met(&said, proof, wanted, meeting, scope, facts);
         }
         // set.mm asks a function's membership in the set of maps where the
         // page writes its type: "there is g : {1, …, n} → ℕ" is a "there
@@ -2301,19 +2357,7 @@ impl<'a> Elaborator<'a> {
                 // point or a function it obtains, which rests on the line's
                 // sort (`{line}∈`) as a `let` does.
                 let held = self.line_supplies(&at.line, scope, facts, &lines)?;
-                // Each origin the line, its sort, or a membership said once,
-                // which every step rests on unnamed (`rests_on_named`): an
-                // obtained point's membership of ℂ among them.
-                let sort = format!("{}∈", at.line);
-                for (said, proof) in facts.entries() {
-                    let on_line = !proof.origin.is_empty()
-                        && proof.origin.iter().all(|o| {
-                            *o == at.line || *o == sort || o.starts_with(SAID_ONCE)
-                        });
-                    if on_line {
-                        self.know_default(&held, said, proof);
-                    }
-                }
+                self.know_on_line(&at.line, facts, &held);
                 // The identity elements the record says the line or the
                 // hypothesis leaves out, |x| for |x − 0|, are dropped where
                 // it places them (`met_at_places`); places it says the line
@@ -2441,10 +2485,10 @@ impl<'a> Elaborator<'a> {
                 }
                 self.carried_to(step, &walk, &proof, wanted, None, scope, facts)
             }
-            SuppliedBy::Through { carrier, member } => Ok(self
-                .through_proof(carrier, member, wanted, scope, facts)?
+            SuppliedBy::Through { .. } => Ok(self
+                .through_proof(by, wanted, scope, facts)?
                 .and_then(Route::built)),
-            SuppliedBy::Bound { .. } => self.held(facts, wanted, scope),
+            SuppliedBy::Bound { .. } => self.bound_supplied(wanted, scope, facts),
             SuppliedBy::Identity(met) => self.identity_proof(wanted, met, scope, facts),
             SuppliedBy::Pointwise(rule) => {
                 self.rule_supplied(step, RuleHeld::Numbers(rule), wanted, scope, facts)
@@ -2777,13 +2821,23 @@ impl<'a> Elaborator<'a> {
                 "the checker placed a change where one of the two it met has nothing it applies to",
             ));
         };
+        let four = self.cited_rules_as_maps(
+            step,
+            [said_tree, said_bare, wanted_bare, wanted_tree],
+        )?;
         // A letter a define read out binds that a name of the proof holds
         // is read as one nothing holds, the same in all four trees, so that
         // the two the meeting is of spell it alike (`read_apart_together`).
-        let read = self.read_apart_together(
-            step,
-            &[said_tree, said_bare, wanted_bare, wanted_tree],
-        )?;
+        let read = self.read_apart_together(step, &four)?;
+        // Where the record reads a map applied as its rule, the trees with
+        // every change made have it read and the ones with the elements
+        // kept do not, `|A/n|` against `|(n ∈ ℕ ↦ A/n)(n) − 0|`. It is
+        // read in all four, so that `tidied` has the elements alone to
+        // cross; `carried_in_tree` reads the maps `said` and `wanted` write.
+        let read: Vec<Term> = match met.applies_map() {
+            true => read.iter().map(|t| self.page_maps_read(t)).collect(),
+            false => read,
+        };
         let [said_tree, said_bare, wanted_bare, wanted_tree] =
             <[Term; 4]>::try_from(read)
                 .map_err(|_| {
@@ -2850,6 +2904,10 @@ impl<'a> Elaborator<'a> {
         else {
             return Ok(None);
         };
+        // A claim the step reads with its elements dropped is met there.
+        if wanted_bare == *wanted {
+            return Ok(Some(p));
+        }
         let Some(p) = self.tidied(&p, &wanted_bare, &wanted_other, scope, facts)?
         else {
             return Ok(None);
@@ -2956,6 +3014,34 @@ impl<'a> Elaborator<'a> {
         Ok(self.settle(&self.to_term(wanted), scope, &held, 3)?.built())
     }
 
+    /// ( scope -> wanted ) for the membership a step's claim "for all t ∈ A,
+    /// …" gives its member (`SuppliedBy::Bound`), with each map applied in
+    /// it read as its rule at the value, as the checker reads the
+    /// hypothesis (`SYNTAX.md`, a map): (the map sending p ∈ D to p)(x) ∈ D
+    /// is x ∈ D, which the claim's binder holds. None where the binder's
+    /// membership is not in hand.
+    fn bound_supplied(
+        &mut self,
+        wanted: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let whole = self.to_term(wanted);
+        let read = self.maps_read(&whole);
+        let read_rpn = self.rpn(&read);
+        let Some(held) = self.held(facts, &read_rpn, scope)? else {
+            return Ok(None);
+        };
+        if read_rpn == *wanted {
+            return Ok(Some(held));
+        }
+        let across =
+            self.written_out_read(&read, &whole, Reads::Written, scope, facts)?;
+        Ok(across
+            .built()
+            .map(|alike| pf!(self.b; scope, read_rpn, wanted, held, alike, "mpbid")))
+    }
+
     /// What the line `at` names says there, as the checker read it
     /// (`FirstAt::written`): the sentence, the part of one, or a "for all"
     /// of it read at a block's letter.
@@ -3034,11 +3120,13 @@ impl<'a> Elaborator<'a> {
                     if let (Some(read), Some(at)) = (made, supplied.at) {
                         items.push(ItemFact {
                             place: at.line,
+                            sentence: at.sentence,
                             said: read.each.clone(),
                             proof: read.every.clone(),
                         });
                         items.push(ItemFact {
                             place: at.line,
+                            sentence: at.sentence,
                             said: read.map_type.clone(),
                             proof: read.typed.clone(),
                         });
@@ -3087,6 +3175,7 @@ impl<'a> Elaborator<'a> {
                             if let Built(made) = typed {
                                 items.push(ItemFact {
                                     place: at.line,
+                                    sentence: at.sentence,
                                     said: made.typed.clone(),
                                     proof: made.proof.clone(),
                                 });
@@ -3102,6 +3191,7 @@ impl<'a> Elaborator<'a> {
                             if let Some((over_said, over_proof)) = carried {
                                 items.push(ItemFact {
                                     place: at.line,
+                                    sentence: at.sentence,
                                     said: over_said.clone(),
                                     proof: over_proof.clone(),
                                 });
@@ -3110,6 +3200,7 @@ impl<'a> Elaborator<'a> {
                         }
                         items.push(ItemFact {
                             place: at.line,
+                            sentence: at.sentence,
                             said: wanted.clone(),
                             proof: proof.clone(),
                         });
@@ -3138,6 +3229,7 @@ impl<'a> Elaborator<'a> {
                     if let Some(at) = supplied.at {
                         items.push(ItemFact {
                             place: at.line,
+                            sentence: at.sentence,
                             said: wanted.clone(),
                             proof: proof.clone(),
                         });
@@ -3176,6 +3268,7 @@ impl<'a> Elaborator<'a> {
             if let Some(at) = supplied.at {
                 items.push(ItemFact {
                     place: at.line,
+                    sentence: at.sentence,
                     said: wanted.clone(),
                     proof: proof.clone(),
                 });
@@ -3250,6 +3343,29 @@ impl<'a> Elaborator<'a> {
         let recorded = self.recorded_statement(at)?;
         let says = self.line_says(&at.line, scope, facts, lines)?;
         self.said_on_line(&recorded, &says)
+    }
+
+    /// Into `held`, each of `facts` that rests on `line` alone: each origin
+    /// the line, its sort (`{line}∈`), or a membership said once, which every
+    /// step rests on unnamed (`rests_on_named`), an obtained point's
+    /// membership of ℂ among them.
+    pub(in crate::metamath) fn know_on_line(
+        &mut self,
+        line: &str,
+        facts: &Facts,
+        held: &Facts,
+    ) {
+        let sort = format!("{line}∈");
+        for (said, proof) in facts.entries() {
+            let on_line = !proof.origin.is_empty()
+                && proof
+                    .origin
+                    .iter()
+                    .all(|o| *o == line || *o == sort || o.starts_with(SAID_ONCE));
+            if on_line {
+                self.know_default(held, said, proof);
+            }
+        }
     }
 
     /// What the line says that is `recorded`, as written or over other
@@ -3339,7 +3455,14 @@ impl<'a> Elaborator<'a> {
         }
         let lines = self.lines.clone();
         if let Some(rule) = at.implied {
-            return self.implied_proof(rule, at, term, held, scope, facts);
+            if let Some(p) = self.implied_proof(rule, at, term, held, scope, facts)? {
+                return Ok(Some(p));
+            }
+            // An obtain's line holds its letter's membership apart from what
+            // it says of the letter: `N ∈ ℕ`, which says 0 < N.
+            let known = held.copy();
+            self.know_on_line(&at.line, facts, &known);
+            return self.implied_proof(rule, at, term, &known, scope, facts);
         }
         let Some((said, proof)) = self.line_fact(at, scope, facts, &lines)? else {
             return Ok(None);
@@ -3347,7 +3470,9 @@ impl<'a> Elaborator<'a> {
         if said == *term {
             return Ok(Some(proof));
         }
-        if meeting.is_some_and(Meeting::drops_identity) {
+        // A meeting that also reads a define or a map out is carried in one
+        // walk with its drops (`met_carried`).
+        if meeting.is_some_and(|m| m.drops_identity() && !m.reads_out()) {
             return self.tidied(&proof, &said, term, scope, facts);
         }
         self.line_met(&said, proof, term, meeting, scope, facts)

@@ -5,8 +5,8 @@ import mundane theorem    stdlib/numbers/exponent-step
 import mundane theorem    stdlib/reasoning/modus-ponens
 
 theorem prime-divides-power
-  note        By induction on the exponent. Q^0 is 1, which no prime
-              divides. A prime dividing Q^k·Q divides Q^k, where the
+  note        By induction on the exponent. Q⁰ is 1, which no prime
+              divides. A prime dividing Qᵏ·Q divides Qᵏ, where the
               hypothesis applies, or divides Q, and a prime that divides a
               prime is that prime.
   let P ∈ ℕ                                                           (H1)
@@ -14,7 +14,7 @@ theorem prime-divides-power
   let Q ∈ ℕ                                                           (H3)
   assume Q is prime                                                   (H4)
   let N ∈ ℕ₀                                                          (H5)
-  assume P divides Q^N                                                (H6)
+  assume P divides Qᴺ                                                 (H6)
   then P = Q
 
 1.  P > 1
@@ -23,18 +23,18 @@ theorem prime-divides-power
 2.  For all d ∈ ℕ, if d divides Q then d = 1 or d = Q.
     def:prime p := Q, from H4
 
-3.  For all m ∈ ℕ₀, if P divides Q^m then P = Q.
+3.  For all m ∈ ℕ₀, if P divides Qᵐ then P = Q.
     induction on m starting at 0
 
     base
     by          proof
-    assume P divides Q^0                                              (C1)
+    assume P divides Q⁰                                               (C1)
 
-    3.1.  Q^0 = 1
+    3.1.  Q⁰ = 1
           algebra
 
     3.2.  P divides 1
-          substitute Q^0 = 1 (line 3.1) into C1
+          substitute Q⁰ = 1 (line 3.1) into C1
 
     3.3.  P = 1
           mun:divides-one d := P, from 3.2
@@ -48,22 +48,22 @@ theorem prime-divides-power
     let m ∈ ℕ₀                                                        (K)
     assume step 3 is true for m, the induction hypothesis             (IH)
     by          proof
-    assume P divides Q^(m + 1)                                        (C2)
+    assume P divides Qᵐ⁺¹                                             (C2)
 
-    3.5.  Q^(m + 1) = Q^m·Q
+    3.5.  Qᵐ⁺¹ = Qᵐ·Q
           mun:exponent-step a := Q
 
-    3.6.  P divides Q^m·Q
-          substitute Q^(m + 1) = Q^m·Q (line 3.5) into C2
+    3.6.  P divides Qᵐ·Q
+          substitute Qᵐ⁺¹ = Qᵐ·Q (line 3.5) into C2
 
-    3.7.  P divides Q^m or P divides Q
-          thm:prime-divides-product m := Q^m, n := Q, from H2, 3.6
+    3.7.  P divides Qᵐ or P divides Q
+          thm:prime-divides-product m := Qᵐ, n := Q, from H2, 3.6
 
     3.8.  P = Q
           cases, from 3.7
 
           case
-          assume P divides Q^m                                        (C3)
+          assume P divides Qᵐ                                         (C3)
 
           3.8.1.  P = Q
                   mun:modus-ponens, from C3, IH
@@ -91,7 +91,7 @@ theorem prime-divides-power
                   case
                   assume P = Q, which is the claim                    (C6)
 
-4.  If P divides Q^N then P = Q.
+4.  If P divides Qᴺ then P = Q.
     instantiate m := N in line 3
 
 5.  P = Q

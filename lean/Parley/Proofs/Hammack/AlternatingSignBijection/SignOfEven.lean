@@ -1,7 +1,5 @@
 module
 
-public import PowerTactics
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -9,7 +7,6 @@ public import Mathlib.Algebra.Order.Field.Power
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
-public import Mathlib.Data.Rat.Init
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
@@ -18,10 +15,9 @@ public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
-public import Mathlib.Tactic.NormNum.Core
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
@@ -37,10 +33,10 @@ public section
 
 namespace Parley.Proofs.Hammack.AlternatingSignBijection.SignOfEven
 
-lemma sign_of_even (n : ℤ) (hH1 : 0 < n) (hH2 : Even n) :
+lemma sign_of_even (n : ℤ) (hH1 : 0 < n) (hH2 : (2 : ℤ) ∣ n) :
     ((-1) ^ n.toNat : ℤ) = 1 := by
-  -- 1. obtain k: def:even, from H2
-  obtain ⟨k, s1⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := n))).mp hH2
+  -- 1. obtain k: mun:even-form, from H2
+  obtain ⟨k, s1⟩ := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := n))).mp hH2
   -- 2. inequalities, from H1
   have s2 : n ≥ 1 := by linarith only [hH1]
   -- 3. substitute n = 2·k (line 1) into line 2
@@ -52,8 +48,8 @@ lemma sign_of_even (n : ℤ) (hH1 : 0 < n) (hH2 : Even n) :
   -- 6. mun:pos-int-nat m := k, from 5
   have s6 : 0 < k := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := k) s5)
   -- 7. lem:even-power-of-minus-one, from 6
-  have s7 : ((-1) ^ (2 * k) : ℚ) = 1 := by (have h := (Parley.Proofs.Hammack.AlternatingSignBijection.EvenPowerOfMinusOne.even_power_of_minus_one (k := k) (le_of_lt s6)); simp only [parley_zpow_toNat (n := 2 * k) (h := le_trans (by norm_num) s3)] at h ⊢; exact_mod_cast h)
+  have s7 : ((-1) ^ (2 * k).toNat : ℤ) = 1 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.EvenPowerOfMinusOne.even_power_of_minus_one (k := k) (le_of_lt s6))
   -- 8. substitute 2·k = n (line 1) into line 7
-  (have h := Eq.subst (motive := (fun t : ℤ => ((-1) ^ t : ℚ) = 1)) s1.symm s7; simp only [parley_zpow_toNat (n := n) (h := le_trans (by norm_num) s2)] at h ⊢; exact_mod_cast h)
+  exact Eq.subst (motive := (fun t : ℤ => ((-1) ^ t.toNat : ℤ) = 1)) s1.symm s7
 
 end Parley.Proofs.Hammack.AlternatingSignBijection.SignOfEven

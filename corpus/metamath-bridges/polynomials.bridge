@@ -1,11 +1,10 @@
 # Polynomials, for `proved.mm`.
 #
-# The page says "p is a polynomial" and means one with complex
-# coefficients, set.mm's `Poly ` CC`, a set of functions from ℂ to ℂ. Three
-# items rest on it:
+# The page's "p is a polynomial" is a define: finitely many coefficients
+# give p's value at every complex number. `gcoply` and `gplyco` say that is
+# set.mm's `Poly`, a set of functions from ℂ to ℂ, whose lemmas the items
+# here rest on:
 #
-# - a polynomial's value at a complex number is complex: `plyf` gives the
-#   function's type and `ffvelcdm` its value;
 # - the remainder theorem: p(x) = (x − a)·q(x) + p(a) for every x, with q a
 #   polynomial. set.mm says it of functions (`plyrem`): p less (x − a) times
 #   the quotient `quot` is the constant function p(a). Here that is read at
@@ -18,7 +17,14 @@
 #   function is read off it (`coeeq2`), so the two coefficient functions
 #   are one function, and at k ≤ N each is c(k).
 
-$( Polynomials: a value of one, and division by x - a. $)
+$( Polynomials: division by x - a, and the coefficients that give one. $)
+$( The number of coefficients n, the coefficients a, the point z and the
+   index k of a page's polynomial, and b, w and j, those set.mm's Poly gives:
+   apart from each other, the coefficients' set, the function, the scope,
+   the point a remainder is taken at and the letter it is said of. $)
+$d a b j k n w z $.  $d a b j k n w z S $.  $d a b j k n w z F $.
+$d a b n z ph $.  $d a k n z q $.  $d a k n z f $.
+$d q ph $.  $d a k n z T $.  $d a k n x z $.  $d q x T $.
 $( The quotient is the witness of a "there is" binding q, and the remainder
    is said of every x; both letters are apart from the polynomial, the point
    and each other. $)
@@ -43,18 +49,105 @@ $( The index k of two sums of powers and the point z they are equal at:
    apart from each other, the scope, the degree, the index asked about and
    the coefficients there. $)
 $d k z $.  $d k ph $.  $d k N $.  $d k K $.  $d k D $.  $d k E $.  $d z B $.
-lemma gplyval
-  |- ( F e. ( Poly ` CC ) -> ( A e. CC -> ( F ` A ) e. CC ) )
-  1 id |- ( F e. ( Poly ` CC ) -> F e. ( Poly ` CC ) )
-  2 adantr 1 |- ( ( F e. ( Poly ` CC ) /\ A e. CC ) -> F e. ( Poly ` CC ) )
-  3 plyf |- ( F e. ( Poly ` CC ) -> F : CC --> CC )
-  4 syl 2 3 |- ( ( F e. ( Poly ` CC ) /\ A e. CC ) -> F : CC --> CC )
-  5 simpr |- ( ( F e. ( Poly ` CC ) /\ A e. CC ) -> A e. CC )
-  6 ffvelcdm |- ( ( F : CC --> CC /\ A e. CC ) -> ( F ` A ) e. CC )
-  7 syl2anc 4 5 6 |- ( ( F e. ( Poly ` CC ) /\ A e. CC ) -> ( F ` A ) e. CC )
-  8 ex 7 |- ( F e. ( Poly ` CC ) -> ( A e. CC -> ( F ` A ) e. CC ) )
+# A function from ℂ to ℂ that finitely many coefficients in S give, at every
+# z, is in set.mm's Poly S (`elplyd`): what a page's "F is a polynomial"
+# says, S the complex numbers or the integers.
+lemma gcoply
+  hypothesis gcoply.1 |- ( ph -> F : CC --> CC )
+  hypothesis gcoply.2 |- ( ph -> E. n e. NN0 E. a e. ( S ^m ( 0 ... n ) ) A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) )
+  hypothesis gcoply.3 |- ( ph -> S C_ CC )
+  |- ( ph -> F e. ( Poly ` S ) )
+  1 ad2antrr gcoply.1 |- ( ( ( ph /\ ( n e. NN0 /\ a e. ( S ^m ( 0 ... n ) ) ) ) /\ A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) -> F : CC --> CC )
+  2 feqmptd 1 |- ( ( ( ph /\ ( n e. NN0 /\ a e. ( S ^m ( 0 ... n ) ) ) ) /\ A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) -> F = ( z e. CC |-> ( F ` z ) ) )
+  3 eqid |- CC = CC
+  4 simpr |- ( ( ( ph /\ ( n e. NN0 /\ a e. ( S ^m ( 0 ... n ) ) ) ) /\ A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) -> A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) )
+  5 mpteq12 |- ( ( CC = CC /\ A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) -> ( z e. CC |-> ( F ` z ) ) = ( z e. CC |-> sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) )
+  6 sylancr 3 4 5 |- ( ( ( ph /\ ( n e. NN0 /\ a e. ( S ^m ( 0 ... n ) ) ) ) /\ A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) -> ( z e. CC |-> ( F ` z ) ) = ( z e. CC |-> sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) )
+  7 eqtrd 2 6 |- ( ( ( ph /\ ( n e. NN0 /\ a e. ( S ^m ( 0 ... n ) ) ) ) /\ A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) -> F = ( z e. CC |-> sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) )
+  8 adantr gcoply.3 |- ( ( ph /\ ( n e. NN0 /\ a e. ( S ^m ( 0 ... n ) ) ) ) -> S C_ CC )
+  9 simprl |- ( ( ph /\ ( n e. NN0 /\ a e. ( S ^m ( 0 ... n ) ) ) ) -> n e. NN0 )
+  10 simprr |- ( ( ph /\ ( n e. NN0 /\ a e. ( S ^m ( 0 ... n ) ) ) ) -> a e. ( S ^m ( 0 ... n ) ) )
+  11 elmapi |- ( a e. ( S ^m ( 0 ... n ) ) -> a : ( 0 ... n ) --> S )
+  12 syl 10 11 |- ( ( ph /\ ( n e. NN0 /\ a e. ( S ^m ( 0 ... n ) ) ) ) -> a : ( 0 ... n ) --> S )
+  13 ffvelcdmda 12 |- ( ( ( ph /\ ( n e. NN0 /\ a e. ( S ^m ( 0 ... n ) ) ) ) /\ k e. ( 0 ... n ) ) -> ( a ` k ) e. S )
+  14 elplyd 8 9 13 |- ( ( ph /\ ( n e. NN0 /\ a e. ( S ^m ( 0 ... n ) ) ) ) -> ( z e. CC |-> sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) e. ( Poly ` S ) )
+  15 adantr 14 |- ( ( ( ph /\ ( n e. NN0 /\ a e. ( S ^m ( 0 ... n ) ) ) ) /\ A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) -> ( z e. CC |-> sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) e. ( Poly ` S ) )
+  16 eqeltrd 7 15 |- ( ( ( ph /\ ( n e. NN0 /\ a e. ( S ^m ( 0 ... n ) ) ) ) /\ A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) -> F e. ( Poly ` S ) )
+  17 ex 16 |- ( ( ph /\ ( n e. NN0 /\ a e. ( S ^m ( 0 ... n ) ) ) ) -> ( A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) -> F e. ( Poly ` S ) ) )
+  18 rexlimdvva 17 |- ( ph -> ( E. n e. NN0 E. a e. ( S ^m ( 0 ... n ) ) A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) -> F e. ( Poly ` S ) ) )
+  19 mpd gcoply.2 18 |- ( ph -> F e. ( Poly ` S ) )
 
-lemma gplyrem
+# The other way, where 0 is in S: set.mm's Poly gives the coefficients as a
+# sequence in S with 0 put in (`elply`), and the first n + 1 are the page's.
+lemma gplyco
+  hypothesis gplyco.1 |- ( ph -> F e. ( Poly ` S ) )
+  hypothesis gplyco.2 |- ( ph -> 0 e. S )
+  |- ( ph -> E. n e. NN0 E. a e. ( S ^m ( 0 ... n ) ) A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) )
+  1 elply |- ( F e. ( Poly ` S ) <-> ( S C_ CC /\ E. n e. NN0 E. b e. ( ( S u. { 0 } ) ^m NN0 ) F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ) )
+  2 sylib gplyco.1 1 |- ( ph -> ( S C_ CC /\ E. n e. NN0 E. b e. ( ( S u. { 0 } ) ^m NN0 ) F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ) )
+  3 simpld 2 |- ( ph -> S C_ CC )
+  4 simprd 2 |- ( ph -> E. n e. NN0 E. b e. ( ( S u. { 0 } ) ^m NN0 ) F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) )
+  5 snssd gplyco.2 |- ( ph -> { 0 } C_ S )
+  6 ssequn2 |- ( { 0 } C_ S <-> ( S u. { 0 } ) = S )
+  7 sylib 5 6 |- ( ph -> ( S u. { 0 } ) = S )
+  8 ad3antrrr 7 |- ( ( ( ( ph /\ n e. NN0 ) /\ b e. ( ( S u. { 0 } ) ^m NN0 ) ) /\ F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ) -> ( S u. { 0 } ) = S )
+  9 simplr |- ( ( ( ( ph /\ n e. NN0 ) /\ b e. ( ( S u. { 0 } ) ^m NN0 ) ) /\ F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ) -> b e. ( ( S u. { 0 } ) ^m NN0 ) )
+  10 elmapi |- ( b e. ( ( S u. { 0 } ) ^m NN0 ) -> b : NN0 --> ( S u. { 0 } ) )
+  11 syl 9 10 |- ( ( ( ( ph /\ n e. NN0 ) /\ b e. ( ( S u. { 0 } ) ^m NN0 ) ) /\ F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ) -> b : NN0 --> ( S u. { 0 } ) )
+  12 feq3d 8 |- ( ( ( ( ph /\ n e. NN0 ) /\ b e. ( ( S u. { 0 } ) ^m NN0 ) ) /\ F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ) -> ( b : NN0 --> ( S u. { 0 } ) <-> b : NN0 --> S ) )
+  13 mpbid 11 12 |- ( ( ( ( ph /\ n e. NN0 ) /\ b e. ( ( S u. { 0 } ) ^m NN0 ) ) /\ F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ) -> b : NN0 --> S )
+  14 fz0ssnn0 |- ( 0 ... n ) C_ NN0
+  15 a1i 14 |- ( ( ( ( ph /\ n e. NN0 ) /\ b e. ( ( S u. { 0 } ) ^m NN0 ) ) /\ F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ) -> ( 0 ... n ) C_ NN0 )
+  16 fssresd 13 15 |- ( ( ( ( ph /\ n e. NN0 ) /\ b e. ( ( S u. { 0 } ) ^m NN0 ) ) /\ F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ) -> ( b |` ( 0 ... n ) ) : ( 0 ... n ) --> S )
+  17 cnex |- CC e. _V
+  18 ssexg |- ( ( S C_ CC /\ CC e. _V ) -> S e. _V )
+  19 sylancl 3 17 18 |- ( ph -> S e. _V )
+  20 ad3antrrr 19 |- ( ( ( ( ph /\ n e. NN0 ) /\ b e. ( ( S u. { 0 } ) ^m NN0 ) ) /\ F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ) -> S e. _V )
+  21 ovexd |- ( ( ( ( ph /\ n e. NN0 ) /\ b e. ( ( S u. { 0 } ) ^m NN0 ) ) /\ F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ) -> ( 0 ... n ) e. _V )
+  22 elmapd 20 21 |- ( ( ( ( ph /\ n e. NN0 ) /\ b e. ( ( S u. { 0 } ) ^m NN0 ) ) /\ F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ) -> ( ( b |` ( 0 ... n ) ) e. ( S ^m ( 0 ... n ) ) <-> ( b |` ( 0 ... n ) ) : ( 0 ... n ) --> S ) )
+  23 mpbird 16 22 |- ( ( ( ( ph /\ n e. NN0 ) /\ b e. ( ( S u. { 0 } ) ^m NN0 ) ) /\ F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ) -> ( b |` ( 0 ... n ) ) e. ( S ^m ( 0 ... n ) ) )
+  24 simplr |- ( ( ( ( ( ph /\ n e. NN0 ) /\ b e. ( ( S u. { 0 } ) ^m NN0 ) ) /\ F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ) /\ z e. CC ) -> F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) )
+  25 fveq1d 24 |- ( ( ( ( ( ph /\ n e. NN0 ) /\ b e. ( ( S u. { 0 } ) ^m NN0 ) ) /\ F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ) /\ z e. CC ) -> ( F ` z ) = ( ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ` z ) )
+  26 oveq1 |- ( w = z -> ( w ^ j ) = ( z ^ j ) )
+  27 oveq2d 26 |- ( w = z -> ( ( b ` j ) x. ( w ^ j ) ) = ( ( b ` j ) x. ( z ^ j ) ) )
+  28 sumeq2sdv 27 |- ( w = z -> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) = sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( z ^ j ) ) )
+  29 eqid |- ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) )
+  30 sumex |- sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( z ^ j ) ) e. _V
+  31 fvmpt 28 29 30 |- ( z e. CC -> ( ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ` z ) = sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( z ^ j ) ) )
+  32 adantl 31 |- ( ( ( ( ( ph /\ n e. NN0 ) /\ b e. ( ( S u. { 0 } ) ^m NN0 ) ) /\ F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ) /\ z e. CC ) -> ( ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ` z ) = sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( z ^ j ) ) )
+  33 fveq2 |- ( j = k -> ( b ` j ) = ( b ` k ) )
+  34 oveq2 |- ( j = k -> ( z ^ j ) = ( z ^ k ) )
+  35 oveq12d 33 34 |- ( j = k -> ( ( b ` j ) x. ( z ^ j ) ) = ( ( b ` k ) x. ( z ^ k ) ) )
+  36 cbvsumv 35 |- sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( z ^ j ) ) = sum_ k e. ( 0 ... n ) ( ( b ` k ) x. ( z ^ k ) )
+  37 fvres |- ( k e. ( 0 ... n ) -> ( ( b |` ( 0 ... n ) ) ` k ) = ( b ` k ) )
+  38 oveq1d 37 |- ( k e. ( 0 ... n ) -> ( ( ( b |` ( 0 ... n ) ) ` k ) x. ( z ^ k ) ) = ( ( b ` k ) x. ( z ^ k ) ) )
+  39 sumeq2i 38 |- sum_ k e. ( 0 ... n ) ( ( ( b |` ( 0 ... n ) ) ` k ) x. ( z ^ k ) ) = sum_ k e. ( 0 ... n ) ( ( b ` k ) x. ( z ^ k ) )
+  40 eqtr4i 36 39 |- sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( z ^ j ) ) = sum_ k e. ( 0 ... n ) ( ( ( b |` ( 0 ... n ) ) ` k ) x. ( z ^ k ) )
+  41 eqtrdi 32 40 |- ( ( ( ( ( ph /\ n e. NN0 ) /\ b e. ( ( S u. { 0 } ) ^m NN0 ) ) /\ F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ) /\ z e. CC ) -> ( ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ` z ) = sum_ k e. ( 0 ... n ) ( ( ( b |` ( 0 ... n ) ) ` k ) x. ( z ^ k ) ) )
+  42 eqtrd 25 41 |- ( ( ( ( ( ph /\ n e. NN0 ) /\ b e. ( ( S u. { 0 } ) ^m NN0 ) ) /\ F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ) /\ z e. CC ) -> ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( ( b |` ( 0 ... n ) ) ` k ) x. ( z ^ k ) ) )
+  43 ralrimiva 42 |- ( ( ( ( ph /\ n e. NN0 ) /\ b e. ( ( S u. { 0 } ) ^m NN0 ) ) /\ F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ) -> A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( ( b |` ( 0 ... n ) ) ` k ) x. ( z ^ k ) ) )
+  44 fveq1 |- ( a = ( b |` ( 0 ... n ) ) -> ( a ` k ) = ( ( b |` ( 0 ... n ) ) ` k ) )
+  45 oveq1d 44 |- ( a = ( b |` ( 0 ... n ) ) -> ( ( a ` k ) x. ( z ^ k ) ) = ( ( ( b |` ( 0 ... n ) ) ` k ) x. ( z ^ k ) ) )
+  46 sumeq2sdv 45 |- ( a = ( b |` ( 0 ... n ) ) -> sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) = sum_ k e. ( 0 ... n ) ( ( ( b |` ( 0 ... n ) ) ` k ) x. ( z ^ k ) ) )
+  47 eqeq2d 46 |- ( a = ( b |` ( 0 ... n ) ) -> ( ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) <-> ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( ( b |` ( 0 ... n ) ) ` k ) x. ( z ^ k ) ) ) )
+  48 ralbidv 47 |- ( a = ( b |` ( 0 ... n ) ) -> ( A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) <-> A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( ( b |` ( 0 ... n ) ) ` k ) x. ( z ^ k ) ) ) )
+  49 rspcev 48 |- ( ( ( b |` ( 0 ... n ) ) e. ( S ^m ( 0 ... n ) ) /\ A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( ( b |` ( 0 ... n ) ) ` k ) x. ( z ^ k ) ) ) -> E. a e. ( S ^m ( 0 ... n ) ) A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) )
+  50 syl2anc 23 43 49 |- ( ( ( ( ph /\ n e. NN0 ) /\ b e. ( ( S u. { 0 } ) ^m NN0 ) ) /\ F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) ) -> E. a e. ( S ^m ( 0 ... n ) ) A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) )
+  51 rexlimdva2 50 |- ( ( ph /\ n e. NN0 ) -> ( E. b e. ( ( S u. { 0 } ) ^m NN0 ) F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) -> E. a e. ( S ^m ( 0 ... n ) ) A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) )
+  52 reximdva 51 |- ( ph -> ( E. n e. NN0 E. b e. ( ( S u. { 0 } ) ^m NN0 ) F = ( w e. CC |-> sum_ j e. ( 0 ... n ) ( ( b ` j ) x. ( w ^ j ) ) ) -> E. n e. NN0 E. a e. ( S ^m ( 0 ... n ) ) A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) )
+  53 mpd 4 52 |- ( ph -> E. n e. NN0 E. a e. ( S ^m ( 0 ... n ) ) A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) )
+
+lemma gcoplyz
+  hypothesis gcoplyz.1 |- ( ph -> F : CC --> CC )
+  hypothesis gcoplyz.2 |- ( ph -> E. n e. NN0 E. a e. ( ZZ ^m ( 0 ... n ) ) A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) )
+  |- ( ph -> F e. ( Poly ` ZZ ) )
+  1 zsscn |- ZZ C_ CC
+  2 a1i 1 |- ( ph -> ZZ C_ CC )
+  3 gcoply gcoplyz.1 gcoplyz.2 2 |- ( ph -> F e. ( Poly ` ZZ ) )
+
+# The remainder theorem of set.mm's polynomials, which `gplyrem` says of the
+# page's.
+lemma gplyrema
   |- ( F e. ( Poly ` CC ) -> ( A e. CC -> E. q e. ( Poly ` CC ) A. x e. CC ( F ` x ) = ( ( ( x - A )
       x. ( q ` x ) ) + ( F ` A ) ) ) )
   1 id |- ( F e. ( Poly ` CC ) -> F e. ( Poly ` CC ) )
@@ -253,23 +346,49 @@ lemma gplyrem
   111 ex 110 |- ( F e. ( Poly ` CC ) -> ( A e. CC -> E. q e. ( Poly ` CC ) A. x e. CC ( F ` x ) = (
       ( ( x - A ) x. ( q ` x ) ) + ( F ` A ) ) ) )
 
+lemma gplyrem
+  hypothesis gplyrem.1 |- ( ph -> F : CC --> CC )
+  hypothesis gplyrem.2 |- ( ph -> E. n e. NN0 E. a e. ( CC ^m ( 0 ... n ) ) A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) )
+  hypothesis gplyrem.3 |- ( ph -> T e. CC )
+  |- ( ph -> E. q e. ( CC ^m CC ) ( E. n e. NN0 E. a e. ( CC ^m ( 0 ... n ) ) A. z e. CC ( q ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) /\ A. x e. CC ( F ` x ) = ( ( ( x - T ) x. ( q ` x ) ) + ( F ` T ) ) ) )
+  1 ssid |- CC C_ CC
+  2 a1i 1 |- ( ph -> CC C_ CC )
+  3 gcoply gplyrem.1 gplyrem.2 2 |- ( ph -> F e. ( Poly ` CC ) )
+  4 gplyrema |- ( F e. ( Poly ` CC ) -> ( T e. CC -> E. q e. ( Poly ` CC ) A. x e. CC ( F ` x ) = ( ( ( x - T ) x. ( q ` x ) ) + ( F ` T ) ) ) )
+  5 sylc 3 gplyrem.3 4 |- ( ph -> E. q e. ( Poly ` CC ) A. x e. CC ( F ` x ) = ( ( ( x - T ) x. ( q ` x ) ) + ( F ` T ) ) )
+  6 simpl |- ( ( q e. ( Poly ` CC ) /\ A. x e. CC ( F ` x ) = ( ( ( x - T ) x. ( q ` x ) ) + ( F ` T ) ) ) -> q e. ( Poly ` CC ) )
+  7 plyf |- ( q e. ( Poly ` CC ) -> q : CC --> CC )
+  8 syl 6 7 |- ( ( q e. ( Poly ` CC ) /\ A. x e. CC ( F ` x ) = ( ( ( x - T ) x. ( q ` x ) ) + ( F ` T ) ) ) -> q : CC --> CC )
+  9 cnex |- CC e. _V
+  10 elmap 9 9 |- ( q e. ( CC ^m CC ) <-> q : CC --> CC )
+  11 sylibr 8 10 |- ( ( q e. ( Poly ` CC ) /\ A. x e. CC ( F ` x ) = ( ( ( x - T ) x. ( q ` x ) ) + ( F ` T ) ) ) -> q e. ( CC ^m CC ) )
+  12 0cnd |- ( ( q e. ( Poly ` CC ) /\ A. x e. CC ( F ` x ) = ( ( ( x - T ) x. ( q ` x ) ) + ( F ` T ) ) ) -> 0 e. CC )
+  13 gplyco 6 12 |- ( ( q e. ( Poly ` CC ) /\ A. x e. CC ( F ` x ) = ( ( ( x - T ) x. ( q ` x ) ) + ( F ` T ) ) ) -> E. n e. NN0 E. a e. ( CC ^m ( 0 ... n ) ) A. z e. CC ( q ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) )
+  14 simpr |- ( ( q e. ( Poly ` CC ) /\ A. x e. CC ( F ` x ) = ( ( ( x - T ) x. ( q ` x ) ) + ( F ` T ) ) ) -> A. x e. CC ( F ` x ) = ( ( ( x - T ) x. ( q ` x ) ) + ( F ` T ) ) )
+  15 jca 13 14 |- ( ( q e. ( Poly ` CC ) /\ A. x e. CC ( F ` x ) = ( ( ( x - T ) x. ( q ` x ) ) + ( F ` T ) ) ) -> ( E. n e. NN0 E. a e. ( CC ^m ( 0 ... n ) ) A. z e. CC ( q ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) /\ A. x e. CC ( F ` x ) = ( ( ( x - T ) x. ( q ` x ) ) + ( F ` T ) ) ) )
+  16 jca 11 15 |- ( ( q e. ( Poly ` CC ) /\ A. x e. CC ( F ` x ) = ( ( ( x - T ) x. ( q ` x ) ) + ( F ` T ) ) ) -> ( q e. ( CC ^m CC ) /\ ( E. n e. NN0 E. a e. ( CC ^m ( 0 ... n ) ) A. z e. CC ( q ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) /\ A. x e. CC ( F ` x ) = ( ( ( x - T ) x. ( q ` x ) ) + ( F ` T ) ) ) ) )
+  17 reximi2 16 |- ( E. q e. ( Poly ` CC ) A. x e. CC ( F ` x ) = ( ( ( x - T ) x. ( q ` x ) ) + ( F ` T ) ) -> E. q e. ( CC ^m CC ) ( E. n e. NN0 E. a e. ( CC ^m ( 0 ... n ) ) A. z e. CC ( q ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) /\ A. x e. CC ( F ` x ) = ( ( ( x - T ) x. ( q ` x ) ) + ( F ` T ) ) ) )
+  18 syl 5 17 |- ( ph -> E. q e. ( CC ^m CC ) ( E. n e. NN0 E. a e. ( CC ^m ( 0 ... n ) ) A. z e. CC ( q ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) /\ A. x e. CC ( F ` x ) = ( ( ( x - T ) x. ( q ` x ) ) + ( F ` T ) ) ) )
+
 # q^deg(F) * F(p/q) is an integer: `aalioulem1`, its two factors turned
 # (`mulcomd`).
 lemma gaalioulem1
-  hypothesis gaalioulem1.1 |- ( ph -> F e. ( Poly ` ZZ ) )
-  hypothesis gaalioulem1.2 |- ( ph -> X e. ZZ )
-  hypothesis gaalioulem1.3 |- ( ph -> Y e. NN )
+  hypothesis gaalioulem1.1 |- ( ph -> F : CC --> CC )
+  hypothesis gaalioulem1.2 |- ( ph -> E. n e. NN0 E. a e. ( ZZ ^m ( 0 ... n ) ) A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) )
+  hypothesis gaalioulem1.3 |- ( ph -> X e. ZZ )
+  hypothesis gaalioulem1.4 |- ( ph -> Y e. NN )
   |- ( ph -> ( ( Y ^ ( deg ` F ) ) x. ( F ` ( X / Y ) ) ) e. ZZ )
-  1 aalioulem1 gaalioulem1.1 gaalioulem1.2 gaalioulem1.3 |- ( ph -> ( ( F ` ( X / Y ) ) x. ( Y ^ ( deg ` F ) ) ) e. ZZ )
+  100 gcoplyz gaalioulem1.1 gaalioulem1.2 |- ( ph -> F e. ( Poly ` ZZ ) )
+  1 aalioulem1 100 gaalioulem1.3 gaalioulem1.4 |- ( ph -> ( ( F ` ( X / Y ) ) x. ( Y ^ ( deg ` F ) ) ) e. ZZ )
   2 plyf |- ( F e. ( Poly ` ZZ ) -> F : CC --> CC )
-  3 syl gaalioulem1.1 2 |- ( ph -> F : CC --> CC )
-  4 zcnd gaalioulem1.2 |- ( ph -> X e. CC )
-  5 nncnd gaalioulem1.3 |- ( ph -> Y e. CC )
-  6 nnne0d gaalioulem1.3 |- ( ph -> Y =/= 0 )
+  3 syl 100 2 |- ( ph -> F : CC --> CC )
+  4 zcnd gaalioulem1.3 |- ( ph -> X e. CC )
+  5 nncnd gaalioulem1.4 |- ( ph -> Y e. CC )
+  6 nnne0d gaalioulem1.4 |- ( ph -> Y =/= 0 )
   7 divcld 4 5 6 |- ( ph -> ( X / Y ) e. CC )
   8 ffvelcdmd 3 7 |- ( ph -> ( F ` ( X / Y ) ) e. CC )
   9 dgrcl |- ( F e. ( Poly ` ZZ ) -> ( deg ` F ) e. NN0 )
-  10 syl gaalioulem1.1 9 |- ( ph -> ( deg ` F ) e. NN0 )
+  10 syl 100 9 |- ( ph -> ( deg ` F ) e. NN0 )
   11 expcld 5 10 |- ( ph -> ( Y ^ ( deg ` F ) ) e. CC )
   12 mulcomd 8 11 |- ( ph -> ( ( F ` ( X / Y ) ) x. ( Y ^ ( deg ` F ) ) ) = ( ( Y ^ ( deg ` F ) ) x. ( F ` ( X / Y ) ) ) )
   13 eqeltrrd 12 1 |- ( ph -> ( ( Y ^ ( deg ` F ) ) x. ( F ` ( X / Y ) ) ) e. ZZ )
@@ -278,147 +397,23 @@ lemma gaalioulem1
 # so its restriction to the reals is into the reals (`plyreres`) and its
 # value at a real is real.
 lemma gplyzre
-  hypothesis gplyzre.1 |- ( ph -> F e. ( Poly ` ZZ ) )
-  hypothesis gplyzre.2 |- ( ph -> A e. RR )
+  hypothesis gplyzre.1 |- ( ph -> F : CC --> CC )
+  hypothesis gplyzre.2 |- ( ph -> E. n e. NN0 E. a e. ( ZZ ^m ( 0 ... n ) ) A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) )
+  hypothesis gplyzre.3 |- ( ph -> A e. RR )
   |- ( ph -> ( F ` A ) e. RR )
+  100 gcoplyz gplyzre.1 gplyzre.2 |- ( ph -> F e. ( Poly ` ZZ ) )
   1 zssre |- ZZ C_ RR
   2 ax-resscn |- RR C_ CC
   3 plyss |- ( ( ZZ C_ RR /\ RR C_ CC ) -> ( Poly ` ZZ ) C_ ( Poly ` RR ) )
   4 mp2an 1 2 3 |- ( Poly ` ZZ ) C_ ( Poly ` RR )
   5 sseli 4 |- ( F e. ( Poly ` ZZ ) -> F e. ( Poly ` RR ) )
-  6 syl gplyzre.1 5 |- ( ph -> F e. ( Poly ` RR ) )
+  6 syl 100 5 |- ( ph -> F e. ( Poly ` RR ) )
   7 plyreres |- ( F e. ( Poly ` RR ) -> ( F |` RR ) : RR --> RR )
   8 syl 6 7 |- ( ph -> ( F |` RR ) : RR --> RR )
-  9 ffvelcdmd 8 gplyzre.2 |- ( ph -> ( ( F |` RR ) ` A ) e. RR )
+  9 ffvelcdmd 8 gplyzre.3 |- ( ph -> ( ( F |` RR ) ` A ) e. RR )
   10 fvres |- ( A e. RR -> ( ( F |` RR ) ` A ) = ( F ` A ) )
-  11 syl gplyzre.2 10 |- ( ph -> ( ( F |` RR ) ` A ) = ( F ` A ) )
+  11 syl gplyzre.3 10 |- ( ph -> ( ( F |` RR ) ` A ) = ( F ` A ) )
   12 eqeltrrd 11 9 |- ( ph -> ( F ` A ) e. RR )
-
-# The page's f on the reals, equal to F at each real, is F restricted to
-# the reals (`eqfnfvd`, `fvres`).
-lemma gplyreeq
-  hypothesis gplyreeq.1 |- ( ph -> F e. ( Poly ` ZZ ) )
-  hypothesis gplyreeq.2 |- ( ph -> G : RR --> RR )
-  hypothesis gplyreeq.3 |- ( ph -> A. x e. RR ( G ` x ) = ( F ` x ) )
-  |- ( ph -> G = ( F |` RR ) )
-  1 ffnd gplyreeq.2 |- ( ph -> G Fn RR )
-  2 plyf |- ( F e. ( Poly ` ZZ ) -> F : CC --> CC )
-  3 syl gplyreeq.1 2 |- ( ph -> F : CC --> CC )
-  4 ffnd 3 |- ( ph -> F Fn CC )
-  5 ax-resscn |- RR C_ CC
-  6 fnssres |- ( ( F Fn CC /\ RR C_ CC ) -> ( F |` RR ) Fn RR )
-  7 sylancl 4 5 6 |- ( ph -> ( F |` RR ) Fn RR )
-  8 r19.21bi gplyreeq.3 |- ( ( ph /\ x e. RR ) -> ( G ` x ) = ( F ` x ) )
-  9 fvres |- ( x e. RR -> ( ( F |` RR ) ` x ) = ( F ` x ) )
-  10 adantl 9 |- ( ( ph /\ x e. RR ) -> ( ( F |` RR ) ` x ) = ( F ` x ) )
-  11 eqtr4d 8 10 |- ( ( ph /\ x e. RR ) -> ( G ` x ) = ( ( F |` RR ) ` x ) )
-  12 eqfnfvd 1 7 11 |- ( ph -> G = ( F |` RR ) )
-
-# f is continuous on the reals: F is continuous (`plycn`), so is its
-# restriction (`rescncf`), and f's values are real (`cncfcdm`).
-lemma gplyrecn
-  hypothesis gplyrecn.1 |- ( ph -> F e. ( Poly ` ZZ ) )
-  hypothesis gplyrecn.2 |- ( ph -> G : RR --> RR )
-  hypothesis gplyrecn.3 |- ( ph -> A. x e. RR ( G ` x ) = ( F ` x ) )
-  |- ( ph -> ( G |` RR ) e. ( RR -cn-> RR ) )
-  1 gplyreeq gplyrecn.1 gplyrecn.2 gplyrecn.3 |- ( ph -> G = ( F |` RR ) )
-  2 plycn |- ( F e. ( Poly ` ZZ ) -> F e. ( CC -cn-> CC ) )
-  3 syl gplyrecn.1 2 |- ( ph -> F e. ( CC -cn-> CC ) )
-  4 ax-resscn |- RR C_ CC
-  5 rescncf |- ( RR C_ CC -> ( F e. ( CC -cn-> CC ) -> ( F |` RR ) e. ( RR -cn-> CC ) ) )
-  6 ax-mp 4 5 |- ( F e. ( CC -cn-> CC ) -> ( F |` RR ) e. ( RR -cn-> CC ) )
-  7 syl 3 6 |- ( ph -> ( F |` RR ) e. ( RR -cn-> CC ) )
-  8 eqeltrd 1 7 |- ( ph -> G e. ( RR -cn-> CC ) )
-  9 cncfcdm |- ( ( RR C_ CC /\ G e. ( RR -cn-> CC ) ) -> ( G e. ( RR -cn-> RR ) <-> G : RR --> RR ) )
-  10 sylancr 4 8 9 |- ( ph -> ( G e. ( RR -cn-> RR ) <-> G : RR --> RR ) )
-  11 mpbird gplyrecn.2 10 |- ( ph -> G e. ( RR -cn-> RR ) )
-  12 gcncfres gplyrecn.2 |- ( ph -> ( ( G |` RR ) e. ( RR -cn-> RR ) <-> G e. ( RR -cn-> RR ) ) )
-  13 mpbird 11 12 |- ( ph -> ( G |` RR ) e. ( RR -cn-> RR ) )
-
-# f' is F's derivative over the complex numbers restricted to the reals
-# (`dvcnre`), F's derivative being a polynomial (`dvply2`) and so defined
-# on all of the complex numbers.
-lemma gplyredvres
-  hypothesis gplyredvres.1 |- ( ph -> F e. ( Poly ` ZZ ) )
-  hypothesis gplyredvres.2 |- ( ph -> G : RR --> RR )
-  hypothesis gplyredvres.3 |- ( ph -> A. x e. RR ( G ` x ) = ( F ` x ) )
-  |- ( ph -> ( RR _D G ) = ( ( CC _D F ) |` RR ) )
-  1 gplyreeq gplyredvres.1 gplyredvres.2 gplyredvres.3 |- ( ph -> G = ( F |` RR ) )
-  2 oveq2d 1 |- ( ph -> ( RR _D G ) = ( RR _D ( F |` RR ) ) )
-  3 plyf |- ( F e. ( Poly ` ZZ ) -> F : CC --> CC )
-  4 syl gplyredvres.1 3 |- ( ph -> F : CC --> CC )
-  5 dvply2 |- ( F e. ( Poly ` ZZ ) -> ( CC _D F ) e. ( Poly ` CC ) )
-  6 syl gplyredvres.1 5 |- ( ph -> ( CC _D F ) e. ( Poly ` CC ) )
-  7 plyf |- ( ( CC _D F ) e. ( Poly ` CC ) -> ( CC _D F ) : CC --> CC )
-  8 syl 6 7 |- ( ph -> ( CC _D F ) : CC --> CC )
-  9 fdmd 8 |- ( ph -> dom ( CC _D F ) = CC )
-  10 ax-resscn |- RR C_ CC
-  11 a1i 10 |- ( ph -> RR C_ CC )
-  12 sseqtrrd 11 9 |- ( ph -> RR C_ dom ( CC _D F ) )
-  13 dvcnre |- ( ( F : CC --> CC /\ RR C_ dom ( CC _D F ) ) -> ( RR _D ( F |` RR ) ) = ( ( CC _D F ) |` RR ) )
-  14 syl2anc 4 12 13 |- ( ph -> ( RR _D ( F |` RR ) ) = ( ( CC _D F ) |` RR ) )
-  15 eqtrd 2 14 |- ( ph -> ( RR _D G ) = ( ( CC _D F ) |` RR ) )
-
-# f' is a function from the reals to the reals: F's derivative restricted
-# to the reals is defined at every real (`fssres`), and a real function's
-# derivative is real (`dvfre`).
-lemma gplyredvf
-  hypothesis gplyredvf.1 |- ( ph -> F e. ( Poly ` ZZ ) )
-  hypothesis gplyredvf.2 |- ( ph -> G : RR --> RR )
-  hypothesis gplyredvf.3 |- ( ph -> A. x e. RR ( G ` x ) = ( F ` x ) )
-  |- ( ph -> ( RR _D G ) : RR --> RR )
-  1 gplyredvres gplyredvf.1 gplyredvf.2 gplyredvf.3 |- ( ph -> ( RR _D G ) = ( ( CC _D F ) |` RR ) )
-  2 dvply2 |- ( F e. ( Poly ` ZZ ) -> ( CC _D F ) e. ( Poly ` CC ) )
-  3 syl gplyredvf.1 2 |- ( ph -> ( CC _D F ) e. ( Poly ` CC ) )
-  4 plyf |- ( ( CC _D F ) e. ( Poly ` CC ) -> ( CC _D F ) : CC --> CC )
-  5 syl 3 4 |- ( ph -> ( CC _D F ) : CC --> CC )
-  6 ax-resscn |- RR C_ CC
-  7 fssres |- ( ( ( CC _D F ) : CC --> CC /\ RR C_ CC ) -> ( ( CC _D F ) |` RR ) : RR --> CC )
-  8 sylancl 5 6 7 |- ( ph -> ( ( CC _D F ) |` RR ) : RR --> CC )
-  9 feq1d 1 |- ( ph -> ( ( RR _D G ) : RR --> CC <-> ( ( CC _D F ) |` RR ) : RR --> CC ) )
-  10 mpbird 8 9 |- ( ph -> ( RR _D G ) : RR --> CC )
-  11 fdmd 10 |- ( ph -> dom ( RR _D G ) = RR )
-  12 ssid |- RR C_ RR
-  13 dvfre |- ( ( G : RR --> RR /\ RR C_ RR ) -> ( RR _D G ) : dom ( RR _D G ) --> RR )
-  14 sylancl gplyredvf.2 12 13 |- ( ph -> ( RR _D G ) : dom ( RR _D G ) --> RR )
-  15 feq2d 11 |- ( ph -> ( ( RR _D G ) : dom ( RR _D G ) --> RR <-> ( RR _D G ) : RR --> RR ) )
-  16 mpbid 14 15 |- ( ph -> ( RR _D G ) : RR --> RR )
-
-# f is differentiable at every real: its derivative is defined on the
-# reals.
-lemma gplyredv
-  hypothesis gplyredv.1 |- ( ph -> F e. ( Poly ` ZZ ) )
-  hypothesis gplyredv.2 |- ( ph -> G : RR --> RR )
-  hypothesis gplyredv.3 |- ( ph -> A. x e. RR ( G ` x ) = ( F ` x ) )
-  |- ( ph -> RR C_ dom ( RR _D G ) )
-  1 gplyredvf gplyredv.1 gplyredv.2 gplyredv.3 |- ( ph -> ( RR _D G ) : RR --> RR )
-  2 fdmd 1 |- ( ph -> dom ( RR _D G ) = RR )
-  3 eqimss2 |- ( dom ( RR _D G ) = RR -> RR C_ dom ( RR _D G ) )
-  4 syl 2 3 |- ( ph -> RR C_ dom ( RR _D G ) )
-
-# f' is continuous on the reals: F's derivative is a polynomial and so
-# continuous (`dvply2`, `plycn`), and so is its restriction to the reals.
-lemma gplyredvcn
-  hypothesis gplyredvcn.1 |- ( ph -> F e. ( Poly ` ZZ ) )
-  hypothesis gplyredvcn.2 |- ( ph -> G : RR --> RR )
-  hypothesis gplyredvcn.3 |- ( ph -> A. x e. RR ( G ` x ) = ( F ` x ) )
-  |- ( ph -> ( ( RR _D G ) |` RR ) e. ( RR -cn-> RR ) )
-  1 gplyredvres gplyredvcn.1 gplyredvcn.2 gplyredvcn.3 |- ( ph -> ( RR _D G ) = ( ( CC _D F ) |` RR ) )
-  2 dvply2 |- ( F e. ( Poly ` ZZ ) -> ( CC _D F ) e. ( Poly ` CC ) )
-  3 syl gplyredvcn.1 2 |- ( ph -> ( CC _D F ) e. ( Poly ` CC ) )
-  4 plycn |- ( ( CC _D F ) e. ( Poly ` CC ) -> ( CC _D F ) e. ( CC -cn-> CC ) )
-  5 syl 3 4 |- ( ph -> ( CC _D F ) e. ( CC -cn-> CC ) )
-  6 ax-resscn |- RR C_ CC
-  7 rescncf |- ( RR C_ CC -> ( ( CC _D F ) e. ( CC -cn-> CC ) -> ( ( CC _D F ) |` RR ) e. ( RR -cn-> CC ) ) )
-  8 ax-mp 6 7 |- ( ( CC _D F ) e. ( CC -cn-> CC ) -> ( ( CC _D F ) |` RR ) e. ( RR -cn-> CC ) )
-  9 syl 5 8 |- ( ph -> ( ( CC _D F ) |` RR ) e. ( RR -cn-> CC ) )
-  10 eqeltrd 1 9 |- ( ph -> ( RR _D G ) e. ( RR -cn-> CC ) )
-  11 cncfcdm |- ( ( RR C_ CC /\ ( RR _D G ) e. ( RR -cn-> CC ) ) -> ( ( RR _D G ) e. ( RR -cn-> RR ) <-> ( RR _D G ) : RR --> RR ) )
-  12 sylancr 6 10 11 |- ( ph -> ( ( RR _D G ) e. ( RR -cn-> RR ) <-> ( RR _D G ) : RR --> RR ) )
-  13 gplyredvf gplyredvcn.1 gplyredvcn.2 gplyredvcn.3 |- ( ph -> ( RR _D G ) : RR --> RR )
-  14 mpbird 13 12 |- ( ph -> ( RR _D G ) e. ( RR -cn-> RR ) )
-  15 gcncfres 13 |- ( ph -> ( ( ( RR _D G ) |` RR ) e. ( RR -cn-> RR ) <-> ( RR _D G ) e. ( RR -cn-> RR ) ) )
-  16 mpbird 14 15 |- ( ph -> ( ( RR _D G ) |` RR ) e. ( RR -cn-> RR ) )
 
 # The points of a finite set R other than A lie some distance from A: their
 # distances from A, with 1 added so that there is one, are a finite set of
@@ -526,13 +521,15 @@ lemma gfiniso
 # A polynomial of degree at least 1 is not 0 (`dgr0`), so its roots are
 # finitely many (`fta1`), and `gfiniso` isolates each real one.
 lemma grootsiso
-  hypothesis grootsiso.1 |- ( ph -> F e. ( Poly ` ZZ ) )
-  hypothesis grootsiso.2 |- ( ph -> N e. NN )
-  hypothesis grootsiso.3 |- ( ph -> ( deg ` F ) = N )
-  hypothesis grootsiso.4 |- ( ph -> A e. RR )
+  hypothesis grootsiso.1 |- ( ph -> F : CC --> CC )
+  hypothesis grootsiso.2 |- ( ph -> E. n e. NN0 E. a e. ( ZZ ^m ( 0 ... n ) ) A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) )
+  hypothesis grootsiso.3 |- ( ph -> N e. NN )
+  hypothesis grootsiso.4 |- ( ph -> ( deg ` F ) = N )
+  hypothesis grootsiso.5 |- ( ph -> A e. RR )
   |- ( ph -> E. d e. RR ( 0 < d /\ A. r e. RR ( ( ( abs ` ( A - r ) ) <_ d /\ ( F ` r ) = 0 ) -> r = A ) ) )
-  1 nnne0d grootsiso.2 |- ( ph -> N =/= 0 )
-  2 eqnetrd grootsiso.3 1 |- ( ph -> ( deg ` F ) =/= 0 )
+  100 gcoplyz grootsiso.1 grootsiso.2 |- ( ph -> F e. ( Poly ` ZZ ) )
+  1 nnne0d grootsiso.3 |- ( ph -> N =/= 0 )
+  2 eqnetrd grootsiso.4 1 |- ( ph -> ( deg ` F ) =/= 0 )
   3 fveq2 |- ( F = 0p -> ( deg ` F ) = ( deg ` 0p ) )
   4 dgr0 |- ( deg ` 0p ) = 0
   5 eqtrdi 3 4 |- ( F = 0p -> ( deg ` F ) = 0 )
@@ -540,15 +537,15 @@ lemma grootsiso
   7 syl 2 6 |- ( ph -> F =/= 0p )
   8 eqid |- ( `' F " { 0 } ) = ( `' F " { 0 } )
   9 fta1 8 |- ( ( F e. ( Poly ` ZZ ) /\ F =/= 0p ) -> ( ( `' F " { 0 } ) e. Fin /\ ( # ` ( `' F " { 0 } ) ) <_ ( deg ` F ) ) )
-  10 syl2anc grootsiso.1 7 9 |- ( ph -> ( ( `' F " { 0 } ) e. Fin /\ ( # ` ( `' F " { 0 } ) ) <_ ( deg ` F ) ) )
+  10 syl2anc 100 7 9 |- ( ph -> ( ( `' F " { 0 } ) e. Fin /\ ( # ` ( `' F " { 0 } ) ) <_ ( deg ` F ) ) )
   11 simpld 10 |- ( ph -> ( `' F " { 0 } ) e. Fin )
   12 cnvimass |- ( `' F " { 0 } ) C_ dom F
   13 a1i 12 |- ( ph -> ( `' F " { 0 } ) C_ dom F )
   14 plyf |- ( F e. ( Poly ` ZZ ) -> F : CC --> CC )
-  15 syl grootsiso.1 14 |- ( ph -> F : CC --> CC )
+  15 syl 100 14 |- ( ph -> F : CC --> CC )
   16 fdmd 15 |- ( ph -> dom F = CC )
   17 sseqtrd 13 16 |- ( ph -> ( `' F " { 0 } ) C_ CC )
-  18 recnd grootsiso.4 |- ( ph -> A e. CC )
+  18 recnd grootsiso.5 |- ( ph -> A e. CC )
   19 gfiniso 11 17 18 |- ( ph -> E. d e. RR ( 0 < d /\ A. r e. ( `' F " { 0 } ) ( ( abs ` ( A - r ) ) <_ d -> r = A ) ) )
   20 simpr |- ( ( ( ( ph /\ r e. RR ) /\ A. r e. ( `' F " { 0 } ) ( ( abs ` ( A - r ) ) <_ d -> r = A ) ) /\ ( ( abs ` ( A - r ) ) <_ d /\ ( F ` r ) = 0 ) ) -> ( ( abs ` ( A - r ) ) <_ d /\ ( F ` r ) = 0 ) )
   21 simpld 20 |- ( ( ( ( ph /\ r e. RR ) /\ A. r e. ( `' F " { 0 } ) ( ( abs ` ( A - r ) ) <_ d -> r = A ) ) /\ ( ( abs ` ( A - r ) ) <_ d /\ ( F ` r ) = 0 ) ) -> ( abs ` ( A - r ) ) <_ d )
@@ -579,11 +576,11 @@ lemma grootsiso
 # coefficients of degree at least 1. set.mm's `elaa` gives a polynomial
 # other than 0 with A as a root, `dgrnznn` that a nonzero polynomial with a
 # root has a degree in NN, and `plyf` that it is a function from CC to CC.
-lemma galgroot
-  hypothesis galgroot.1 |- ( ph -> A e. AA )
+lemma galgroota
+  hypothesis galgroota.1 |- ( ph -> A e. AA )
   |- ( ph -> E. f e. ( CC ^m CC ) ( ( f e. ( Poly ` ZZ ) /\ ( deg ` f ) e. NN ) /\ ( f ` A ) = 0 ) )
   1 elaa |- ( A e. AA <-> ( A e. CC /\ E. g e. ( ( Poly ` ZZ ) \ { 0p } ) ( g ` A ) = 0 ) )
-  2 sylib galgroot.1 1 |- ( ph -> ( A e. CC /\ E. g e. ( ( Poly ` ZZ ) \ { 0p } ) ( g ` A ) = 0 ) )
+  2 sylib galgroota.1 1 |- ( ph -> ( A e. CC /\ E. g e. ( ( Poly ` ZZ ) \ { 0p } ) ( g ` A ) = 0 ) )
   3 simpld 2 |- ( ph -> A e. CC )
   4 simprd 2 |- ( ph -> E. g e. ( ( Poly ` ZZ ) \ { 0p } ) ( g ` A ) = 0 )
   5 simplr |- ( ( ( ph /\ g e. ( ( Poly ` ZZ ) \ { 0p } ) ) /\ ( g ` A ) = 0 ) -> g e. ( ( Poly ` ZZ ) \ { 0p } ) )
@@ -614,6 +611,19 @@ lemma galgroot
   30 ex 29 |- ( ( ph /\ g e. ( ( Poly ` ZZ ) \ { 0p } ) ) -> ( ( g ` A ) = 0 -> E. f e. ( CC ^m CC ) ( ( f e. ( Poly ` ZZ ) /\ ( deg ` f ) e. NN ) /\ ( f ` A ) = 0 ) ) )
   31 rexlimdva 30 |- ( ph -> ( E. g e. ( ( Poly ` ZZ ) \ { 0p } ) ( g ` A ) = 0 -> E. f e. ( CC ^m CC ) ( ( f e. ( Poly ` ZZ ) /\ ( deg ` f ) e. NN ) /\ ( f ` A ) = 0 ) ) )
   32 mpd 4 31 |- ( ph -> E. f e. ( CC ^m CC ) ( ( f e. ( Poly ` ZZ ) /\ ( deg ` f ) e. NN ) /\ ( f ` A ) = 0 ) )
+
+lemma galgroot
+  hypothesis galgroot.1 |- ( ph -> A e. AA )
+  |- ( ph -> E. f e. ( CC ^m CC ) ( ( E. n e. NN0 E. a e. ( ZZ ^m ( 0 ... n ) ) A. z e. CC ( f ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) /\ ( deg ` f ) e. NN ) /\ ( f ` A ) = 0 ) )
+  1 galgroota galgroot.1 |- ( ph -> E. f e. ( CC ^m CC ) ( ( f e. ( Poly ` ZZ ) /\ ( deg ` f ) e. NN ) /\ ( f ` A ) = 0 ) )
+  2 id |- ( f e. ( Poly ` ZZ ) -> f e. ( Poly ` ZZ ) )
+  3 0z |- 0 e. ZZ
+  4 a1i 3 |- ( f e. ( Poly ` ZZ ) -> 0 e. ZZ )
+  5 gplyco 2 4 |- ( f e. ( Poly ` ZZ ) -> E. n e. NN0 E. a e. ( ZZ ^m ( 0 ... n ) ) A. z e. CC ( f ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) )
+  6 anim1i 5 |- ( ( f e. ( Poly ` ZZ ) /\ ( deg ` f ) e. NN ) -> ( E. n e. NN0 E. a e. ( ZZ ^m ( 0 ... n ) ) A. z e. CC ( f ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) /\ ( deg ` f ) e. NN ) )
+  7 anim1i 6 |- ( ( ( f e. ( Poly ` ZZ ) /\ ( deg ` f ) e. NN ) /\ ( f ` A ) = 0 ) -> ( ( E. n e. NN0 E. a e. ( ZZ ^m ( 0 ... n ) ) A. z e. CC ( f ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) /\ ( deg ` f ) e. NN ) /\ ( f ` A ) = 0 ) )
+  8 reximi 7 |- ( E. f e. ( CC ^m CC ) ( ( f e. ( Poly ` ZZ ) /\ ( deg ` f ) e. NN ) /\ ( f ` A ) = 0 ) -> E. f e. ( CC ^m CC ) ( ( E. n e. NN0 E. a e. ( ZZ ^m ( 0 ... n ) ) A. z e. CC ( f ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) /\ ( deg ` f ) e. NN ) /\ ( f ` A ) = 0 ) )
+  9 syl 1 8 |- ( ph -> E. f e. ( CC ^m CC ) ( ( E. n e. NN0 E. a e. ( ZZ ^m ( 0 ... n ) ) A. z e. CC ( f ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) /\ ( deg ` f ) e. NN ) /\ ( f ` A ) = 0 ) )
 
 lemma gcoefeq
   hypothesis gcoefeq.1 |- ( ph -> N e. NN0 )

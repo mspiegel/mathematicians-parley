@@ -433,7 +433,7 @@ let L(k) = sup I(k), for k ∈ {1, …, N}                                (D5)
           mun:in-union-singleton
 
     2.16. For all p, q ∈ T ∪ {j}, if p < q then c(p) < c(q).
-          lem:extend-run, from H3, K8, K9, K10, 2.4
+          lem:extend-run, from K8, K9, K10, 2.4
 
     2.17. j ∈ T ∪ {j} and for all p, q ∈ T ∪ {j}, if p < q then c(p) < c(q)
           join 2.15, 2.16

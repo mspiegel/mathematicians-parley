@@ -31,7 +31,7 @@ namespace Parley.Tests.Stdlib.Sums.ProductSingleComplex
 
 theorem product_single_complex (m : ℤ) (t : ℤ → ℂ) :
     (∏ k ∈ Finset.Icc m m, (t k : ℂ)) = t m := by
-  -- 1. mun:sums-product-single-complex a := m, from H2
+  -- 1. mun:sums-product-single-complex a := m
   exact (Parley.Items.Stdlib.Sums.mun_product_single_complex (t := t) (a := m))
 
 end Parley.Tests.Stdlib.Sums.ProductSingleComplex

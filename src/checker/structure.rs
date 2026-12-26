@@ -8,13 +8,16 @@ use std::{iter, slice};
 use indexmap::{IndexMap, IndexSet};
 
 use super::library::Known;
-use super::record::CheckedTheorem;
+use super::record::{CallBelow, CheckedTheorem, CommutingMeaning, SymbolRecursion};
 use super::{Report, RELATIONS};
-use crate::corpus::proof::visible;
+use crate::corpus::define::{covered_once, Phrase, PhraseNames, Piece};
+use crate::corpus::proof::{visible, RowsMet};
 use crate::corpus::{
     cited_items, define_parts, described, fmt, is_label, item_kind, phrases, proof,
-    DefineParts, FileScope, Head, Intro, Item, Justification, Method, Opener, Range,
-    Record, RecordKind, Requires, Step, StepNo, StepPlace, Theorem,
+    ArgumentRole, DefineLine, DefineParts, FileScope, Head, HeadArgument, Intro, Item,
+    Justification, Method, Opener, Range, Record, RecordKind, Recursion,
+    RecursionArgument, RecursionRule, Requires, RuleText, Step, StepNo, StepPlace,
+    Theorem,
 };
 use crate::formula::library::Function;
 use crate::formula::notation_id::NotationId;
@@ -24,14 +27,16 @@ use crate::formula::token::{Token, TokenKind};
 use crate::formula::{holds, notation, Grammar, Node, Sort, Sorts, Whole};
 use crate::matching::Defined;
 use crate::notations::{
-    EMPTY_SET, EXISTS, FINITE, FOR_ALL, FUNCTION_TYPE, IS_A_POINT, IS_A_POLYNOMIAL,
-    MEMBERSHIP, NUMBER_SYSTEMS, POWERSET, SUBGROUP, WITHOUT,
+    BICONDITIONAL, EMPTY_SET, EQUALITY, EXISTS, FINITE, FOR_ALL, FUNCTION_TYPE, IN,
+    IS_A_POINT, MEMBERSHIP, NATURALS, NATURALS0, NUMBER_SYSTEMS, NUMERAL, PLUS,
+    POWERSET, SUBGROUP, SUBSET_OF, WITHOUT,
 };
 use crate::outcome::{Built, Declined};
 use crate::sorts::introduction::{Form, Introduction};
 use crate::sorts::{
     bound_written, define_formulas, names_written, theorem_tokens, written_tokens,
 };
+use crate::targets::{commutes_said, Commutes};
 use crate::text::{prefix, repr};
 use crate::{matching, regex, rules, sorts};
 
@@ -1437,8 +1442,8 @@ pub fn check_citations(
             at.check_reason(report, req, "requires line");
         }
         // A chain line's or a row's own reason cites as a requires line's
-        // does.
-        for req in &proof::chain_reasons(just, &thm.path) {
+        // does, whatever change a row is read as making.
+        for req in &proof::chain_reasons(just, &thm.path, &RowsMet::default()) {
             let what = if just.head.is(Method::Calculation) {
                 "chain line"
             } else {
@@ -1875,15 +1880,9 @@ pub fn check_ranges(
 /// same formula differently.
 pub fn check_sorts(report: &mut Report, thm: &Theorem, known: &Known) {
     // What says a name's sort, in the claim's standard form: its
-    // membership, `X ⊆ A` among them as X ∈ 𝒫A, its being a set, a point or
-    // a polynomial, or a function's type.
-    const SAYING: [NotationId; 5] = [
-        MEMBERSHIP,
-        EXISTS,
-        IS_A_POINT,
-        IS_A_POLYNOMIAL,
-        FUNCTION_TYPE,
-    ];
+    // membership, `X ⊆ A` among them as X ∈ 𝒫A, its being a set or a point,
+    // or a function's type.
+    const SAYING: [NotationId; 4] = [MEMBERSHIP, EXISTS, IS_A_POINT, FUNCTION_TYPE];
     for s in &thm.steps {
         if !s.just.head.is(Method::Obtain) {
             continue;
@@ -1922,7 +1921,7 @@ pub fn check_sorts(report: &mut Report, thm: &Theorem, known: &Known) {
 /// commonest way for the device to be forgotten, so that much is required.
 pub fn check_readings(report: &mut Report, thm: &Theorem) {
     for d in &thm.defines {
-        if !thm.readings.contains_key(&d.label) {
+        if thm.under.get(&d.label).is_none_or(|u| u.reads.is_none()) {
             report.say(
                 &thm.path,
                 d.line,
@@ -2158,7 +2157,7 @@ pub fn files_tokens(
 }
 
 /// The tokens of every formula a file writes: its theorems' and its own
-/// defines' (`theorem_tokens`, `define_formulas`).
+/// defines', of phrases among them (`theorem_tokens`, `define_formulas`).
 fn file_tokens(
     theorems: &[&Theorem],
     scope: &FileScope,
@@ -2166,8 +2165,12 @@ fn file_tokens(
 ) -> Vec<Arc<Vec<Token>>> {
     let mut out: Vec<Arc<Vec<Token>>> =
         theorems.iter().flat_map(|t| theorem_tokens(t, g)).collect();
-    let defines: Vec<Written> =
-        scope.defines.iter().flat_map(define_formulas).collect();
+    let defines: Vec<Written> = scope
+        .defines
+        .iter()
+        .chain(&scope.phrases)
+        .flat_map(define_formulas)
+        .collect();
     out.extend(written_tokens(&defines, g));
     out
 }
@@ -2242,10 +2245,7 @@ pub fn check_function_names(
             let said = Introduction::read(Written::new(body, &thm.path, no));
             let function = matches!(
                 said.form,
-                Form::Function
-                    | Form::FunctionBeing { .. }
-                    | Form::FunctionOn { .. }
-                    | Form::Polynomial { .. }
+                Form::Function | Form::FunctionBeing { .. } | Form::FunctionOn { .. }
             );
             if let (true, Some(name)) = (function, said.name()) {
                 say(&thm.path, no, name, &imported);
@@ -2350,15 +2350,30 @@ pub fn check_phrase_imports(
             // of `_ is a Sylow _-subgroup of _`.
             let words: Vec<&str> = notation::patterns_of(pattern)
                 .first()
-                .map(|p| {
-                    p.split_whitespace()
+                .map(|p| match p.split_once(" ∞)") {
+                    None if p.starts_with("∫(") => vec!["∫"],
+                    // A phrase over a sequence or a series opens on a
+                    // bracket closed by ∞, `lim(_ → ∞)` or `Σ(_ = _ to ∞)`:
+                    // the word before it and ∞.
+                    Some((before, _)) => before
+                        .split_whitespace()
+                        .last()
+                        .into_iter()
+                        .chain(["∞"])
+                        .collect(),
+                    None => p
+                        .split_whitespace()
                         .skip(1)
                         .take_while(|w| !w.starts_with('_'))
-                        .collect()
+                        .collect(),
                 })
                 .unwrap_or_default();
             let tokens = files_tokens.get(at).map(Vec::as_slice).unwrap_or_default();
-            if !tokens.iter().any(|t| writes_words(t, &words)) {
+            let signs = symbol_signs(pattern);
+            let written = tokens
+                .iter()
+                .any(|t| writes_words(t, &words) || writes_signs(t, &signs));
+            if !written {
                 report.say(
                     &scope.path,
                     i.line,
@@ -2380,6 +2395,41 @@ fn writes_words(tokens: &[Token], words: &[&str]) -> bool {
             .any(|w| w.iter().zip(words).all(|(t, word)| t.text == *word))
 }
 
+/// The signs a symbol's pattern writes after its slot, each a token, up to
+/// its index: `′` of `_′`, `^` and `(` of `_^(_)`, which the page writes
+/// `f⁽ᵏ⁾`. Empty for a pattern of words, which spaces part.
+fn symbol_signs(pattern: &str) -> Vec<String> {
+    let Some(first) = notation::patterns_of(pattern).first().copied() else {
+        return Vec::new();
+    };
+    if first.contains(' ') {
+        return Vec::new();
+    }
+    let Some(after) = first.strip_prefix('_') else {
+        return Vec::new();
+    };
+    after
+        .split('_')
+        .next()
+        .unwrap_or_default()
+        .chars()
+        .map(String::from)
+        .collect()
+}
+
+/// Whether the tokens write a symbol's signs in order. A single mark may
+/// close a name, since a name's prime is part of it to the lexer: `f′`.
+fn writes_signs(tokens: &[Token], signs: &[String]) -> bool {
+    match signs {
+        [] => false,
+        [mark] => tokens.iter().any(|t| t.text.ends_with(mark.as_str())),
+        _ => {
+            let signs: Vec<&str> = signs.iter().map(String::as_str).collect();
+            writes_words(tokens, &signs)
+        }
+    }
+}
+
 /// Whether a phrase's slot has a sort the reading of its definition record
 /// settles, if only as a set of things of any sort.
 fn settles(sorts: &Sorts, slot: &str) -> bool {
@@ -2389,14 +2439,143 @@ fn settles(sorts: &Sorts, slot: &str) -> bool {
         .is_some_and(|w| *w != Whole::Open)
 }
 
+/// Which phrase define a reading is of (`phrase_readings`): the file the
+/// define is in and its label.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct PhraseKey {
+    pub path: String,
+    pub label: String,
+}
+
+impl PhraseKey {
+    /// The key of the define a phrase line is.
+    fn of(d: &DefineLine) -> PhraseKey {
+        PhraseKey {
+            path: d.path.clone(),
+            label: d.label.clone(),
+        }
+    }
+}
+
+/// A phrase define as read once, which its check (`check_phrases`) and
+/// every reading built from it (`symbol_recursions`, the slot sets) take
+/// (`phrase_readings`).
+pub struct PhraseReading {
+    /// The define's parts.
+    phrase: Phrase,
+    /// The definition record the define stands for, by its place among the
+    /// records.
+    record: usize,
+    /// Each statement of the record read, in order, or why it does not.
+    trees: Vec<Result<Node, String>>,
+    /// The letters of its ranges no quantifier of its meaning binds
+    /// (`Written::range_bound_letters`), of every statement that reads.
+    range_bound: Vec<Symbol>,
+    /// Its `for` conditions read.
+    conditions: ConditionsRead,
+}
+
+impl PhraseReading {
+    /// Every statement read; None where one does not, which
+    /// `check_phrases` reports.
+    fn all_read(&self) -> Option<Vec<Node>> {
+        self.trees
+            .iter()
+            .map(|t| t.as_ref().ok().cloned())
+            .collect()
+    }
+
+    /// The set each membership condition of its `for` part puts its slot
+    /// in, by slot (`LibraryReading::slot_sets`).
+    pub fn slot_sets(&self) -> &IndexMap<String, Node> {
+        &self.conditions.sets
+    }
+
+    /// The letters of its ranges no quantifier of its meaning binds, which
+    /// are no range lines (`Written::range_bound_letters`).
+    pub fn range_bound(&self) -> &[Symbol] {
+        &self.range_bound
+    }
+
+    /// The definition record, by its place among the records.
+    pub fn record(&self) -> usize {
+        self.record
+    }
+}
+
+/// Each phrase define read, its record's statements and its `for`
+/// conditions, with the sorts the record's reading gives, by the define's
+/// file and label. A define that writes no phrase, or makes no definition
+/// record, is none.
+pub fn phrase_readings(
+    records: &[Record],
+    record_sorts: &IndexMap<usize, Sorts>,
+    env: crate::sorts::Env,
+) -> IndexMap<PhraseKey, PhraseReading> {
+    let mut out = IndexMap::new();
+    for scope in env.scopes {
+        for d in &scope.phrases {
+            let Built(DefineParts::Phrase(p)) = define_parts(&d.text) else {
+                continue;
+            };
+            let made = records.iter().position(|r| {
+                r.kind == RecordKind::Definition
+                    && r.path == d.path
+                    && r.phrase.as_deref() == Some(d.label.as_str())
+            });
+            let Some(at) = made else {
+                continue;
+            };
+            // A definition record is an item, whose sorts every reading has.
+            let Some(sorts) = record_sorts.get(&at) else {
+                continue;
+            };
+            // A statement is read whole, and its meaning alone for the
+            // letters its ranges bind; either not reading is the
+            // statement's, which `check_phrases` reports.
+            let mut trees = Vec::new();
+            let mut range_bound = Vec::new();
+            for w in records[at].stated() {
+                let read =
+                    w.formula()
+                        .and_then(|s| s.read(env.g, sorts))
+                        .and_then(|t| {
+                            range_bound.extend(w.range_bound_letters(env.g, sorts)?);
+                            Ok(t)
+                        });
+                trees.push(read.map_err(|problem| problem.message));
+            }
+            let conditions = conditions_read(&p, d, env.g, sorts);
+            out.insert(
+                PhraseKey::of(d),
+                PhraseReading {
+                    phrase: p,
+                    record: at,
+                    trees,
+                    range_bound,
+                    conditions,
+                },
+            );
+        }
+    }
+    out
+}
+
 /// Every define of a phrase says what its phrase means in so many words
 /// (`SYNTAX.md`, "A define may name a phrase"): it has a `reads` line and a
 /// label of its own; its meaning reads; the letters of its phrase are the
 /// letters its meaning leaves free, each a slot, and the meaning settles
-/// what each slot takes; and its phrase is no pattern another notation
-/// already writes. `records` hold the two records each define stands for
+/// what each slot takes; and where its phrase is a pattern another notation
+/// already writes, the sort of some slot tells the two apart
+/// (`phrase_taken`). `records` hold the two records each define stands for
 /// (`corpus::phrases`).
-pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts::Env) {
+pub fn check_phrases(
+    report: &mut Report,
+    records: &[Record],
+    env: crate::sorts::Env,
+    record_sorts: &IndexMap<usize, Sorts>,
+    readings: &IndexMap<PhraseKey, PhraseReading>,
+) {
     let binders = env.g.binders();
     for scope in env.scopes {
         let mut labels: Vec<&str> = scope
@@ -2416,43 +2595,80 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
                 say(report, "its label is another define's too".to_string());
             }
             labels.push(&d.label);
-            if !scope.readings.contains_key(&d.label) {
+            if scope.under.get(&d.label).is_none_or(|u| u.reads.is_none()) {
                 say(report, "carries no `reads` line".to_string());
             }
             let name = phrases::notation_name(d, &p);
-            let taken = env.g.notations.iter().find(|n| {
-                n.name != name
-                    && (n.pattern == p.pattern() || n.pattern == p.negated_pattern())
+            if let Some(why) = phrase_taken(&p, d, &name, records, env) {
+                say(report, why);
+                continue;
+            }
+            // A symbol's mark is a token of its own, so `f†` reads one way.
+            let mark = p.pieces.iter().find_map(|piece| match piece {
+                Piece::Marked { mark, .. } => *mark,
+                _ => None,
             });
-            if let Some(n) = taken {
+            let sharing = mark.and_then(|m| {
+                env.g
+                    .notations
+                    .iter()
+                    .find(|n| n.name != name && n.pattern.contains(m))
+            });
+            if let (Some(m), Some(n)) = (mark, sharing) {
                 say(
                     report,
                     format!(
-                        "its phrase is written `{}` as notation {} is",
-                        n.pattern, n.name
+                        "its mark {m} is a token of notation {}, `{}`, so `{}` would read two ways",
+                        n.name,
+                        n.pattern,
+                        p.written()
                     ),
                 );
                 continue;
             }
-            let made = records.iter().find(|r| {
-                r.kind == RecordKind::Definition
-                    && r.path == d.path
-                    && r.phrase.as_deref() == Some(d.label.as_str())
-            });
-            let Some(made) = made else {
+            let Some(read) = readings.get(&PhraseKey::of(d)) else {
                 continue;
             };
-            let sorts = sorts::sorts_of_record(made, env);
-            let mut read = None;
-            for written in made.stated() {
-                match written.formula().and_then(|s| s.read(env.g, &sorts)) {
-                    Ok(node) => read = Some(node),
-                    Err(problem) => say(report, problem.message),
+            let made = &records[read.record];
+            let Some(sorts) = record_sorts.get(&read.record) else {
+                continue;
+            };
+            let mut trees: Vec<Node> = Vec::new();
+            for tree in &read.trees {
+                match tree {
+                    Ok(node) => trees.push(node.clone()),
+                    Err(message) => say(report, unread_meaning(&p, message)),
                 }
             }
-            let Some([_, meaning]) = read.as_ref().map(|r| r.children()) else {
+            let conditions = &read.conditions;
+            for wrong in conditions
+                .wrong
+                .iter()
+                .chain(&recursion_wrong(&p, &trees, conditions))
+            {
+                say(report, wrong.clone());
+            }
+            // What the define states is its phrase `↔` its meaning, or `=`
+            // the value it names.
+            let stated = trees
+                .last()
+                .filter(|t| matches!(t.notation(), BICONDITIONAL | EQUALITY));
+            let Some([_, meaning]) = stated.map(|t| t.children()) else {
                 continue;
             };
+            if let Some(commutes) =
+                scope.under.get(&d.label).and_then(|u| u.commutes.as_ref())
+            {
+                if let Some(wrong) =
+                    commutes_wrong(&p, &commutes.text, meaning, records, env)
+                {
+                    report.say(
+                        &scope.path,
+                        commutes.line,
+                        format!("define {}: {wrong}", d.label),
+                    );
+                }
+            }
             let free = matching::free_names(meaning, &binders);
             let slots = p.slots();
             for s in &slots {
@@ -2465,21 +2681,35 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
                     );
                 }
             }
-            for f in free.iter().filter(|f| !slots.contains(&f.as_str())) {
+            // A function the library declares, σ of "σ(n) = 2n", is its own
+            // name, no letter.
+            for f in free.iter().filter(|f| {
+                !slots.contains(&f.as_str()) && !env.g.functions.contains_key(*f)
+            }) {
                 say(
                     report,
                     format!("its meaning writes {f}, which is no letter of its phrase and nothing in it binds"),
                 );
             }
             for slot in &slots {
-                if !settles(&sorts, slot) {
+                if !settles(sorts, slot) {
                     say(
                         report,
-                        format!("its meaning does not say what {slot} is: a number, a set, a point; a `where` part may say it is a set or a function"),
+                        format!("its meaning does not say what {slot} is: a number, a set, a point; a `where` part may say it is a point, a number, a set or a function"),
                     );
                 }
             }
-            if !made.slot_kinds.is_empty() {
+            // A `where` part says only what the meaning leaves open; a `for`
+            // part gives every slot its condition, said or not. A phrase
+            // another notation writes too says what every slot is, which is
+            // what tells the two apart (`phrase_taken`).
+            let shared = records
+                .iter()
+                .any(|r| r.name != name && phrases::writes_alike(&p, r));
+            if p.names == PhraseNames::Statement
+                && !shared
+                && !made.slot_kinds.is_empty()
+            {
                 let mut alone = made.clone();
                 alone.slot_kinds.clear();
                 let unaided = sorts::sorts_of_record(&alone, env);
@@ -2497,6 +2727,494 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
             }
         }
     }
+}
+
+/// What is wrong with a define whose phrase another notation writes too
+/// (`phrases::taken_by`), if anything. `name` is the notation the define
+/// has, or would have: one that may not stand beside the other is left
+/// without, so that everything else reads as before
+/// (`sorts::settle_phrases`). Of two defines writing one phrase, the first
+/// too says what its slots are.
+fn phrase_taken(
+    p: &Phrase,
+    d: &DefineLine,
+    name: &str,
+    records: &[Record],
+    env: crate::sorts::Env,
+) -> Option<String> {
+    let has_notation = records
+        .iter()
+        .any(|r| r.kind == RecordKind::Notation && r.name == name);
+    let unsaid = p.unsaid_slots();
+    if has_notation && unsaid.is_empty() {
+        return None;
+    }
+    let made = records.iter().find(|r| {
+        r.kind == RecordKind::Definition
+            && r.path == d.path
+            && r.phrase.as_deref() == Some(d.label.as_str())
+    })?;
+    let sort = sorts::phrase_sort(p, made, env);
+    let other = phrases::taken_by(p, &sort, records.iter().filter(|r| r.name != name))?;
+    let patterns = p.patterns();
+    let shared = patterns
+        .iter()
+        .find(|s| phrases::writes(other, s))
+        .unwrap_or(&patterns[0]);
+    let why = if phrases::never_shared(p, other) {
+        String::new()
+    } else if !unsaid.is_empty() {
+        format!(
+            ", and its `where` part does not say what {}",
+            slots_are(&unsaid)
+        )
+    } else {
+        ", and no slot's sort tells the two apart".to_string()
+    };
+    Some(format!(
+        "its phrase is written `{shared}` as notation {} is{why}",
+        other.name
+    ))
+}
+
+/// What is wrong with a phrase define's `commutes` line, if anything: it
+/// names two different slots of the phrase, and the meaning with those two
+/// swapped is the meaning, met by the orders the meaning's own notations
+/// leave free and by equations turned round (`SYNTAX.md`, "A phrase define
+/// may carry a `commutes` line"). The swap is checked here so that a line
+/// claiming one the meaning does not have is told at its define, rather
+/// than where a backend first fails to make it.
+fn commutes_wrong(
+    p: &Phrase,
+    said: &str,
+    meaning: &Node,
+    records: &[Record],
+    env: crate::sorts::Env,
+) -> Option<String> {
+    let Some(c) = p.commuting(said) else {
+        return Some(format!(
+            "its `commutes` line says `{}`, where it names two different slots of its phrase, `commutes A and B`",
+            said.trim()
+        ));
+    };
+    let slots = p.slots();
+    let (first, second) = (slots[c.first], slots[c.second]);
+    // Each slot as its meaning reads it, with its sort; a slot the meaning
+    // does not use is told by `check_phrases` already.
+    let named = |slot: &str| {
+        meaning
+            .walk()
+            .into_iter()
+            .find(|n| n.is_name() && n.text().as_str() == slot)
+    };
+    let (Some(a), Some(b)) = (named(first), named(second)) else {
+        return None;
+    };
+    let ctx = matching::Context::new(env.g, records);
+    let same = swap_meeting(meaning, SwappedSlots { a, b }, &ctx).is_some();
+    (!same).then(|| {
+        format!("its `commutes` line says {first} and {second} stand in no order, and its meaning with them swapped says something else")
+    })
+}
+
+/// The two slots of a phrase a `commutes` line names, each as its
+/// meaning reads it, with its sort.
+pub struct SwappedSlots {
+    pub a: Node,
+    pub b: Node,
+}
+
+/// How a meaning meets itself with two of its letters exchanged: by the
+/// orders its own notations leave free and by equations turned round, and
+/// by nothing that changes a term. None where the swap says something
+/// else.
+pub fn swap_meeting(
+    meaning: &Node,
+    slots: SwappedSlots,
+    ctx: &matching::Context,
+) -> Option<matching::Meeting> {
+    let mut swap = matching::Binding::new();
+    swap.insert(slots.a.text(), slots.b.clone());
+    swap.insert(slots.b.text(), slots.a);
+    let swapped = matching::substitute_apart(meaning, &swap, ctx);
+    matching::alike_how(meaning, &swapped, ctx, &IndexMap::new(), &IndexMap::new())
+        .filter(|m| !m.changes_term())
+}
+
+/// How each phrase define with a `commutes` line meets itself with its two
+/// slots swapped, by its notation's name (`LibraryReading::commuting`). The
+/// notation record a define makes names the two holes, and the definition
+/// record it makes states the phrase and its meaning, as the define's one
+/// reading read it (`phrase_readings`); `check_phrases` has told any define
+/// whose statement does not read or whose swap fails, which is left out
+/// here.
+pub fn commuting_meanings(
+    records: &[Record],
+    readings: &IndexMap<PhraseKey, PhraseReading>,
+    ctx: &matching::Context,
+) -> IndexMap<String, CommutingMeaning> {
+    let mut out = IndexMap::new();
+    for n in records
+        .iter()
+        .filter(|r| r.kind == RecordKind::Notation && r.phrase.is_some())
+    {
+        let Some(Some(Commutes::AnyOrderOf(i, j))) = commutes_said(n).first().copied()
+        else {
+            continue;
+        };
+        let made = readings.values().find(|p| {
+            let r = &records[p.record];
+            r.kind == RecordKind::Definition && r.path == n.path && r.phrase == n.phrase
+        });
+        let Some(Ok(read)) = made.and_then(|p| p.trees.last()) else {
+            continue;
+        };
+        let (BICONDITIONAL, [phrase, meaning]) = (read.notation(), read.children())
+        else {
+            continue;
+        };
+        let (Some(a), Some(b)) = (phrase.children().get(i), phrase.children().get(j))
+        else {
+            continue;
+        };
+        let slots = SwappedSlots {
+            a: a.clone(),
+            b: b.clone(),
+        };
+        let Some(meeting) = swap_meeting(meaning, slots, ctx) else {
+            continue;
+        };
+        out.insert(
+            n.name.clone(),
+            CommutingMeaning {
+                slots: phrase.children().iter().map(Node::text).collect(),
+                meaning: meaning.clone(),
+                meeting,
+            },
+        );
+    }
+    out
+}
+
+/// What a phrase define's meaning that does not read is told: the reader's
+/// own reason, and, where its `where` part leaves slots unsaid, that one
+/// may say them. An unsaid slot's kind is guessed from the meaning alone,
+/// so |AM| with A and M unsaid reads as a product, and the reason then
+/// names a guess, `B is a function`, rather than what is missing. The
+/// reason may as well be another, a bracket left out, so the slots are
+/// offered and not blamed.
+fn unread_meaning(p: &Phrase, reason: &str) -> String {
+    let unsaid = p.unsaid_slots();
+    if unsaid.is_empty() {
+        return format!("its meaning does not read: {reason}");
+    }
+    format!(
+        "its meaning does not read: {reason}. Nothing says what {}; a `where` part may say it, a point, a number, a set or a function",
+        slots_are(&unsaid)
+    )
+}
+
+/// Slots as a message names them before saying what they are: `M is`, `M, A
+/// and B are`.
+fn slots_are(slots: &[&str]) -> String {
+    match slots {
+        [] => String::new(),
+        [one] => format!("{one} is"),
+        [rest @ .., last] => format!("{} and {last} are", rest.join(", ")),
+    }
+}
+
+/// The `for` conditions of a phrase naming a value, each read as a tree.
+struct ConditionsRead {
+    /// The set each membership condition puts its slot in, by slot.
+    sets: IndexMap<String, Node>,
+    /// What is wrong with any, a message for each.
+    wrong: Vec<String>,
+}
+
+/// Read each `for` condition of `p` that is a formula, which puts the slot
+/// its place gives it in a set, `n ∈ ℕ₀`, or inside one, `X ⊆ A`.
+fn conditions_read(
+    p: &Phrase,
+    d: &DefineLine,
+    g: &Grammar,
+    sorts: &Sorts,
+) -> ConditionsRead {
+    let mut out = ConditionsRead {
+        sets: IndexMap::new(),
+        wrong: Vec::new(),
+    };
+    for c in &p.conditions {
+        let read = Written::new(&c.said, &d.path, d.line)
+            .formula()
+            .and_then(|s| s.read(g, sorts));
+        let node = match read {
+            Ok(node) => node,
+            Err(problem) => {
+                out.wrong.push(problem.message);
+                continue;
+            }
+        };
+        let puts = node.spelling() == IN || node.spelling() == SUBSET_OF;
+        match node.children() {
+            [member, set] if puts && member.is_name() && member.text().as_str() == c.slot => {
+                if node.spelling() == IN {
+                    out.sets.insert(c.slot.clone(), set.clone());
+                }
+            }
+            _ => out.wrong.push(format!(
+                "{} in its `for` part does not put {slot} in a set or inside one, as its place there asks: `{slot} ∈ <set>` or `{slot} ⊆ <set>`",
+                repr(&c.said),
+                slot = c.slot
+            )),
+        }
+    }
+    out
+}
+
+/// Where a symbol's index stands in a head or a call, read from its tree:
+/// at a numeral, or at the index plus a numeral, 0 where it is the index
+/// alone.
+#[derive(Clone, Copy)]
+enum IndexAt {
+    Numeral(u32),
+    Plus(u32),
+}
+
+/// The index tree `node` read as where it stands, `index` the letter of
+/// the recursion's index; None where it is neither form.
+fn index_at(node: &Node, index: &str) -> Option<IndexAt> {
+    let numeral = |n: &Node| {
+        (n.notation() == NUMERAL)
+            .then(|| n.text().as_str().parse::<u32>().ok())
+            .flatten()
+    };
+    if let Some(c) = numeral(node) {
+        return Some(IndexAt::Numeral(c));
+    }
+    if node.is_name() && node.text().as_str() == index {
+        return Some(IndexAt::Plus(0));
+    }
+    match node.children() {
+        [letter, by]
+            if node.spelling() == PLUS
+                && letter.is_name()
+                && letter.text().as_str() == index =>
+        {
+            numeral(by).map(IndexAt::Plus)
+        }
+        _ => None,
+    }
+}
+
+/// What is wrong with the rules of a symbol given by recursion, read from
+/// `trees` (`symbol_rules`). Nothing for any other phrase.
+fn recursion_wrong(
+    p: &Phrase,
+    trees: &[Node],
+    conditions: &ConditionsRead,
+) -> Vec<String> {
+    match symbol_rules(p, trees, conditions) {
+        SymbolRules::Wrong(wrong) => wrong,
+        SymbolRules::Read(_) | SymbolRules::NoSymbol => Vec::new(),
+    }
+}
+
+/// The rules of a phrase define read as a symbol given by recursion.
+enum SymbolRules {
+    /// The phrase gives no symbol by recursion.
+    NoSymbol,
+    /// What is wrong with its rules, a message for each.
+    Wrong(Vec<String>),
+    Read(SymbolRead),
+}
+
+/// A symbol's rules read as a recursion on its index (`symbol_rules`).
+struct SymbolRead {
+    recursion: Recursion,
+    /// Each rule's value, in the order written.
+    values: Vec<Node>,
+    /// Each rule's calls of the symbol, and where each is below its head.
+    calls: Vec<Vec<CallBelow>>,
+}
+
+/// The rules of a symbol given by recursion read from `trees`, one `head =
+/// value` to each rule, as a recursion on its index alone: each head gives
+/// the value at a numeral or at the index plus a numeral; the index runs
+/// over ℕ₀ or ℕ; the rules give one value at each index
+/// (`define::covered_once`); and each call of the symbol in a value is
+/// below its head. Or what is wrong with them.
+fn symbol_rules(
+    p: &Phrase,
+    trees: &[Node],
+    conditions: &ConditionsRead,
+) -> SymbolRules {
+    let Some(Piece::Marked {
+        index: Some(index), ..
+    }) = p.pieces.first()
+    else {
+        return SymbolRules::NoSymbol;
+    };
+    if p.rules.is_empty() || trees.len() != p.rules.len() {
+        return SymbolRules::NoSymbol;
+    }
+    let domain = match conditions.sets.get(index).map(Node::spelling) {
+        Some(s) if s == NATURALS0 => "ℕ₀",
+        Some(s) if s == NATURALS => "ℕ",
+        _ => {
+            return SymbolRules::Wrong(vec![format!(
+                "its index {index} runs over ℕ₀ or ℕ, which its `for` part says"
+            )])
+        }
+    };
+    let least = u32::from(domain == "ℕ");
+    let mut wrong = Vec::new();
+    let mut heads = Vec::new();
+    let mut values = Vec::new();
+    let mut calls_below = Vec::new();
+    for (rule, tree) in p.rules.iter().zip(trees) {
+        let [head, value] = tree.children() else {
+            wrong.push(format!(
+                "{} reads as no equation of the symbol with its value",
+                rule.head
+            ));
+            continue;
+        };
+        let at = match head.children().get(1).and_then(|i| index_at(i, index)) {
+            Some(IndexAt::Numeral(c)) => HeadArgument::Numeral(c),
+            Some(IndexAt::Plus(by)) if by >= 1 => HeadArgument::Step {
+                letter: index.clone(),
+                by,
+            },
+            _ => {
+                wrong.push(format!(
+                    "{} gives no value at a numeral or at {index} plus a numeral",
+                    rule.head
+                ));
+                continue;
+            }
+        };
+        let calls = value
+            .walk()
+            .into_iter()
+            .filter(|n| n.spelling() == head.spelling());
+        let mut below_head = Vec::new();
+        for call in calls {
+            let argument = call.children().get(1);
+            let below = match (&at, argument.and_then(|i| index_at(i, index))) {
+                (HeadArgument::Numeral(h), Some(IndexAt::Numeral(c))) => c < *h,
+                (HeadArgument::Step { by, .. }, Some(IndexAt::Numeral(c))) => {
+                    c < least + by
+                }
+                (HeadArgument::Step { by, .. }, Some(IndexAt::Plus(j))) => j < *by,
+                _ => false,
+            };
+            match (below, argument) {
+                (true, Some(argument)) => below_head.push(CallBelow {
+                    call: call.clone(),
+                    at: 0,
+                    head: at.clone(),
+                    argument: argument.clone(),
+                }),
+                _ => wrong.push(format!(
+                    "{} calls the symbol at an index not below its head's",
+                    rule.head
+                )),
+            }
+        }
+        calls_below.push(below_head);
+        heads.push(at);
+        values.push(value.clone());
+    }
+    if !wrong.is_empty() {
+        return SymbolRules::Wrong(wrong);
+    }
+    let symbol = p.written();
+    let recursion = Recursion {
+        names: vec![symbol.clone()],
+        arguments: vec![RecursionArgument {
+            letter: index.clone(),
+            domain: domain.to_string(),
+            role: ArgumentRole::Index,
+        }],
+        rules: p
+            .rules
+            .iter()
+            .zip(heads)
+            .map(|(r, at)| RecursionRule {
+                name: symbol.clone(),
+                head: vec![at],
+                rule: RuleText::Term(r.value.clone()),
+            })
+            .collect(),
+    };
+    match covered_once(&recursion, &symbol) {
+        Some(wrong) => SymbolRules::Wrong(vec![wrong]),
+        None => SymbolRules::Read(SymbolRead {
+            recursion,
+            values,
+            calls: calls_below,
+        }),
+    }
+}
+
+/// Each symbol a define gives by recursion, by its notation's name
+/// (`LibraryReading::symbol_recursions`), its rules read as
+/// `check_phrases` reads them, from the one reading of each define
+/// (`phrase_readings`). A define whose statements do not read or whose
+/// rules are wrong is `check_phrases`'s to report, and is left out here.
+pub fn symbol_recursions(
+    records: &[Record],
+    readings: &IndexMap<PhraseKey, PhraseReading>,
+    env: crate::sorts::Env,
+) -> IndexMap<String, SymbolRecursion> {
+    let mut out = IndexMap::new();
+    for scope in env.scopes {
+        for d in &scope.phrases {
+            let Some(read) = readings.get(&PhraseKey::of(d)) else {
+                continue;
+            };
+            let p = &read.phrase;
+            let Some(Piece::Marked {
+                slot,
+                index: Some(index),
+                ..
+            }) = p.pieces.first()
+            else {
+                continue;
+            };
+            if p.rules.is_empty() {
+                continue;
+            }
+            let Some(trees) = read.all_read() else {
+                continue;
+            };
+            let SymbolRules::Read(rules) = symbol_rules(p, &trees, &read.conditions)
+            else {
+                continue;
+            };
+            // The index's set is what `symbol_rules` read its domain from.
+            let Some(index_set) = read.conditions.sets.get(index).cloned() else {
+                continue;
+            };
+            let made = &records[read.record];
+            out.insert(
+                phrases::notation_name(d, p),
+                SymbolRecursion {
+                    item: format!("{}/{}", made.module(), made.name),
+                    module: made.module().to_string(),
+                    name: p.name.clone(),
+                    label: d.label.clone(),
+                    slot: slot.clone(),
+                    recursion: rules.recursion,
+                    index_set,
+                    values: rules.values,
+                    calls: rules.calls,
+                },
+            );
+        }
+    }
+    out
 }
 
 pub fn check_definitions(
@@ -2550,7 +3268,7 @@ pub fn check_definitions(
                 }
                 named.entry(name).or_insert(d.line);
             }
-            if !scope.readings.contains_key(&d.label) {
+            if scope.under.get(&d.label).is_none_or(|u| u.reads.is_none()) {
                 report.say(
                     &scope.path,
                     d.line,

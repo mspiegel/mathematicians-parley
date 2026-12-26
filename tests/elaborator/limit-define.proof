@@ -1,0 +1,52 @@
+import definition         stdlib/limits/limit
+
+theorem a-limit-unfolded
+  note        A phrase binding a letter is cited as any phrase is, by its
+              slots: the letter it binds is none of them, so t in place of
+              x is the same formula.
+  ε ranges over ℝ
+  δ ranges over ℝ
+  let g : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  let M ∈ ℝ                                                           (H3)
+  assume lim(t → c) g(t) = M                                          (H4)
+  then for all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of g, and (|g(x) − M| < ε for all x ∈ ℝ with 0 < |x − c| < δ)
+
+1.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of g, and (|g(x) − M| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    def:limit f := g, a := c, L := M, from H4
+
+theorem a-limit-folded
+  note        The meaning gives the phrase back, written with any letter.
+  ε ranges over ℝ
+  δ ranges over ℝ
+  let g : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  let M ∈ ℝ                                                           (H3)
+  assume for all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of g, and (|g(y) − M| < ε for all y ∈ ℝ with 0 < |y − c| < δ)    (H4)
+  then lim(s → c) g(s) = M
+
+1.  lim(s → c) g(s) = M
+    def:limit f := g, a := c, L := M, from H4
+
+theorem a-limit-with-its-letter-renamed
+  note        The letter a limit binds drops out of what it says, so two
+              limits differing only in it are one formula.
+  let g : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  let M ∈ ℝ                                                           (H3)
+  assume lim(t → c) g(t) = M                                          (H4)
+  then lim(x → c) g(x) = M
+
+1.  lim(x → c) g(x) = M
+    restate H4
+
+theorem no-limit-is-not-a-limit
+  note        Its negation writes ≠ for =, one formula with not (…).
+  let g : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  let M ∈ ℝ                                                           (H3)
+  assume lim(x → c) g(x) ≠ M                                          (H4)
+  then not (lim(t → c) g(t) = M)
+
+1.  not (lim(t → c) g(t) = M)
+    restate H4

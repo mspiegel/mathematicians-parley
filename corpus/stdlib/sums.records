@@ -811,3 +811,42 @@ theorem product-reorder
   then        ∏(x ∈ X) f(x) = ∏(x ∈ X) x
   metamath-proof stdlib/sums/product-reorder
   lean-proof  by have hb := (h2.injOn_iff_bijOn_of_mapsTo h3.1).mp h3.2; have hi := finprod_mem_image (f := fun y : ℤ => y) h3.2; rw [← hi, hb.image_eq]
+
+theorem sum-of-steps-to-the-next
+  let m ∈ ℕ₀                                                          (H1)
+  let u : {0, …, m + 1} → ℝ                                           (H2)
+  then        Σ(k = 1 to m + 1) (u(k) − u(k − 1)) = u(m + 1) − u(0)
+  metamath-proof stdlib/sums/sum-of-steps-to-the-next
+  lean-proof  stdlib/sums/sum-of-steps-to-the-next
+
+theorem sum-of-steps
+  let n ∈ ℕ                                                           (H1)
+  let u : {0, …, n} → ℝ                                               (H2)
+  then        Σ(k = 1 to n) (u(k) − u(k − 1)) = u(n) − u(0)
+  metamath-proof stdlib/sums/sum-of-steps
+  lean-proof  stdlib/sums/sum-of-steps
+
+theorem sum-abs-at-most
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let t : {a, …, b} → ℝ                                               (H3)
+  let u : {a, …, b} → ℝ                                               (H4)
+  assume for all k ∈ {a, …, b}, |t(k)| ≤ u(k)                         (H5)
+  then        |Σ(k = a to b) t(k)| ≤ Σ(k = a to b) u(k)
+  metamath-proof stdlib/sums/sum-abs-at-most
+  lean-proof  stdlib/sums/sum-abs-at-most
+
+mundane theorem step-ends
+  let n ∈ ℕ                                                           (H1)
+  let k ∈ {1, …, n}                                                   (H2)
+  then        k ∈ {0, …, n}. k − 1 ∈ {0, …, n}.
+  metamath-proof stdlib/sums/step-ends
+  lean-proof  stdlib/sums/step-ends
+  note        The k-th step of n goes from k − 1 to k, both counted from 0.
+
+mundane theorem first-and-last
+  let n ∈ ℕ                                                           (H1)
+  then        0 ∈ {0, …, n}. n ∈ {0, …, n}.
+  metamath-proof stdlib/sums/first-and-last
+  lean-proof  stdlib/sums/first-and-last
+  note        A division of n steps has a 0-th point and an n-th.

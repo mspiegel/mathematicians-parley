@@ -50,7 +50,7 @@ pub fn rests_on(thm: &Theorem, known: &Known, library: &Library) -> RestsOn {
             out.requires.insert(req.line, resting);
         }
         let lines: Vec<usize> = step.requires.iter().map(|r| r.line).collect();
-        for req in &proof::chain_reasons(&step.just, &thm.path) {
+        for req in &proof::chain_reasons(&step.just, &thm.path, known.rows_met()) {
             let resting =
                 reason_rests_on(thm, known, library, req.line, &req.by, &lines);
             out.requires.insert(req.line, resting);
@@ -102,7 +102,6 @@ pub fn sorts(thm: &Theorem, known: &Known) -> BTreeSet<String> {
                     Introduction::read(body).form,
                     Form::Set(_)
                         | Form::Point(_)
-                        | Form::Polynomial { .. }
                         | Form::Function
                         | Form::FunctionBeing { .. }
                         | Form::Group { .. }
@@ -305,6 +304,7 @@ impl FiniteSaid {
             | Making::Powerset(a)
             | Making::Builder(a)
             | Making::Image(a)
+            | Making::Mapped(a)
             | Making::Coset(a) => self.read(a),
             Making::Union(a, b) | Making::Functions(a, b) | Making::Product(a, b) => {
                 self.read(a);
@@ -373,7 +373,7 @@ fn step_rests_on(
     out.extend(step.just.contradicting.iter().cloned().map(Resting::Named));
     out.extend(step.requires.iter().map(|r| Resting::Requires(r.line)));
     out.extend(read_with(thm, known, library, &step.just));
-    for reason in proof::chain_reasons(&step.just, &thm.path) {
+    for reason in proof::chain_reasons(&step.just, &thm.path, known.rows_met()) {
         if let Ok(by) = &reason.by {
             out.extend(read_with(thm, known, library, by));
         }

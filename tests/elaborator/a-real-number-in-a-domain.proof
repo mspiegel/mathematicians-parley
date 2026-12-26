@@ -1,0 +1,16 @@
+import mundane theorem    stdlib/functions/function-domain
+
+theorem a-real-number-in-a-domain
+  note        The domain of f is ℝ, so what Lean says of x's place in it is
+              said of every real number: x ∈ ℝ is x's type there.
+  let f : ℝ → ℝ                                                       (H1)
+  then for all x ∈ ℝ, x ∈ the domain of f
+
+1.  For all x ∈ ℝ, x ∈ the domain of f.
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    1.1.  x ∈ the domain of f
+          substitute
+            x ∈ ℝ                       K1
+            x ∈ the domain of f         mun:function-domain

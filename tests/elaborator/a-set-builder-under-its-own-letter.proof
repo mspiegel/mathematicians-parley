@@ -1,0 +1,23 @@
+import mundane theorem    stdlib/sets/in-subset
+import definition         stdlib/sets/set-builder
+
+theorem a-set-builder-under-its-own-letter
+  note        σ is bound twice in what the block claims, by the "for all" and
+              by the set, and the block lets a σ too.
+  let A be a set                                                      (H1)
+  let B ⊆ A                                                           (H2)
+  let c ∈ A                                                           (H3)
+  then for all σ ∈ {σ ∈ B : σ ≠ c}, σ ∈ {σ ∈ A : σ ≠ c}
+
+1.  For all σ ∈ {σ ∈ B : σ ≠ c}, σ ∈ {σ ∈ A : σ ≠ c}.
+    proof
+    let σ ∈ {σ ∈ B : σ ≠ c}                                           (K1)
+
+    1.1.  σ ∈ B. σ ≠ c.
+          def:set-builder, from K1
+
+    1.2.  σ ∈ A
+          mun:in-subset, from H2, 1.1
+
+    1.3.  σ ∈ {σ ∈ A : σ ≠ c}
+          def:set-builder, from 1.1, 1.2

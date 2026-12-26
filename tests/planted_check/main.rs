@@ -20,7 +20,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use parley::checker;
-use parley::checker::Clean;
+use parley::checker::{Clean, Reach};
+use parley::citing::largest_search;
 use parley::corpus::proof::METHODS;
 use parley::source::{Disk, Memory, Overlay, Source};
 use parley::threads::in_order_slots;
@@ -28,6 +29,7 @@ use parley::threads::in_order_slots;
 mod calculations;
 mod citations;
 mod defines;
+mod functions;
 mod geometry;
 mod imports;
 mod library;
@@ -216,6 +218,87 @@ fn in_sines(old: &str, new: &str) -> Vec<Edit> {
     ]
 }
 
+/// The calculus defines and Taylor's statement as the library writes them.
+const CALCULUS_TARGET: &str = "tests/elaborator/calculus-target.proof";
+
+/// What the checker reports of the calculus target after `planted` edits it
+/// or writes files beside it: the lines naming the target, `CALCULUS_USE`,
+/// or one of the target's notations, which no file that does not import it
+/// may read.
+fn calculus_target_reports(clean: &Memory, planted: Vec<Edit>) -> Vec<String> {
+    let file = CALCULUS_TARGET;
+    let module = file.trim_end_matches(".proof");
+    let case = case("the calculus target, planted", planted, "");
+    let tree = plant(&case, clean).unwrap();
+    let out = checked_planted(&case, &tree);
+    out.lines()
+        .filter(|l| {
+            l.starts_with(file)
+                || l.starts_with(CALCULUS_USE)
+                || l.contains(&format!("{module}/"))
+        })
+        .map(str::to_string)
+        .collect()
+}
+
+/// Where the cases using the calculus target's symbols write their file.
+const CALCULUS_USE: &str = "tests/elaborator/calculus-use.proof";
+
+/// A file using the target's symbols, after the imports `imports` writes.
+fn calculus_use(imports: &str, claim: &str) -> Edit {
+    edit(
+        CALCULUS_USE,
+        None,
+        format!(
+            "{imports}theorem symbols-used\n  let f : ℝ → ℝ    (H1)\n  assume {claim}    (H2)\n  then {claim}\n\n1.  {claim}\n    restate H2\n"
+        ),
+    )
+}
+
+/// The library's derivative symbols read in a file that imports them, `f′′` the
+/// derivative applied twice; in one that does not, `f′` is a name like any
+/// other and `f⁽²⁾` is refused.
+#[test]
+fn the_calculus_symbols_read_only_where_imported() {
+    let clean = clean();
+    let imports = "import definition stdlib/derivatives/derivative\nimport definition stdlib/derivatives/nth-derivative\n\n";
+    let own =
+        calculus_target_reports(&clean, vec![calculus_use(imports, "f′′ = f⁽²⁾")]);
+    assert!(own.is_empty(), "{own:#?}");
+    let own = calculus_target_reports(&clean, vec![calculus_use("", "f′ = f")]);
+    assert!(
+        own.iter().any(
+            |l| l.ends_with("the statement writes f′, which it does not introduce")
+        ),
+        "{own:#?}"
+    );
+    let own = calculus_target_reports(&clean, vec![calculus_use("", "f⁽²⁾ = f")]);
+    assert!(
+        own.iter().any(|l| l.ends_with("`_^(_)` is the phrase stdlib/derivatives/nth-derivative defines, which this file does not import")),
+        "{own:#?}"
+    );
+}
+
+/// The calculus target checks clean: every define it writes, and Taylor's
+/// statement, reads. It is checked, since a step planted wrong in it is
+/// reported.
+#[test]
+fn the_calculus_target_checks_clean() {
+    let clean = clean();
+    let own = calculus_target_reports(&clean, Vec::new());
+    assert!(own.is_empty(), "{own:#?}");
+    let wrong = edit(
+        CALCULUS_TARGET,
+        Some("restate H10".to_string()),
+        "restate H8".to_string(),
+    );
+    let own = calculus_target_reports(&clean, vec![wrong]);
+    assert!(
+        !own.is_empty(),
+        "a step restating the wrong line is not reported"
+    );
+}
+
 /// The corpus as it stands: the database, the library, and every proof.
 fn clean() -> Memory {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -258,34 +341,92 @@ fn checked_planted(case: &Case, tree: &dyn Source) -> String {
     checker::run_edited(tree, &case.checked()).printed
 }
 
-/// What one case says, whether it missed, and everything the checker
-/// printed: a case misses where its edit could not be planted, or the
-/// checker did not report it.
-fn outcome(case: &Case, clean: &Memory, read: &Clean) -> (String, bool, String) {
+/// What planting one case came to.
+struct Planted {
+    /// The line the test prints for it.
+    line: String,
+    /// Whether it missed: its edit could not be planted, or the checker did
+    /// not report it.
+    missed: bool,
+    /// Everything the checker printed.
+    printed: String,
+    /// What the checker reports against the clean corpus read once and read
+    /// afresh, where both were asked and they differ.
+    unlike: Option<String>,
+}
+
+/// One case, checked against the clean corpus as read once.
+fn outcome(case: &Case, clean: &Memory, read: &Clean) -> Planted {
     let tree = match plant(case, clean) {
         Ok(tree) => tree,
-        Err(why) => return (why, true, String::new()),
+        Err(why) => return unplanted(why),
     };
     // Only what the edits reach is checked: a case passes only where its
     // problem is reported, and a theorem left unchecked can only leave a
-    // problem out.
-    let out = read.run_edited(&tree, &case.checked()).printed;
+    // problem out. So the files the case names are checked first, and what
+    // imports them only where the problem does not show there: a library
+    // file is imported by most of the corpus.
+    let checked = case.checked();
+    let mut out = read.run_edited(&tree, &checked, Reach::Named).printed;
+    if !out.contains(case.expect) {
+        out = read.run_edited(&tree, &checked, Reach::Importers).printed;
+    }
+    judged(case, out)
+}
+
+/// One case, checked against the clean corpus read afresh, and the same
+/// asked against the corpus as read once, which must report it word for word.
+fn outcome_both_ways(case: &Case, clean: &Memory, read: &Clean) -> Planted {
+    let tree = match plant(case, clean) {
+        Ok(tree) => tree,
+        Err(why) => return unplanted(why),
+    };
+    let kept = read
+        .run_edited(&tree, &case.checked(), Reach::Importers)
+        .printed;
+    let fresh = checked_planted(case, &tree);
+    let unlike = (kept != fresh)
+        .then(|| format!("{}\n  kept:\n{kept}\n  fresh:\n{fresh}", case.name));
+    Planted {
+        unlike,
+        ..judged(case, fresh)
+    }
+}
+
+/// A case whose edit could not be planted, and why.
+fn unplanted(why: String) -> Planted {
+    Planted {
+        line: why,
+        missed: true,
+        printed: String::new(),
+        unlike: None,
+    }
+}
+
+/// Whether what the checker printed of a case reports it.
+fn judged(case: &Case, out: String) -> Planted {
     if out.contains(case.expect) {
-        return (format!("  caught        {}", case.name), false, out);
+        return Planted {
+            line: format!("  caught        {}", case.name),
+            missed: false,
+            printed: out,
+            unlike: None,
+        };
     }
     let lines: Vec<&str> = out
         .lines()
         .filter(|l| !l.is_empty() && !l.starts_with(|c: char| c.is_ascii_digit()))
         .collect();
     let got: String = lines.join(" | ").chars().take(200).collect();
-    (
-        format!(
+    Planted {
+        line: format!(
             "  NOT CAUGHT    {}\n      expected a report containing {:?}\n      got: {got}",
             case.name, case.expect
         ),
-        true,
-        out,
-    )
+        missed: true,
+        printed: out,
+        unlike: None,
+    }
 }
 
 /// Every `.rs` file under `dir`, in the directories the checker's modules
@@ -495,6 +636,33 @@ fn an_intervals_ends_are_numbers_by_the_one_rule() {
     );
 }
 
+/// A letter a "for all" binds is a number inside it where it runs over a
+/// set of numbers, and not where it runs over a set the page says nothing
+/// of, whatever the page introduced under its name outside.
+#[test]
+fn an_intervals_end_is_what_its_binder_makes_it() {
+    let clean = clean();
+    let page = |set: &str| {
+        format!(
+            "theorem interval-end\n  let A be a set                                                      (H1)\n  let u ∈ ℝ                                                           (H2)\n  assume for all u ∈ {set}, for all w ∈ [u, u], w = w                  (H3)\n  then u + 0 = u\n\n1.  u + 0 = u\n    algebra\n"
+        )
+    };
+    for (set, said) in [("ℝ", false), ("[0, 1]", false), ("A", true)] {
+        let bound = case(
+            "an interval's end bound over a set",
+            vec![edit("proofs/wiedijk/interval-end.proof", None, page(set))],
+            "",
+        );
+        let tree = plant(&bound, &clean).unwrap();
+        let out = checked_planted(&bound, &tree);
+        assert_eq!(
+            out.contains("nothing in scope says u ∈ ℝ: an interval's ends are numbers"),
+            said,
+            "{set}: {out}"
+        );
+    }
+}
+
 /// An item's function letter that the page names alike is found by
 /// matching where the citation gives it no value. The map a match may bind
 /// it to names the page's letter of the same name, E ↦ (s ↦ E(s)) or
@@ -563,17 +731,17 @@ const READ_REASONS: &[(&str, &str, &str)] = &[
     (
         "exhibit",
         "proofs/setmm/limit-constant-multiple.proof",
-        "          exhibit, from 4.6",
+        "          exhibit, from 4.5",
     ),
     (
         "substitute",
         "proofs/setmm/halves-series.proof",
-        "          substitute Σ(k = 1 to m) 1/2^k = 1 − 1/2^m (IH) into line 1.2",
+        "          substitute Σ(k = 1 to m) 1/2ᵏ = 1 − 1/2ᵐ (IH) into line 1.2",
     ),
     (
         "instantiate",
         "proofs/setmm/limit-constant-multiple.proof",
-        "          instantiate ε := ε/(2·(|C| + 1)) in line 4.3, from 4.1, 4.2",
+        "          instantiate ε := ε/(2·(|C| + 1)) in line 4.2, from 4.1",
     ),
     ("algebra", "proofs/setmm/minus-one-mod.proof", "    algebra"),
     (
@@ -604,7 +772,7 @@ const READ_REASONS: &[(&str, &str, &str)] = &[
     (
         "membership",
         "proofs/setmm/limit-constant-multiple.proof",
-        "          membership",
+        "                  membership, from H1",
     ),
     (
         "inspection",
@@ -829,7 +997,7 @@ fn a_hypothesis_supplied_twice_is_said_once() {
         checker::run_edited(&tree, &["proofs/wiedijk/twice.proof".to_string()]).printed;
     assert!(
         out.contains(
-            "step 1 supplies one hypothesis of mun:quotient-positive twice, by H2 and the requires line 0 < M; one of them is enough"
+            "the requires line of step 1 says 0 < M, which the step's other lines already say"
         ),
         "{out}"
     );
@@ -861,8 +1029,29 @@ fn an_operation_arithmetic_does_not_work_out_is_named_once() {
     assert_eq!(out.matches("works out floor").count(), 1, "{out}");
 }
 
+/// The most one citation search over the corpus may ask of the facts
+/// (`largest_search`), with room above what the corpus asks for proofs still
+/// to be written.
+const SEARCH_LIMIT: usize = 1_000;
+
+/// Every planted defect is reported, each asked of the clean corpus as read
+/// once: the quick test, which a branch runs.
 #[test]
 fn the_checker_catches_every_planted_defect() {
+    every_defect_caught(outcome);
+}
+
+/// The same asked of the corpus read afresh, whose reports are those of the
+/// corpus read once, word for word. It asks all the quick test does, so what
+/// runs this leaves that one out (`scripts/precommit.sh`).
+#[test]
+fn a_clean_reading_kept_reports_what_a_fresh_one_does() {
+    every_defect_caught(outcome_both_ways);
+}
+
+/// The clean corpus has no problem, each case planted as `planted` does is
+/// reported, and every message the checker writes is said by some case.
+fn every_defect_caught(planted: fn(&Case, &Memory, &Clean) -> Planted) {
     let clean = clean();
     let base = checker::run_slots(&clean, SLOTS);
     assert!(
@@ -870,15 +1059,26 @@ fn the_checker_catches_every_planted_defect() {
         "the corpus is not clean, so a planted defect proves nothing:\n{}",
         base.printed
     );
+    // The citation search over the corpus stays small. The search for which
+    // facts supply an item's hypotheses backtracks, and can grow with every
+    // arrangement of the facts; one that has grown is slow before it is
+    // wrong, and this finds it by count. It is asked here, before any defect
+    // is planted, since this is the test that checks the whole corpus.
+    let largest = largest_search();
+    println!("the largest citation search asked {largest} hypotheses");
+    assert!(
+        largest <= SEARCH_LIMIT,
+        "a citation search asked {largest} hypotheses, more than {SEARCH_LIMIT}"
+    );
     let cases = cases();
     let results = in_order_slots(
         SLOTS,
         &cases,
         || clean_read(&clean),
-        |read, case| outcome(case, &clean, read),
+        |read, case| planted(case, &clean, read),
     );
-    let missed = results.iter().filter(|(_, missed, _)| *missed).count();
-    let said: Vec<&str> = results.iter().map(|(line, _, _)| line.as_str()).collect();
+    let missed = results.iter().filter(|r| r.missed).count();
+    let said: Vec<&str> = results.iter().map(|r| r.line.as_str()).collect();
     println!("{}", said.join("\n"));
     println!(
         "\n{} caught, {missed} missed, of {} planted defects",
@@ -886,12 +1086,15 @@ fn the_checker_catches_every_planted_defect() {
         cases.len()
     );
     assert_eq!(missed, 0, "{}", said.join("\n"));
+    let unlike: Vec<&str> =
+        results.iter().filter_map(|r| r.unlike.as_deref()).collect();
+    assert!(unlike.is_empty(), "{}", unlike.join("\n\n"));
     // Every message the checker writes is said by some case, or none can be
     // planted, and the list below says why.
     let every = messages();
     let unsaid: Vec<String> = every
         .iter()
-        .filter(|m| !results.iter().any(|(_, _, out)| m.said_in(out)))
+        .filter(|m| !results.iter().any(|r| m.said_in(&r.printed)))
         .map(|m| m.words.join(" … "))
         .collect();
     let known: Vec<String> = UNPLANTED.iter().map(|(w, _)| w.to_string()).collect();
@@ -909,33 +1112,6 @@ fn the_checker_catches_every_planted_defect() {
         new.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("\n"),
         gone.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("\n")
     );
-}
-
-/// A case's edits checked against the clean corpus read once report what
-/// they report read afresh, word for word.
-#[test]
-fn a_clean_reading_kept_reports_what_a_fresh_one_does() {
-    let clean = clean();
-    let cases = cases();
-    let differ = in_order_slots(
-        SLOTS,
-        &cases,
-        || clean_read(&clean),
-        |read, case| kept_unlike_fresh(case, &clean, read),
-    );
-    let differ: Vec<String> = differ.into_iter().flatten().collect();
-    assert!(differ.is_empty(), "{}", differ.join("\n\n"));
-}
-
-/// What a case's edits report against the clean corpus read once and read
-/// afresh, where the two differ.
-fn kept_unlike_fresh(case: &Case, clean: &Memory, read: &Clean) -> Option<String> {
-    let tree = plant(case, clean).ok()?;
-    let edited = case.checked();
-    let kept = read.run_edited(&tree, &edited).printed;
-    let fresh = checker::run_edited(&tree, &edited).printed;
-    (kept != fresh)
-        .then(|| format!("{}\n  kept:\n{kept}\n  fresh:\n{fresh}", case.name))
 }
 
 /// The checker's messages no planted edit can make it say, by their words
@@ -967,6 +1143,7 @@ fn cases() -> Vec<Case> {
     all.extend(methods::cases());
     all.extend(numbers::cases());
     all.extend(matrices::cases());
+    all.extend(functions::cases());
     all.extend(geometry::cases());
     all
 }

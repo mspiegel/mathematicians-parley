@@ -1,0 +1,37 @@
+define climbs: h climbs under g to x means
+       h(0) = 0 and for all u ∈ ℝ, h(u) ≤ g(u)·x,
+       where g is a function from numbers to numbers, h is a function from numbers to numbers    (D1)
+       reads h starts at 0 and stays under a multiple of g
+
+lemma climbed-again
+  let g : ℝ → ℝ                                                       (H1)
+  let s ∈ ℝ                                                           (H2)
+  let h : ℝ → ℝ                                                       (H3)
+  assume h climbs under g to s                                        (H4)
+  then there is k : ℝ → ℝ with k climbs under g to s and k(s) = h(s) + 0·s
+
+1.  h(s) = h(s) + 0·s
+    algebra
+    requires h(s) ∈ ℝ: from H3
+
+2.  There is k : ℝ → ℝ with k climbs under g to s and k(s) = h(s) + 0·s.
+    exhibit, from H3, H4, 1
+
+theorem put-into-another-line
+  let g : ℝ → ℝ                                                       (H1)
+  let s ∈ ℝ                                                           (H2)
+  let y ∈ ℝ                                                           (H3)
+  assume there is h : ℝ → ℝ with h climbs under g to s and h(s) = y    (H4)
+  then there is k : ℝ → ℝ with k(s) = y + 0·s
+
+1.  h : ℝ → ℝ. h climbs under g to s and h(s) = y.
+    obtain h from H4
+
+2.  k : ℝ → ℝ. k climbs under g to s and k(s) = h(s) + 0·s.
+    obtain k: lem:climbed-again, from 1
+
+3.  k(s) = y + 0·s
+    substitute h(s) = y (line 1) into line 2
+
+4.  There is k : ℝ → ℝ with k(s) = y + 0·s.
+    exhibit, from 2, 3

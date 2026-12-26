@@ -1,0 +1,746 @@
+# Standard library: derivatives
+#
+# Derivatives of a function of a real variable: having a derivative at a
+# point, being differentiable at a point and on a set, the derivative f′ and
+# the k-th derivative f⁽ᵏ⁾. These are defines of
+# corpus/stdlib/derivatives.proof, and have no record; the theorems below
+# are proved there.
+#
+# One record per item. A record begins at column 0 with its kind, axiom,
+# theorem or definition, and its name; `mundane` before the kind marks an
+# item a proof takes for granted. A proof imports each item it cites,
+# `import <header> stdlib/derivatives/<name>`, where the header is the
+# record's own before its name, as `theorem`. Format is described in
+# DATABASE.md.
+#
+# An item's statement is written in the theorem form of SYNTAX.md: let and
+# assume lines with labels, then a `then` line.
+#
+# Every item carries both:
+#   metamath-proof  how the Metamath build proves it: a set.mm label, the
+#                   full name of a Parley proof or of a bridge, `none` where
+#                   it has nothing to prove, or `not yet implemented`
+#   lean-proof      the same for the Lean build, a Mathlib proof in place of
+#                   a set.mm label
+
+
+mundane theorem derivative-point-in-domain
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  assume f has derivative L at c                                      (H5)
+  then        c ∈ D
+  metamath-proof stdlib/derivatives/derivative-point-in-domain
+  lean-proof  stdlib/derivatives/derivative-point-in-domain
+
+theorem derivative-as-limit
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume c ∈ D                                                        (H4)
+  let L ∈ ℝ                                                           (H5)
+  let q : D ∖ {c} → ℝ                                                 (H6)
+  assume for all x ∈ D ∖ {c}, q(x) = (f(x) − f(c))/(x − c)            (H7)
+  then        f has derivative L at c ↔ lim(x → c) q(x) = L
+  metamath-proof stdlib/derivatives/derivative-as-limit
+  lean-proof  stdlib/derivatives/derivative-as-limit
+
+theorem derivative-unique
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let M ∈ ℝ                                                           (H5)
+  assume f has derivative L at c                                      (H6)
+  assume f has derivative M at c                                      (H7)
+  then        L = M
+  metamath-proof stdlib/derivatives/derivative-unique
+  lean-proof  stdlib/derivatives/derivative-unique
+
+theorem derivative-value
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  assume f has derivative L at c                                      (H5)
+  then        c ∈ the domain of f′. f′(c) = L.
+  metamath-proof stdlib/derivatives/derivative-value
+  lean-proof  stdlib/derivatives/derivative-value
+
+theorem derivative-real
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume f is differentiable at c                                     (H4)
+  then        f′(c) ∈ ℝ. f has derivative f′(c) at c.
+  metamath-proof stdlib/derivatives/derivative-real
+  lean-proof  stdlib/derivatives/derivative-real
+
+theorem next-derivative
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  then        (f⁽ᵏ⁾)′ = f⁽ᵏ⁺¹⁾
+  metamath-proof stdlib/derivatives/next-derivative
+  lean-proof  stdlib/derivatives/next-derivative
+
+mundane theorem interval-centre
+  let a ∈ ℝ                                                           (H1)
+  let δ ∈ ℝ                                                           (H2)
+  assume δ > 0                                                        (H3)
+  then        a ∈ (a − δ, a + δ)
+  metamath-proof stdlib/derivatives/interval-centre
+  lean-proof  stdlib/derivatives/interval-centre
+
+mundane theorem interval-member
+  let x ∈ ℝ                                                           (H1)
+  let a ∈ ℝ                                                           (H2)
+  let δ ∈ ℝ                                                           (H3)
+  assume |x − a| < δ                                                  (H4)
+  then        x ∈ (a − δ, a + δ)
+  metamath-proof stdlib/derivatives/interval-member
+  lean-proof  stdlib/derivatives/interval-member
+
+mundane theorem interval-in-both
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let a ∈ ℝ                                                           (H3)
+  let p ∈ ℝ                                                           (H4)
+  let q ∈ ℝ                                                           (H5)
+  assume (a − p, a + p) ⊆ D                                           (H6)
+  assume (a − q, a + q) ⊆ E                                           (H7)
+  then        (a − min(p, q), a + min(p, q)) ⊆ D ∩ E
+  metamath-proof stdlib/derivatives/interval-in-both
+  lean-proof  stdlib/derivatives/interval-in-both
+
+mundane theorem interval-shrinks
+  let D ⊆ ℝ                                                           (H1)
+  let a ∈ ℝ                                                           (H2)
+  let p ∈ ℝ                                                           (H3)
+  let q ∈ ℝ                                                           (H4)
+  assume (a − p, a + p) ⊆ D                                           (H5)
+  then        (a − min(p, q), a + min(p, q)) ⊆ D
+  metamath-proof stdlib/derivatives/interval-shrinks
+  lean-proof  stdlib/derivatives/interval-shrinks
+
+theorem derivative-linear
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let m ∈ ℝ                                                           (H3)
+  let b ∈ ℝ                                                           (H4)
+  let c ∈ ℝ                                                           (H5)
+  let r ∈ ℝ                                                           (H6)
+  assume r > 0                                                        (H7)
+  assume (c − r, c + r) ⊆ D                                           (H8)
+  assume for all x ∈ D, h(x) = m·x + b                                (H9)
+  then        h has derivative m at c
+  metamath-proof stdlib/derivatives/derivative-linear
+  lean-proof  stdlib/derivatives/derivative-linear
+
+theorem derivative-identity
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let r ∈ ℝ                                                           (H4)
+  assume r > 0                                                        (H5)
+  assume (c − r, c + r) ⊆ D                                           (H6)
+  assume for all x ∈ D, h(x) = x                                      (H7)
+  then        h has derivative 1 at c
+  metamath-proof stdlib/derivatives/derivative-identity
+  lean-proof  stdlib/derivatives/derivative-identity
+
+theorem derivative-constant
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let C ∈ ℝ                                                           (H3)
+  let c ∈ ℝ                                                           (H4)
+  let r ∈ ℝ                                                           (H5)
+  assume r > 0                                                        (H6)
+  assume (c − r, c + r) ⊆ D                                           (H7)
+  assume for all x ∈ D, h(x) = C                                      (H8)
+  then        h has derivative 0 at c
+  metamath-proof stdlib/derivatives/derivative-constant
+  lean-proof  stdlib/derivatives/derivative-constant
+
+theorem derivative-sum
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  let c ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let M ∈ ℝ                                                           (H7)
+  assume f has derivative L at c                                      (H8)
+  assume g has derivative M at c                                      (H9)
+  then        f + g has derivative L + M at c
+  metamath-proof stdlib/derivatives/derivative-sum
+  lean-proof  stdlib/derivatives/derivative-sum
+
+theorem derivative-difference
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  let c ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let M ∈ ℝ                                                           (H7)
+  assume f has derivative L at c                                      (H8)
+  assume g has derivative M at c                                      (H9)
+  then        f − g has derivative L − M at c
+  metamath-proof stdlib/derivatives/derivative-difference
+  lean-proof  stdlib/derivatives/derivative-difference
+
+theorem derivative-scaled
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let k ∈ ℝ                                                           (H5)
+  assume f has derivative L at c                                      (H6)
+  then        k·f has derivative k·L at c
+  metamath-proof stdlib/derivatives/derivative-scaled
+  lean-proof  stdlib/derivatives/derivative-scaled
+
+theorem differentiable-continuous
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  assume f has derivative L at c                                      (H5)
+  then        f is continuous at c
+  metamath-proof stdlib/derivatives/differentiable-continuous
+  lean-proof  stdlib/derivatives/differentiable-continuous
+
+theorem derivative-product
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  let c ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let M ∈ ℝ                                                           (H7)
+  assume f has derivative L at c                                      (H8)
+  assume g has derivative M at c                                      (H9)
+  then        f·g has derivative L·g(c) + f(c)·M at c
+  metamath-proof stdlib/derivatives/derivative-product
+  lean-proof  stdlib/derivatives/derivative-product
+
+theorem derivative-local
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  let c ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let r ∈ ℝ                                                           (H7)
+  assume r > 0                                                        (H8)
+  assume (c − r, c + r) ⊆ D ∩ E                                       (H9)
+  assume for all x ∈ (c − r, c + r), f(x) = g(x)                      (H10)
+  assume f has derivative L at c                                      (H11)
+  then        g has derivative L at c
+  metamath-proof stdlib/derivatives/derivative-local
+  lean-proof  stdlib/derivatives/derivative-local
+
+theorem derivative-sum-by-rule
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let h : D → ℝ                                                       (H4)
+  let c ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let M ∈ ℝ                                                           (H7)
+  assume for all x ∈ D, h(x) = f(x) + g(x)                            (H8)
+  assume f has derivative L at c                                      (H9)
+  assume g has derivative M at c                                      (H10)
+  then        h has derivative L + M at c
+  metamath-proof stdlib/derivatives/derivative-sum-by-rule
+  lean-proof  stdlib/derivatives/derivative-sum-by-rule
+
+theorem derivative-product-by-rule
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let h : D → ℝ                                                       (H4)
+  let c ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let M ∈ ℝ                                                           (H7)
+  assume for all x ∈ D, h(x) = f(x)·g(x)                              (H8)
+  assume f has derivative L at c                                      (H9)
+  assume g has derivative M at c                                      (H10)
+  then        h has derivative L·g(c) + f(c)·M at c
+  metamath-proof stdlib/derivatives/derivative-product-by-rule
+  lean-proof  stdlib/derivatives/derivative-product-by-rule
+
+theorem derivative-power
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let n ∈ ℕ                                                           (H3)
+  let c ∈ ℝ                                                           (H4)
+  let r ∈ ℝ                                                           (H5)
+  assume r > 0                                                        (H6)
+  assume (c − r, c + r) ⊆ D                                           (H7)
+  assume for all x ∈ D, h(x) = x^n                                    (H8)
+  then        h has derivative n·c^(n − 1) at c
+  metamath-proof stdlib/derivatives/derivative-power
+  lean-proof  stdlib/derivatives/derivative-power
+
+theorem derivative-finite-sum
+  let D ⊆ ℝ                                                           (H1)
+  let a : ℕ₀ → ℝ                                                      (H2)
+  let n ∈ ℕ₀                                                          (H3)
+  let h : D → ℝ                                                       (H4)
+  let c ∈ ℝ                                                           (H5)
+  let r ∈ ℝ                                                           (H6)
+  assume r > 0                                                        (H7)
+  assume (c − r, c + r) ⊆ D                                           (H8)
+  assume for all x ∈ D, h(x) = Σ(k = 0 to n + 1) a(k)·x^k            (H9)
+  then        h has derivative Σ(k = 0 to n) (k + 1)·a(k + 1)·c^k at c
+  metamath-proof stdlib/derivatives/derivative-finite-sum
+  lean-proof  stdlib/derivatives/derivative-finite-sum
+
+theorem continuous-extension
+  let U ⊆ ℝ                                                           (H1)
+  assume U is open                                                    (H2)
+  let c ∈ U                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let f : U ∖ {c} → ℝ                                                 (H5)
+  let F : U → ℝ                                                       (H6)
+  assume for all x ∈ U ∖ {c}, F(x) = f(x)                             (H7)
+  assume F(c) = L                                                     (H8)
+  assume f is differentiable on U ∖ {c}                               (H9)
+  assume lim(x → c) f(x) = L                                          (H10)
+  then        F is continuous on U
+  metamath-proof stdlib/derivatives/continuous-extension
+  lean-proof  stdlib/derivatives/continuous-extension
+
+# The theorems of the mean value: Fermat, Rolle, the mean value theorem and
+# Cauchy's.
+
+mundane theorem derivative-quotient-right
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let e ∈ ℝ                                                           (H5)
+  let r ∈ ℝ                                                           (H6)
+  assume e > 0                                                        (H7)
+  assume r > 0                                                        (H8)
+  assume f has derivative L at c                                      (H9)
+  then        there is x ∈ D with 0 < |x − c| < r and c < x and |(f(x) − f(c))/(x − c) − L| < e
+  metamath-proof stdlib/derivatives/derivative-quotient-right
+  lean-proof  stdlib/derivatives/derivative-quotient-right
+
+mundane theorem derivative-quotient-left
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let e ∈ ℝ                                                           (H5)
+  let r ∈ ℝ                                                           (H6)
+  assume e > 0                                                        (H7)
+  assume r > 0                                                        (H8)
+  assume f has derivative L at c                                      (H9)
+  then        there is x ∈ D with 0 < |x − c| < r and x < c and |(f(x) − f(c))/(x − c) − L| < e
+  metamath-proof stdlib/derivatives/derivative-quotient-left
+  lean-proof  stdlib/derivatives/derivative-quotient-left
+
+theorem fermat
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ D                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let r ∈ ℝ                                                           (H5)
+  assume r > 0                                                        (H6)
+  assume f(x) ≤ f(c) for all x ∈ D with |x − c| < r                   (H7)
+  assume f has derivative L at c                                      (H8)
+  then        L = 0
+  metamath-proof stdlib/derivatives/fermat
+  lean-proof  stdlib/derivatives/fermat
+
+theorem fermat-minimum
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ D                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let r ∈ ℝ                                                           (H5)
+  assume r > 0                                                        (H6)
+  assume f(c) ≤ f(x) for all x ∈ D with |x − c| < r                   (H7)
+  assume f has derivative L at c                                      (H8)
+  then        L = 0
+  metamath-proof stdlib/derivatives/fermat-minimum
+  lean-proof  stdlib/derivatives/fermat-minimum
+
+mundane theorem derivative-zero-where-constant
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ D                                                           (H3)
+  let r ∈ ℝ                                                           (H4)
+  assume r > 0                                                        (H5)
+  assume (c − r, c + r) ⊆ D                                           (H6)
+  assume f(x) = f(c) for all x ∈ (c − r, c + r)                       (H7)
+  then        f has derivative 0 at c
+  metamath-proof stdlib/derivatives/derivative-zero-where-constant
+  lean-proof  stdlib/derivatives/derivative-zero-where-constant
+
+mundane theorem interval-end-or-inside
+  let D ⊆ ℝ                                                           (H1)
+  let a ∈ ℝ                                                           (H2)
+  let b ∈ ℝ                                                           (H3)
+  assume a ≤ b                                                        (H4)
+  assume [a, b] ⊆ D                                                   (H5)
+  let f : D → ℝ                                                       (H6)
+  assume f(a) = f(b)                                                  (H7)
+  let c ∈ [a, b]                                                      (H8)
+  then        c ∈ (a, b) or f(c) = f(a)
+  metamath-proof stdlib/derivatives/interval-end-or-inside
+  lean-proof  stdlib/derivatives/interval-end-or-inside
+
+mundane theorem open-within-closed
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  then        (a, b) ⊆ [a, b]
+  metamath-proof stdlib/derivatives/open-within-closed
+  lean-proof  stdlib/derivatives/open-within-closed
+
+mundane theorem inside-interval-neighbourhood
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let c ∈ (a, b)                                                      (H3)
+  then        there is r ∈ ℝ with r > 0 and (c − r, c + r) ⊆ (a, b)
+  metamath-proof stdlib/derivatives/inside-interval-neighbourhood
+  lean-proof  stdlib/derivatives/inside-interval-neighbourhood
+
+mundane theorem open-interval-open
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  then        (a, b) is open
+  metamath-proof stdlib/derivatives/open-interval-open
+  lean-proof  stdlib/derivatives/open-interval-open
+
+mundane theorem open-without-point
+  let U ⊆ ℝ                                                           (H1)
+  assume U is open                                                    (H2)
+  let c ∈ U                                                           (H3)
+  then        U ∖ {c} is open
+  metamath-proof stdlib/derivatives/open-without-point
+  lean-proof  stdlib/derivatives/open-without-point
+
+mundane theorem differentiable-on-part
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let U ⊆ D                                                           (H3)
+  let S ⊆ U                                                           (H4)
+  assume f is differentiable on U                                     (H5)
+  then        f is differentiable on S
+  metamath-proof stdlib/derivatives/differentiable-on-part
+  lean-proof  stdlib/derivatives/differentiable-on-part
+
+mundane theorem derivative-real-on
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let U ⊆ D                                                           (H3)
+  assume f is differentiable on U                                     (H4)
+  let x ∈ U                                                           (H5)
+  then        f′(x) ∈ ℝ
+  metamath-proof stdlib/derivatives/derivative-real-on
+  lean-proof  stdlib/derivatives/derivative-real-on
+
+mundane theorem derivative-type
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  assume f is differentiable on D                                     (H3)
+  then        f′ : D → ℝ
+  metamath-proof stdlib/derivatives/derivative-type
+  lean-proof  stdlib/derivatives/derivative-type
+
+theorem differentiable-on-continuous
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  assume f is differentiable on D                                     (H3)
+  then        f is continuous on D
+  metamath-proof stdlib/derivatives/differentiable-on-continuous
+  lean-proof  stdlib/derivatives/differentiable-on-continuous
+
+theorem derivative-local-on
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let U ⊆ D                                                           (H3)
+  assume U ⊆ E                                                        (H4)
+  assume U is open                                                    (H5)
+  let f : D → ℝ                                                       (H6)
+  let F : E → ℝ                                                       (H7)
+  assume for all x ∈ U, F(x) = f(x)                                   (H8)
+  assume f is differentiable on U                                     (H9)
+  then        F is differentiable on U. For all x ∈ U, F′(x) = f′(x).
+  metamath-proof stdlib/derivatives/derivative-local-on
+  lean-proof  stdlib/derivatives/derivative-local-on
+
+mundane theorem continuous-restricted
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ D                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  assume for all x ∈ E, g(x) = f(x)                                   (H5)
+  assume f is continuous on E                                         (H6)
+  then        g is continuous on E
+  metamath-proof stdlib/derivatives/continuous-restricted
+  lean-proof  stdlib/derivatives/continuous-restricted
+
+theorem rolle-on-part
+  let D ⊆ ℝ                                                           (H1)
+  let a ∈ ℝ                                                           (H2)
+  let b ∈ ℝ                                                           (H3)
+  assume a < b                                                        (H4)
+  assume [a, b] ⊆ D                                                   (H5)
+  let f : D → ℝ                                                       (H6)
+  assume f is continuous on [a, b]                                    (H7)
+  assume f is differentiable on (a, b)                                (H8)
+  assume f(a) = f(b)                                                  (H9)
+  then        there is ξ ∈ (a, b) with f has derivative 0 at ξ
+  metamath-proof stdlib/derivatives/rolle-on-part
+  lean-proof  stdlib/derivatives/rolle-on-part
+
+theorem rolle
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a < b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  assume f is differentiable on (a, b)                                (H6)
+  assume f(a) = f(b)                                                  (H7)
+  then        there is ξ ∈ (a, b) with f has derivative 0 at ξ
+  metamath-proof stdlib/derivatives/rolle
+  lean-proof  stdlib/derivatives/rolle
+
+mundane theorem derivative-plus-linear
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let c ∈ D                                                           (H4)
+  let K ∈ ℝ                                                           (H5)
+  let m ∈ ℝ                                                           (H6)
+  assume for all x ∈ D, g(x) = f(x) + m·x                             (H7)
+  assume f has derivative K at c                                      (H8)
+  then        g has derivative K + m at c
+  metamath-proof stdlib/derivatives/derivative-plus-linear
+  lean-proof  stdlib/derivatives/derivative-plus-linear
+
+theorem mean-value
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a < b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  assume f is differentiable on (a, b)                                (H6)
+  then        there is ξ ∈ (a, b) with f has derivative (f(b) − f(a))/(b − a) at ξ
+  metamath-proof stdlib/derivatives/mean-value
+  lean-proof  stdlib/derivatives/mean-value
+
+mundane theorem continuous-combination
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let h : D → ℝ                                                       (H4)
+  let p ∈ ℝ                                                           (H5)
+  let q ∈ ℝ                                                           (H6)
+  assume for all x ∈ D, h(x) = p·f(x) − q·g(x)                        (H7)
+  let E ⊆ D                                                           (H8)
+  assume f is continuous on E                                         (H9)
+  assume g is continuous on E                                         (H10)
+  then        h is continuous on E
+  metamath-proof stdlib/derivatives/continuous-combination
+  lean-proof  stdlib/derivatives/continuous-combination
+
+mundane theorem derivative-combination
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let h : D → ℝ                                                       (H4)
+  let c ∈ D                                                           (H5)
+  let p ∈ ℝ                                                           (H6)
+  let q ∈ ℝ                                                           (H7)
+  let L ∈ ℝ                                                           (H8)
+  let M ∈ ℝ                                                           (H9)
+  assume for all x ∈ D, h(x) = p·f(x) − q·g(x)                        (H10)
+  assume f has derivative L at c                                      (H11)
+  assume g has derivative M at c                                      (H12)
+  then        h has derivative p·L − q·M at c
+  metamath-proof stdlib/derivatives/derivative-combination
+  lean-proof  stdlib/derivatives/derivative-combination
+
+theorem cauchy-mean-value
+  let D ⊆ ℝ                                                           (H1)
+  let a ∈ ℝ                                                           (H2)
+  let b ∈ ℝ                                                           (H3)
+  assume a < b                                                        (H4)
+  assume [a, b] ⊆ D                                                   (H5)
+  let f : D → ℝ                                                       (H6)
+  let g : D → ℝ                                                       (H7)
+  assume f is continuous on [a, b]                                    (H8)
+  assume g is continuous on [a, b]                                    (H9)
+  assume f is differentiable on (a, b)                                (H10)
+  assume g is differentiable on (a, b)                                (H11)
+  then        there is ξ ∈ (a, b) with (f(b) − f(a))·g′(ξ) = (g(b) − g(a))·f′(ξ)
+  metamath-proof stdlib/derivatives/cauchy-mean-value
+  lean-proof  stdlib/derivatives/cauchy-mean-value
+
+theorem derivative-shift
+  let g : ℝ → ℝ                                                       (H1)
+  let h : ℝ → ℝ                                                       (H2)
+  let b ∈ ℝ                                                           (H3)
+  let c ∈ ℝ                                                           (H4)
+  let L ∈ ℝ                                                           (H5)
+  assume for all x ∈ ℝ, h(x) = g(x − b)                               (H6)
+  assume g has derivative L at c − b                                  (H7)
+  then        h has derivative L at c
+  metamath-proof stdlib/derivatives/derivative-shift
+  lean-proof  stdlib/derivatives/derivative-shift
+
+mundane theorem derivative-function
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  then        f′ : {t ∈ ℝ : f is differentiable at t} → ℝ
+  metamath-proof stdlib/derivatives/derivative-function
+  lean-proof  stdlib/derivatives/derivative-function
+
+mundane theorem value-in-domain
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ the domain of f                                             (H3)
+  then        f(c) ∈ ℝ
+  metamath-proof stdlib/derivatives/value-in-domain
+  lean-proof  stdlib/derivatives/value-in-domain
+
+mundane theorem derivative-domain
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ the domain of f′                                            (H3)
+  then        c ∈ the domain of f. f is differentiable at c.
+  metamath-proof stdlib/derivatives/derivative-domain
+  lean-proof  stdlib/derivatives/derivative-domain
+
+mundane theorem function-on-its-domain
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  then        the domain of f ⊆ ℝ. f : the domain of f → ℝ.
+  metamath-proof stdlib/derivatives/function-on-its-domain
+  lean-proof  stdlib/derivatives/function-on-its-domain
+
+mundane theorem nth-derivative-function
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  then        the domain of f⁽ᵏ⁾ ⊆ ℝ. f⁽ᵏ⁾ : the domain of f⁽ᵏ⁾ → ℝ.
+  metamath-proof stdlib/derivatives/nth-derivative-function
+  lean-proof  fun _ _ => trivial ; fun _ _ => trivial
+
+mundane theorem nth-derivative-value
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  let c ∈ the domain of f⁽ᵏ⁾                                          (H4)
+  then        f⁽ᵏ⁾(c) ∈ ℝ
+  metamath-proof stdlib/derivatives/nth-derivative-value
+  lean-proof  stdlib/derivatives/nth-derivative-value
+
+mundane theorem nth-derivatives-defined
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  let c ∈ the domain of f⁽ᵏ⁾                                          (H4)
+  then        for all j ∈ {0, …, k}, c ∈ the domain of f⁽ʲ⁾
+  metamath-proof stdlib/derivatives/nth-derivatives-defined
+  lean-proof  stdlib/derivatives/nth-derivatives-defined
+
+theorem mean-value-on-part
+  let D ⊆ ℝ                                                           (H1)
+  let a ∈ ℝ                                                           (H2)
+  let b ∈ ℝ                                                           (H3)
+  assume a < b                                                        (H4)
+  assume [a, b] ⊆ D                                                   (H5)
+  let f : D → ℝ                                                       (H6)
+  assume f is continuous on [a, b]                                    (H7)
+  assume f is differentiable on (a, b)                                (H8)
+  then        there is ξ ∈ (a, b) with f has derivative (f(b) − f(a))/(b − a) at ξ
+  metamath-proof stdlib/derivatives/mean-value-on-part
+  lean-proof  stdlib/derivatives/mean-value-on-part
+
+theorem derivative-as-slope
+  δ ranges over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let d ∈ D                                                           (H3)
+  let M ∈ ℝ                                                           (H4)
+  assume f has derivative M at d                                      (H5)
+  let η ∈ ℝ                                                           (H6)
+  assume η > 0                                                        (H7)
+  then        there exists δ > 0 such that for all y ∈ D, if |y − d| < δ then there is u ∈ ℝ with |u − M| < η and f(y) − f(d) = u·(y − d)
+  metamath-proof stdlib/derivatives/derivative-as-slope
+  lean-proof  stdlib/derivatives/derivative-as-slope
+
+theorem chain-rule
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let g : D → E                                                       (H3)
+  let f : E → ℝ                                                       (H4)
+  let h : D → ℝ                                                       (H5)
+  assume for all x ∈ D, h(x) = f(g(x))                                (H6)
+  let c ∈ D                                                           (H7)
+  let L ∈ ℝ                                                           (H8)
+  let M ∈ ℝ                                                           (H9)
+  assume g has derivative L at c                                      (H10)
+  assume f has derivative M at g(c)                                   (H11)
+  then        h has derivative M·L at c
+  metamath-proof stdlib/derivatives/chain-rule
+  lean-proof  stdlib/derivatives/chain-rule
+
+theorem zero-derivative-ends
+  let D ⊆ ℝ                                                           (H1)
+  let a ∈ ℝ                                                           (H2)
+  let b ∈ ℝ                                                           (H3)
+  assume a < b                                                        (H4)
+  assume [a, b] ⊆ D                                                   (H5)
+  let f : D → ℝ                                                       (H6)
+  assume f is continuous on [a, b]                                    (H7)
+  assume for all x ∈ (a, b), f has derivative 0 at x                  (H8)
+  then        f(a) = f(b)
+  metamath-proof stdlib/derivatives/zero-derivative-ends
+  lean-proof  stdlib/derivatives/zero-derivative-ends
+
+theorem derivative-from-square-bound
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ D                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let r ∈ ℝ                                                           (H5)
+  assume r > 0                                                        (H6)
+  assume (c − r, c + r) ⊆ D                                           (H7)
+  assume for all x ∈ D, if 0 < |x − c| < r then |f(x) − f(c) − L·(x − c)| ≤ (x − c)²    (H8)
+  then        f has derivative L at c
+  metamath-proof stdlib/derivatives/derivative-from-square-bound
+  lean-proof  stdlib/derivatives/derivative-from-square-bound
+
+theorem continuous-scaled-by-rule
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let h : D → ℝ                                                       (H3)
+  let k ∈ ℝ                                                           (H4)
+  assume for all x ∈ D, h(x) = k·f(x)                                 (H5)
+  assume f is continuous on D                                         (H6)
+  then        h is continuous on D
+  metamath-proof stdlib/derivatives/continuous-scaled-by-rule
+  lean-proof  stdlib/derivatives/continuous-scaled-by-rule
+
+theorem derivative-scaled-by-rule
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let h : D → ℝ                                                       (H3)
+  let c ∈ D                                                           (H4)
+  let k ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  assume for all x ∈ D, h(x) = k·f(x)                                 (H7)
+  assume f has derivative L at c                                      (H8)
+  then        h has derivative k·L at c
+  metamath-proof stdlib/derivatives/derivative-scaled-by-rule
+  lean-proof  stdlib/derivatives/derivative-scaled-by-rule

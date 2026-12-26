@@ -1,5 +1,5 @@
-import definition         stdlib/calculus/limit-at
-import mundane theorem    stdlib/sets/subset-self
+import definition         stdlib/limits/limit
+import mundane theorem    stdlib/limits/punctured-interval-real
 import mundane theorem    stdlib/numbers/abs-difference-lt
 import mundane theorem    stdlib/functions/function-value
 
@@ -7,11 +7,10 @@ theorem two-x-minus-seven-limit
   note        2x − 7 is within ε of 9 wherever x is within ε/2 of 8.
   ε, δ range over ℝ
   let f : ℝ → ℝ                                                       (H1)
-  assume for all x ∈ ℝ, f(x) = 2x − 7                                (H2)
-  then        f tends to 9 at 8
-  suffices    for all ε > 0, there exists δ > 0 such that |f(x) − 9| < ε for all x ∈ ℝ with (x ≠ 8 and |x − 8| < δ)   (G)
-              def:limit-at D := ℝ, c := 8, L := 9, from G
-              requires ℝ ⊆ ℝ: mun:subset-self
+  assume for all x ∈ ℝ, f(x) = 2x − 7                                 (H2)
+  then        lim(x → 8) f(x) = 9
+  suffices    for all ε > 0, there exists δ > 0 such that (8 − δ, 8 + δ) ∖ {8} ⊆ the domain of f, and (|f(x) − 9| < ε for all x ∈ ℝ with 0 < |x − 8| < δ)   (G)
+              def:limit a := 8, L := 9, from G
   by          proof
 
 let ε ∈ ℝ                                                             (K1)
@@ -22,10 +21,10 @@ assume ε > 0                                                          (A1)
       ε > 0              A1
       ε/2 > 0            multiplying by 1/2
 
-2.  For all x ∈ ℝ with (x ≠ 8 and |x − 8| < ε/2), |f(x) − 9| < ε.
+2.  For all x ∈ ℝ with 0 < |x − 8| < ε/2, |f(x) − 9| < ε.
     proof
     let x ∈ ℝ                                                         (K2)
-    assume x ≠ 8 and |x − 8| < ε/2                                    (A2)
+    assume 0 < |x − 8| < ε/2                                          (A2)
 
     2.1.  f(x) = 2x − 7
           instantiate x := x in H2
@@ -58,5 +57,8 @@ assume ε > 0                                                          (A1)
           mun:abs-difference-lt x := f(x), c := 9, δ := ε, from 2.7
           requires f(x) ∈ ℝ: mun:function-value
 
-3.  There exists δ > 0 such that |f(x) − 9| < ε for all x ∈ ℝ with (x ≠ 8 and |x − 8| < δ).
-    exhibit, from 1, 2
+3.  (8 − ε/2, 8 + ε/2) ∖ {8} ⊆ the domain of f
+    mun:punctured-interval-real a := 8, δ := ε/2
+
+4.  There exists δ > 0 such that (8 − δ, 8 + δ) ∖ {8} ⊆ the domain of f, and (|f(x) − 9| < ε for all x ∈ ℝ with 0 < |x − 8| < δ).
+    exhibit, from 1, 2, 3

@@ -87,19 +87,25 @@ has, and a subject is one file:
 
 | file | holds | items |
 |---|---|---|
-| `corpus/stdlib/reasoning.records` | the laws of logic a proof cites by name | 14 |
-| `corpus/stdlib/numbers.records` | the number systems, closure, order, powers and real powers, roots, absolute value, Bernoulli's inequality | 125 |
-| `corpus/stdlib/divisibility.records` | even and odd, divisors, primes, gcd, division, congruence, Euler's φ, the sum of divisors σ | 85 |
+| `corpus/stdlib/reasoning.records` | the laws of logic a proof cites by name | 15 |
+| `corpus/stdlib/numbers.records` | the number systems, closure, order, powers and real powers, roots, absolute value, Bernoulli's inequality | 134 |
+| `corpus/stdlib/divisibility.records` | even and odd, divisors, primes, gcd, division, congruence, Euler's φ, the sum of divisors σ, the multiples of a number counted, a number as a square times different primes | 86 |
 | `corpus/stdlib/sums.records` | sums over a range, and the ranges; products over a finite set | 76 |
 | `corpus/stdlib/sets.records` | subsets, set-builder, union, intersection, difference, power set, listed sets | 89 |
-| `corpus/stdlib/functions.records` | functions, their values, images, and inverses | 24 |
-| `corpus/stdlib/counting.records` | the size of a set, factorials, binomial coefficients, counting by parts, the pigeonhole principle | 52 |
-| `corpus/stdlib/calculus.records` | intervals, bounds and completeness, continuity, derivatives and the n-th derivative, the mean value theorems, limits of functions and of sequences, monotone sequences, integrals, series | 55 |
-| `corpus/stdlib/geometry.records` | points, distance, angles and signed angles, triangles and their kinds (isosceles, equilateral, right-angled), congruence, parallels and sides of a line, lines and perpendiculars, midpoints, chords of a circle, area, the laws of sines and cosines, coordinates, supplementary angles, the triangle inequality, the addition of angles, the foot of a perpendicular, where a point of a line lies, the cosine in a right triangle, a triangle cut off by a point of a side | 165 |
+| `corpus/stdlib/functions.records` | functions, their values, images, and inverses, and functions added, subtracted and multiplied at each point | 60 |
+| `corpus/stdlib/counting.records` | the size of a set, factorials, binomial coefficients, counting by parts, the pigeonhole principle | 53 |
+| `corpus/stdlib/calculus.records` | intervals, bounds and completeness | 8 |
+| `corpus/stdlib/sequences.records` | limits of sequences: uniqueness, constants, sums, multiples and products, the squeeze, bounds, monotone sequences, a later start and a subsequence; series: the value from the partial sums, sums and multiples, terms at least 0, first terms and tails | 32 |
+| `corpus/stdlib/limits.records` | limits of functions: uniqueness, sums, differences, multiples and products, the squeeze, functions agreeing near a point, signs | 20 |
+| `corpus/stdlib/continuity.records` | continuity at a point and on a set: constants, sums, products, powers and quotients, boundedness on a closed interval, the extreme value theorem | 20 |
+| `corpus/stdlib/derivatives.records` | the derivative and the n-th derivative: uniqueness, the derivative as a limit, sums, products, powers and finite sums, differentiable functions are continuous, Fermat, Rolle, the mean value theorems, continuous extension | 55 |
+| `corpus/stdlib/taylor.records` | the derivative taken first, the derivative of a Taylor polynomial | 4 |
+| `corpus/stdlib/geometry.records` | points, distance, angles and signed angles, triangles, congruence, parallels and sides of a line, lines and perpendiculars, midpoints, chords of a circle, area, the laws of sines and cosines, coordinates, supplementary angles, the triangle inequality, the addition of angles, the foot of a perpendicular, where a point of a line lies, the cosine in a right triangle, a triangle cut off by a point of a side | 160 |
 | `corpus/stdlib/groups.records` | groups, their laws, subgroups, cosets | 12 |
-| `corpus/stdlib/trigonometry.records` | cos and sin, their addition formulas, signs, bounds and order, the special angles, the supplement, arctan with its values, continuity and derivative | 28 |
-| `corpus/stdlib/logarithms.records` | the natural logarithm and the exponential function, their laws, order and signs | 14 |
-| `corpus/stdlib/polynomials.records` | polynomials with real or complex coefficients, their values, division by x − a, the Bernoulli polynomials, polynomials with integer coefficients and their degree, algebraic numbers, roots set apart | 15 |
+| `corpus/stdlib/trigonometry.records` | cos and sin, their addition formulas, signs, bounds and order, the special angles, the supplement, sin(x) < x and x·cos(x) < sin(x), arctan with its values | 27 |
+| `corpus/stdlib/logarithms.records` | the natural logarithm and the exponential function, their laws, order and signs, 1 + x ≤ exp(x) | 15 |
+| `corpus/stdlib/exponential.records` | the derivatives of exp, and exp near 0 | 5 |
+| `corpus/stdlib/polynomials.records` | polynomials with real or complex coefficients, their values, division by x − a, the Bernoulli polynomials, polynomials with integer coefficients and their degree, algebraic numbers, roots set apart, the sum of the roots | 18 |
 | `corpus/stdlib/graphs.records` | walks, Euler paths, traversable graphs, degree | 10 |
 | `corpus/stdlib/matrices.records` | matrices over ℝ and ℂ: determinants, the adjugate, the transpose, the inverse and the trace, a column replaced, sums and powers of matrices | 43 |
 
@@ -230,10 +236,10 @@ for one stated as an equation, one theorem per clause:
 `def:stdlib/numbers/abs` names `absid, absnid`, and which clause a step uses is decided by
 which one's conclusion is what the step claims. It names the theorem that
 unfolds the word to what the page says, not set.mm's own definition of it:
-`def:stdlib/divisibility/odd` is set.mm's "not 2 ∥ n", and its
-`metamath-proof` is `odd2np1`, which unfolds it to the existential the
+`def:stdlib/divisibility/divides` is set.mm's ∥, and its
+`metamath-proof` is `divides`, which unfolds it to the existential the
 `then` line states. Where the theorem writes its equation the other way
-round from the `then` line, as `odd2np1` and `divides` both do, its
+round from the `then` line, as `divides` does, its
 `metamath-reads` says `turned` (below). `corpus/db/notation.records`
 documents the notation side, `metamath-builds`.
 
@@ -327,10 +333,11 @@ record.
 
 **A word a method decides says so in its record.** A definition may carry a
 `decided` field naming the methods that decide its word where every term it
-is said of is a closed numeral expression: `def:stdlib/divisibility/odd` carries
-`decided arithmetic, inspection`, so `requires 5 is odd: arithmetic` and an
-`inspection` that works deg(A) out to 5 both settle "is odd" without a line
-saying 5 = 2·2 + 1. A method decides such a word only where its record names
+is said of is a closed numeral expression: `def:stdlib/divisibility/divides` carries
+`decided arithmetic, inspection`, so `requires 3 divides 9: arithmetic`
+stands without a line saying 9 = 3·3. A define says the same with a
+`decided` line (`SYNTAX.md`): even's and odd's do, so an `inspection` that
+works deg(A) out to 5 settles "is odd" without a line saying 5 = 2·2 + 1. A method decides such a word only where its record names
 it: support added to a method is declared on the record of the word it
 supports, where a reader of the library sees it, and not in the method's code
 alone. The checker refuses a word whose record does not name the method,
@@ -412,6 +419,14 @@ a hole marked as binding. `corpus/db/notation.records` describes the fields, and
 `precedence` record declares the order between levels as a partial order, so a
 formula mixing two levels that convention does not relate is rejected rather
 than guessed at.
+
+`maps hole 2 over hole 1 in ℕ`: the formula in hole 2 is read as the function
+sending each n ∈ ℕ to it, n being the letter in hole 1. The record a sequence
+limit's define makes has this field. `maps hole 3 over hole 1 from hole 2`,
+which a series' define makes, takes the whole numbers from the one in hole 2
+on, in place of ℕ. `maps hole 3 over hole 4 between holes 1 and 2`, which an
+integral's define makes, takes the closed interval between the numbers in the
+two holes.
 
 Three things about a notation are then mechanical and the checker enforces all
 three: that every record says its `sort`, readable; that it gives one sort
@@ -526,31 +541,35 @@ repaired.
   checker's first true positive and is repaired: the theorem is now step 2 and
   the chain cites that number.
 - **`scripts/precommit.sh` is what must be green before a commit.** It runs
-  `cargo fmt --check`, clippy, `cargo test`, `parley build metamath`, `parley build lean` and `parley gate`.
-  `cargo test` is whether the tool is right: the planted defects the checker
-  must catch, the planted defects the elaborator must report, the planted
-  defects each of the gate's other stages must catch, and that a compressed
-  proof is the proof it was made from. `parley gate` is whether
-  the corpus is right,
-  in nine stages: the checker over the corpus; every artifact built afresh and
-  compared with the file in the tree, so that a broken elaborator with its old
-  files left in place fails here; every set.mm label the database names; that
-  every library item is cited by a proof or has a test; that no elaborated
-  proof takes a step as stated that `METAMATH.md` does not record; a
-  verifier not written for this project, `metamath-rs`, over every proof the
-  elaborator has written; and every library item with a metamath-proof restated by a
-  theorem citing it, built and verified; every Lean file built afresh and
-  compared with the file in the tree; and Lean accepting every file, each
-  statement read back as the page's (`LEAN.md`, "The gate"). set.mm belongs to metamath and is not vendored: it
-  is found by `SET_MM` or by a copy or link at the root, and without it the
-  gate fails and says how to supply it, because a gate that skipped a stage
-  would be saying green about something it had not looked at.
+  `cargo fmt --check`, clippy, `cargo test`, `parley build all` and `parley
+  gate`. `cargo test` is whether the tool is right: the planted defects the
+  checker must catch, the planted defects the elaborator must report, the
+  planted defects each of the gate's other stages must catch, and that a
+  compressed proof is the proof it was made from. `parley gate` is whether the
+  corpus is right, in nine stages: the checker over the corpus; every artifact
+  built afresh and compared with the file in the tree, so that a broken
+  elaborator with its old files left in place fails here; every set.mm label
+  the database names; that every library item is cited by a proof or has a
+  test; that no elaborated proof takes a step as stated that `METAMATH.md` does
+  not record; a verifier not written for this project, `metamath-rs`, over
+  every proof the elaborator has written; and every library item with a
+  metamath-proof restated by a theorem citing it, built and verified; every
+  Lean file built afresh and compared with the file in the tree; and Lean
+  accepting every file, each statement read back for the types it computes in
+  and the axioms it rests on (`LEAN.md`, "The gate"). The precommit runs it as
+  `parley gate built`, straight after `parley build all`, which leaves out the
+  three stages that build has just done: the checker over the corpus, and
+  each backend's files built afresh; where the build failed, it runs all nine.
+  set.mm belongs to metamath and is not vendored: it is found by
+  `SET_MM` or by a copy or link at the root, and without it the gate fails and
+  says how to supply it, because a gate that skipped a stage would be saying
+  green about something it had not looked at.
 - **`scripts/precommit.sh --branch` is what must be green before a commit to
   a branch.** It runs the same with `parley check` in place of the gate and
-  without the slowest tests: invariance's sweeps (its sampled mixes stay),
+  without the slowest tests: invariance's sweep (its sampled mixes stay),
   planted_elaborate, planted_gate, coverage, build_failures, and the test that
   checks every planted case twice, against the clean corpus read once and
-  read afresh (`scripts/precommit.sh` names them). It took about 8.5 minutes
+  read afresh (`scripts/precommit.sh` names them). It took about 11.5 minutes
   when last measured. Every artifact is
   still built, kernel-checked as it is built, and committed. What it leaves
   out the full run holds, so a branch is run without `--branch` before it is
@@ -824,7 +843,7 @@ not in this table is mundane; every axiom and definition is named.
 | alternate-angles, angles-on-a-line | `theorem` | "alternate angles are equal", "the angles on a line make 180°", angle-sum steps 2 and 4 |
 | altitude-foot, law-of-sines | `theorem` | "drop the altitude from the right angle to the hypotenuse", "by the law of sines", pythagoras step 1, thirty-sixty-ninety step 1 |
 | coprime-square | `theorem` | "coprime numbers whose product is a square are squares", primitive-triple step 45 |
-| area-function, continuous-difference, derivative-difference | `theorem` | "by the fundamental theorem of calculus, part one", "a difference of continuous functions is continuous", "and of differentiable ones differentiable", fundamental-calculus steps 11, 14 and 15 |
+| continuous-difference, derivative-difference | `theorem` | "a difference of continuous functions is continuous", "and of differentiable ones differentiable", equal-slopes-inside step 5.5 |
 | count-functions, count-one-to-one | `theorem` | "there are \|Y\|^\|X\| functions from X to Y", "and \|Y\|(\|Y\| − 1)⋯ of them are one-to-one", birthday steps 5 and 10 |
 | area-by-sine, law-of-cosines | `theorem` | "the area is half the product of two sides and the sine of the angle between them", "by the law of cosines", heron steps 1 and 2; `proofs/wiedijk/law-of-cosines.proof` proves law-of-cosines as its own theorem |
 | bernoulli-difference, sum-telescopes-up | `theorem` | "B(n, x + 1) − B(n, x) = n·x^(n − 1)", "the sum telescopes", sum-of-powers steps 1.1 and 2 |
@@ -836,12 +855,17 @@ not in this table is mundane; every axiom and definition is named.
 | perpendicular-foot | `theorem` | "drop the perpendicular from P to line QR", law-of-cosines step 1 |
 | triangle-inequality-points, triangle-inequality-strict, triangle-equality-between | `theorem` | "by the triangle inequality", "strictly, unless Q lies between P and R", "equality puts Q between them", difference-of-sides step 1, greater-side-greater-angle step 10, triangle-equality-case step 1 |
 | rolle-on-part, cauchy-mean-value, continuous-extension | `theorem` | "by Rolle's theorem", "by Cauchy's mean value theorem", "extended by its limit, f is continuous at c", cauchy-quotient steps 3.1 and 4, quotient-between step 14 |
-| continuous-constant, continuous-power, continuous-scaled, continuous-quotient, derivative-power, derivative-scaled | `theorem` | "a constant, a power, a multiple and a quotient of continuous functions are continuous", "the power rule", power-integral steps 12 to 17, integrand-continuous steps 15 and 20 |
-| integral-difference, integral-order, integral-nonneg | `theorem` | "the integral of a difference", "a smaller integrand gives a smaller integral", "a nonnegative integrand a nonnegative integral", integral-recurrence step 18, integral-bounds steps 13 and 14 |
-| continuous-arctan, derivative-arctan | `theorem` | "arctan is continuous", "its derivative is 1/(1 + t²)", integral-of-arctan-derivative steps 9 and 10 |
+| continuous-constant, continuous-power, continuous-scaled, continuous-quotient, derivative-power, derivative-scaled | `theorem` | "a constant, a power, a multiple and a quotient of continuous functions are continuous", "the power rule", integrand-continuous steps 2, 3 and 10, remainder-functions step 9.13.2 |
+| derivative-finite-sum | `theorem` | "differentiate the polynomial term by term": stated of a polynomial, Σ(k = 0 to n + 1) a(k)·xᵏ, not of any finite sum of functions, power-sum-on-the-reals step 2.2, taylor-polynomial-derivative step 15.4 |
+| division-exists, shorter-division, integral-unique, integral-value | `theorem` | "[a, b] is cut into pieces shorter than δ", "the integral is one number", integral-order steps 11 to 13, integral-value step 1.1, fundamental-calculus steps 7.9 and 17.4 |
+| integral-order, integral-of-an-equal-function | `theorem` | "a smaller integrand gives a smaller integral", "functions equal on [a, b] have one integral", remainder-between-bounds steps 27 and 28, integral-within-a-domain step 21 |
+| uniformly-continuous, continuous-composite, continuous-sqrt | `theorem` | "f is uniformly continuous on [a, b]", "a composite of continuous functions is continuous", "and so is the square root", integral-from-antiderivative step 8.2, chord-continuous steps 16 and 20 |
+| chain-rule, zero-derivative-ends | `theorem` | "by the chain rule", "a function whose derivative is 0 takes one value at both ends", circle-area steps 35.8 and 37 |
+| derivative-arctan | `theorem` | "the derivative of arctan is 1/(1 + x²)", taken from the backends as sin-below-angle is, remainder-after-one-term step 6 |
+| derivative-sin, derivative-cos | `theorem` | "the derivative of sin is cos", "and of cos is −sin", angle-less-product steps 8 and 9, chord-moving step 4 |
 | continuous-bounded, integer-polynomial-at-a-fraction, roots-isolated, polynomial-on-the-reals | `theorem` | "a continuous function on [a, b] is bounded", "q^N·F(p/q) is an integer", "the roots of a polynomial are isolated", "a polynomial is continuous and differentiable", liouville steps 4, 7 and 14, value-at-a-fraction step 1 |
 | monotone-limit, limit-at-most, limit-at-least, algebraic-root | `theorem` | "an increasing sequence bounded above converges", "a bound the terms keep, the limit keeps", "an algebraic number is a root of a polynomial with integer coefficients", liouville-number steps 9, 10.1, 10.16 and 10.20 |
-| continuous-square, derivative-square, convergent-abs-bounded | `theorem` | "x² is continuous", "and differentiable", "a convergent sequence is bounded in size": not cited by a proof, only by the tests (`tests/notations/integrals.proof`, `tests/notations/calculus.proof`, `tests/stdlib/calculus.proof`) |
+| continuous-square, derivative-square, convergent-abs-bounded | `theorem` | "x² is continuous", "and differentiable", "a convergent sequence is bounded in size": not cited by a proof, only by the tests (`tests/notations/integrals.proof`, `tests/notations/calculus.proof`, `tests/stdlib/sequences.proof`) |
 | signed-angle-sum | `theorem` | "the angles of a triangle add up to π", in signed form, angle-at-centre steps 7 and 8 |
 | pythagoras, bezout, least-combination-divides, power-of-a-point | `theorem` | "by Pythagoras", "by Bézout's lemma", "the least positive combination divides both", "the power of P", power-of-a-point steps 8.10 and 8.12.15, coprime-divides step 1, bezout step 10, intersecting-chords step 1; pythagoras and bezout are the library's copies of the Wiedijk proofs of those names, which keep their own |
 | angle-sum | `theorem` | "the angles of a triangle make 180°": not cited by a proof; the library's copy of `proofs/wiedijk/angle-sum.proof` |
@@ -870,7 +894,7 @@ item, 633 cite a mundane theorem and 26 a definition.
 ### Follow-ups
 
 1. **Symbols with no definition are to get one where a proof needs it:** ∅,
-   {x}, |X|, "is finite", ℕ, ℤ, ℂ and "is a polynomial". No proof unfolds
+   {x}, |X|, "is finite", ℕ, ℤ and ℂ. No proof unfolds
    any of them: a proof about ℕ argues by `induction`, which set.mm proves from ℕ's definition
    below the readable layer, and a proof about ℂ asks of it only that i·i =
    −1 and that ℝ lies inside it. Their honest definitions are harder than
@@ -878,7 +902,7 @@ item, 633 cite a mundane theorem and 26 a definition.
    {1, …, n}. set.mm's ℕ (`dfnn3`) is the intersection of every set of reals
    that holds 1 and is closed under adding 1, which needs a notation for the
    intersection of a set of sets, and ℤ (`elz`) is defined from ℕ.
-2. **`bijection` and `series-sum` state one direction of their meaning.**
+2. **`bijection` states one direction of its meaning.**
    `bijection` says a map that is one-to-one and onto gives a bijection, and
    `notation bijection` reads "there is a bijection from X to Y" as set.mm's
    equinumerosity. The way back is the theorem `bijection-onto`, which says
@@ -886,8 +910,7 @@ item, 633 cite a mundane theorem and 26 a definition.
    definition saying there is a bijection from X to Y exactly when some f :
    X → Y is one-to-one and onto could be written, since the formula language
    says "there is f : X → Y with …" and `f : X → Y is one-to-one and onto`,
-   and would replace both. `series-sum`
-   likewise says the partial sums' limit is the sum, and not the other way.
+   and would replace both.
 3. **Matrices, for Cramer's rule and Cayley–Hamilton.** A new file,
    `corpus/stdlib/matrices.records`, holds:
    - the permutations of a set and the sign of a permutation, which det
@@ -908,10 +931,5 @@ item, 633 cite a mundane theorem and 26 a definition.
 
    adj is defined by cofactors even though defining it by replacing a
    column with a unit vector is closer to both backends. A library
-   definition is the textbook's, and the backends bridge to it, as for
-   `series-sum` and `continuous-on`. The column form can be a theorem.
-4. **polynomial gets a definition**, the one `SYNTAX.md` gives, in place of
-   set.mm's `Poly`, which the page never writes. Every `let p be a
-   polynomial` becomes `let p : ℂ → ℂ be a polynomial`: about 35 lines in
-   `factor`, `liouville`, `liouville-number`, the two set.mm factor proofs,
-   the tests and `polynomials.records`.
+   definition is the textbook's, and the backends bridge to it.
+   The column form can be a theorem.

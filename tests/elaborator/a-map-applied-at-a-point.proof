@@ -1,0 +1,12 @@
+theorem a-map-applied-at-a-point
+  note        A function equal to a map takes, at a point, the map's rule there.
+  let h : ℝ → ℝ    (H1)
+  let g : ℝ → ℝ    (H2)
+  assume g = (the function k on ℝ with k(x) = h(x + 1))    (H3)
+  then g(0) = h(0 + 1)
+
+1.  g(0) = (the function k on ℝ with k(x) = h(x + 1))(0)
+    substitute H3
+
+2.  g(0) = h(0 + 1)
+    restate 1

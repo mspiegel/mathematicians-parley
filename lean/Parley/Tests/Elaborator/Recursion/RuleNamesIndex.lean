@@ -27,11 +27,9 @@ theorem rule_names_index (s : ℤ → ℤ) (hD1 : s 0 = (0 : ℤ) ∧ (∀ k : �
     (s 0 = 0 ∧ s (1 + 1) = s 1 + 1) := by
   -- 1. D1
   have s1 : s 0 = 0 := by have h := hD1.1; ring_nf at h ⊢; linarith
-  -- 2. membership
-  have s2 : (0 : ℤ) ≤ 1 := by norm_num
-  -- 3. D1, from 2
-  have s3 : s (1 + 1) = s 1 + 1 := by have h := hD1.2 (1 : ℤ) s2; ring_nf at h ⊢; linarith
-  -- 4. join 1, 3
-  exact ⟨s1, s3⟩
+  -- 2. D1
+  have s2 : s (1 + 1) = s 1 + 1 := by have h := hD1.2 (1 : ℤ) (by norm_num); ring_nf at h ⊢; linarith
+  -- 3. join 1, 2
+  exact ⟨s1, s2⟩
 
 end Parley.Tests.Elaborator.Recursion.RuleNamesIndex

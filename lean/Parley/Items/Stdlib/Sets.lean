@@ -121,7 +121,7 @@ theorem def_powerset {α : Type*} [Nonempty α] (A : Set α) (S : Set α) :
   Iff.rfl
 
 theorem mun_powerset_empty {α : Type*} [Nonempty α] :
-    𝒫 (∅ : Set α) = ({∅} : Set (Set α)) :=
+    𝒫 (∅ : Set α) = ({(∅ : Set α)} : Set (Set α)) :=
   Set.powerset_empty
 
 theorem def_pair {α : Type*} [Nonempty α] (u : α) (w : α) (x : α) :

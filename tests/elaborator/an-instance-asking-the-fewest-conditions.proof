@@ -6,4 +6,4 @@ theorem an-instance-asking-the-fewest-conditions
   then a + 0 = a
 
 1.  a + 0 = a
-    instantiate x := a in H1, from H2
+    instantiate x := a in H1

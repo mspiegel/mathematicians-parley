@@ -1,0 +1,23 @@
+import mundane theorem    stdlib/functions/function-domain
+
+theorem the-domain-of-a-function-from-its-type
+  note        A function's type names its domain.
+  let I ⊆ ℝ    (H1)
+  let f : I → ℝ    (H2)
+  then the domain of f = I
+
+1.  the domain of f = I
+    mun:function-domain
+
+theorem a-point-of-the-domain
+  note        A point of the domain is a point of the set the type names.
+  let I ⊆ ℝ    (H1)
+  let f : I → ℝ    (H2)
+  let c ∈ the domain of f    (H3)
+  then c ∈ I
+
+1.  the domain of f = I
+    mun:function-domain
+
+2.  c ∈ I
+    substitute the domain of f = I (line 1) into H3

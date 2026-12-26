@@ -39,20 +39,18 @@ use std::collections::BTreeSet;
 use std::panic::AssertUnwindSafe;
 use std::path::Path;
 use std::str::FromStr;
-use std::sync::Arc;
 use std::{env, panic};
 
 use gen::Drawn;
+use indexmap::IndexMap;
 use judge::Verdict;
-use parley::checker;
+use parley::checker::{self, Ask, ConditionsAsked, PairsAsked};
 use parley::corpus::corpus;
 use parley::formula::grammar::Grammar;
-use parley::metamath::elaborate::Options;
 use parley::metamath::where_set_mm;
-use parley::metamath::Library;
 use parley::source::{Disk, Memory, Overlay, Source};
 use parley::threads::in_order_slots;
-use parley::tools::build::{library, Libraries, Loaded};
+use parley::tools::build::{Libraries, Maker, Shared};
 use parley::tools::{path_of, verify};
 use shared::{included, Random};
 
@@ -169,7 +167,11 @@ import definition         stdlib/divisibility/congruent-mod
         Method {
             name: "inspection",
             draw: inspect::claim,
-            imports: "",
+            // What a set-builder drawn sorts its members by.
+            imports: "\
+import definition         stdlib/divisibility/even
+import definition         stdlib/divisibility/odd
+",
             // Its false claims are drawn as refusals in either of its words
             // (`inspect.rs`).
             false_said: "is not seen by inspection of what it cites",
@@ -305,8 +307,18 @@ fn a_decision_method_answers_as_its_oracle() {
     }
     let tree = Memory::copy(&tree, &["corpus", "proofs", "tests"]).unwrap();
 
+    // The corpus read, and the claims checked and recorded, once: nothing
+    // else of the corpus is asked about or built here.
+    let ask = Ask {
+        wanted: &|thm| thm.path.starts_with("tests/oracle/"),
+        pairs: PairsAsked::Yes,
+        conditions: ConditionsAsked::Yes,
+    };
+    let front = checker::front_on(SLOTS, &tree, &ask)
+        .unwrap_or_else(|out| panic!("{}{}", out.printed, out.complained));
+
     // What the checker says of each, by the lines of its theorem.
-    let checked = checker::run(&tree).printed;
+    let checked = front.said().printed;
     let reported = |a: &Asked| -> Vec<String> {
         checked
             .lines()
@@ -318,38 +330,32 @@ fn a_decision_method_answers_as_its_oracle() {
             .collect()
     };
 
-    // Each built, against set.mm read once.
-    let read = library(root, None)
-        .expect(
-            "set.mm is found: say where it is with SET_MM, or leave a copy at the root",
-        )
-        .shared();
-    let built = in_order_slots(
-        SLOTS,
-        &asked,
-        || (Library::new(Arc::clone(&read)), None::<Loaded>),
-        |(lib, loaded): &mut (Library, Option<Loaded>), a| {
-            let run = panic::catch_unwind(AssertUnwindSafe(|| {
-                let loaded = loaded.get_or_insert_with(|| {
-                    Loaded::new(&tree).expect("the tree with the claims reads")
-                });
-                loaded
-                    .elaborate(&a.qualified(), lib, Options::default())
-                    .map(|e| e.text)
-                    .map_err(|p| p.to_string())
-            }));
-            run.unwrap_or_else(|panic| {
-                // What the library held when it stopped is not to be trusted.
-                *lib = Library::new(Arc::clone(&read));
-                let said = panic
-                    .downcast_ref::<String>()
-                    .cloned()
-                    .or_else(|| panic.downcast_ref::<&str>().map(|s| s.to_string()))
-                    .unwrap_or_default();
-                Err(format!("panicked: {said}"))
-            })
-        },
-    );
+    // Each built as the build makes a theorem, from one reading of set.mm.
+    let libraries = Libraries::read_verifying_often(
+        &where_set_mm(None, root)
+            .expect("set.mm is found: say where it is with SET_MM"),
+    )
+    .expect("set.mm reads");
+    let shared = Shared::of(&tree, &front.checked, &libraries);
+    let maker =
+        || Maker::on_thread(&shared, IndexMap::new()).expect("the grammar loads");
+    let built = in_order_slots(SLOTS, &asked, maker, |made: &mut Maker, a| {
+        let run = panic::catch_unwind(AssertUnwindSafe(|| {
+            made.theorem(&a.qualified())
+                .map(|e| e.text)
+                .map_err(|p| p.to_string())
+        }));
+        run.unwrap_or_else(|panic| {
+            // What the library held when it stopped is not to be trusted.
+            *made = maker();
+            let said = panic
+                .downcast_ref::<String>()
+                .cloned()
+                .or_else(|| panic.downcast_ref::<&str>().map(|s| s.to_string()))
+                .unwrap_or_default();
+            Err(format!("panicked: {said}"))
+        })
+    });
 
     // What was built, verified together as the gate verifies a tree, and
     // one by one where that is not green, to say which. An answer not yet
@@ -380,11 +386,6 @@ fn a_decision_method_answers_as_its_oracle() {
         answers.push(answer);
     }
     let verifying = Memory::copy(&verifying, &["corpus", "proofs", "tests"]).unwrap();
-    let libraries = Libraries::read_verifying_often(
-        &where_set_mm(None, root)
-            .expect("set.mm is found: say where it is with SET_MM"),
-    )
-    .expect("set.mm reads");
     let closure = |path: &str| -> Vec<String> {
         let text = verifying.read_text(path).expect("a built file reads");
         included(&verifying, path, &text)

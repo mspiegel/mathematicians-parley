@@ -17,10 +17,11 @@ use crate::checker::record::{
 use crate::citing::{claimed_member, filled, Implication, ReadAtMember};
 use crate::formula::node::Sort;
 use crate::formula::page;
-use crate::matching::{Binding, Meeting};
+use crate::matching::{Binding, Meeting, Tree};
 use crate::methods::membership::Shown;
 use crate::notations::{
-    EQUALS, FOR_ALL, INTEGER_RANGE, MEMBERSHIP, THERE_IS, THERE_IS_SOME,
+    DISJUNCTION, EQUALS, FOR_ALL, FUNCTIONS_FROM, INTEGER_RANGE, MAP, MEMBERSHIP,
+    SET_BUILDER, THERE_IS, THERE_IS_SOME,
 };
 use crate::rules;
 use crate::rules::RANGE_BOUNDS;
@@ -163,10 +164,11 @@ impl<'a> Proof<'a> {
     /// None where the record has no place, or Lean states the two apart.
     pub(super) fn restated_proof(
         &self,
-        line: usize,
+        just: &Justification,
         k: usize,
         node: &Node,
     ) -> Option<super::super::doc::Proof> {
+        let line = just.line;
         // A line that states it, alone or under the claim's "for all"; Lean
         // proves a narrowed "for all" or what lines give together its own
         // way. Of a step of several sentences, the one that is sentence `k`.
@@ -180,23 +182,138 @@ impl<'a> Proof<'a> {
             Restated::Narrowed { .. } | Restated::Lines(_) => return None,
         };
         let ProofSays { proof, says } = self.line_says(at).built()?;
-        // A limit of a function the header lets, S(n) → K, restated with the
-        // function's rule, at a sequence's index (`DomainSaid::LimitIndex`):
-        // the line's sequence is the claim's from where the domain starts.
-        if let Some(limit) = self.limit_restated(line, &proof) {
-            return Some(limit);
-        }
         let claim = self.claim_as_stated(line, node)?;
+        let by_defines = meeting
+            .and_then(|met| self.restated_by_defines(just, met, &proof, &says, &claim));
+        if by_defines.is_some() {
+            return by_defines;
+        }
         if !super::super::doc::forms::relation_types_agree(&says, &claim) {
             return None;
         }
+        if let Some(read) = meeting.and_then(|met| self.restated_by_map(met, &proof)) {
+            return Some(read);
+        }
         // The line met otherwise than as written, as the record says:
-        // turned, identities dropped (`Restated::Stated`, `met_proof`).
+        // turned, identities dropped (`Restated::Stated`, `met_proof`), the
+        // line the second tree.
         let proved = match meeting {
-            Some(met) => self.met_proof(proof, &says, &claim, met),
+            Some(met) => self.met_proof(proof, &says, &claim, met, Tree::Second),
             None => self.proof_meeting(proof, &says, &claim),
         };
         proved.map(|p| super::super::doc::Proof::By(p.closer()))
+    }
+
+    /// A line restated with the names a define gives written out, `W ≥ 0`
+    /// from `Σ|a(k)| ≥ 0` of W = Σ|a(k)|: each name's equation put in the line
+    /// and the claim alike, the casts pushed in, then the equations Lean
+    /// states in a wider type than the name's, `(G : ℝ) = g 0`, which meet
+    /// the name only cast up, with the identity elements the record drops.
+    /// None where the restating writes out no such name, or where Lean sees
+    /// the two as one through its `set` letters.
+    fn restated_by_defines(
+        &self,
+        just: &Justification,
+        met: &Meeting,
+        proof: &Printed,
+        says: &Printed,
+        claim: &Printed,
+    ) -> Option<super::super::doc::Proof> {
+        let read: BTreeSet<&str> =
+            met.read_outs().map(|r| r.unfold.name.as_str()).collect();
+        let defines: Vec<CitedDefine> = self
+            .cited_defines(&just.refs)
+            .into_iter()
+            .filter(|d| read.contains(&*d.name.text()))
+            .collect();
+        // The line as the claim faces, where the record met them turned.
+        let facing = match met.turned {
+            true => forms::turned_statement(says),
+            false => says.clone(),
+        };
+        if defines.is_empty()
+            || forms::one_term_once_set(&facing, claim, &self.set_values())
+        {
+            return None;
+        }
+        let read_line =
+            match met.turned && matches!(relation_symbol(says), Some("=" | "≠")) {
+                true => t::symm(t::hyp("h")),
+                false => t::hyp("h"),
+            };
+        let (wider, own): (Vec<&CitedDefine>, Vec<&CitedDefine>) = defines
+            .iter()
+            .partition(|d| value_wider(d, &self.writer).is_some());
+        let equations = |of: Vec<&CitedDefine>| -> Vec<super::super::doc::Rule> {
+            of.into_iter()
+                .map(|d| t::forwards(t::hyp(&d.proof)))
+                .collect()
+        };
+        let laws: Option<BTreeSet<&'static str>> =
+            met.identities().map(super::terms::identity_lemma).collect();
+        let after = equations(wider)
+            .into_iter()
+            .chain(laws?.into_iter().map(|l| t::forwards(t::lemma(l))))
+            .collect();
+        let written = |rules: Vec<super::super::doc::Rule>| {
+            (!rules.is_empty())
+                .then(|| t::simp_only(false, None, rules, Some(t::at_h(true))))
+        };
+        let steps = written(equations(own))
+            .into_iter()
+            .chain([t::push_cast(Some(t::at_h(true)))])
+            .chain(written(after))
+            .chain([match forms::relation_types_agree(says, claim) {
+                true => Tactic::Exact(read_line),
+                false => t::exact_mod_cast(read_line),
+            }])
+            .collect();
+        Some(doc::Proof::By(t::on_h(proof, steps)))
+    }
+
+    /// A line restated with a function the header lets read out as its map
+    /// (`Meeting::read_outs`), S of `lim(n → ∞) S(n) = K` where the claim
+    /// writes S's sums: `proof`, the line, and the claim both rewritten by
+    /// the function's equation, `have h := hH3; simp +contextual (disch :=
+    /// omega) only [hD1] at h ⊢; exact h`, each argument in the function's
+    /// domain by the bounds it is under there. None where the two meet with
+    /// no such function read out.
+    fn restated_by_map(
+        &self,
+        met: &Meeting,
+        proof: &Printed,
+    ) -> Option<super::super::doc::Proof> {
+        let read: Vec<&str> = met
+            .read_outs()
+            .filter(|r| r.unfold.read.notation() == MAP)
+            .map(|r| r.unfold.name.as_str())
+            .collect();
+        let rules: Vec<super::super::doc::Rule> = self
+            .thm
+            .defines
+            .iter()
+            .filter(|d| match corpus::define_parts(&d.text) {
+                Route::Built(DefineParts::One(one)) => read.contains(&&*one.name),
+                _ => false,
+            })
+            .filter_map(|d| self.header_function_named(&d.label))
+            .map(|hyp| t::forwards(t::hyp(&hyp)))
+            .collect();
+        if rules.is_empty() {
+            return None;
+        }
+        Some(doc::Proof::By(t::on_h(
+            proof,
+            vec![
+                t::simp_only(
+                    true,
+                    Some(t::call("omega", vec![])),
+                    rules,
+                    Some(t::at_h(true)),
+                ),
+                Tactic::Exact(t::hyp("h")),
+            ],
+        )))
     }
 
     /// The line the checker found states a claim (`restated`), where it met
@@ -228,69 +345,6 @@ impl<'a> Proof<'a> {
         let claim = self.writer.formula(node).built()?;
         (says.untyped() == claim.untyped())
             .then_some(doc::Proof::By(Tactic::Exact(proof)))
-    }
-
-    /// A limit restated with a function the header lets written out at the
-    /// sequence's index (`domains_read`, `DomainSaid::LimitIndex`):
-    /// `proof`, the line's limit, taken to the claim's by `congr'`, the two
-    /// sequences one from n = 1 on, where the index is in the domain, by the
-    /// function's equation there: `hH3.congr' (Filter.eventually_atTop.mpr
-    /// ⟨1, by intro n hn; rw [hD2 n (by omega)]⟩)`. None where the step
-    /// applies no such function at one index.
-    fn limit_restated(
-        &self,
-        line: usize,
-        proof: &Printed,
-    ) -> Option<super::super::doc::Proof> {
-        let at: Vec<&AppliedDomain> = self
-            .rec
-            .domains_read
-            .get(&line)?
-            .iter()
-            .filter(|a| matches!(a.said, DomainSaid::LimitIndex))
-            .collect();
-        let [applied] = at.as_slice() else {
-            return None;
-        };
-        let hyp = self.header_function_named(applied.define()?)?;
-        let guarded = matches!(
-            self.header_equations.get(&hyp).map(|s| &bare_term(s).kind),
-            Some(TermKind::Quantified { guard: Some(_), .. })
-        );
-        let n = super::super::names::letter(&applied.arg.text());
-        let mut args = vec![t::hyp(&n)];
-        if guarded {
-            args.push(t::by_term(doc::Proof::By(t::call("omega", vec![]))));
-        }
-        let equation = super::terms::hyp_applied(&hyp, args);
-        let agree = t::by_term(doc::Proof::By(Tactic::Seq(vec![
-            Tactic::Intro(vec![n.clone(), "hn".to_string()]),
-            t::call("rw", vec![TacticArg::Rules(vec![t::forwards(equation)])]),
-        ])));
-        let eventually = Printed::applied(
-            "Filter.eventually_atTop.mpr",
-            Source::Mathlib,
-            vec![super::super::expr::anonymous(vec![
-                Printed::numeral("1", LeanType::Num(super::super::templates::Num::Int)),
-                agree,
-            ])],
-            LeanType::Prop,
-        );
-        let congr = Printed {
-            kind: TermKind::App {
-                head: Box::new(Printed {
-                    kind: TermKind::Field {
-                        inner: Box::new(t::bracket(proof.clone())),
-                        field: "congr'".to_string(),
-                    },
-                    ty: None,
-                }),
-                args: vec![super::super::doc::Arg::Explicit(eventually)],
-                explicit: false,
-            },
-            ty: Some(LeanType::Prop),
-        };
-        Some(doc::Proof::By(Tactic::Exact(congr)))
     }
 
     /// The proof of `wrapped`, a requires fact under the claim's "for all",
@@ -357,14 +411,8 @@ impl<'a> Proof<'a> {
             (DomainSaid::TakenFrom(_), _) => {
                 Route::no("a domain with points taken out, which a line says")
             }
-            (
-                DomainSaid::Member { .. }
-                | DomainSaid::SumRange { .. }
-                | DomainSaid::LimitIndex,
-                Some(fact),
-            ) => Route::Built(fact),
-            (DomainSaid::LimitIndex, None) => {
-                Route::no("a domain a sequence's index gives, outside its limit")
+            (DomainSaid::Member { .. } | DomainSaid::SumRange { .. }, Some(fact)) => {
+                Route::Built(fact)
             }
             (DomainSaid::Member { .. }, None) => {
                 Route::no("a domain the claim's member says, of a claim not peeled")
@@ -400,6 +448,10 @@ impl<'a> Proof<'a> {
             (DomainSaid::ShownReadOut { .. }, _) => Route::no(
                 "a domain the membership rule gives of the argument written out",
             ),
+            // Asked of a map alone, which Lean applies with no such fact.
+            (DomainSaid::Between { .. } | DomainSaid::Valued { .. }, _) => {
+                Route::no("a map's domain, which Lean does not ask")
+            }
         }
     }
 
@@ -833,13 +885,17 @@ impl<'a> Proof<'a> {
     /// its value (`forms::alike_once_set`), nothing is left. Where Lean
     /// casts such a letter to a type its value is not in, `(S 1 : ℚ)` of an
     /// S in ℤ, the cast stands around the value once it is put in, to be
-    /// pushed into it. A header function is read the same, by its value
-    /// (`define_values`).
+    /// pushed into it; and so does the cast a function's rule writes of its
+    /// letter, `((n + 1 : ℤ) : ℝ) + 1` of `d k = (k : ℝ) + 1` at n + 1
+    /// (`forms::casts_an_argument`). A header function is read the same, by
+    /// its value (`define_values`).
     pub(super) fn unfolds_to_casts(&self, one: &Printed, other: &Printed) -> bool {
         let values = self.define_values();
         !forms::alike_once_set(one, other, &values)
-            && (forms::casts_set_letter(one, &values)
-                || forms::casts_set_letter(other, &values))
+            && [one, other].into_iter().any(|side| {
+                forms::casts_set_letter(side, &values)
+                    || forms::casts_an_argument(side, &values)
+            })
     }
 
     /// How many sentences the line `line` writes, by the reference that
@@ -878,6 +934,9 @@ impl<'a> Proof<'a> {
     /// step names as an integer's `toNat`, cast back, `((2^p − 1).toNat :
     /// ℤ)`, is put back as the integer first where the line writes that
     /// integer outside any `toNat` (`put_back`), by its name's own equation.
+    /// A claim that something is in the whole of a type, x ∈ ℝ, holds by the
+    /// type whatever the line says (`terms::in_univ`): the page says it of x
+    /// where Lean has x's type and no statement.
     pub(super) fn proof_meeting(
         &self,
         proof: Printed,
@@ -888,10 +947,82 @@ impl<'a> Proof<'a> {
             .put_back(wanted)
             .filter(|b| b.integers.iter().any(|u| writes_outside_to_nat(says, u)));
         let Some(back) = back else {
-            return self.proof_meeting_as_written(proof, says, wanted);
+            return self
+                .proof_meeting_as_written(proof, says, wanted)
+                .or_else(|| super::terms::in_univ(wanted).map(Proved::Term));
         };
         let met = self.proof_meeting_as_written(proof, says, &back.left)?;
         Some(Proved::Term(back.then(met.term())))
+    }
+
+    /// The proof of `f = heldTo g X`, an equation of members of the functions
+    /// on X, from `proof` of `SameFunction f g X X`: the two held to X are one
+    /// (`heldTo_eq`), and one written as a member is itself held
+    /// (`heldTo_self`), by its membership. None where the two are no such
+    /// pair, or no line in scope gives a member's membership.
+    pub(super) fn held_members(
+        &self,
+        proof: &Printed,
+        says: &Printed,
+        wanted: &Printed,
+    ) -> Option<Printed> {
+        let forms::HeldEquation { left, right } = forms::held_equation(says, wanted)?;
+        let bridge =
+            |name: &str| t::bridge_lemma(name, doc::bridges::BridgeModule::Functions);
+        let itself = |(function, held): (&Printed, bool)| match held {
+            true => Some(None),
+            false => self.among_functions(function).map(|m| {
+                Some(applied_to(bridge("LeanBridges.Functions.heldTo_self"), m))
+            }),
+        };
+        let mut equal = applied_to(
+            fields(bridge("LeanBridges.Functions.heldTo_eq"), &["mpr"]),
+            proof.clone(),
+        );
+        if let Some(own) = itself(left)? {
+            let turned = projected(own, &["symm", "trans"]);
+            equal = applied_to(turned, t::bracket(equal));
+        }
+        if let Some(own) = itself(right)? {
+            equal = applied_to(projected(equal, &["trans"]), t::bracket(own));
+        }
+        Some(equal)
+    }
+
+    /// The proof that `function`, a letter for a member of a set of
+    /// functions, is one of the functions from X to Y the set is made from:
+    /// from the line in scope that introduces it, σ ∈ J, through each set J is
+    /// made as. None where no line introduces it, or its set is made
+    /// otherwise.
+    fn among_functions(&self, function: &Printed) -> Option<Printed> {
+        let TermKind::Letter(name) = &bare_term(function).kind else {
+            return None;
+        };
+        self.trees.values().flatten().find_map(|s| {
+            let (MEMBERSHIP, [letter, set]) = (s.node.notation(), s.node.children())
+            else {
+                return None;
+            };
+            let named = letter.is_name()
+                && super::super::names::letter(&letter.text()) == *name;
+            named
+                .then(|| self.member_among(set, s.proof.clone()))
+                .flatten()
+        })
+    }
+
+    /// `among_functions` of a member of `set`, by `member` of its membership.
+    fn member_among(&self, set: &Node, member: Printed) -> Option<Printed> {
+        match (set.notation(), set.children()) {
+            (FUNCTIONS_FROM, _) => Some(member),
+            (SET_BUILDER, [_, whole, _]) => {
+                self.member_among(whole, projected(member, &["1"]))
+            }
+            _ if set.is_name() => {
+                self.member_among(&self.define_value_tree(&set.text())?, member)
+            }
+            _ => None,
+        }
     }
 
     /// `proof_meeting` of `wanted` as it is written.
@@ -901,13 +1032,23 @@ impl<'a> Proof<'a> {
         says: &Printed,
         wanted: &Printed,
     ) -> Option<Proved> {
+        if let Some(met) = self.held_members(&proof, says, wanted) {
+            return Some(Proved::Term(met));
+        }
+        if forms::alike_once_held(says, wanted) {
+            return Some(Proved::Term(t::by_term(doc::Proof::By(t::reads_held(
+                proof,
+            )))));
+        }
         let meets = forms::meets(says, wanted, &self.set_values())?;
-        // A count is taken from ℕ to ℕ∞ or ℤ only as `forms_converted`
-        // takes it: a line counting one way meets one counting another not
-        // by its casts. The other meetings compare the two read alike, so
-        // their counts are in one form.
-        let counts = |t: &Printed| t.has_count(Natural) || t.has_count(Extended);
-        if (counts(says) || counts(wanted)) && matches!(meets, Meets::Casts { .. }) {
+        // A count is taken from ℕ to ℕ∞ only as `forms_converted` takes it:
+        // a line counting one way meets one counting another not by its
+        // casts. Two that count in ℕ alone may stand apart in casts, ℚ and
+        // ℝ. The other meetings compare the two read alike, so their counts
+        // are in one form.
+        let extended = says.has_count(Extended) || wanted.has_count(Extended);
+        let one_form = says.has_count(Natural) == wanted.has_count(Natural);
+        if (extended || !one_form) && matches!(meets, Meets::Casts { .. }) {
             return None;
         }
         Some(match meets {
@@ -972,9 +1113,6 @@ impl<'a> Proof<'a> {
                     },
                 }
             }
-            Meets::Naturals => Proved::Term(t::by_term(super::super::doc::Proof::By(
-                t::exact_mod_cast(proof),
-            ))),
         })
     }
 
@@ -1195,10 +1333,10 @@ impl<'a> Proof<'a> {
         };
         // An item the record met turned, or with identities dropped or a
         // listed set's members in another order, is met so; any other as
-        // it stands.
+        // it stands; the item's sentence is the first tree (`Cited::meetings`).
         let recorded = meeting.filter(|m| m.permuted || m.turned || m.drops_identity());
         let met = match recorded {
-            Some(m) => self.met_proof(read, written, claim, m),
+            Some(m) => self.met_proof(read, written, claim, m, Tree::First),
             None => self.proof_meeting(read, written, claim),
         }?;
         // Where the table does not say one tactic moves the casts, only two
@@ -1325,14 +1463,15 @@ impl<'a> Proof<'a> {
         if let (Some(claim), Some(says)) = (claim, says) {
             // The item met with the claim only with the parts of a notation
             // that stands in no order in another order (`Cited::meetings`,
-            // `Meeting::flips`): turned by the notation's lemmas.
+            // `Meeting::flips`): turned by the notation's lemmas, the item's
+            // sentence the first tree.
             if let Some(met) = meeting.filter(|m| {
                 !m.flips.is_empty()
                     && !m.drops_identity()
-                    && super::terms::flips_turned(m)
+                    && super::terms::flips_turned(&self.writer, m)
             }) {
                 if let Some(Proved::Term(t)) =
-                    self.met_proof(term.clone(), says, claim, met)
+                    self.met_proof(term.clone(), says, claim, met, Tree::First)
                 {
                     return Route::Built(super::super::doc::Proof::Term(t));
                 }
@@ -1345,7 +1484,8 @@ impl<'a> Proof<'a> {
                 .filter(|m| m.turned || m.drops_identity())
                 .filter(|_| agree)
             {
-                return match self.met_proof(term.clone(), says, claim, met) {
+                return match self.met_proof(term.clone(), says, claim, met, Tree::First)
+                {
                     Some(p) => Route::Built(super::super::doc::Proof::Term(p.term())),
                     None => Route::no("an item met otherwise than one tactic takes"),
                 };
@@ -1361,6 +1501,18 @@ impl<'a> Proof<'a> {
             let by_norm_cast = one_type
                 && super::super::casts::norm_cast_moves_all(says)
                 && super::super::casts::norm_cast_moves_all(claim);
+            // Where `norm_cast` does not and `push_cast` moves every cast
+            // within the sides of each relation of both, a numeral's integer
+            // power cast whole among them (`CastOp::NumeralIntPow`), the two
+            // pushed down alike are one statement: `push_cast at h ⊢; exact
+            // h`. Not where the line is in a narrower field than the
+            // claim's, which `push_cast` does not lift.
+            let fields = super::super::spelling::fields_of;
+            let by_push_cast = one_type
+                && !by_norm_cast
+                && fields(says).last() >= fields(claim).last()
+                && super::super::casts::push_cast_moves_all_in_sides(says)
+                && super::super::casts::push_cast_moves_all_in_sides(claim);
             match self.proof_meeting(term.clone(), says, claim) {
                 Some(Proved::Term(t)) if agree => {
                     return Route::Built(super::super::doc::Proof::Term(t))
@@ -1369,6 +1521,15 @@ impl<'a> Proof<'a> {
                     return Route::Built(super::super::doc::Proof::By(
                         super::super::tactics::exact_mod_cast(term),
                     ))
+                }
+                Some(Proved::Term(_) | Proved::Cast { .. }) if by_push_cast => {
+                    return Route::Built(super::super::doc::Proof::By(t::on_h(
+                        &term,
+                        vec![
+                            t::push_cast(Some(t::at_h(true))),
+                            Tactic::Exact(t::hyp("h")),
+                        ],
+                    )))
                 }
                 // Identity elements dropped, or a cast `norm_cast` does not
                 // move, are no fact a tactic is known to take the one to the
@@ -1436,7 +1597,7 @@ impl<'a> Proof<'a> {
                 )
             });
             let only_permuted = meeting.is_some_and(|m| {
-                m.permuted_only() && super::terms::permuted_only_listed(m)
+                m.permuted_only() && super::terms::permuted_only_listed(&self.writer, m)
             });
             if listed && only_permuted {
                 return Route::Built(super::super::doc::Proof::By(reordered(
@@ -1617,11 +1778,11 @@ impl<'a> Proof<'a> {
                             return Route::Built(super::super::doc::Proof::Term(p));
                         }
                     }
-                    // A "there is", whose relations and casts the table says
-                    // `norm_cast` takes across.
+                    // A "there is", or an "or" of statements, whose relations
+                    // and casts the table says `norm_cast` takes across.
                     // The claim as the goal then has it, each such term the
                     // cast of its number.
-                    THERE_IS | THERE_IS_SOME
+                    THERE_IS | THERE_IS_SOME | DISJUNCTION
                         if super::super::casts::norm_cast_crosses(
                             says,
                             &self.numbers_put(node, claim),
@@ -1640,6 +1801,41 @@ impl<'a> Proof<'a> {
                         }
                     }
                 }
+            }
+            // The checker met the item as written, and the two are one
+            // statement with their casts gone and each rule read where it is
+            // applied (`forms::beta_reduced`): a series' value, whose terms
+            // the item casts one by one and the claim as a sum. `push_cast`
+            // brings the casts of both to the letters.
+            let said_bare = super::super::casts::norm_cast_form(&reduced);
+            let claim_read = super::super::doc::forms::beta_reduced(claim);
+            let claim_bare = super::super::casts::norm_cast_form(&claim_read);
+            let to_letters = super::super::casts::push_cast_reaches_letters;
+            let one_pushed = one_type
+                && to_letters(&reduced)
+                && to_letters(&claim_read)
+                && fields(says).last() >= fields(claim).last()
+                && !matches!(facing, Some(Facing::Turned))
+                && forms::alike_once_set(&said_bare, &claim_bare, &values);
+            if as_written && one_pushed {
+                return Route::Built(super::super::doc::Proof::By(t::on_h(
+                    &term,
+                    vec![
+                        t::push_cast(Some(t::at_h(true))),
+                        Tactic::Exact(t::hyp("h")),
+                    ],
+                )));
+            }
+            // The checker met the item as written, and Lean writes one set
+            // two ways in the two: the domain of functions combined at each
+            // point as the common part of theirs, `D ∩ D`, where the item
+            // writes the set its letter is typed on, `D`. The lemmas of
+            // `forms::one_once_intersected` take both to the one form.
+            let once = forms::one_once_intersected(says, claim);
+            if let Some(rules) = once.filter(|_| as_written) {
+                return Route::Built(super::super::doc::Proof::By(t::simpa_only(
+                    rules, term,
+                )));
             }
             return several_ways(apart(node, &reduced, claim, &values, facing));
         }
@@ -1663,6 +1859,56 @@ impl<'a> Proof<'a> {
         statement: &Printed,
     ) -> Option<Printed> {
         left_side(statement).and_then(|wanted| self.first_proof(cited, k, &wanted))
+    }
+
+    /// The premise of a definition cited through a function the header lets,
+    /// `m ∈ A(j)` read as `m ∈ {m ∈ {1, …, x} : …}` by A's define: the line
+    /// the checker read it from, rewritten by the function's equation at the
+    /// argument (`header_functions_applied`). None where the line so written
+    /// out is not the premise Lean asks.
+    pub(super) fn premise_through_headers(
+        &self,
+        just: &Justification,
+        cited: &Cited,
+        k: usize,
+        statement: &Printed,
+    ) -> Option<Printed> {
+        let wanted = left_side(statement)?;
+        let headers = self.header_functions_applied(just).built()?;
+        let [First {
+            by: SuppliedBy::Line(at),
+            ..
+        }] = cited.firsts.get(k)?.as_slice()
+        else {
+            return None;
+        };
+        let line = self.line_part(at).built()?;
+        let written = headers
+            .iter()
+            .fold(line.node.clone(), |n, h| self.put_define(&n, &h.define));
+        let says = self.writer.formula(&written).built()?;
+        if headers.is_empty()
+            || !super::super::doc::forms::taken_as_is(
+                &wanted,
+                &says,
+                &self.define_values(),
+            )
+        {
+            return None;
+        }
+        let rules = headers
+            .iter()
+            .map(|h| t::forwards(h.equation.clone()))
+            .collect();
+        let at_h = doc::Location::Hypothesis("h".to_string());
+        let rewrite = t::call(
+            "rw",
+            vec![TacticArg::Rules(rules), TacticArg::At(vec![at_h])],
+        );
+        Some(t::by_term(doc::Proof::By(t::on_h(
+            &line.proof,
+            vec![rewrite, Tactic::Exact(t::hyp("h"))],
+        ))))
     }
 
     /// What proves a fact a definition's right side asks, `wanted` as Lean
@@ -1737,37 +1983,31 @@ impl<'a> Proof<'a> {
     /// apart at every "and", that the record's part `owed` is: the one at
     /// its place; a phrase whose meaning Lean writes as several parts, `W
     /// is a clique of size at least 1` as `1 ≤ |W| ∧ ∀ Y …`, those parts
-    /// from its place, joined; or, where the parts from its place on,
-    /// joined, meet it and that one alone does not, those, as Lean's
-    /// pattern gives them to the name that takes the rest. None where the
-    /// writer does not write the record's part, or the statement has too
-    /// few parts for it.
+    /// from its place; or, where the parts from its place on meet it and
+    /// that one alone does not, those, as Lean's pattern gives them to the
+    /// name that takes the rest. Several parts are the one "and" the
+    /// statement holds them in, grouped as it groups them
+    /// (`StatedBody::spanning`). None where the writer does not write the
+    /// record's part, or the statement holds no such "and".
     pub(super) fn stated_part(
         &self,
-        stated: &[Printed],
+        stated: &StatedBody<'_>,
         owed: &ObtainedPart,
     ) -> Option<Printed> {
-        let single = stated.get(owed.owed)?;
+        let single = stated.parts.get(owed.owed)?;
         let written = self.writer.formula(&owed.owed_written).built()?;
-        let joined = |parts: &[Printed]| {
-            parts.iter().cloned().rev().reduce(|right, left| Printed {
-                kind: super::super::doc::TermKind::Infix {
-                    op: super::super::doc::Op::AND,
-                    lhs: Box::new(left),
-                    rhs: Box::new(right),
-                },
-                ty: Some(super::super::doc::LeanType::Prop),
-            })
-        };
-        let several = super::conversions::conjoined_parts(&written).len();
+        let several =
+            super::conversions::parts_along(&written, &owed.owed_written, &self.writer)
+                .len();
         if several > 1 {
-            return joined(stated.get(owed.owed..owed.owed + several)?);
+            return stated.spanning(owed.owed, several, &self.writer);
         }
         let values = self.set_values();
         let meets = |p: &Printed| {
             super::super::doc::forms::meets(p, &written, &values).is_some()
         };
-        match joined(&stated[owed.owed..]) {
+        let rest = stated.parts.len() - owed.owed;
+        match stated.spanning(owed.owed, rest, &self.writer) {
             Some(rest) if !meets(single) && meets(&rest) => Some(rest),
             _ => Some(single.clone()),
         }
@@ -1898,7 +2138,7 @@ impl<'a> Proof<'a> {
             .node
             .walk()
             .into_iter()
-            .find(|n| self.writer.grammar.print(n) == named.term)?;
+            .find(|n| n.spelt_alike(&named.term))?;
         let mut plain = self.writer.with_letters(self.writer.letters.clone());
         plain.integers.retain(|i| i.proof.untyped() != h.untyped());
         let at = plain.carrier(&node).built()?;
@@ -2214,7 +2454,21 @@ impl<'a> Proof<'a> {
             // applied to the other, `hH4 s8_1a`, as Mathlib's `Set.MapsTo`
             // and `⊆` each take a membership to one.
             // A "for all" line takes the member itself first, `hH6 x h_x`.
-            SuppliedBy::Through { carrier, member } => {
+            // Turned back where the record met it from its other side.
+            SuppliedBy::Through {
+                carrier,
+                member,
+                meeting: at_member,
+            } => {
+                let faced = |p: Printed| match at_member {
+                    Some(met) if met.turned => {
+                        match super::terms::turned_at(p, wanted, &met.turns) {
+                            Some(p) => Route::Built(p),
+                            None => Route::no("a line turned where no lemma turns it"),
+                        }
+                    }
+                    _ => Route::Built(p),
+                };
                 let ProofSays { proof: c, says } = match self.line_proof(carrier) {
                     Route::Built(p) => p,
                     Route::Declined(d) => return Route::Declined(d),
@@ -2228,7 +2482,10 @@ impl<'a> Proof<'a> {
                     ..
                 } = &bare_term(&says).kind
                 {
-                    return self.member_term(member, *n).map(|x| applied_to(c, x));
+                    return match self.member_term(member, *n) {
+                        Route::Built(x) => faced(applied_to(c, x)),
+                        declined => declined,
+                    };
                 }
                 let (m, m_says) = match &**member {
                     SuppliedBy::Bound { letter } => (bound_proof(letter), None),
@@ -2238,8 +2495,9 @@ impl<'a> Proof<'a> {
                     },
                 };
                 // A range Lean writes as a `Finset` where it is counted over
-                // and as a `Set` in a subset: a membership crosses between
-                // the two by `Finset.mem_Icc`, each the bounds alike.
+                // and as a `Set` in a subset or a function's type: a
+                // membership crosses between the two by `Finset.mem_Icc`,
+                // each the bounds alike.
                 let crossed = |p: Printed,
                                from: Option<&Printed>,
                                to: Option<&Printed>| {
@@ -2255,7 +2513,7 @@ impl<'a> Proof<'a> {
                     )
                 };
                 let (small, big) =
-                    subset_sides(&says).map(|s| (s.smaller, s.larger)).unzip();
+                    sets_carried(&says).map(|s| (s.from, s.into)).unzip();
                 let m = crossed(m, m_says.as_ref(), small.as_ref());
                 let c = match small {
                     Some(_) => {
@@ -2282,7 +2540,7 @@ impl<'a> Proof<'a> {
                             super::super::names::letter(letter),
                             letter_ty.clone(),
                         );
-                        Route::Built(applied_to(applied_to(c, x), m))
+                        faced(applied_to(applied_to(c, x), m))
                     }
                     _ => Route::Built(applied_to(c, m)),
                 };
@@ -2342,7 +2600,7 @@ impl<'a> Proof<'a> {
                 let turned = met
                     .flips
                     .iter()
-                    .any(|f| super::terms::turns_notation(&f.notation));
+                    .any(|f| super::terms::turns_notation(&self.writer, &f.notation));
                 if !met.drops_identity() && turned {
                     if let super::super::doc::TermKind::Infix { op, .. } =
                         &unparenthesized(wanted).kind
@@ -2369,11 +2627,7 @@ impl<'a> Proof<'a> {
                     }
                 }
                 if !met.drops_identity() {
-                    return Route::Built(Printed::constant(
-                        "rfl",
-                        super::super::doc::Source::Core,
-                        super::super::doc::LeanType::Prop,
-                    ));
+                    return Route::Built(super::super::sets::identity_proof(wanted));
                 }
                 let mut rules: Vec<&'static str> = Vec::new();
                 for d in met.identities() {
@@ -2418,6 +2672,32 @@ impl<'a> Proof<'a> {
                                 .is_some_and(|f| f.is_truth())
                     })
                     .collect();
+                // A part whose phrase Lean writes out as an "and" of its own
+                // is one part of the page's, x cuts a to b into n pieces:
+                // the parts as the page joins them, each whole.
+                if asked.len() > stated.len() {
+                    let whole = joined_from_left(wanted, stated.len());
+                    let mut proof: Option<Printed> = None;
+                    for (part, by) in whole.into_iter().flatten().zip(&stated) {
+                        let made = match self.supplied_proof(
+                            &by.by,
+                            &part,
+                            by.meeting.as_ref(),
+                        ) {
+                            Route::Built(p) => p,
+                            Route::Declined(d) => return Route::Declined(d),
+                        };
+                        proof = Some(match proof {
+                            Some(left) => {
+                                super::super::expr::anonymous(vec![left, made])
+                            }
+                            None => made,
+                        });
+                    }
+                    if let Some(proof) = proof {
+                        return Route::Built(proof);
+                    }
+                }
                 if asked.len() != stated.len() {
                     return Route::no("an \"and\" Lean joins otherwise than the page");
                 }
@@ -2493,16 +2773,7 @@ impl<'a> Proof<'a> {
         if count < 2 {
             return None;
         }
-        // The page joins a line's sentences from the left.
-        let mut parts = Vec::new();
-        let mut rest = wanted.clone();
-        for _ in 1..count {
-            let AndSides { left, right } = and_sides(&rest)?;
-            parts.push(right);
-            rest = left;
-        }
-        parts.push(rest);
-        parts.reverse();
+        let parts = joined_from_left(wanted, count)?;
         // Those of the line's turns that stand in sentence `k` of the "and".
         let met = |k: usize| -> Option<Meeting> {
             let mut prefix = vec![0; count - 1 - k];
@@ -2612,9 +2883,12 @@ impl<'a> Proof<'a> {
     }
 
     /// The proof of `wanted` from `proof` of `says`, the line that supplies
-    /// it, met as the checker met them (`meeting`). An "and" whose parts
-    /// stand in different types, `1 + 1/(N : ℚ) ≠ 1 ∧ |1 + 1/(N : ℝ) − 1| <
-    /// p` for the same in ℝ, is met part by part.
+    /// it, met as the checker met them (`meeting`). Every record of a line
+    /// meeting what is asked of it holds the line as the second tree
+    /// (`Supplied::meeting`, `First::meeting`, `Condition::meeting`,
+    /// `CheckedTheorem::link_meetings`), and so does `meeting`. An "and"
+    /// whose parts stand in different types, `1 + 1/(N : ℚ) ≠ 1 ∧ |1 + 1/(N
+    /// : ℝ) − 1| < p` for the same in ℝ, is met part by part.
     pub(super) fn said_proof(
         &self,
         proof: Printed,
@@ -2630,6 +2904,11 @@ impl<'a> Proof<'a> {
         }
         if let Some(p) = self.parts_apart(&proof, &says, wanted) {
             return Route::Built(p);
+        }
+        // A function said held to its domain by the one and not the other,
+        // whose values Lean types on the one side alone.
+        if forms::alike_once_held(&says, wanted) {
+            return Route::Built(t::by_term(doc::Proof::By(t::reads_held(proof))));
         }
         // A line of numerals and functions of them alone for a statement of
         // the same in another type or turned, `(0 ^ 2 : ℤ) = 0` for `0 ^ 2
@@ -2674,13 +2953,15 @@ impl<'a> Proof<'a> {
                     None => Route::no("a line turned where no lemma turns it"),
                 };
             }
-            if met.permuted_only() && super::terms::permuted_only_listed(met) {
+            if met.permuted_only()
+                && super::terms::permuted_only_listed(&self.writer, met)
+            {
                 let equation = relation_symbol(wanted) == Some("=");
                 return Route::Built(super::super::tactics::by_term(
                     super::super::doc::Proof::By(reordered(&proof, equation)),
                 ));
             }
-            return match self.met_proof(proof, &says, wanted, met) {
+            return match self.met_proof(proof, &says, wanted, met, Tree::Second) {
                 Some(p) => Route::Built(p.term()),
                 None => Route::no("a line met otherwise than one tactic takes"),
             };
@@ -2715,29 +2996,6 @@ impl<'a> Proof<'a> {
                 Some(p) => Route::Built(p),
                 None => Route::no("a number's own line asked for more than it says"),
             };
-        }
-        // A differentiability Lean asks over a domain that is all of its
-        // type, `∀ y ∈ Set.univ, Set.univ ∈ nhds y ∧ DifferentiableAt ℝ f y`,
-        // of a line that says the derivative alone, as of f between number
-        // systems: the whole type about each point taken as true, then the
-        // line.
-        if super::super::spelling::whole_about_a_point(wanted)
-            && !super::super::spelling::whole_about_a_point(&says)
-        {
-            return Route::Built(t::by_term(super::super::doc::Proof::By(
-                Tactic::Seq(vec![
-                    t::simp_only(
-                        false,
-                        None,
-                        vec![
-                            t::forwards(t::lemma("Filter.univ_mem")),
-                            t::forwards(t::lemma("true_and")),
-                        ],
-                        None,
-                    ),
-                    Tactic::Exact(proof),
-                ]),
-            )));
         }
         // A line in another type than Lean asks, `(10^(k + 1) : ℤ) > 0` for
         // `0 < (10^(k + 1) : ℚ)`, is taken across by `exact_mod_cast`, where
@@ -2872,10 +3130,52 @@ impl<'a> Proof<'a> {
         if !forms::relation_types_agree(&says, wanted) {
             return Route::no("a line whose type is known on one side alone");
         }
-        match self.proof_meeting(proof, &says, wanted) {
-            Some(p) => Route::Built(p.term()),
-            None => Route::no("a line that does not meet it"),
+        if let Some(p) = self.proof_meeting(proof.clone(), &says, wanted) {
+            return Route::Built(p.term());
         }
+        // A line whose statement and the one wanted are alike as `norm_cast`
+        // leaves them, every cast of both one it moves
+        // (`casts::norm_cast_form`): the line `|x − a| > 0` beside a
+        // complex item's `‖(x : ℂ) - (a : ℂ)‖ > 0`, `exact_mod_cast`.
+        // An order written facing the other way is the line turned first.
+        let by_norm_cast = super::super::casts::norm_cast_moves_all(&says)
+            && super::super::casts::norm_cast_moves_all(wanted);
+        let turn = order_turn(&says, wanted);
+        let faced = turn.as_ref().map_or(says.clone(), |t| t.faced.clone());
+        let formed = super::super::doc::forms::alike_once_set(
+            &super::super::casts::norm_cast_form(&faced),
+            &super::super::casts::norm_cast_form(wanted),
+            &self.set_values(),
+        );
+        // One set Lean writes two ways in the line and what is asked, the
+        // domain of functions combined at each point as the common part of
+        // theirs, `D ∩ D`, beside the set an item's letter is typed on, `D`:
+        // the lemmas of `forms::one_once_intersected` take both to the one
+        // form.
+        let once = forms::one_once_intersected(&says, wanted);
+        if let Some(rules) = once.filter(|_| !(by_norm_cast && formed)) {
+            return Route::Built(t::by_term(doc::Proof::By(t::simpa_only(
+                rules, proof,
+            ))));
+        }
+        if !(by_norm_cast && formed) {
+            return Route::no("a line that does not meet it");
+        }
+        // A relation under a "for all" in another type is taken across there
+        // (`casts_under`).
+        if forms::relations_inside_apart(&faced, wanted) {
+            return match self.casts_under(proof, &says, wanted) {
+                Some(p) => Route::Built(p),
+                None => Route::no("a line in another type under its \"for all\""),
+            };
+        }
+        let proof = match turn {
+            Some(t) => turned_order(t.lemma, proof),
+            None => proof,
+        };
+        Route::Built(t::by_term(super::super::doc::Proof::By(t::exact_mod_cast(
+            proof,
+        ))))
     }
 
     /// `wanted` with each number the step names as an integer's `toNat`,
@@ -3187,7 +3487,7 @@ impl<'a> Proof<'a> {
     /// Lean write it.
     pub(super) fn kind_fact(&self, d: usize) -> Route<(Node, Printed)> {
         let line = &self.thm.defines[d];
-        let members = &self.sources.checked.grammar.members;
+        let members = &self.sources.grammar.members;
         let kinded = match line.kinded(&self.thm.path, members) {
             Ok(Some(k)) => k,
             Ok(None) => return Route::no("a define of a kind with no reason"),
@@ -3199,6 +3499,22 @@ impl<'a> Proof<'a> {
         };
         self.writer.formula(&fact).map(|says| (fact, says))
     }
+}
+
+/// The `count` parts of `term`, an "and" the page joins from the left,
+/// `(A ∧ B) ∧ C` of three, each whole, whatever "and"s it holds itself. None
+/// where the left side runs out of "and"s first.
+fn joined_from_left(term: &Printed, count: usize) -> Option<Vec<Printed>> {
+    let mut parts = Vec::new();
+    let mut rest = term.clone();
+    for _ in 1..count {
+        let AndSides { left, right } = and_sides(&rest)?;
+        parts.push(right);
+        rest = left;
+    }
+    parts.push(rest);
+    parts.reverse();
+    Some(parts)
 }
 
 /// Of a set of the parts of Y with j elements counted as some natural

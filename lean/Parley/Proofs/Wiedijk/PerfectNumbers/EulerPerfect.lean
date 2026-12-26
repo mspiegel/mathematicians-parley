@@ -3,7 +3,6 @@ module
 public import PowerTactics
 public import Batteries.Tactic.Init
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Group.Nat.Defs
@@ -12,8 +11,6 @@ public import Mathlib.Algebra.GroupWithZero.Nat
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Field.Power
 public import Mathlib.Algebra.Order.GroupWithZero.Basic
-public import Mathlib.Algebra.Ring.Int.Defs
-public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Basic.FunLike.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Finset.Defs
@@ -44,7 +41,6 @@ public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.GCD
 public import Mathlib.Tactic.NormNum.Ineq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.NormNum.Prime
 public import Mathlib.Tactic.Positivity
@@ -68,7 +64,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.PerfectNumbers.EulerPerfect
 
-theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : Even n) (hH3 : ArithmeticFunction.sigma 1 n.toNat = 2 * n.toNat) :
+theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : (2 : ℤ) ∣ n) (hH3 : 0 < n ∧ (ArithmeticFunction.sigma 1 n.toNat : ℤ) = 2 * n) :
     (∃ p : ℤ, 0 < p ∧ (Nat.Prime (2 ^ p.toNat - 1 : ℤ).toNat ∧ (n : ℚ) = 2 ^ (p - 1) * (2 ^ p.toNat - 1))) := by
   -- 1. obtain k, m: lem:odd-part
   obtain ⟨k, s1a, m, s1b, ⟨s1c, s1d⟩⟩ := (Parley.Proofs.Wiedijk.PerfectNumbers.OddPart.odd_part (n := n) hH1)
@@ -82,9 +78,9 @@ theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : Even n) (hH3 : ArithmeticFu
       calc n = 2 ^ 0 * m := s2_1
         _ = m := by ring1
     -- 2.3. substitute n = m (line 2.2) into line 1
-    have s2_3 : Odd n := Eq.subst (motive := (fun t : ℤ => Odd t)) s2_2.symm s1c
+    have s2_3 : True ∧ ¬ (2 : ℤ) ∣ n := Eq.subst (motive := (fun t : ℤ => True ∧ ¬ (2 : ℤ) ∣ t)) s2_2.symm s1c
     -- 2.4. mun:not-both, from H2
-    have s2_4 : ¬ Odd n := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := n) hH2)
+    have s2_4 : ¬ (True ∧ ¬ (2 : ℤ) ∣ n) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := n) hH2)
     exact s2_4 s2_3
   -- 3. mun:nat0-nonzero m := k, from 2
   have s3 : 0 < k := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_nonzero (m := k) s1a s2)
@@ -98,26 +94,23 @@ theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : Even n) (hH3 : ArithmeticFu
   -- 6. inequalities, from 5
   have s6 : (2 ^ p.toNat - 1 : ℤ) > 1 := by linarith only [(show (2 : ℤ) < 2 ^ p.toNat by simpa only [pow_one] using s5)]
   -- 7. mun:pos-int-nat
-  have r356_1 : (0 : ℤ) < 2 ^ p.toNat - 1 := by linarith only [s6]
-  have s7 : (0 : ℤ) < 2 ^ p.toNat - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := (2 ^ p.toNat - 1 : ℤ)) r356_1)
+  have r358_1 : (0 : ℤ) < 2 ^ p.toNat - 1 := by linarith only [s6]
+  have s7 : (0 : ℤ) < 2 ^ p.toNat - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := (2 ^ p.toNat - 1 : ℤ)) r358_1)
   -- 8. mun:exponent-step a := 2, m := k, from D2
-  have s8 : (2 ^ p.toNat : ℤ) = 2 ^ k.toNat * 2 := by
-    simp only [hD2] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (2 : ℤ)) (m := k) s1a); push_cast at h; exact h)
+  have s8 : (2 ^ p.toNat : ℤ) = 2 ^ k.toNat * 2 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (2 : ℤ)) (m := k) s1a)
   -- 9. contradiction
   have s9 : ¬ (2 : ℤ) ∣ (2 ^ p.toNat - 1 : ℤ) := by
     intro hS2
     -- 9.1. mun:divides-self n := 2
     have s9_1 : (2 : ℤ) ∣ (2 : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_self (n := (2 : ℤ)))
-    -- 9.2. mun:divides-multiple e := 2, a := 2, x := 2^k, from 9.1
+    -- 9.2. mun:divides-multiple e := 2, a := 2, x := 2ᵏ, from 9.1
     have s9_2 : (2 : ℤ) ∣ (2 * 2 ^ k.toNat : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_multiple (e := (2 : ℤ)) (a := (2 : ℤ)) (x := (2 ^ k.toNat : ℤ)) s9_1)
     -- 9.3. substitute
     have s9_3 : (2 : ℤ) ∣ (2 ^ p.toNat : ℤ) := by
       have c1 : (2 * 2 ^ k.toNat : ℤ) = 2 ^ p.toNat := by linear_combination (-1) * s8
       have row1 : (2 : ℤ) ∣ (2 ^ p.toNat : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => (2 : ℤ) ∣ t)) c1 s9_2; push_cast at h ⊢; exact_mod_cast h)
       exact row1
-    -- 9.4. mun:divides-difference d := 2, a := 2^p, b := 2^p − 1, from S2, 9.3
+    -- 9.4. mun:divides-difference d := 2, a := 2ᵖ, b := 2ᵖ − 1, from S2, 9.3
     have s9_4 : (2 : ℤ) ∣ (2 ^ p.toNat - (2 ^ p.toNat - 1) : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_difference (d := (2 : ℤ)) (a := (2 ^ p.toNat : ℤ)) (b := (2 ^ p.toNat - 1 : ℤ)) s9_3 hS2)
     -- 9.5. substitute
     have s9_5 : (2 : ℤ) ∣ (1 : ℤ) := by
@@ -127,23 +120,23 @@ theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : Even n) (hH3 : ArithmeticFu
     -- 9.6. mun:divides-one d := 2, from 9.5
     have s9_6 : (2 : ℤ) = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_one (d := (2 : ℤ)) (by norm_num) s9_5)
     exact absurd s9_6 (by norm_num)
-  -- 10. mun:prime-coprime p := 2, a := 2^p − 1, from 9
-  have r389_1 : Nat.Prime (2 : ℤ).toNat := by exact Parley.Items.Stdlib.Divisibility.mun_two_prime
-  have s10 : (Int.gcd (2 : ℤ) (2 ^ p.toNat - 1 : ℤ) : ℤ) = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_prime_coprime (p := (2 : ℤ)) (by norm_num) r389_1 (a := (2 ^ p.toNat - 1 : ℤ)) s9)
-  -- 11. mun:coprime-power a := 2, b := 2^p − 1, k := p, from 10
+  -- 10. mun:prime-coprime p := 2, a := 2ᵖ − 1, from 9
+  have r391_1 : Nat.Prime (2 : ℤ).toNat := by exact Parley.Items.Stdlib.Divisibility.mun_two_prime
+  have s10 : (Int.gcd (2 : ℤ) (2 ^ p.toNat - 1 : ℤ) : ℤ) = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_prime_coprime (p := (2 : ℤ)) (by norm_num) r391_1 (a := (2 ^ p.toNat - 1 : ℤ)) s9)
+  -- 11. mun:coprime-power a := 2, b := 2ᵖ − 1, k := p, from 10
   have s11 : (Int.gcd (2 ^ p.toNat : ℤ) (2 ^ p.toNat - 1 : ℤ) : ℤ) = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_coprime_power (a := (2 : ℤ)) (b := (2 ^ p.toNat - 1 : ℤ)) (k := p) (le_of_lt hD2_pos) s10)
   -- 12. mun:prime-coprime p := 2, a := m
-  have r396_1 : Nat.Prime (2 : ℤ).toNat := by exact Parley.Items.Stdlib.Divisibility.mun_two_prime
-  have r396_2 : ¬ (2 : ℤ) ∣ m := by exact (Parley.Items.Stdlib.Divisibility.mun_odd_not_divisible (n := m) s1c)
-  have s12 : (Int.gcd (2 : ℤ) m : ℤ) = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_prime_coprime (p := (2 : ℤ)) (by norm_num) r396_1 (a := m) r396_2)
+  have r398_1 : Nat.Prime (2 : ℤ).toNat := by exact Parley.Items.Stdlib.Divisibility.mun_two_prime
+  have r398_2 : ¬ (2 : ℤ) ∣ m := by exact (Parley.Items.Stdlib.Divisibility.mun_odd_not_divisible (n := m) s1c)
+  have s12 : (Int.gcd (2 : ℤ) m : ℤ) = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_prime_coprime (p := (2 : ℤ)) (by norm_num) r398_1 (a := m) r398_2)
   -- 13. mun:coprime-power a := 2, b := m, from 12
   have s13 : (Int.gcd (2 ^ k.toNat : ℤ) m : ℤ) = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_coprime_power (a := (2 : ℤ)) (b := m) (k := k) s1a s12)
   -- 14. calculation
-  have r404_1 : Nat.Prime (2 : ℤ).toNat := by exact Parley.Items.Stdlib.Divisibility.mun_two_prime
+  have r406_1 : Nat.Prime (2 : ℤ).toNat := by exact Parley.Items.Stdlib.Divisibility.mun_two_prime
   have s14 : (ArithmeticFunction.sigma 1 (2 ^ k.toNat) : ℤ) = 2 ^ p.toNat - 1 := by
     qify
     calc (ArithmeticFunction.sigma 1 (2 ^ k.toNat) : ℚ) = (∑ j ∈ Finset.Icc (0 : ℤ) k, (2 ^ j.toNat : ℚ)) := by
-          have hI : (ArithmeticFunction.sigma 1 (2 ^ k.toNat) : ℚ) = (∑ j ∈ Finset.Icc (0 : ℤ) k, (2 ^ j.toNat : ℚ)) := by exact_mod_cast ((Parley.Items.Stdlib.Divisibility.thm_sigma_prime_power (p := (2 : ℤ)) (by norm_num) r404_1 (k := k) s1a))
+          have hI : (ArithmeticFunction.sigma 1 (2 ^ k.toNat) : ℚ) = (∑ j ∈ Finset.Icc (0 : ℤ) k, (2 ^ j.toNat : ℚ)) := by exact_mod_cast ((Parley.Items.Stdlib.Divisibility.thm_sigma_prime_power (p := (2 : ℤ)) (by norm_num) r406_1 (k := k) s1a))
           exact hI
       _ = (1 - 2 ^ (k + 1).toNat) / (1 - 2) := by
           have hI : (∑ j ∈ Finset.Icc (0 : ℤ) k, (2 ^ j.toNat : ℚ)) = (1 - 2 ^ (k + 1).toNat) / (1 - 2) := by (have h := ((Parley.Proofs.Wiedijk.GeometricSeries.GeometricSum.geometric_sum (a := (2 : ℝ)) (by norm_num) (n := k) s1a)); rify; exact_mod_cast h)
@@ -155,44 +148,42 @@ theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : Even n) (hH3 : ArithmeticFu
   -- 15. calculation
   have s15 : (2 ^ p.toNat - 1) * (ArithmeticFunction.sigma 1 m.toNat : ℤ) = 2 ^ p.toNat * m := by
     calc (2 ^ p.toNat - 1) * (ArithmeticFunction.sigma 1 m.toNat : ℤ) = (ArithmeticFunction.sigma 1 (2 ^ k.toNat) : ℤ) * (ArithmeticFunction.sigma 1 m.toNat : ℤ) := congrArg (fun t : ℤ => t * (ArithmeticFunction.sigma 1 m.toNat : ℤ)) s14.symm
-      _ = (ArithmeticFunction.sigma 1 (2 ^ k.toNat * m).toNat : ℤ) := by
-          have hI : (ArithmeticFunction.sigma 1 (2 ^ k.toNat * m).toNat : ℤ) = (ArithmeticFunction.sigma 1 (2 ^ k.toNat) : ℤ) * (ArithmeticFunction.sigma 1 m.toNat : ℤ) := by exact ((Parley.Items.Stdlib.Divisibility.thm_sigma_multiplicative (m := (2 ^ k.toNat : ℤ)) (pow_pos (by norm_num) _) (n := m) s1b s13))
-          exact hI.symm
+      _ = (ArithmeticFunction.sigma 1 (2 ^ k.toNat * m).toNat : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.thm_sigma_multiplicative (m := (2 ^ k.toNat : ℤ)) (pow_pos (by norm_num) _) (n := m) s1b s13).symm
       _ = (ArithmeticFunction.sigma 1 n.toNat : ℤ) := congrArg (fun t : ℤ => (ArithmeticFunction.sigma 1 t.toNat : ℤ)) s1d.symm
-      _ = 2 * n := by exact ((Parley.Items.Stdlib.Divisibility.def_perfect (n := n) hH1)).mp hH3
+      _ = 2 * n := hH3.2
       _ = 2 ^ p.toNat * m := by linear_combination (2) * s1d + (-m) * s8
   -- 16. mun:sigma-nat n := m
   have s16 : 0 < (ArithmeticFunction.sigma 1 m.toNat : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_sigma_nat (n := m) s1b)
   -- 17. algebra, from 15
   have s17 : m * 2 ^ p.toNat = (2 ^ p.toNat - 1) * (ArithmeticFunction.sigma 1 m.toNat : ℤ) := by linear_combination (-1) * s15
-  -- 18. def:divides d := 2^p − 1, n := m·2^p, from 16, 17
+  -- 18. def:divides d := 2ᵖ − 1, n := m·2ᵖ, from 16, 17
   have s18 : (2 ^ p.toNat - 1 : ℤ) ∣ m * 2 ^ p.toNat := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (2 ^ p.toNat - 1 : ℤ)) (n := m * 2 ^ p.toNat))).mpr ⟨(ArithmeticFunction.sigma 1 m.toNat : ℤ), s17⟩
-  -- 19. thm:coprime-divides x := m, c := 2^p, n := 2^p − 1, from 7, 11, 18
+  -- 19. thm:coprime-divides x := m, c := 2ᵖ, n := 2ᵖ − 1, from 7, 11, 18
   have s19 : (2 ^ p.toNat - 1 : ℤ) ∣ m := by exact (Parley.Items.Stdlib.Divisibility.thm_coprime_divides (x := m) (c := (2 ^ p.toNat : ℤ)) (n := (2 ^ p.toNat - 1 : ℤ)) s7 s18 s11)
   have hD3_kind : ∃ m₀ : ℤ, 0 < m₀ ∧ (m₀ : ℚ) = (m : ℚ) / (2 ^ p.toNat - 1) := by
     have hI : ∃ m₀ : ℤ, 0 < m₀ ∧ (m₀ : ℚ) = (m : ℚ) / (2 ^ p.toNat - 1) := by (have h := (((Parley.Items.Stdlib.Divisibility.mun_divides_quotient (n := m) s1b (d := (2 ^ p.toNat - 1 : ℤ)) s7)).mp s19); push_cast at h ⊢; exact h)
     exact hI
   obtain ⟨c, hD3_pos, hD3⟩ := hD3_kind
   -- 20. algebra, from D3
-  have r436_1 : (2 ^ p.toNat - 1 : ℤ) ≠ 0 := by exact s7.ne'
+  have r438_1 : (2 ^ p.toNat - 1 : ℤ) ≠ 0 := by exact s7.ne'
   have s20 : m = (2 ^ p.toNat - 1) * c := by
     qify at ⊢
     simp only [hD3] at ⊢
     push_cast at ⊢
-    have hz1 : (2 ^ p.toNat - 1 : ℚ) ≠ 0 := (by exact_mod_cast r436_1); field
+    have hz1 : (2 ^ p.toNat - 1 : ℚ) ≠ 0 := (by exact_mod_cast r438_1); field
   -- 21. algebra, from 15, 20
   have s21 : (ArithmeticFunction.sigma 1 m.toNat : ℤ) * (2 ^ p.toNat - 1) = 2 ^ p.toNat * c * (2 ^ p.toNat - 1) := by linear_combination s15 + (2 ^ p.toNat) * s20
   -- 22. calculation
-  have r444_2 : (2 ^ p.toNat - 1 : ℤ) ≠ 0 := by exact s7.ne'
+  have r446_2 : (2 ^ p.toNat - 1 : ℤ) ≠ 0 := by exact s7.ne'
   have s22 : (ArithmeticFunction.sigma 1 m.toNat : ℤ) = m + c := by
-    calc (ArithmeticFunction.sigma 1 m.toNat : ℤ) = 2 ^ p.toNat * c := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_cancel (a := (ArithmeticFunction.sigma 1 m.toNat : ℤ)) (b := 2 ^ p.toNat * c) (c := (2 ^ p.toNat - 1 : ℤ)) s21 r444_2)
+    calc (ArithmeticFunction.sigma 1 m.toNat : ℤ) = 2 ^ p.toNat * c := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_cancel (a := (ArithmeticFunction.sigma 1 m.toNat : ℤ)) (b := 2 ^ p.toNat * c) (c := (2 ^ p.toNat - 1 : ℤ)) s21 r446_2)
       _ = m + c := by linear_combination (-1) * s20
   -- 23. contradiction
   have s23 : c = 1 := by
     by_contra (hS3 : c ≠ 1)
     -- 23.1. inequalities, from 6
     have s23_1 : (2 ^ p.toNat - 1 - 1 : ℤ) > 0 := by linarith only [s6]
-    -- 23.2. mun:product-positive x := 2^p − 1 − 1, y := c, from D3, 23.1
+    -- 23.2. mun:product-positive x := 2ᵖ − 1 − 1, y := c, from D3, 23.1
     have s23_2 : (2 ^ p.toNat - 1 - 1) * c > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := (2 ^ p.toNat - 1 - 1 : ℤ)) (y := c) s23_1 hD3_pos)
     -- 23.3. substitute
     have s23_3 : m - c > 0 := by
@@ -202,7 +193,7 @@ theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : Even n) (hH3 : ArithmeticFu
     -- 23.4. inequalities
     have s23_4 : c < m := by linarith only [s23_3]
     -- 23.5. inequalities, from D3, S3
-    have r473_1 : (2 ^ p.toNat - 1 : ℤ) ≠ 0 := by exact s7.ne'
+    have r475_1 : (2 ^ p.toNat - 1 : ℤ) ≠ 0 := by exact s7.ne'
     have s23_5 : 1 < c := Or.elim (Ne.lt_or_gt hS3) (fun h1 => by linarith only [hD3_pos, h1]) (fun h1 => by linarith only [hD3_pos, h1])
     -- 23.6. algebra, from 20
     have s23_6 : m = c * (2 ^ p.toNat - 1) := by linear_combination s20
@@ -246,11 +237,11 @@ theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : Even n) (hH3 : ArithmeticFu
     -- 26.8. inequalities, from 26.7
     have s26_8 : ¬ 1 < d := by linarith only [s26_7]
     exact s26_8 s26_3
-  -- 27. substitute m = 2^p − 1 (line 24) into line 6
+  -- 27. substitute m = 2ᵖ − 1 (line 24) into line 6
   have s27 : m > 1 := Eq.subst (motive := (fun t : ℤ => t > 1)) s24.symm s6
   -- 28. def:prime p := m, from 26, 27
   have s28 : Nat.Prime m.toNat := ((Parley.Items.Stdlib.Divisibility.def_prime (p := m) s1b)).mpr ⟨s27, s26⟩
-  -- 29. substitute m = 2^p − 1 (line 24) into line 28
+  -- 29. substitute m = 2ᵖ − 1 (line 24) into line 28
   have s29 : Nat.Prime (2 ^ p.toNat - 1 : ℤ).toNat := by (have h := Eq.subst (motive := (fun t : ℤ => Nat.Prime t.toNat)) s24 s28; push_cast at h ⊢; exact_mod_cast h)
   -- 30. algebra, from D2
   have s30 : p - 1 = k := by

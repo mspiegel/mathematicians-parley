@@ -1,0 +1,49 @@
+# Descriptions, for `proved.mm`.
+#
+# The page names a value by what it alone satisfies, `the x ∈ A such that
+# P(x)`, set.mm's restricted description `iota_ x e. A ps`. `riota5` says
+# what the value is, from a member B of A and the property holding of a
+# member of A exactly where it is B. The page says that in two lines, P(v)
+# and "for all y ∈ A, if P(y) then y = v", and the two directions of the
+# biconditional come one from each.
+#
+# The property is a wff with x free, ps, and each application of it a
+# second one tied to it by an implicit substitution, as `elrab` asks: ch at
+# v, and th at the letter y the "for all" binds, which `cbvralvw` renames to
+# x so that `rsp` takes it at x.
+#
+# - a value given by what it alone satisfies is the value that satisfies
+#   it, for `thm:stdlib/reasoning/the-one`.
+
+$( Reasoning: the value a description names. $)
+$d x y $.
+$d x A $.
+$d y A $.
+$d x V $.
+$d y V $.
+$d x ph $.
+$d x th $.
+$d y ps $.
+
+# ( ph -> ( iota_ x e. A ps ) = V ), from V in A, the property at V, and
+# no other member of A having it.
+lemma griota
+  hypothesis griota.1 |- ( ph -> V e. A )
+  hypothesis griota.2 |- ( ph -> ch )
+  hypothesis griota.3 |- ( ph -> A. y e. A ( th -> y = V ) )
+  hypothesis griota.4 |- ( x = V -> ( ps <-> ch ) )
+  hypothesis griota.5 |- ( x = y -> ( ps <-> th ) )
+  |- ( ph -> ( iota_ x e. A ps ) = V )
+  1 eqeq1 |- ( x = y -> ( x = V <-> y = V ) )
+  2 imbi12d griota.5 1 |- ( x = y -> ( ( ps -> x = V ) <-> ( th -> y = V ) ) )
+  3 cbvralvw 2 |- ( A. x e. A ( ps -> x = V ) <-> A. y e. A ( th -> y = V ) )
+  4 sylibr griota.3 3 |- ( ph -> A. x e. A ( ps -> x = V ) )
+  5 rsp |- ( A. x e. A ( ps -> x = V ) -> ( x e. A -> ( ps -> x = V ) ) )
+  6 syl 4 5 |- ( ph -> ( x e. A -> ( ps -> x = V ) ) )
+  7 imp 6 |- ( ( ph /\ x e. A ) -> ( ps -> x = V ) )
+  8 biimprd griota.4 |- ( x = V -> ( ch -> ps ) )
+  9 com12 8 |- ( ch -> ( x = V -> ps ) )
+  10 syl griota.2 9 |- ( ph -> ( x = V -> ps ) )
+  11 adantr 10 |- ( ( ph /\ x e. A ) -> ( x = V -> ps ) )
+  12 impbid 7 11 |- ( ( ph /\ x e. A ) -> ( ps <-> x = V ) )
+  13 riota5 griota.1 12 |- ( ph -> ( iota_ x e. A ps ) = V )

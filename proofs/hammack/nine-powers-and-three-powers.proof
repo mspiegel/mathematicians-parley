@@ -11,32 +11,32 @@ import mundane theorem    stdlib/numbers/power-positive
 import mundane theorem    stdlib/numbers/power-real
 
 lemma nine-power-from-zero
-  note        By induction on n from 0: 9^(k + 1) is 9^k·9, which is
-              3^k·3^k·9, and 3^(k + 1) is 3^k·3.
+  note        By induction on n from 0: 9ᵏ⁺¹ is 9ᵏ·9, which is
+              3ᵏ·3ᵏ·9, and 3ᵏ⁺¹ is 3ᵏ·3.
   let n ∈ ℕ₀                                                          (H1)
-  then 9^n = 3^n·3^n
+  then 9ⁿ = 3ⁿ·3ⁿ
 
-1.  For all k ∈ ℕ₀, 9^k = 3^k·3^k.
+1.  For all k ∈ ℕ₀, 9ᵏ = 3ᵏ·3ᵏ.
     induction on k starting at 0
 
     base
-    1.1.  9^0 = 3^0·3^0
+    1.1.  9⁰ = 3⁰·3⁰
           arithmetic
 
     step
     let k ∈ ℕ₀                                                        (K)
     assume step 1 is true for k, the induction hypothesis             (IH)
 
-    1.2.  9^(k + 1) = 9^k·9
+    1.2.  9ᵏ⁺¹ = 9ᵏ·9
           mun:exponent-step a := 9, m := k
 
-    1.3.  3^(k + 1) = 3^k·3
+    1.3.  3ᵏ⁺¹ = 3ᵏ·3
           mun:exponent-step a := 3, m := k
 
-    1.4.  9^(k + 1) = 3^(k + 1)·3^(k + 1)
+    1.4.  9ᵏ⁺¹ = 3ᵏ⁺¹·3ᵏ⁺¹
           algebra, from IH, 1.2, 1.3
 
-2.  9^n = 3^n·3^n
+2.  9ⁿ = 3ⁿ·3ⁿ
     instantiate k := n in line 1
 
 
@@ -47,12 +47,12 @@ lemma positive-power-is-real
   let a ∈ ℝ                                                           (H1)
   let m ∈ ℤ                                                           (H2)
   assume a > 0                                                        (H3)
-  then a^m ∈ ℝ
+  then aᵐ ∈ ℝ
 
 1.  m ≥ 0 or m < 0
     mun:nonneg-or-neg x := m
 
-2.  a^m ∈ ℝ
+2.  aᵐ ∈ ℝ
     cases, from 1
 
     case
@@ -62,7 +62,7 @@ lemma positive-power-is-real
           mun:nat0-as-int
           requires 0 ≤ m: from C1
 
-    2.2.  a^m ∈ ℝ
+    2.2.  aᵐ ∈ ℝ
           mun:power-real, from 2.1
 
     case
@@ -77,48 +77,48 @@ lemma positive-power-is-real
           mun:nat0-as-int
           requires −m ≥ 0: weakening, from 2.3
 
-    2.5.  a^(−m) ∈ ℝ
+    2.5.  a⁻ᵐ ∈ ℝ
           mun:power-real m := −m, from 2.4
 
-    2.6.  a^(−m) > 0
+    2.6.  a⁻ᵐ > 0
           mun:power-positive m := −m, from H3
 
-    2.7.  a^(−(−m)) = 1/a^(−m)
+    2.7.  a⁻⁽⁻ᵐ⁾ = 1/a⁻ᵐ
           mun:exponent-negative m := −m
-          requires a^(−m) > 0: from 2.4, 2.6
+          requires a⁻ᵐ > 0: from 2.4, 2.6
           requires a ≠ 0: weakening, from H3
 
-    2.8.  a^m = 1/a^(−m)
+    2.8.  aᵐ = 1/a⁻ᵐ
           substitute
-            a^(−(−m)) = 1/a^(−m)      2.7
-            a^m = 1/a^(−m)            algebra
-          requires a^(−m) > 0: from 2.4, 2.6
+            a⁻⁽⁻ᵐ⁾ = 1/a⁻ᵐ         2.7
+            aᵐ = 1/a⁻ᵐ                algebra
+          requires a⁻ᵐ > 0: from 2.4, 2.6
           requires a > 0: from H3
 
-    2.9.   a^m ∈ ℝ
+    2.9.   aᵐ ∈ ℝ
            membership, from 2.5, 2.6, 2.8
            requires a > 0: from H3
 
 
 lemma nine-power-is-three-power
-  note        For m ≥ 0 this is the lemma and 3^(m + m) = 3^m·3^m. For
+  note        For m ≥ 0 this is the lemma and 3ᵐ⁺ᵐ = 3ᵐ·3ᵐ. For
               m < 0 the same holds for −m, and a negative power is the
               reciprocal of the power of −m.
   let m ∈ ℤ                                                           (H1)
-  then 9^m = 3^(2m)
+  then 9ᵐ = 3²ᵐ
 
 1.  m ≥ 0 or m < 0
     mun:nonneg-or-neg x := m
 
-2.  3^(m + m) = 3^m·3^m
+2.  3ᵐ⁺ᵐ = 3ᵐ·3ᵐ
     mun:exponent-sum-integer a := 3, n := m
 
-3.  3^(2m) = 3^m·3^m
+3.  3²ᵐ = 3ᵐ·3ᵐ
     substitute
-      3^(m + m) = 3^m·3^m      2
-      3^(2m) = 3^m·3^m         algebra
+      3ᵐ⁺ᵐ = 3ᵐ·3ᵐ             2
+      3²ᵐ = 3ᵐ·3ᵐ           algebra
 
-4.  9^m = 3^m·3^m
+4.  9ᵐ = 3ᵐ·3ᵐ
     cases, from 1
 
     case
@@ -128,7 +128,7 @@ lemma nine-power-is-three-power
           mun:nat0-as-int
           requires 0 ≤ m: from C1
 
-    4.2.  9^m = 3^m·3^m
+    4.2.  9ᵐ = 3ᵐ·3ᵐ
           lem:nine-power-from-zero n := m, from 4.1
 
     case
@@ -143,96 +143,96 @@ lemma nine-power-is-three-power
           mun:nat0-as-int
           requires −m ≥ 0: weakening, from 4.3
 
-    4.5.  9^(−m) = 3^(−m)·3^(−m)
+    4.5.  9⁻ᵐ = 3⁻ᵐ·3⁻ᵐ
           lem:nine-power-from-zero n := −m, from 4.4
 
-    4.6.  9^m ∈ ℝ
+    4.6.  9ᵐ ∈ ℝ
           lem:positive-power-is-real a := 9
 
-    4.7.  3^m ∈ ℝ
+    4.7.  3ᵐ ∈ ℝ
           lem:positive-power-is-real a := 3
 
-    4.8.   9^m > 0
+    4.8.   9ᵐ > 0
            mun:power-positive a := 9
 
-    4.9.   3^m > 0
+    4.9.   3ᵐ > 0
            mun:power-positive a := 3
 
-    4.10.  1/9^m = 3^(−m)·3^(−m)
+    4.10.  1/9ᵐ = 3⁻ᵐ·3⁻ᵐ
            substitute
-             9^(−m) = 3^(−m)·3^(−m)      4.5
-             1/9^m = 3^(−m)·3^(−m)       mun:exponent-negative a := 9
-           requires 9^m > 0: from 4.8
+             9⁻ᵐ = 3⁻ᵐ·3⁻ᵐ               4.5
+             1/9ᵐ = 3⁻ᵐ·3⁻ᵐ              mun:exponent-negative a := 9
+           requires 9ᵐ > 0: from 4.8
 
-    4.11.  1/9^m = 1/3^m·(1/3^m)
+    4.11.  1/9ᵐ = 1/3ᵐ·(1/3ᵐ)
            substitute
-             1/9^m = 3^(−m)·3^(−m)      4.10
-             1/9^m = 1/3^m·(1/3^m)      mun:exponent-negative a := 3
-           requires 3^m > 0: from 4.9
-           requires 9^m > 0: from 4.8
+             1/9ᵐ = 3⁻ᵐ·3⁻ᵐ             4.10
+             1/9ᵐ = 1/3ᵐ·(1/3ᵐ)         mun:exponent-negative a := 3
+           requires 3ᵐ > 0: from 4.9
+           requires 9ᵐ > 0: from 4.8
 
-    4.12.  9^m ≠ 0
+    4.12.  9ᵐ ≠ 0
            inequalities
-             9^m > 0      4.8
-             9^m ≠ 0      weakening
-           requires 9^m ∈ ℝ: from 4.6
+             9ᵐ > 0       4.8
+             9ᵐ ≠ 0       weakening
+           requires 9ᵐ ∈ ℝ: from 4.6
 
-    4.13.  3^m ≠ 0
+    4.13.  3ᵐ ≠ 0
            inequalities
-             3^m > 0      4.9
-             3^m ≠ 0      weakening
-           requires 3^m ∈ ℝ: from 4.7
+             3ᵐ > 0       4.9
+             3ᵐ ≠ 0       weakening
+           requires 3ᵐ ∈ ℝ: from 4.7
 
-    4.14.  9^m = 3^m·3^m
+    4.14.  9ᵐ = 3ᵐ·3ᵐ
            algebra, from 4.6, 4.7, 4.11
-           requires 9^m ≠ 0: from 4.12
-           requires 3^m ≠ 0: from 4.13
+           requires 9ᵐ ≠ 0: from 4.12
+           requires 3ᵐ ≠ 0: from 4.13
 
-5.  3^m ∈ ℝ
+5.  3ᵐ ∈ ℝ
     lem:positive-power-is-real a := 3
 
-6.  9^m = 3^(2m)
+6.  9ᵐ = 3²ᵐ
     algebra, from 3, 4, 5
 
 
 theorem powers-of-nine-in-powers-of-three
-  note        9^m is 3^(2m). And 3 is a power of 3, but 3 = 9^m would give
+  note        9ᵐ is 3²ᵐ. And 3 is a power of 3, but 3 = 9ᵐ would give
               1 = 2m, which no integer satisfies.
-  then {9^n : n ∈ ℤ} ⊆ {3^n : n ∈ ℤ} and {9^n : n ∈ ℤ} ≠ {3^n : n ∈ ℤ}
+  then {9ⁿ : n ∈ ℤ} ⊆ {3ⁿ : n ∈ ℤ} and {9ⁿ : n ∈ ℤ} ≠ {3ⁿ : n ∈ ℤ}
 
-1.  For all t ∈ {9^n : n ∈ ℤ}, t ∈ {3^n : n ∈ ℤ}.
+1.  For all t ∈ {9ⁿ : n ∈ ℤ}, t ∈ {3ⁿ : n ∈ ℤ}.
     proof
-    let t ∈ {9^n : n ∈ ℤ}                                             (K1)
+    let t ∈ {9ⁿ : n ∈ ℤ}                                              (K1)
 
-    1.1.  m ∈ ℤ. t = 9^m.
+    1.1.  m ∈ ℤ. t = 9ᵐ.
           obtain m: def:set-image u := t, from K1
 
-    1.2.  t = 3^(2m)
+    1.2.  t = 3²ᵐ
           calculation
-            t = 9^m        1.1
-              = 3^(2m)     lem:nine-power-is-three-power
+            t = 9ᵐ         1.1
+              = 3²ᵐ     lem:nine-power-is-three-power
 
-    1.3.  There is n ∈ ℤ with t = 3^n.
+    1.3.  There is n ∈ ℤ with t = 3ⁿ.
           exhibit, from 1.2
 
-    1.4.  t ∈ {3^n : n ∈ ℤ}
+    1.4.  t ∈ {3ⁿ : n ∈ ℤ}
           def:set-image u := t, from 1.3
 
-2.  {9^n : n ∈ ℤ} ⊆ {3^n : n ∈ ℤ}
+2.  {9ⁿ : n ∈ ℤ} ⊆ {3ⁿ : n ∈ ℤ}
     def:subset, from 1
 
-3.  3 ∉ {9^n : n ∈ ℤ}
+3.  3 ∉ {9ⁿ : n ∈ ℤ}
     contradiction
-    suppose 3 ∈ {9^n : n ∈ ℤ}                                         (S1)
+    suppose 3 ∈ {9ⁿ : n ∈ ℤ}                                          (S1)
 
-    3.1.  m ∈ ℤ. 3 = 9^m.
+    3.1.  m ∈ ℤ. 3 = 9ᵐ.
           obtain m: def:set-image u := 3, from S1
 
-    3.2.  3^1 = 3^(2m)
+    3.2.  3¹ = 3²ᵐ
           calculation
-            3^1 = 3          arithmetic
-                = 9^m        3.1
-                = 3^(2m)     lem:nine-power-is-three-power
+            3¹ = 3           arithmetic
+                = 9ᵐ         3.1
+                = 3²ᵐ     lem:nine-power-is-three-power
 
     3.3.  1 = 2m
           mun:power-cancel a := 3, m := 1, n := 2m, from 3.2
@@ -265,21 +265,21 @@ theorem powers-of-nine-in-powers-of-three
              1 < 2m         3.9
              1 ≠ 2m         weakening
 
-4.  {9^n : n ∈ ℤ} ≠ {3^n : n ∈ ℤ}
+4.  {9ⁿ : n ∈ ℤ} ≠ {3ⁿ : n ∈ ℤ}
     contradiction
-    suppose {9^n : n ∈ ℤ} = {3^n : n ∈ ℤ}                             (S2)
+    suppose {9ⁿ : n ∈ ℤ} = {3ⁿ : n ∈ ℤ}                               (S2)
 
-    4.1.  3 = 3^1
+    4.1.  3 = 3¹
           arithmetic
 
-    4.2.  There is n ∈ ℤ with 3 = 3^n.
+    4.2.  There is n ∈ ℤ with 3 = 3ⁿ.
           exhibit, from 4.1
 
-    4.3.  3 ∈ {3^n : n ∈ ℤ}
+    4.3.  3 ∈ {3ⁿ : n ∈ ℤ}
           def:set-image u := 3, from 4.2
 
-    4.4.  3 ∈ {9^n : n ∈ ℤ}
-          substitute {9^n : n ∈ ℤ} = {3^n : n ∈ ℤ} (S2) into line 4.3, contradicting 3
+    4.4.  3 ∈ {9ⁿ : n ∈ ℤ}
+          substitute {9ⁿ : n ∈ ℤ} = {3ⁿ : n ∈ ℤ} (S2) into line 4.3, contradicting 3
 
-5.  {9^n : n ∈ ℤ} ⊆ {3^n : n ∈ ℤ} and {9^n : n ∈ ℤ} ≠ {3^n : n ∈ ℤ}
+5.  {9ⁿ : n ∈ ℤ} ⊆ {3ⁿ : n ∈ ℤ} and {9ⁿ : n ∈ ℤ} ≠ {3ⁿ : n ∈ ℤ}
     join 2, 4

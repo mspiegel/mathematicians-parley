@@ -39,8 +39,8 @@ namespace Parley.Tests.Stdlib.Geometry.MidpointHalves
 theorem midpoint_halves (M : ℂ) (A : ℂ) (B : ℂ) (hH4 : Sbtw ℝ A M B ∧ dist A M = dist M B) :
     dist A M = dist A B / 2 := by
   -- 1. def:geometry-midpoint, from H4
-  have s1a : Sbtw ℝ A M B := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := B) (M := M))).mp hH4).1
-  have s1b : dist A M = dist M B := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := B) (M := M))).mp hH4).2
+  have s1a : Sbtw ℝ A M B := hH4.1
+  have s1b : dist A M = dist M B := hH4.2
   -- 2. mun:geometry-segment-addition, from 1
   have s2 : dist A M + dist M B = dist A B := by exact (Parley.Items.Stdlib.Geometry.mun_segment_addition (P := A) (Q := B) (S := M) s1a)
   -- 3. algebra, from 1, 2

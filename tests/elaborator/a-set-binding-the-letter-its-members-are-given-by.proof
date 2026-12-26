@@ -1,0 +1,24 @@
+import definition         stdlib/sets/subset
+
+theorem a-set-binding-the-letter-its-members-are-given-by
+  note        The "for all" and the set bind one letter, which the definition
+              of a subset keeps apart.
+  let x ∈ ℕ                                                           (H1)
+  let A ⊆ ℤ                                                           (H2)
+  assume for all m ∈ A, m ∈ {m ∈ {1, …, x} : 2 divides m}             (H3)
+  then A ⊆ {m ∈ {1, …, x} : 2 divides m}
+
+1.  A ⊆ {m ∈ {1, …, x} : 2 divides m}
+    def:subset, from H3
+
+theorem a-set-binding-the-letter-its-members-are-given-by-restated
+  let x ∈ ℕ                                                           (H1)
+  let A ⊆ ℤ                                                           (H2)
+  assume for all m ∈ A, m ∈ {m ∈ {1, …, x} : 2 divides m}             (H3)
+  then A ⊆ {m ∈ {1, …, x} : 2 divides m}
+
+1.  For all m ∈ A, m ∈ {m ∈ {1, …, x} : 2 divides m}.
+    restate H3
+
+2.  A ⊆ {m ∈ {1, …, x} : 2 divides m}
+    def:subset, from 1

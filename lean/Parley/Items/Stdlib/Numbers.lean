@@ -6,6 +6,7 @@ public import Batteries.Util.ExtendedBinder
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.Algebra.CharZero.Defs
+public import Mathlib.Algebra.Divisibility.Basic
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Field.Rat
 public import Mathlib.Algebra.Group.Basic
@@ -82,7 +83,6 @@ public import Mathlib.Data.Rat.Defs
 public import Mathlib.Data.Rat.Floor
 public import Mathlib.Data.Rat.Init
 public import Mathlib.Data.Set.Defs
-public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Order.Basic
 public import Mathlib.Order.Defs.Lattice
 public import Mathlib.Order.Defs.LinearOrder
@@ -97,7 +97,6 @@ public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.GCD
 public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.NormNum.Inv
-public import Mathlib.Tactic.NormNum.Irrational
 public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.NormNum.RealSqrt
@@ -125,10 +124,6 @@ theorem def_i :
 theorem mun_i_complex :
     True :=
   by (simp_all; done)
-
-theorem def_irrational (x : ℝ) :
-    Irrational x ↔ True ∧ ¬ (∃ m : ℚ, (m : ℝ) = x) :=
-  LeanBridges.Numbers.irrational x
 
 theorem def_sqrt_1 (x : ℝ) (h2 : x ≥ 0) :
     True :=
@@ -274,9 +269,9 @@ theorem mun_minus_one_even_power (n : ℤ) :
     ((-1) ^ (2 * n) : ℚ) = 1 :=
   by rw [zpow_mul]; simp
 
-theorem mun_minus_one_odd_power (n : ℤ) (h2 : Odd n) :
+theorem mun_minus_one_odd_power (n : ℤ) (h2 : True ∧ ¬ (2 : ℤ) ∣ n) :
     ((-1) ^ n : ℚ) = -1 :=
-  h2.neg_one_zpow
+  (Int.not_even_iff_odd.mp (mt even_iff_two_dvd.mp h2.2)).neg_one_zpow
 
 theorem mun_product_nonzero {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (x : K) (y : K) (h3 : x ≠ 0) (h4 : y ≠ 0) :
     x * y ≠ 0 :=
@@ -673,5 +668,9 @@ theorem mun_complex_parts (z : ℂ) :
 theorem mun_conj_of_parts (a : ℝ) (b : ℝ) :
     (starRingEnd ℂ) ((a : ℂ) + Complex.I * (b : ℂ)) = (a : ℂ) - Complex.I * (b : ℂ) :=
   by simp [Complex.ext_iff]
+
+theorem def_irrational (x : ℝ) :
+    True ∧ ¬ (∃ m : ℚ, (m : ℝ) = x) ↔ True ∧ ¬ (∃ m : ℚ, (m : ℝ) = x) :=
+  Iff.rfl
 
 end Parley.Items.Stdlib.Numbers

@@ -1,0 +1,78 @@
+import definition         stdlib/continuity/continuous-on
+import definition         stdlib/derivatives/derivative
+import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/derivatives/nth-derivative
+
+theorem an-equal-function-put-in-a-derivative
+  note        f and g are one function on D, which Lean's functions, defined everywhere, need not be off it.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let h : D → ℝ                                                       (H4)
+  assume f = g                                                        (H5)
+  assume h = f′                                                       (H6)
+  then h = g′
+
+1.  h = g′
+    substitute f = g (H5) into H6
+
+theorem an-equal-function-has-the-derivative
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let c ∈ ℝ                                                           (H4)
+  assume f = g                                                        (H5)
+  assume f has derivative 2 at c                                      (H6)
+  then g has derivative 2 at c
+
+1.  g has derivative 2 at c
+    substitute f = g (H5) into H6
+
+theorem an-equal-function-is-continuous
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  assume g = f                                                        (H4)
+  assume f is continuous on D                                         (H5)
+  then g is continuous on D
+
+1.  g is continuous on D
+    substitute f = g (H4) into H5
+
+theorem derivatives-of-equal-functions
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  assume f = g                                                        (H4)
+  then f′ = g′
+
+1.  f′ = g′
+    substitute f = g (H4)
+
+theorem the-first-derivative
+  note        The equation put in is the recursion's own, f⁽⁰⁾ = f.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  then f⁽⁰⁺¹⁾ = f′
+
+1.  f⁽⁰⁾ = f
+    def:nth-derivative
+
+2.  f⁽⁰⁺¹⁾ = (f⁽⁰⁾)′
+    def:nth-derivative
+
+3.  f⁽⁰⁺¹⁾ = f′
+    substitute f⁽⁰⁾ = f (line 1) into line 2
+
+theorem an-equal-function-named-as-the-phrase-binds
+  note        The derivative's define says "for all x", and x here is the function put in: the x inside is spelt otherwise.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let x : D → ℝ                                                       (H3)
+  let c ∈ ℝ                                                           (H4)
+  assume f = x                                                        (H5)
+  assume f has derivative 2 at c                                      (H6)
+  then x has derivative 2 at c
+
+1.  x has derivative 2 at c
+    substitute f = x (H5) into H6

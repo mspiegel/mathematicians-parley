@@ -1,0 +1,76 @@
+import mundane theorem    stdlib/functions/function-into
+import axiom              stdlib/reasoning/excluded-middle
+
+
+lemma a-swap-is-a-function
+  let A be a set                                                      (H1)
+  let a ∈ A                                                           (H2)
+  let b ∈ A                                                           (H3)
+  let s(x) = b    if x = a
+             x    otherwise,  for x ∈ A                               (D1)
+         reads x with a sent to b
+  then s : A → A. s(a) = b.
+
+1.  For all x ∈ A, if x = a then s(x) = b.
+    proof
+    let x ∈ A                                                         (K1)
+    assume x = a                                                      (A1)
+
+    1.1.  s(x) = b
+          D1, from A1, K1
+
+2.  s(a) = b
+    instantiate x := a in line 1, from H2
+
+3.  For all x ∈ A, s(x) ∈ A.
+    proof
+    let x ∈ A                                                         (K2)
+
+    3.1.  x = a or x ≠ a
+          axi:excluded-middle P := x = a
+
+    3.2.  s(x) ∈ A
+          cases, from 3.1
+
+          case
+          assume x = a                                                (C1)
+
+          3.2.1. s(x) = b
+                 D1, from C1, K2
+
+          3.2.2. s(x) ∈ A
+                 substitute s(x) = b (line 3.2.1) into H3
+
+          case
+          assume x ≠ a                                                (C2)
+
+          3.2.3. s(x) = x
+                 D1, from C2, K2
+
+          3.2.4. s(x) ∈ A
+                 substitute s(x) = x (line 3.2.3) into K2
+
+4.  s : A → A
+    mun:function-into, from 3
+    requires s is a function on A: from D1
+
+5.  s : A → A. s(a) = b.
+    join 2, 4
+
+theorem a-map-by-cases-given-by-a-let
+  note        The lemma's s is the page's r, a rule by cases with another
+              value of b.
+  let A be a set                                                      (H1)
+  let c ∈ A                                                           (H2)
+  let d ∈ A                                                           (H3)
+  then there is f : A → A with f(c) = d
+
+let r(x) = d    if x = c
+           x    otherwise,  for x ∈ A                                 (D1)
+       reads x with c sent to d
+
+1.  r : A → A. r(c) = d.
+    lem:a-swap-is-a-function a := c, b := d, from D1, H2, H3
+
+2.  There is f : A → A with f(c) = d.
+    exhibit, from 1

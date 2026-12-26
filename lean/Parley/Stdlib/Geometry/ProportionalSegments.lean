@@ -95,8 +95,8 @@ theorem proportional_segments (P : ℂ) (Q : ℂ) (R : ℂ) (X : ℂ) (Y : ℂ) 
   obtain ⟨N, s12a, V, s12b, ⟨⟨⟨⟨⟨s12c, s12d⟩, s12e⟩, s12f⟩, s12g⟩, s12h⟩⟩ := (Parley.Stdlib.Geometry.Foot.foot (P := X) (Q := P) (R := R) (by (have h := s2; rw [LeanBridges.Geometry.triangle_swap_13 R P X] at h; exact h) : LeanBridges.Geometry.Triangle X P R))
   -- 13. mun:between-collinear R := X, S := P, T := Q, from H7
   have s13 : Collinear ℝ {Q, X, P} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := X) (S := P) (T := Q) hH7)
-  -- 14. def:on-line P := X, A := P, B := Q, from H6, 13
-  have s14 : X ∈ LeanBridges.Geometry.line P Q := ((Parley.Items.Stdlib.Geometry.def_on_line (A := P) (B := Q) (P := X) hH6.1)).mpr (by (have h := s13; rw [LeanBridges.Geometry.collinear_rot_312 Q X P] at h; exact h) : Collinear ℝ {P, Q, X})
+  -- 14. D4 P := X, A := P, B := Q, from 13
+  have s14 : Collinear ℝ {P, Q, X} := (by (have h := s13; rw [LeanBridges.Geometry.collinear_rot_312 Q X P] at h; exact h) : Collinear ℝ {P, Q, X})
   -- 15. mun:between-apart R := X, S := P, T := Q, from H7
   have s15a : P ≠ X := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := X) (S := P) (T := Q) hH7)
   have s15b : Q ≠ X := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_2 (R := X) (S := P) (T := Q) hH7)
@@ -104,8 +104,8 @@ theorem proportional_segments (P : ℂ) (Q : ℂ) (R : ℂ) (X : ℂ) (Y : ℂ) 
   have s16 : 1 / 2 * (dist P X * dist Y X) * abs (Real.sin (Complex.arg ((Y - X) / (P - X)))) = 1 / 2 * dist P X * dist Y M := by exact (Parley.Stdlib.Geometry.SameHeight.same_height (P := Y) (Q := P) (R := Q) (S := X) (H := M) (T := U) (by (have h := s1; rw [LeanBridges.Geometry.triangle_swap_13 Q P Y] at h; exact h) : LeanBridges.Geometry.Triangle Y P Q) s14 (Ne.symm s15a) s11c s11d s11e s11f s11g s11h)
   -- 17. mun:between-collinear R := Y, S := P, T := R, from H8
   have s17 : Collinear ℝ {R, Y, P} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := Y) (S := P) (T := R) hH8)
-  -- 18. def:on-line P := Y, A := P, B := R, from H6, 17
-  have s18 : Y ∈ LeanBridges.Geometry.line P R := ((Parley.Items.Stdlib.Geometry.def_on_line (A := P) (B := R) (P := Y) hH6.2.2.1)).mpr (by (have h := s17; rw [LeanBridges.Geometry.collinear_rot_312 R Y P] at h; exact h) : Collinear ℝ {P, R, Y})
+  -- 18. D4 P := Y, A := P, B := R, from 17
+  have s18 : Collinear ℝ {P, R, Y} := (by (have h := s17; rw [LeanBridges.Geometry.collinear_rot_312 R Y P] at h; exact h) : Collinear ℝ {P, R, Y})
   -- 19. mun:between-apart R := Y, S := P, T := R, from H8
   have s19a : P ≠ Y := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := Y) (S := P) (T := R) hH8)
   have s19b : R ≠ Y := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_2 (R := Y) (S := P) (T := R) hH8)
@@ -130,8 +130,8 @@ theorem proportional_segments (P : ℂ) (Q : ℂ) (R : ℂ) (X : ℂ) (Y : ℂ) 
   -- 26. axi:distance-positive P := X, Q := N, from 12
   have s26 : dist X N > 0 := by exact (Parley.Items.Stdlib.Geometry.axi_distance_positive (P := X) (Q := N) s12f)
   -- 27. mun:multiply-cancel a := (1/2)·|PX|·|PR|, b := (1/2)·|PY|·|PQ|, c := |XN|, from 25
-  have r4170_1 : dist X N ≠ 0 := ne_of_gt (by linarith only [s26])
-  have s27 : 1 / 2 * dist P X * dist P R = 1 / 2 * dist P Y * dist P Q := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_cancel (a := 1 / 2 * dist P X * dist P R) (b := 1 / 2 * dist P Y * dist P Q) (c := dist X N) s25 r4170_1)
+  have r4192_1 : dist X N ≠ 0 := ne_of_gt (by linarith only [s26])
+  have s27 : 1 / 2 * dist P X * dist P R = 1 / 2 * dist P Y * dist P Q := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_cancel (a := 1 / 2 * dist P X * dist P R) (b := 1 / 2 * dist P Y * dist P Q) (c := dist X N) s25 r4192_1)
   -- 28. algebra, from 27
   linear_combination ((8) / ((4))) * s27
 

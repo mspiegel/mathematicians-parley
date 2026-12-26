@@ -1,8 +1,6 @@
 //! Chain claims, inequality rows, kind methods and memberships.
 
-use super::super::conditions::Conditions;
 use super::super::record::{HeldByLines, Inspection, PlaceShown, ShownBy, StatedIn};
-use super::partial::step_shown;
 use super::*;
 use crate::methods::inspection;
 use crate::methods::inspection::{Facts, Inspected};
@@ -722,159 +720,6 @@ pub fn check_requires_combined(
     }
 }
 
-/// How a closure method decides a claim (`algebra_holds` and the like):
-/// whether it decided, reporting what it refuses.
-pub(super) type Decides =
-    fn(&mut Report, &Theorem, &ClosureClaim, &Known, &Targets) -> bool;
-
-/// What a method step's lines are asked against: how its method decides,
-/// and the defines of functions the theorem may apply.
-pub(super) struct CitesAsked<'a> {
-    pub(super) decides: Decides,
-    pub(super) functions: &'a [super::super::citations::Defined],
-    pub(super) library: &'a Library<'a>,
-    pub(super) targets: &'a Targets,
-}
-
-impl CitesAsked<'_> {
-    /// Whether `step` holds citing `refs` in place of its lines: its method
-    /// decides it with nothing refused, and each define it applies has its
-    /// argument in its domain by what it cites (`check_define_domains`).
-    pub(super) fn holds_citing(
-        &self,
-        thm: &Theorem,
-        step: &Step,
-        refs: &[String],
-        known: &Known,
-    ) -> bool {
-        let mut lighter = step.clone();
-        lighter.just.refs = refs.to_vec();
-        self.holds(thm, &lighter, known)
-    }
-
-    /// Whether `lighter`, a step with something of it taken away, holds:
-    /// its method decides it with nothing refused, and each define it
-    /// applies has its argument in its domain.
-    pub(super) fn holds(&self, thm: &Theorem, lighter: &Step, known: &Known) -> bool {
-        let mut scratch = Report::default();
-        let decided = (self.decides)(
-            &mut scratch,
-            thm,
-            &ClosureClaim::step(lighter),
-            known,
-            self.targets,
-        );
-        decided
-            && scratch.problems.is_empty()
-            && super::super::citations::domains_unsaid(
-                lighter,
-                self.functions,
-                known,
-                self.library,
-            )
-            .is_empty()
-    }
-}
-
-/// A step resting on a closure method uses each line it cites, as a step
-/// citing an item does (`check_surplus`; `DATABASE.md`, a named thing doing
-/// no work is an error): with the line taken away, the method no longer
-/// decides the claim, or a hypothesis of it, an atom's membership, a
-/// divisor's `≠ 0` or a define's argument in its domain, is left unsaid; or
-/// a partial operation the step writes no longer shows its condition
-/// (`partial::step_shown`). A step that does not hold with all its lines is
-/// reported where the method is checked, and asked nothing here. A step
-/// with rows cites the one line its first row is.
-pub fn check_method_cites_used(
-    report: &mut Report,
-    thm: &Theorem,
-    library: &Library,
-    known: &Known,
-    scopes: &[FileScope],
-    table: &Conditions,
-) {
-    let targets = &library.targets;
-    let functions =
-        super::super::citations::defined_functions(&proof::in_scope(thm, scopes));
-    for step in &thm.steps {
-        let decides: Decides = match step.just.head.method() {
-            Some(Method::Algebra) => algebra_holds,
-            Some(Method::Inequalities) if step.just.rows.is_empty() => {
-                inequalities_hold
-            }
-            Some(Method::Membership) => membership_holds,
-            Some(Method::Inspection) => inspection_holds,
-            _ => continue,
-        };
-        let asked = CitesAsked {
-            decides,
-            functions: &functions,
-            library,
-            targets: &library.targets,
-        };
-        let refs = &step.just.refs;
-        if !asked.holds(thm, step, known) {
-            continue;
-        }
-        let shown_whole = step_shown(step, &thm.path, known, targets, table);
-        let mut seen = BTreeSet::new();
-        for r in refs.iter().filter(|r| seen.insert(r.as_str())) {
-            let without: Vec<String> =
-                refs.iter().filter(|x| *x != r).cloned().collect();
-            // A define the step cites may be what reads the line it
-            // contradicts, `contradicting 1` where line 1 says e ≠ 0 and the
-            // claim says it of what e names.
-            if reads_contradicted(step, &without, library, known) {
-                continue;
-            }
-            // A line shown cited for a condition the step's operations ask
-            // does work.
-            let mut lighter = step.clone();
-            lighter.just.refs = without.clone();
-            let needed =
-                shown_whole && !step_shown(&lighter, &thm.path, known, targets, table);
-            if !needed
-                && asked.holds_citing(thm, step, &without, known)
-                && !walk_needs(thm, step, &lighter, known, library)
-            {
-                report.say(
-                    &thm.path,
-                    step.just.line,
-                    format!("{} cites {r} and uses nothing it says", step.called()),
-                );
-            }
-        }
-        // A requires line other than a membership, `x ≠ 0` or an order,
-        // does work in the same sense; a membership is
-        // `check_requires_combined`'s. A requires line rests on no other
-        // (`SYNTAX.md`), so each is asked.
-        for (i, req) in step.requires.iter().enumerate() {
-            let membership = known
-                .whole_as_written(&req.fact)
-                .is_some_and(|n| n.notation() == MEMBERSHIP);
-            if membership {
-                continue;
-            }
-            let mut lighter = step.clone();
-            lighter.requires.remove(i);
-            let needed =
-                shown_whole && !step_shown(&lighter, &thm.path, known, targets, table);
-            if !needed && asked.holds(thm, &lighter, known) {
-                report.say(
-                    &thm.path,
-                    req.line,
-                    format!(
-                        "the requires line of {} says {}, and the {} neither uses nor asks for it",
-                        step.called(),
-                        str::trim(req.fact.text()),
-                        step.kind_word()
-                    ),
-                );
-            }
-        }
-    }
-}
-
 /// `check_inequalities_holds` of one claim; whether it was decided.
 pub(super) fn inequalities_hold(
     report: &mut Report,
@@ -1190,7 +1035,7 @@ pub fn held_by_lines(
         // A calculation's rows and a substitution's, each by the line its
         // reason is on, read as the requires line it is.
         let substituted: Vec<Requires> =
-            match proof::substitute_rows(&step.just, &thm.path) {
+            match proof::substitute_rows(&step.just, &thm.path, known.rows_met()) {
                 Some(Ok(rows)) => rows.into_iter().filter_map(|r| r.reason).collect(),
                 _ => Vec::new(),
             };
@@ -1206,24 +1051,33 @@ pub fn held_by_lines(
             }
         }
     }
-    // The reason under a define that says a kind, read as the requires line
-    // it is checked as, under the step after the define
-    // (`citations::check_kinds`, `Reason::under`).
+    // A let's requires lines, and the reason under a define that says a
+    // kind, each read as the requires line it is checked as: of the step the
+    // let would be, or under the step after the define with the let's
+    // requires lines above the reason (`citations::check_kinds`,
+    // `Reason::under`).
     for d in &thm.defines {
-        let Ok(Some(kinded)) = d.kinded(&thm.path, &known.env.g.members) else {
+        let Some(after) = thm.step_after(d.line) else {
             continue;
         };
-        let (Some(after), Some(reason)) = (thm.step_after(d.line), d.reason.as_ref())
-        else {
-            continue;
+        let under = match (d.kinded(&thm.path, &known.env.g.members), d.reason.as_ref())
+        {
+            (Ok(Some(kinded)), Some(reason)) => {
+                reason.under(d, after, kinded.shown.fact.clone())
+            }
+            (Ok(None), None) if !d.requires.is_empty() => {
+                match d.as_step(after, &thm.names) {
+                    Some(step) => step,
+                    None => continue,
+                }
+            }
+            _ => continue,
         };
-        let under = reason.under(d, after, kinded.shown.fact.clone());
-        let Some(req) = under.requires.last() else {
-            continue;
-        };
-        if let Ok(by) = &req.by {
-            let at = ClosureClaim::requires(&under, req);
-            out.insert(by.line, held_at(&at));
+        for req in &under.requires {
+            if let Ok(by) = &req.by {
+                let at = ClosureClaim::requires(&under, req);
+                out.insert(by.line, held_at(&at));
+            }
         }
     }
     out
@@ -1258,7 +1112,7 @@ pub fn commuted_by_lines(
         // A calculation's rows and a substitution's, each by the line its
         // reason is on, the change a substitution's row makes its claim.
         let substituted: Vec<Requires> =
-            match proof::substitute_rows(&step.just, &thm.path) {
+            match proof::substitute_rows(&step.just, &thm.path, known.rows_met()) {
                 Some(Ok(rows)) => rows.into_iter().filter_map(|r| r.reason).collect(),
                 _ => Vec::new(),
             };
@@ -1338,6 +1192,22 @@ fn held_at_with(
     {
         member_of(bound, set, &mut held.letters, &mut held.ranged);
     }
+    // The member a claim said of every member gives, and what it implies,
+    // speak of the claim's own letter: no line the reason holds says them,
+    // so none is handed back as a fact the reason took.
+    let at_member: Vec<Node> = held
+        .stated
+        .iter()
+        .zip(&held.stated_in)
+        .filter(|(_, source)| matches!(source, Some(StatedIn::Member)))
+        .flat_map(|(member, _)| {
+            iter::once(member.clone()).chain(implied_facts(
+                member,
+                known.env,
+                &known.sorts,
+            ))
+        })
+        .collect();
     let given = held.given(targets, known);
     // Each part as it stands is held by the facts as the check reads them,
     // without identity elements (`BaredFacts`): x ∈ {0 + 1, …, n} puts x in
@@ -1372,7 +1242,12 @@ fn held_at_with(
             else {
                 continue;
             };
-            hand_back(at, known, &bared.used(&shown));
+            let used: Vec<methods_membership::UsedBare> = bared
+                .used(&shown)
+                .into_iter()
+                .filter(|u| !at_member.iter().any(|m| m.spelt_alike(&u.fact)))
+                .collect();
+            hand_back(at, known, &used);
             // A stated line is placed where the page states it: the fact
             // the check read it from.
             let stated_at = match &shown {

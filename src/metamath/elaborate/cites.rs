@@ -121,7 +121,6 @@ impl<'a> Elaborator<'a> {
         // the definition is given one: `n := d, d := a` gives n the proof's
         // d, not the definition's.
         let values = self.instantiated(&step.just)?;
-        let subject = self.subject_given(&head, &values, step.line)?;
         let Item::Record(cited) = self.item_cited(&head)? else {
             panic!("{head} is a definition of the database");
         };
@@ -140,12 +139,20 @@ impl<'a> Elaborator<'a> {
                 matched.push((name, self.term(&node)?));
             }
         }
-        let read_as: IndexMap<String, Rpn> = matched
+        // What the definition is about is a letter of it as any other is: the
+        // F of `F is differentiable at x`, whatever the page calls f.
+        let given: Vec<(String, Rpn)> = values
             .iter()
-            .map(|(name, term)| (name.to_string(), term.clone()))
+            .cloned()
+            .chain(
+                matched
+                    .iter()
+                    .map(|(name, t)| (name.to_string(), t.clone())),
+            )
             .collect();
-        let (lemma, flipped, right, letter) =
-            self.names_kept(|me| -> Checked<(String, bool, Rpn, String)> {
+        let subject = self.subject_given(&head, &given, step.line)?;
+        let (lemma, flipped, right) =
+            self.names_kept(|me| -> Checked<(String, bool, Rpn)> {
                 for (name, term) in matched {
                     me.names.insert(name.to_string(), term);
                 }
@@ -195,7 +202,7 @@ impl<'a> Elaborator<'a> {
                 }
                 let read = me.term(&right);
                 me.bound_as = kept;
-                Ok((lemma, flipped, read?, left.leftmost().text().to_string()))
+                Ok((lemma, flipped, read?))
             })?;
         // Its equation faces the way the lemma writes it.
         let mut whole = self.to_term(&right);
@@ -203,19 +210,6 @@ impl<'a> Elaborator<'a> {
             whole = Self::body_turned(&whole);
         }
         let ex = self.rpn(&whole);
-        // The witnesses are the checker's, read of what its citation makes
-        // the subject; folded of another, no line the step cites names one.
-        if let Some(was) = read_as.get(&letter).filter(|was| **was != subject) {
-            return Err(self.defect(
-                step.line,
-                format!(
-                    "no cited line names a witness for {}: {head} is folded of {}, and the lines say it of {}",
-                    self.render(&ex),
-                    self.render(&subject),
-                    self.render(was)
-                ),
-            ));
-        }
         let (var, over) = (
             self.rpn(&whole.children()[1]).to_string(),
             self.rpn(&whole.children()[2]),
@@ -466,6 +460,11 @@ impl<'a> Elaborator<'a> {
             (citing::Way::AsWritten, Some(Side::Right)) => LemmaSide::Right,
             (citing::Way::Forward, None) => LemmaSide::Right,
             (citing::Way::Backward, None) => LemmaSide::Left,
+            // A define's equation read at a point is its lemma whole, at
+            // the rule's value: `same` reads the map applied at the point
+            // as its rule there, from the line putting the point in the
+            // map's domain.
+            (citing::Way::AtAPoint, None) => LemmaSide::Whole,
             (_, Some(_)) => {
                 return Err(self.unreached(
                     step.line,
@@ -522,7 +521,7 @@ impl<'a> Elaborator<'a> {
                 return Ok(None);
             }
             let side = self.side_of(step, concluded.way, paired.reading)?;
-            self.premise_given(step, &cited, k, scope, facts)?;
+            let known = self.premise_given(step, &cited, k, scope, facts)?;
             let instance = self.sentence_read(
                 step,
                 &cited,
@@ -537,7 +536,7 @@ impl<'a> Elaborator<'a> {
                 side,
                 paired.reading.part,
                 scope,
-                facts,
+                &known,
                 step,
                 seed,
             )?;
@@ -565,7 +564,10 @@ impl<'a> Elaborator<'a> {
     /// side it is read from, proved from where the checker recorded its
     /// parts stand (`firsts_proof`), and given to the lemma as a recorded
     /// hypothesis is (`hypotheses_given`). Nothing for a sentence read as
-    /// written.
+    /// written. Gives back what the lemma may rest on: `facts`, and of a
+    /// define read at a point the point's place in the map's domain, which
+    /// applying the map there asks, and which the line may say by another
+    /// name for the domain.
     fn premise_given(
         &mut self,
         step: &Step,
@@ -573,33 +575,40 @@ impl<'a> Elaborator<'a> {
         k: usize,
         scope: &Rpn,
         facts: &Facts,
-    ) -> Checked<()> {
+    ) -> Checked<Facts> {
         let concluded = &cited.concluded[k];
         if concluded.way == citing::Way::AsWritten {
-            return Ok(());
+            return Ok(facts.clone());
         }
         let firsts = cited.firsts.get(k).map_or(&[][..], Vec::as_slice);
-        let whole = self.sentence_read(
-            step,
-            cited,
-            concluded.sentence,
-            citing::Way::AsWritten,
-            LemmaReading::default(),
-        )?;
-        let [a, b] = whole.children() else {
-            return Err(self.unreached(
-                step.line,
-                "the checker read a sentence through, which is no ↔ or if",
-            ));
-        };
         let premise = match concluded.way {
-            citing::Way::Backward => self.rpn(b),
-            _ => self.rpn(a),
+            citing::Way::AtAPoint => {
+                self.point_placed(step, cited, concluded.sentence)?
+            }
+            way => {
+                let whole = self.sentence_read(
+                    step,
+                    cited,
+                    concluded.sentence,
+                    citing::Way::AsWritten,
+                    LemmaReading::default(),
+                )?;
+                let [a, b] = whole.children() else {
+                    return Err(self.unreached(
+                        step.line,
+                        "the checker read a sentence through, which is no ↔ or if",
+                    ));
+                };
+                match way {
+                    citing::Way::Backward => self.rpn(b),
+                    _ => self.rpn(a),
+                }
+            }
         };
         // The step's requires lines, each proved from what its reason names,
         // as a recorded hypothesis is carried from them (`recorded_hypotheses`).
-        let facts = &facts.with(&self.supplied(Some(step), scope, facts)?);
-        let Some(proof) = self.firsts_proof(step, firsts, &premise, scope, facts)?
+        let supplied = &facts.with(&self.supplied(Some(step), scope, facts)?);
+        let Some(proof) = self.firsts_proof(step, firsts, &premise, scope, supplied)?
         else {
             return Err(self.defect(
                 step.line,
@@ -613,8 +622,13 @@ impl<'a> Elaborator<'a> {
         };
         let given = self.hypotheses_given.get_or_insert_with(Facts::new);
         let given = given.clone();
-        self.know(&given, premise, proof);
-        Ok(())
+        self.know(&given, premise.clone(), proof.clone());
+        if concluded.way != citing::Way::AtAPoint {
+            return Ok(facts.clone());
+        }
+        let known = facts.copy();
+        self.know(&known, premise, proof);
+        Ok(known)
     }
 
     /// ( scope -> goal ) for an obtain citing a record: the sentence the
@@ -1028,6 +1042,50 @@ impl<'a> Elaborator<'a> {
         })
     }
 
+    /// What the cited theorem of `pushed` concludes, at what the citation
+    /// gives its classes, each letter it binds in its conclusion alone given
+    /// one nothing holds: one letter of the theorem's is one letter
+    /// throughout, as applying it asks. A letter its hypotheses write too,
+    /// where it has any (`supposes`), keeps the one they were supplied over.
+    /// None when no letter is left to move one to.
+    pub(super) fn concluded_apart(
+        &self,
+        pushed: &Pushed,
+        supposes: bool,
+    ) -> Checked<Option<Rpn>> {
+        let words: Vec<&str> = pushed
+            .statement
+            .iter()
+            .skip(1)
+            .map(|s| s.as_str())
+            .collect();
+        let states = self.b.syntax().parse(&words, "wff")?;
+        let (supposed, concludes) = match (supposes, states.children()) {
+            (true, [supposed, concludes]) => (names_of(supposed), concludes.clone()),
+            _ => (Default::default(), states.clone()),
+        };
+        let mut binding = Binding::new();
+        let mut bound: Vec<Symbol> = Vec::new();
+        for (float, value) in pushed.floats.iter().zip(&pushed.values) {
+            let own = float.typecode.as_str() == "setvar"
+                && !supposed.contains(&float.variable);
+            match own {
+                true => bound.push(float.variable),
+                false => {
+                    binding.insert(float.variable, self.to_term(value));
+                }
+            }
+        }
+        let fresh = {
+            let spelt: Vec<&Term> = binding.values().collect();
+            self.unheld_for(bound, &spelt)
+        };
+        Ok(fresh.map(|fresh| {
+            binding.extend(fresh);
+            self.rpn(&concludes.substitute(&binding))
+        }))
+    }
+
     /// What each letter of a cited corpus theorem stands for where the
     /// citation fixes it, as a term in the step's own names, each read in
     /// the names as they stand before any is given, as the checker read the
@@ -1109,6 +1167,81 @@ impl<'a> Elaborator<'a> {
         let [body] = rule.children() else {
             return Ok(None);
         };
+        let Some(domain) = self.function_domain(other, name)? else {
+            return Ok(None);
+        };
+        let domain = matching::substitute_apart_by(&domain, binding, &self.g.binders());
+        Ok(self.map_over(rule, body, domain))
+    }
+
+    /// The map sending x ∈ `domain` to `body`, the body of the rule `rule`,
+    /// which holds x as its text. None where no letter is left to bind.
+    fn map_over(&self, rule: &Node, body: &Node, domain: Node) -> Option<Node> {
+        // The map binds a letter of its own, apart from every letter the
+        // step holds, the domain and the body write: where the map is
+        // applied at the bound letter of a sum or product over the
+        // domain, the two are kept apart (`fvmptd3`).
+        let used: BTreeSet<String> = body
+            .names()
+            .into_iter()
+            .chain(domain.names())
+            .chain(self.names.keys().cloned())
+            .collect();
+        let fresh = MAP_LETTERS.iter().find(|l| !used.contains(**l))?;
+        let sort = body
+            .walk()
+            .into_iter()
+            .find(|n| n.is_name() && n.text() == rule.text())
+            .map(|n| n.sort().clone())
+            .or_else(|| domain.sort().held())
+            .unwrap_or_else(Sort::unknown);
+        let letter = Node::name(sort, fresh);
+        let mut put = NodeBinding::new();
+        put.insert(rule.text(), letter.clone());
+        let body = matching::substitute_apart_by(body, &put, &self.g.binders());
+        page::made_as(
+            self.g,
+            "the map sending _ ∈ _ to _",
+            vec![letter, domain, body],
+        )
+    }
+
+    /// The map `rule` is where it is the rule of one of the proof's own
+    /// defines, x ↦ (d if x = c, x otherwise) of `let r(x) = …, for x ∈ A`,
+    /// over the define's domain. A theorem stated over a define of its own
+    /// is cited with the two defines read out, and its tree and the claim's
+    /// both hold the rule. None where no define of the proof has it.
+    fn defined_rule_as_map(&mut self, rule: &Node) -> Checked<Option<Node>> {
+        let [body] = rule.children() else {
+            return Ok(None);
+        };
+        for d in &self.thm.defines {
+            let Built(DefineParts::One(one)) = define_parts(&d.text) else {
+                continue;
+            };
+            let [param] = one.params.as_slice() else {
+                continue;
+            };
+            let own = self.read_one(&d.rule(&one.body))?;
+            let letter = self.read_one(&d.formula(&param.name))?;
+            let put = NodeBinding::from_iter([(letter.text(), rule_letter(rule))]);
+            let own = matching::substitute_apart_by(&own, &put, &self.g.binders());
+            if own.spelt_alike(body) {
+                let domain = self.read_one(&d.domain(param))?;
+                return Ok(self.map_over(rule, body, domain));
+            }
+        }
+        Ok(None)
+    }
+
+    /// The set the cited theorem `other` has its function letter `name` on,
+    /// in the theorem's names: X of `let t : X → ℤ`. None where no `let`
+    /// types the letter.
+    fn function_domain(
+        &mut self,
+        other: &'a Theorem,
+        name: &str,
+    ) -> Checked<Option<Node>> {
         for h in other.hypotheses.iter().filter(|h| h.kind == Intro::Let) {
             let typed = self.in_its_names(Item::Theorem(other), |me| {
                 me.hypothesis_node(Intro::Let, &h.body(&other.path))
@@ -1117,41 +1250,71 @@ impl<'a> Elaborator<'a> {
             else {
                 continue;
             };
-            if !(f.is_name() && f.text() == name) {
-                continue;
+            if f.is_name() && f.text() == name {
+                return Ok(Some(domain.clone()));
             }
-            let domain =
-                matching::substitute_apart_by(domain, binding, &self.g.binders());
-            // The map binds a letter of its own, apart from every letter the
-            // step holds, the domain and the body write: where the map is
-            // applied at the bound letter of a sum or product over the
-            // domain, the two are kept apart (`fvmptd3`).
-            let used: BTreeSet<String> = body
-                .names()
-                .into_iter()
-                .chain(domain.names())
-                .chain(self.names.keys().cloned())
-                .collect();
-            let Some(fresh) = MAP_LETTERS.iter().find(|l| !used.contains(**l)) else {
-                return Ok(None);
-            };
-            let sort = body
-                .walk()
-                .into_iter()
-                .find(|n| n.is_name() && n.text() == rule.text())
-                .map(|n| n.sort().clone())
-                .or_else(|| domain.sort().held())
-                .unwrap_or_else(Sort::unknown);
-            let letter = Node::name(sort, fresh);
-            let mut put = NodeBinding::new();
-            put.insert(rule.text(), letter.clone());
-            let body = matching::substitute_apart_by(body, &put, &self.g.binders());
-            return Ok(page::made_as(
-                self.g,
-                "the map sending _ ∈ _ to _",
-                vec![letter, domain, body],
-            ));
         }
         Ok(None)
     }
+
+    /// `trees`, of the corpus theorem `step` cites and its claim, with each
+    /// function the citation gives as a rule and a tree writes alone, s of
+    /// `s : A → A is one-to-one` or the define's name r read out for it,
+    /// read as the map the rule is (`rules_as_maps`). `trees` as they are
+    /// where the step cites none.
+    pub(super) fn cited_rules_as_maps(
+        &mut self,
+        step: &Step,
+        mut trees: [Node; 4],
+    ) -> Checked<[Node; 4]> {
+        let Some(cited) = self.citation_read(step) else {
+            return Ok(trees);
+        };
+        let binding: NodeBinding = cited.binding_with_written().into_iter().collect();
+        let Some(Item::Theorem(other)) = self.items.get(&cited.item).copied() else {
+            return Ok(trees);
+        };
+        for tree in &mut trees {
+            *tree = self.rules_as_maps(other, tree, &binding)?;
+        }
+        Ok(trees)
+    }
+
+    /// `node` with each rule of `binding`, a citation of the theorem
+    /// `other`, that it writes alone read as a map (`rule_as_map`).
+    fn rules_as_maps(
+        &mut self,
+        other: &'a Theorem,
+        node: &Node,
+        binding: &NodeBinding,
+    ) -> Checked<Node> {
+        if node.notation() == PROPERTY_OF {
+            let given: Vec<Symbol> = binding
+                .iter()
+                .filter(|(_, value)| value.spelt_alike(node))
+                .map(|(name, _)| *name)
+                .collect();
+            for name in given {
+                if let Some(map) = self.rule_as_map(other, &name, node, binding)? {
+                    return Ok(map);
+                }
+            }
+            let own = self.defined_rule_as_map(node)?;
+            return Ok(own.unwrap_or_else(|| node.clone()));
+        }
+        let mut parts = Vec::new();
+        for part in node.children() {
+            parts.push(self.rules_as_maps(other, part, binding)?);
+        }
+        Ok(node.with_children(parts))
+    }
+}
+
+/// The letter `rule` binds, x of x ↦ x·c, as a name.
+fn rule_letter(rule: &Node) -> Node {
+    let written = rule
+        .walk()
+        .into_iter()
+        .find(|n| n.is_name() && n.text() == rule.text());
+    written.unwrap_or_else(|| Node::name(Sort::unknown(), &rule.text()))
 }

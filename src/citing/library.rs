@@ -11,16 +11,17 @@ use indexmap::IndexMap;
 
 use crate::corpus::{Intro, Record, RecordKind, Theorem};
 use crate::formula::notation_id::NotationId;
-use crate::formula::page::{chain_links, chain_pairs, Written};
+use crate::formula::page::{self, chain_links, chain_pairs, Written};
 use crate::formula::{Binds, Grammar, Node, Sorts};
 use crate::matching::{
-    expand, free_names, Context, Defined, Definitions, FxIndexMap, FxIndexSet, Unfolds,
+    expand, free_names, Binding, Context, Defined, Definitions, FxIndexMap, FxIndexSet,
+    Unfolds,
 };
 use crate::memo::Memo;
-use crate::methods::terms::Targets;
+use crate::methods::terms::{PhraseMeaning, Targets};
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_SEVERAL, EQUALITY, EQUAL_CHAIN, MEMBERSHIP,
-    NUMBER_SYSTEMS,
+    APPLICATION, APPLICATION_TO_SEVERAL, EQUALITY, EQUAL_CHAIN, FUNCTION_TYPE, IN, MAP,
+    MEMBERSHIP, NUMBER_SYSTEMS,
 };
 use crate::regex;
 use crate::sorts::introduction::{Form, Introduction};
@@ -29,6 +30,7 @@ use crate::sorts::{sorts_of_statement, statement_definitions, Env};
 use super::supply::names_of;
 use crate::checker::record::ItemReading;
 use crate::checker::shapes::Shapes;
+use crate::checker::written;
 use crate::corpus::Item;
 use crate::rules::System;
 use crate::{matching, targets};
@@ -94,12 +96,35 @@ pub struct Group {
     /// A letter there, `x·y = e` would be met by any line, or by none, with
     /// e put for x·y.
     pub identities: BTreeSet<String>,
+    /// Whether the item is the definition a define stands for, whose
+    /// sentence giving its name a map is read at a point of the map's
+    /// domain as well (`Way::AtAPoint`).
+    pub defines: bool,
 }
 
 impl Group {
     /// The facts it asks, read, in order.
     pub fn asked(&self) -> impl Iterator<Item = &Node> {
         self.wants.iter().map(|w| &w.tree)
+    }
+
+    /// The letters a citation of the group gives values: those free in
+    /// what it asks for and concludes (`free_names`), and the point each
+    /// of its readings at a point is taken at (`Reading::point`).
+    pub fn given_letters(&self, library: &Library) -> BTreeSet<String> {
+        let mut out = self.free_names(&library.ctx.binders);
+        out.extend(self.points(library));
+        out
+    }
+
+    /// The point each of the group's readings at a point is taken at, a
+    /// letter none of its sentences writes (`Way::AtAPoint`).
+    pub fn points(&self, library: &Library) -> BTreeSet<String> {
+        self.gives
+            .iter()
+            .flat_map(|said| readings(said, self, library))
+            .filter_map(|r| r.point)
+            .collect()
     }
 
     /// The letters free in what the group asks for and concludes: the
@@ -230,24 +255,26 @@ fn applied_functions<'t>(
             Introduction::read(body.clone()).name().map(str::to_string)
         })
         .collect();
-    let mut out = BTreeSet::new();
-    for tree in trees {
-        for node in tree.walk() {
-            let (APPLICATION | APPLICATION_TO_SEVERAL, Some(head)) =
-                (node.notation(), node.children().first())
-            else {
-                continue;
-            };
-            if head.is_name()
-                && env.g.functions.contains_key(head.text().as_str())
-                && sorts.imported.contains(head.text().as_str())
-                && !own.contains(head.text().as_str())
-            {
-                out.insert(head.text().to_string());
+    trees
+        .into_iter()
+        .flat_map(|tree| library_functions(tree, env.g))
+        .filter(|f| sorts.imported.contains(f.as_str()) && !own.contains(f))
+        .collect()
+}
+
+/// Each name a tree applies that is one of the library's functions, `denom`
+/// of `denom(x)`.
+pub fn library_functions(tree: &Node, g: &Grammar) -> Vec<String> {
+    tree.walk()
+        .into_iter()
+        .filter_map(|node| match (node.notation(), node.children().first()) {
+            (APPLICATION | APPLICATION_TO_SEVERAL, Some(head)) if head.is_name() => {
+                Some(head.text().to_string())
             }
-        }
-    }
-    out
+            _ => None,
+        })
+        .filter(|f| g.functions.contains_key(f.as_str()))
+        .collect()
 }
 
 /// A theorem this corpus proves, as a citation of it reads it: the theorem,
@@ -358,7 +385,11 @@ impl<'a> Library<'a> {
             }
         }
         let ctx = Context::new(env.g, records);
-        let targets = Targets::of(env.g, records);
+        let targets = Targets::of(env.g, records).with_phrases(phrase_meanings(
+            records,
+            &record_sorts,
+            env.g,
+        ));
         let mut lib = Library {
             env,
             records,
@@ -603,7 +634,6 @@ impl<'a> Library<'a> {
                     | Form::Graph(_)
                     | Form::GraphListed(_)
                     | Form::FunctionBeing { .. }
-                    | Form::Polynomial { .. }
                     | Form::Matrix { .. }
                     | Form::Vector { .. }
             );
@@ -714,15 +744,32 @@ impl<'a> Library<'a> {
         out
     }
 
-    /// The function-type `let` lines among `said`, the item's hypotheses
-    /// from its first, read with `sorts`, each sentence with where it
-    /// stands.
+    /// The function types the `let` lines among `said` say, the item's
+    /// hypotheses from its first, read with `sorts`, each sentence with where
+    /// it stands: `let f : A → B`, and the type of `let p : ℂ → ℂ be a
+    /// polynomial`, which stands before what the phrase says of p.
     fn function_lines(&self, said: Vec<(Intro, Written)>, sorts: &Sorts) -> Vec<Want> {
         let mut out = Vec::new();
         for (line, (kind, body)) in said.into_iter().enumerate() {
-            if kind != Intro::Let
-                || !matches!(Introduction::read(body.clone()).form, Form::Function)
-            {
+            if kind != Intro::Let {
+                continue;
+            }
+            let introduced = Introduction::read(body.clone());
+            if let Form::FunctionBeing { .. } = introduced.form {
+                // A line that does not read is `check_statements`'s to report.
+                let asserted = introduced.asserted(self.env.g, sorts);
+                for tree in asserted.unwrap_or_default() {
+                    if tree.notation() == FUNCTION_TYPE {
+                        out.push(Want {
+                            text: self.env.g.print(&tree),
+                            tree,
+                            at: HypothesisAt { line, sentence: 0 },
+                        });
+                    }
+                }
+                continue;
+            }
+            if !matches!(introduced.form, Form::Function) {
                 continue;
             }
             for (sentence, s) in body.sentences().iter().enumerate() {
@@ -955,6 +1002,7 @@ impl<'a> Library<'a> {
             gives,
             functions,
             identities: group_identities(&lines),
+            defines: false,
         };
         vec![group.bound_apart(&self.ctx.binders)]
     }
@@ -964,16 +1012,19 @@ impl<'a> Library<'a> {
     fn read_record(&self, i: usize) -> Vec<Group> {
         let item = &self.records[i];
         let sorts = &self.record_sorts[&i];
+        let defines = item.kind == RecordKind::Definition && item.phrase.is_some();
         let mut out = Vec::new();
-        for (text, at) in &item.conclusions {
+        for stated in &item.conclusions {
             let lines: Vec<(Intro, Written)> = item
                 .hypotheses
                 .iter()
-                .filter(|h| h.line < *at)
+                // A define's `for` conditions stand on the line that
+                // concludes its value, and all of them come before it.
+                .filter(|h| defines || h.line < stated.line())
                 .map(|h| (h.kind, h.body(&item.path)))
                 .collect();
             let wants = self.facts(&lines, sorts);
-            let gives = self.trees(&[Written::new(text, &item.path, *at)], sorts);
+            let gives = self.trees(slice::from_ref(stated), sorts);
             let functions = applied_functions(
                 gives.iter().chain(wants.iter().map(|w| &w.tree)),
                 &lines,
@@ -985,6 +1036,7 @@ impl<'a> Library<'a> {
                 gives,
                 functions,
                 identities: group_identities(&lines),
+                defines,
             };
             out.push(group.bound_apart(&self.ctx.binders));
         }
@@ -994,6 +1046,7 @@ impl<'a> Library<'a> {
                 gives: Vec::new(),
                 functions: BTreeSet::new(),
                 identities: BTreeSet::new(),
+                defines,
             });
         }
         out
@@ -1042,13 +1095,12 @@ impl<'a> Library<'a> {
                 | Form::Graph(_) => {}
                 // What `be` says of a function is a fact like any other,
                 // asked for as `let y ∈ Y` is: `let g : Y → X be one-to-one`
-                // asks that g be one-to-one. A part, a function on a set, a
-                // polynomial and a graph given in full say what they are the
+                // asks that g be one-to-one. A part, a function on a set
+                // and a graph given in full say what they are the
                 // same way; a graph's listed names are the citing proof's
                 // (`listed_names`).
                 Form::FunctionBeing { .. }
                 | Form::FunctionOn { .. }
-                | Form::Polynomial { .. }
                 | Form::GraphListed(_)
                 | Form::Part { .. } => {
                     // A part that does not read is `check_statements`'s to
@@ -1056,7 +1108,11 @@ impl<'a> Library<'a> {
                     let asserted =
                         introduced.asserted(self.env.g, sorts).unwrap_or_default();
                     for (at, tree) in asserted.iter().enumerate() {
-                        keep(at, self.env.g.print(tree), tree);
+                        // The type a phrase stands beside is asked for as any
+                        // function's is (`function_lines`).
+                        if tree.notation() != FUNCTION_TYPE {
+                            keep(at, self.env.g.print(tree), tree);
+                        }
                     }
                 }
                 _ => {
@@ -1070,6 +1126,42 @@ impl<'a> Library<'a> {
         }
         out
     }
+}
+
+/// What each phrase a define gives means, read off the definition record
+/// the define stands for, whose statement is the phrase, `↔` or `=` and the
+/// meaning, as both backends write it out (`written::define_phrase`). A
+/// statement that does not read is reported where the records' sentences
+/// are read (`Library::item_readings`), and gives no meaning here.
+fn phrase_meanings(
+    records: &[Record],
+    record_sorts: &IndexMap<usize, Sorts>,
+    g: &Grammar,
+) -> FxIndexMap<NotationId, PhraseMeaning> {
+    let mut out = FxIndexMap::default();
+    for (i, r) in records.iter().enumerate() {
+        if r.phrase.is_none() || r.kind != RecordKind::Definition {
+            continue;
+        }
+        let Some(sorts) = record_sorts.get(&i) else {
+            continue;
+        };
+        for sentence in r.stated().iter().flat_map(Written::sentences) {
+            let Ok(read) = sentence.read(g, sorts) else {
+                continue;
+            };
+            if let Some((notation, phrase)) = written::define_phrase(r, &read) {
+                out.insert(
+                    notation,
+                    PhraseMeaning {
+                        slots: phrase.slots,
+                        meaning: phrase.meaning,
+                    },
+                );
+            }
+        }
+    }
+    out
 }
 
 /// The parts of hypothesis lines that are formula text: a `let` line's
@@ -1275,6 +1367,9 @@ pub enum Way {
     Forward,
     /// "A ↔ B", with B stated first and A claimed.
     Backward,
+    /// A define's "X = (the map sending x ∈ S to e)", with a ∈ S stated
+    /// first and X(a) = e at a claimed (`at_a_point`).
+    AtAPoint,
 }
 
 /// One reading of a sentence of an item's conclusion.
@@ -1284,19 +1379,27 @@ pub struct Reading {
     /// What a fact must state first.
     pub first: Vec<Node>,
     pub way: Way,
+    /// The letter a reading at a point is taken at, which the citation
+    /// gives a value as it gives the item's own letters; None for any other
+    /// reading.
+    pub point: Option<String>,
 }
 
-/// Each reading of one sentence of an item's conclusion.
+/// Each reading of one sentence of an item's conclusion, a sentence of
+/// `group`.
 ///
 /// `SYNTAX.md` gives the moves: a sentence may be claimed as it stands;
 /// where it is "A ↔ B" and a fact states A the step may claim B, and the
 /// other way round; where it is "if A then B" and a fact states A the step
-/// may claim B.
-pub fn readings(node: &Node, library: &Library) -> Vec<Reading> {
+/// may claim B; and where a define gives its name a map, the step may claim
+/// the name applied at a point a fact puts in the map's domain is the map's
+/// rule there.
+pub fn readings(node: &Node, group: &Group, library: &Library) -> Vec<Reading> {
     let mut out = vec![Reading {
         claimed: node.clone(),
         first: Vec::new(),
         way: Way::AsWritten,
+        point: None,
     }];
     if let Some(right) = forward_side(node, &library.ctx) {
         let left = &node.children()[0];
@@ -1304,16 +1407,57 @@ pub fn readings(node: &Node, library: &Library) -> Vec<Reading> {
             claimed: right.clone(),
             first: vec![left.clone()],
             way: Way::Forward,
+            point: None,
         });
         if library.ctx.biconditionals.contains(&node.notation()) {
             out.push(Reading {
                 claimed: left.clone(),
                 first: vec![right.clone()],
                 way: Way::Backward,
+                point: None,
             });
         }
     }
+    if group.defines {
+        out.extend(at_a_point(node, library));
+    }
     out
+}
+
+/// A define's sentence "X = (the map sending x ∈ S to e)" read at a point
+/// a: a ∈ S stated first, and X(a) = e with a put for x claimed. In a step
+/// citing a define the name and its value are one formula, and a map
+/// applied at a member of its domain is its rule there (`SYNTAX.md`), so
+/// `f′(c) = the y ∈ ℝ such that f has derivative y at c` is what the
+/// derivative's define says at c, once a line puts c in the set f′ is on.
+/// The point is a letter the sentence does not write, so that the
+/// citation gives it a value as it gives the item's own letters. None for
+/// any other sentence, and for a map of several letters.
+fn at_a_point(node: &Node, library: &Library) -> Option<Reading> {
+    let (EQUALITY, [named, map]) = (node.notation(), node.children()) else {
+        return None;
+    };
+    let (MAP, [letter, domain, rule]) = (map.notation(), map.children()) else {
+        return None;
+    };
+    if !letter.is_name() {
+        return None;
+    }
+    let written = node.names();
+    let point = matching::fresh_letters()
+        .into_iter()
+        .find(|l| !written.contains(l))?;
+    let at = Node::name(letter.sort().clone(), &point);
+    let put: Binding = [(letter.text(), at.clone())].into_iter().collect();
+    let value = matching::substitute_apart(rule, &put, &library.ctx);
+    let g = library.env.g;
+    let applied = page::made_by_name(g, APPLICATION, vec![named.clone(), at.clone()]);
+    Some(Reading {
+        claimed: node.with_children(vec![applied, value]),
+        first: vec![page::made(g, IN, vec![at, domain.clone()])],
+        way: Way::AtAPoint,
+        point: Some(point),
+    })
 }
 
 /// What "if A then B" or "A ↔ B" gives once A is stated: B, the side a

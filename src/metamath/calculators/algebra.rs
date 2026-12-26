@@ -3,7 +3,7 @@
 use std::mem;
 
 use super::*;
-use crate::checker::record::NonzeroBy;
+use crate::checker::record::{Absolute, NonzeroBy};
 use crate::citing::{self, NonzeroTree};
 use crate::formula::Node;
 use crate::matching::Tree;
@@ -45,7 +45,7 @@ impl citing::Divisor for ReadDivisor {
 }
 
 /// How a divisor the build asks of is the page's term a record entry names
-/// (`Elaborator::asked_of`).
+/// (`Elaborator::asked_as_spelt`, `asked_as_normal`).
 enum AskedAs {
     /// Spelt as the page spells it, in standard form.
     Page,
@@ -155,7 +155,7 @@ impl<'a> Elaborator<'a> {
                 &out.term,
                 &named_term,
                 scope,
-                &respelt.equations
+                respelt
             )?);
         }
         if named_term == *term {
@@ -697,18 +697,35 @@ impl<'a> Elaborator<'a> {
             return Ok(Some(Built(found)));
         }
         // The record names the page's term, and the normaliser asks of the
-        // same term in its own form (`asked_of`): the term is shown not zero
+        // same term in its own form (`asked_as_normal`): the term is shown not zero
         // as the page writes it, and carried to the form asked.
+        // An entry spelt as the divisor is comes before one the normaliser
+        // would have to spell so: spelling k·π/(2m + 1) asks that 2m + 1 is
+        // not zero, which is another entry, and may be the one asked of here.
+        let mut spelt = Vec::new();
         for entry in recorded {
             // A divisor naming a letter its formula binds, `n` of 1/n under
             // "for all n", is spelt only under that binder.
-            if !self.in_scope_here(&entry.term, &mut Vec::new()) {
-                continue;
+            if self.in_scope_here(&entry.term, &mut Vec::new()) {
+                spelt.push((entry, self.term(&entry.term)?));
             }
-            let named = self.term(&entry.term)?;
-            let Some(how) = self.asked_of(divisor, &named, scope, facts)? else {
-                continue;
-            };
+        }
+        let mut found = None;
+        for (entry, named) in &spelt {
+            if let Some(how) = self.asked_as_spelt(divisor, named, scope)? {
+                found = Some((*entry, named.clone(), how));
+                break;
+            }
+        }
+        if found.is_none() {
+            for (entry, named) in &spelt {
+                if let Some(how) = self.asked_as_normal(divisor, named, scope, facts)? {
+                    found = Some((*entry, named.clone(), how));
+                    break;
+                }
+            }
+        }
+        if let Some((entry, named, how)) = found {
             // What is shown not zero: the divisor asked, spelt as the page
             // spells it, or else the page's term, carried after.
             let shown = match &how {
@@ -723,7 +740,7 @@ impl<'a> Elaborator<'a> {
                 }
                 // The line the record names, held among the facts a membership
                 // is answered from and the lines the page writes alike.
-                NonzeroBy::Stated { from, .. } => {
+                NonzeroBy::Stated { from, absolute, .. } => {
                     let from = self.term(from)?;
                     let lines = match &divided.written {
                         Some(written) => facts.with(written),
@@ -748,6 +765,13 @@ impl<'a> Elaborator<'a> {
                     // memberships in hand for carrying it to the spelling
                     // asked.
                     match said {
+                        // A line about an absolute value meets the divisor
+                        // the way the record says (`Absolute`).
+                        Some(said) if let Some(way) = absolute => {
+                            let only = facts.filtered(|c, _| c.ends_with(&["wcel"]));
+                            self.know(&only, said.claim, said.proof);
+                            self.absolute_nonzero(*way, &shown, scope, &only, facts)?
+                        }
                         Some(said) => {
                             let only = facts.filtered(|c, _| c.ends_with(&["wcel"]));
                             let line = said.clone();
@@ -812,6 +836,69 @@ impl<'a> Elaborator<'a> {
             &binds! {"ph" => scope, "A" => divisor},
             &[&member],
         )))
+    }
+
+    /// ( scope -> shown =/= 0 ) from a line about an absolute value, held
+    /// in `only`, met as the checker recorded (`Absolute`): `0 < |d|` shows
+    /// |d| ≠ 0, and so d ≠ 0 (`abs00ad`, `necon3bid`); of |t|, `t ≠ 0` or
+    /// `0 < t` shows t ≠ 0, and so |t| ≠ 0 (`absne0d`). None where the line
+    /// does not say it, or `shown` is no absolute value where one is asked.
+    fn absolute_nonzero(
+        &mut self,
+        way: Absolute,
+        shown: &Rpn,
+        scope: &Rpn,
+        only: &Facts,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        match way {
+            Absolute::OfPositive => {
+                let abs = t!(shown, "cabs", "cfv");
+                let Some(abs_apart) =
+                    self.written_nonzero(scope, only, &OnceCell::new(), &abs)?
+                else {
+                    return Ok(None);
+                };
+                let number = self.membership(shown, "cc", scope, facts)?;
+                let same = self.b.ap(
+                    "abs00ad",
+                    &binds! {"ph" => scope, "A" => shown},
+                    &[&number],
+                );
+                let turned = self.b.ap(
+                    "necon3bid",
+                    &binds! {"ph" => scope, "A" => &abs, "B" => "cc0", "C" => shown, "D" => "cc0"},
+                    &[&same],
+                );
+                Ok(Some(self.b.ap(
+                    "mpbid",
+                    &binds! {"ph" => scope, "ps" => t!(abs, "cc0", "wne"), "ch" => t!(shown, "cc0", "wne")},
+                    &[&abs_apart, &turned],
+                )))
+            }
+            Absolute::OfInside => {
+                let term = self.to_term(shown);
+                let inside = match (term.label(), term.children()) {
+                    (Some("cfv"), [inside, map])
+                        if self.rpn(map).alone() == Some("cabs") =>
+                    {
+                        self.rpn(inside)
+                    }
+                    _ => return Ok(None),
+                };
+                let Some(inside_apart) =
+                    self.written_nonzero(scope, only, &OnceCell::new(), &inside)?
+                else {
+                    return Ok(None);
+                };
+                let number = self.membership(&inside, "cc", scope, facts)?;
+                Ok(Some(self.b.ap(
+                    "absne0d",
+                    &binds! {"ph" => scope, "A" => &inside},
+                    &[&number, &inside_apart],
+                )))
+            }
+        }
     }
 
     /// ( scope -> shown =/= 0 ) from a line saying `d ≠ 0` of a term d spelt
@@ -895,21 +982,39 @@ impl<'a> Elaborator<'a> {
     /// None where it is not: the same term in standard form, with the
     /// defines the reason is read with written out as the record spells it
     /// (`recorded_out`), |BO| asked of |OB| and A of Σ(k = 1 to n) a(k)² with
-    /// A so defined; or the normaliser's spelling of it, 1·x¹ + 3·1 asked of x + 3,
-    /// with ( scope -> named = asked ) (`apart_as_written`). A product the
-    /// normaliser asks of, 1·|AP|¹, is no entry's term, and is taken apart
-    /// by the one order (`divisor_apart`).
-    fn asked_of(
+    /// A so defined; or the term with other bound letters, f′(c) read out of
+    /// a define whose rule names it (`class_alpha`).
+    fn asked_as_spelt(
+        &mut self,
+        divisor: &Rpn,
+        named: &Rpn,
+        scope: &Rpn,
+    ) -> Checked<Option<AskedAs>> {
+        let (asked, recorded) = (self.to_term(divisor), self.to_term(named));
+        if self.alike_as_recorded(&asked, &recorded) {
+            return Ok(Some(AskedAs::Page));
+        }
+        if self.side_key(&asked) == self.side_key(&recorded) {
+            return Ok(self.class_alpha(&recorded, &asked)?.map(|same| {
+                let equation = t!(named, divisor, "wceq");
+                AskedAs::Normal(pf!(self.b; equation, scope, same, "a1i"))
+            }));
+        }
+        Ok(None)
+    }
+
+    /// `asked_as_spelt`, of a divisor in the normaliser's spelling of the
+    /// page's term `named`, 1·x¹ + 3·1 asked of x + 3, with ( scope -> named
+    /// = asked ) (`apart_as_written`). A product the normaliser asks of,
+    /// 1·|AP|¹, is no entry's term, and is taken apart by the one order
+    /// (`divisor_apart`).
+    fn asked_as_normal(
         &mut self,
         divisor: &Rpn,
         named: &Rpn,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<AskedAs>> {
-        let (asked, recorded) = (self.to_term(divisor), self.to_term(named));
-        if self.alike_as_recorded(&asked, &recorded) {
-            return Ok(Some(AskedAs::Page));
-        }
         let mut w = Work::plain(scope, facts);
         let labels = self.b.flabel.clone();
         let subject = self.to_term(named);

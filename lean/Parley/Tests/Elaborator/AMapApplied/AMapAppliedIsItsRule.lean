@@ -20,7 +20,7 @@ public section
 
 namespace Parley.Tests.Elaborator.AMapApplied.AMapAppliedIsItsRule
 
-theorem a_map_applied_is_its_rule (x : ℝ) (hH2 : (fun y : ℝ => y + 1) x = 3) :
+theorem a_map_applied_is_its_rule (x : ℝ) (hH2 : x + 1 = 3) :
     x + 1 = 3 := by
   -- 1. restate H2
   exact hH2

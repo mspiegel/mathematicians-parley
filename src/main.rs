@@ -10,7 +10,8 @@ use parley::said::Said;
 use parley::source::Disk;
 use parley::tools::build::lean;
 #[cfg(feature = "peak-counting")]
-use parley::tools::build::metamath;
+use parley::tools::build::{self, metamath};
+use parley::tools::gate::Tree;
 use parley::tools::renumber::Run;
 use parley::tools::{gate, lean_gate, renumber};
 
@@ -24,11 +25,12 @@ compile_error!(
 );
 
 const USAGE: &str = "usage: parley check [name]
-       parley build metamath [name]
-       parley build lean [name]
+       parley build metamath [name …]
+       parley build lean [name …]
+       parley build all
        parley evaluate metamath [name …]
        parley evaluate lean [name …]
-       parley gate
+       parley gate [built]
        parley renumber <theorem> <steps> <shift> [--dry-run]
          <steps> is 4.2..4.9, 4.2.. (to the end of its block) or 4.2;
          <shift> is +n or -n, or ^1 to lift the steps under one step
@@ -89,15 +91,28 @@ fn peak_held(run: &mut dyn FnMut()) -> u64 {
     measure(run).bytes_max
 }
 
-/// `parley build metamath [name]`, which says what each proof held at its
+/// `parley build metamath [name …]`, which says what each proof held at its
 /// peak, so needs the allocator that counts it.
 #[cfg(feature = "peak-counting")]
-fn build_metamath(root: &Path, name: Option<&str>) -> ExitCode {
-    say(metamath::run(root, name, peak_held))
+fn build_metamath(root: &Path, names: &[&str]) -> ExitCode {
+    say(metamath::run(root, names, peak_held))
+}
+
+/// `parley build all`, both backends from one check of the corpus.
+#[cfg(feature = "peak-counting")]
+fn build_all(root: &Path) -> ExitCode {
+    say(build::all(root, peak_held))
 }
 
 #[cfg(not(feature = "peak-counting"))]
-fn build_metamath(_root: &Path, _name: Option<&str>) -> ExitCode {
+fn build_all(_root: &Path) -> ExitCode {
+    refuse(
+        "build all needs the peak-counting feature, which a profiling build leaves out",
+    )
+}
+
+#[cfg(not(feature = "peak-counting"))]
+fn build_metamath(_root: &Path, _names: &[&str]) -> ExitCode {
     refuse("build metamath needs the peak-counting feature, which a profiling build leaves out")
 }
 
@@ -126,11 +141,10 @@ fn command() -> ExitCode {
     }
     // At most this many arguments, for each command.
     let most = match sub.as_str() {
-        "gate" => 0,
-        "check" => 1,
+        "gate" | "check" => 1,
         // Every theorem named is read in one run, so any number may be.
         "evaluate" => usize::MAX,
-        "build" => 2,
+        "build" => usize::MAX,
         other => return refuse(&format!("unknown command {other}")),
     };
     if let Some(option) = rest.iter().find(|a| a.starts_with("--")) {
@@ -147,14 +161,16 @@ fn command() -> ExitCode {
             rest.first().map(String::as_str),
         )),
         "build" => {
-            let name = rest.get(1).map(String::as_str);
+            let names: Vec<&str> = rest.iter().skip(1).map(String::as_str).collect();
             match rest.first().map(String::as_str) {
-                Some("metamath") => build_metamath(root, name),
-                Some("lean") => say(lean::run(root, name)),
+                Some("metamath") => build_metamath(root, &names),
+                Some("lean") => say(lean::run(root, &names)),
+                Some("all") if names.is_empty() => build_all(root),
+                Some("all") => refuse("build all builds everything, and takes no name"),
                 Some(other) => refuse(&format!(
-                    "unknown backend {other}: build takes metamath or lean"
+                    "unknown backend {other}: build takes metamath, lean or all"
                 )),
-                None => refuse("build takes a backend: metamath or lean"),
+                None => refuse("build takes a backend: metamath or lean, or all"),
             }
         }
         "evaluate" => {
@@ -168,6 +184,12 @@ fn command() -> ExitCode {
                 None => refuse("evaluate takes a backend: metamath or lean"),
             }
         }
-        _ => say(gate::run(root)),
+        _ => match rest.first().map(String::as_str) {
+            None => say(gate::run(root, Tree::AsFound)),
+            Some("built") => say(gate::run(root, Tree::JustBuilt)),
+            Some(other) => refuse(&format!(
+                "gate takes nothing, or built after parley build all, and not {other}"
+            )),
+        },
     }
 }

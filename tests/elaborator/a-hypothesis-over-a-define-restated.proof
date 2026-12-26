@@ -1,4 +1,6 @@
-define P(n) := ∫(0 to 1) t^n/(1 + t²) dt, for n ∈ ℕ₀                     (D1)
+import definition         stdlib/integrals/integral
+
+define P(n) := ∫(0 to 1) t^n·(1 + t²) dt, for n ∈ ℕ₀                     (D1)
        reads an integral
 
 theorem a-hypothesis-over-a-define-restated

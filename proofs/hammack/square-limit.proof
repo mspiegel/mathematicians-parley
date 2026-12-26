@@ -1,5 +1,5 @@
-import definition         stdlib/calculus/limit-at
-import mundane theorem    stdlib/sets/subset-self
+import definition         stdlib/limits/limit
+import mundane theorem    stdlib/limits/punctured-interval-real
 import definition         stdlib/numbers/abs
 import mundane theorem    stdlib/numbers/abs-product
 import mundane theorem    stdlib/numbers/abs-difference-lt
@@ -15,11 +15,10 @@ theorem square-limit
               less than ε.
   ε, δ range over ℝ
   let f : ℝ → ℝ                                                       (H1)
-  assume for all x ∈ ℝ, f(x) = x² − 2                                (H2)
-  then        f tends to 7 at 3
-  suffices    for all ε > 0, there exists δ > 0 such that |f(x) − 7| < ε for all x ∈ ℝ with (x ≠ 3 and |x − 3| < δ)   (G)
-              def:limit-at D := ℝ, c := 3, L := 7, from G
-              requires ℝ ⊆ ℝ: mun:subset-self
+  assume for all x ∈ ℝ, f(x) = x² − 2                                 (H2)
+  then        lim(x → 3) f(x) = 7
+  suffices    for all ε > 0, there exists δ > 0 such that (3 − δ, 3 + δ) ∖ {3} ⊆ the domain of f, and (|f(x) − 7| < ε for all x ∈ ℝ with 0 < |x − 3| < δ)   (G)
+              def:limit a := 3, L := 7, from G
   by          proof
 
 let ε ∈ ℝ                                                             (K1)
@@ -42,10 +41,10 @@ let m = min(1, ε/7), a real number                                    (D1)
 3.  m > 0
     inequalities, from D1, 2
 
-4.  For all x ∈ ℝ with (x ≠ 3 and |x − 3| < m), |f(x) − 7| < ε.
+4.  For all x ∈ ℝ with 0 < |x − 3| < m, |f(x) − 7| < ε.
     proof
     let x ∈ ℝ                                                         (K2)
-    assume x ≠ 3 and |x − 3| < m                                      (A2)
+    assume 0 < |x − 3| < m                                            (A2)
 
     4.1.  |x − 3| < 1 and |x − 3| < ε/7
           mun:lt-min z := |x − 3|, x := 1, y := ε/7, from A2, D1
@@ -101,5 +100,8 @@ let m = min(1, ε/7), a real number                                    (D1)
                        = ε                    algebra
           requires ε/7 > 0: multiplying by 1/7, from A1
 
-5.  There exists δ > 0 such that |f(x) − 7| < ε for all x ∈ ℝ with (x ≠ 3 and |x − 3| < δ).
-    exhibit, from 3, 4
+5.  (3 − m, 3 + m) ∖ {3} ⊆ the domain of f
+    mun:punctured-interval-real a := 3, δ := m
+
+6.  There exists δ > 0 such that (3 − δ, 3 + δ) ∖ {3} ⊆ the domain of f, and (|f(x) − 7| < ε for all x ∈ ℝ with 0 < |x − 3| < δ).
+    exhibit, from 3, 4, 5

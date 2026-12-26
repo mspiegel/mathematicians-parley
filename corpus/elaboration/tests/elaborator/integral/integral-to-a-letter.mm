@@ -1,0 +1,15 @@
+$( tests/elaborator/integral/integral-to-a-letter, elaborated from tests/elaborator/integral.proof by parley build.
+   Nothing here is assumed.
+   Checked against a set.mm of 52,144 assertions, sha256
+   72774acaf9f7fcbb79696a50f36c2f695f747e0ccc4d5dd4785e8d3f20bd6b21. $)
+
+$[ stdlib/definitions.mm $]
+
+${
+  $d i j k m n p r s t x $.
+  $d A i j k m n p r s t x $.
+  $d B i j k m n p r s t x $.
+  $d C i j k m n p r s t x $.
+  tests.elaborator.integral.integral-to-a-letter $p |- ( ( ( A e. RR /\ B : RR --> RR ) /\ C e. RR ) -> ( iota_ p e. RR A. i e. RR ( 0 < i -> E. j e. RR ( ( 0 < j /\ ( A [,] C ) C_ dom B ) /\ A. n e. NN A. x e. ( ( A [,] C ) ^m ( 0 ... n ) ) A. t e. ( ( A [,] C ) ^m ( 1 ... n ) ) ( ( ( ( ( x ` 0 ) = A /\ ( x ` n ) = C ) /\ A. k e. ( 1 ... n ) ( 0 <_ ( ( x ` k ) - ( x ` ( k - 1 ) ) ) /\ ( ( x ` k ) - ( x ` ( k - 1 ) ) ) < j ) ) /\ A. m e. ( 1 ... n ) ( ( x ` ( m - 1 ) ) <_ ( t ` m ) /\ ( t ` m ) <_ ( x ` m ) ) ) -> ( abs ` ( sum_ m e. ( 1 ... n ) ( ( B ` ( t ` m ) ) x. ( ( x ` m ) - ( x ` ( m - 1 ) ) ) ) - p ) ) < i ) ) ) ) = ( iota_ p e. RR A. i e. RR ( 0 < i -> E. j e. RR ( ( 0 < j /\ ( A [,] C ) C_ dom B ) /\ A. n e. NN A. x e. ( ( A [,] C ) ^m ( 0 ... n ) ) A. t e. ( ( A [,] C ) ^m ( 1 ... n ) ) ( ( ( ( ( x ` 0 ) = A /\ ( x ` n ) = C ) /\ A. k e. ( 1 ... n ) ( 0 <_ ( ( x ` k ) - ( x ` ( k - 1 ) ) ) /\ ( ( x ` k ) - ( x ` ( k - 1 ) ) ) < j ) ) /\ A. m e. ( 1 ... n ) ( ( x ` ( m - 1 ) ) <_ ( t ` m ) /\ ( t ` m ) <_ ( x ` m ) ) ) -> ( abs ` ( sum_ m e. ( 1 ... n ) ( ( B ` ( t ` m ) ) x. ( ( x ` m ) - ( x ` ( m - 1 ) ) ) ) - p ) ) < i ) ) ) ) ) $=
+    ( cr wcel wf wa vs cv vr cc0 clt wbr cicc co cdm wss cfv wceq c1 cmin cle cfz wral cmul csu cabs wi cmap cn wrex crio cmpt wex cvv reex a1i mptexg syl elisset simpr fveq1d eqid simpl id oveq2d sseq1d anbi2d oveq1d eqeq2d anbi1d imbi1d raleqbidv ralbidva anbi12d rexbidva imbi2d riotabidva riotaex fvmptd3 eqtrd eqeq1d bitrd mpbid ex exlimdv mpd ) CLMZLLDNZOZELMZOZPQZRLSFQZTUAZSGQZTUAZCRQZUBUCZDUDZUEZOZSAQZUFZCUGZJQZXKUFZXFUGZOZSHQZXKUFZXRUHUIUCZXKUFZUIUCZUJUAZYBXDTUAZOZHUHXNUKUCZULZOZIQZUHUIUCZXKUFZYIBQZUFZUJUAZYMYIXKUFZUJUAZOZIYFULZOZYFYMDUFZYOYKUIUCZUMUCZIUNZKQZUIUCZUOUFZXBTUAZUPZBXGYFUQUCZULZAXGSXNUKUCZUQUCZULZJURULZOZGLUSZUPZFLULZKLUTZVAZUGZPVBZXCXECEUBUCZXHUEZOZXMXOEUGZOZYGOZYROZUUGUPZBUVCYFUQUCZULZAUVCUUKUQUCZULZJURULZOZGLUSZUPZFLULZKLUTZUVTUGZWTUUTVCMZUVBWTLVCMZUWBUWCWTVDVERLUUSVCVFVGPUUTVCVHVGWTUVAUWAPWTUVAUWAWTUVAOZEXAUFZUVTUGZUWAUWDUWEEUUTUFZUVTUWDEXAUUTWTUVAVIZVJZUWDREUUSUVTLUUTVCUUTVKZXFEUGZUURUVSKLUWKUUDLMZOZUUQUVRFLUWMXBLMZOZUUPUVQXCUWOUUOUVPGLUWOXDLMZOZXJUVEUUNUVOUWQXIUVDXEUWQXGUVCXHUWQXFECUBUWQUWOUWKUWOUWPVLZUWOUWMUWKUWMUWNVLZUWMUWKUWKUWKUWLVLZUWKVMZVGZVGZVGZVNZVOZVPZUWQUUMUVNJURUWQXNURMZOZUUJUVLAUULUVMUXIXGUVCUUKUQUXIXFECUBUXIUWQUWKUWQUXHVLZUXDVGZVNZVQZUXIUUHUVJBUUIUVKUXIXGUVCYFUQUXLVQZUXIYSUVIUUGUXIYHUVHYRUXIXQUVGYGUXIXPUVFXMUXIXFEXOUXKVRZVPZVSZVSZVTZWAZWAZWBZWCZWDZWEZWBZWFZUWDWTWSWTUVAVLZWRWSVIZVGZUVTVCMZUWDUVSKLWGZVEZWHZWIUWDUWFUWGUVTUGUWAUWDUWEUWGUVTUWIWJUWDUWGUVTUVTUYNWJWKWLWMWNWO $.
+$}

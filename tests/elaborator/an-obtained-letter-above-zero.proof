@@ -1,0 +1,20 @@
+import mundane theorem    stdlib/reasoning/modus-ponens
+
+theorem an-obtained-letter-above-zero
+  note        N ∈ ℕ says 0 < N, and the obtain's line says N ∈ ℕ.
+  let j ∈ ℝ                                                           (H1)
+  assume there is N ∈ ℕ with N² < j                                   (H2)
+  assume for all N ∈ ℕ, if N² < j then N ≤ j                          (H3)
+  then 0 < j
+
+1.  N ∈ ℕ. N² < j.
+    obtain N from H2
+
+2.  If N² < j then N ≤ j.
+    instantiate N := N in H3
+
+3.  N ≤ j
+    mun:modus-ponens P := N² < j, from 1, 2
+
+4.  0 < j
+    transitivity, from 1, 3

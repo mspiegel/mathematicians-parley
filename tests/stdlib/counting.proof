@@ -14,6 +14,7 @@ import mundane theorem    stdlib/counting/binomial-two as counting-binomial-two
 import mundane theorem    stdlib/numbers/nat0-successor
 import mundane theorem    stdlib/counting/card-nat0
 import mundane theorem    stdlib/sums/range-difference
+import theorem            stdlib/counting/size-of-image
 
 theorem absorption
   let n ∈ ℕ₀                                                          (H1)
@@ -129,3 +130,15 @@ theorem one-to-one-counted
 
 1.  |{g ∈ the functions from A to B : g : A → B is one-to-one}| = ∏(j ∈ {0, …, |A| − 1}) (|B| − j)
     thm:count-one-to-one X := A, Y := B, from H3, H4, H5
+
+theorem values-counted
+  note        A function takes at most as many values as it has inputs, cited
+              where the page names its sets and its function otherwise.
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let g : A → B                                                       (H3)
+  assume A is finite                                                  (H4)
+  then |g[A]| ≤ |A|
+
+1.  |g[A]| ≤ |A|
+    thm:size-of-image, from H4

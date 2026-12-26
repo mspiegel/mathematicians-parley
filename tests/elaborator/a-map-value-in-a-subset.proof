@@ -1,0 +1,11 @@
+import mundane theorem    stdlib/sets/in-subset
+
+theorem a-map-value-in-a-subset
+  note        The checker reads (the function h on D with h(x) = x)(x) as
+              x, the member of D the claim's "for all" gives the step, and
+              the build reads the map at x the same way.
+  let D ⊆ ℝ                                                           (H1)
+  then for all x ∈ D, (the function h on D with h(x) = x)(x) ∈ ℝ
+
+1.  For all x ∈ D, (the function h on D with h(x) = x)(x) ∈ ℝ.
+    mun:in-subset, from H1

@@ -1,0 +1,35 @@
+import mundane theorem    stdlib/functions/function-into
+
+theorem a-value-taken
+  note        A function letter applied, for a citation to give as a map.
+  let f : ℝ → ℝ    (H1)
+  let x ∈ ℝ    (H2)
+  assume f(x) = 3    (H3)
+  then f(x) + 1 = 4
+
+1.  f(x) + 1 = 4
+    algebra, from H3
+
+theorem one-more-than-four
+  let z ∈ ℝ    (H1)
+  assume z = 4    (H2)
+  then z + 1 = 5
+
+1.  z + 1 = 5
+    algebra, from H2
+
+theorem a-map-a-requires-line-gives
+  note        The requires line cites the item, gives it a map for its function letter and names the line that says the map's type.
+  let x ∈ ℝ    (H1)
+  assume x + 1 = 3    (H2)
+  then x + 1 + 1 + 1 = 5
+
+1.  For all y ∈ ℝ, y + 1 ∈ ℝ.
+    membership
+
+2.  (the map sending y ∈ ℝ to y + 1) : ℝ → ℝ
+    mun:function-into, from 1
+
+3.  x + 1 + 1 + 1 = 5
+    thm:one-more-than-four z := x + 1 + 1
+    requires x + 1 + 1 = 4: thm:a-value-taken f := (the map sending y ∈ ℝ to y + 1), from H2, 2

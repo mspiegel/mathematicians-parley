@@ -13,7 +13,7 @@ use std::path::Path;
 use super::doc::file::Lookup;
 use super::lake;
 use crate::outcome::Problem;
-use crate::source::Source;
+use crate::source::{Disk, Source};
 use serde_json::{from_slice, from_str, Value};
 use sha2::{Digest, Sha256};
 
@@ -22,6 +22,11 @@ pub const TABLE: &str = "lean/mathlib-modules.jsonl";
 
 /// The Lean project's manifest, which pins the Mathlib revision.
 const MANIFEST: &str = "lean/lake-manifest.json";
+
+/// Answers kept beside the project's build, which is not committed: those a
+/// test asked for proofs written otherwise than the corpus's, which the
+/// table does not hold (`ModuleTable::ask_kept`).
+const KEPT: &str = "lean/.lake/modules-of/kept.jsonl";
 
 /// The script that asks Lean, from the Lean project.
 const SCRIPT: &str = "scripts/ModulesOf.lean";
@@ -93,7 +98,7 @@ fn read_line(line: &str) -> Result<(Lookup, Answer), String> {
     let (Some(kind), Some(key)) = (field("kind"), field("key")) else {
         return Err("a line with no kind and key".to_string());
     };
-    let Some(lookup) = Lookup::of(kind, key) else {
+    let Some(lookup) = Lookup::of(kind, key, field("imported")) else {
         return Err(format!("a lookup of the kind {kind}"));
     };
     let answer = match (v.get("modules").and_then(|m| m.as_array()), field("error")) {
@@ -111,6 +116,9 @@ fn read_line(line: &str) -> Result<(Lookup, Answer), String> {
 /// A lookup as one line, for the table or for the script to read.
 fn line_of(lookup: &Lookup, answer: Option<&Answer>) -> String {
     let mut v = serde_json::json!({ "kind": lookup.kind(), "key": lookup.key() });
+    if let Some(imported) = lookup.imported() {
+        v["imported"] = serde_json::json!(imported);
+    }
     match answer {
         Some(Answer::Modules(m)) => v["modules"] = serde_json::json!(m),
         Some(Answer::Unread(e)) => v["error"] = serde_json::json!(e),
@@ -137,16 +145,21 @@ impl ModuleTable {
     /// script as it stands: empty where there is none yet or it was made
     /// for another revision or script.
     pub fn read(source: &dyn Source) -> Result<ModuleTable, Problem> {
+        ModuleTable::read_at(source, TABLE)
+    }
+
+    /// The table the file at `path` keeps, as `read` reads the tree's.
+    fn read_at(source: &dyn Source, path: &str) -> Result<ModuleTable, Problem> {
         let mut table = ModuleTable {
             made_for: MadeFor::of(source)?,
             answers: BTreeMap::new(),
         };
-        if !source.exists(TABLE) {
+        if !source.exists(path) {
             return Ok(table);
         }
         let bytes = source
-            .read(TABLE)
-            .map_err(|e| Problem::new(TABLE, 1, e.to_string()))?;
+            .read(path)
+            .map_err(|e| Problem::new(path, 1, e.to_string()))?;
         let text = String::from_utf8_lossy(&bytes);
         let mut lines = text.lines().enumerate();
         let made_for = lines.next().and_then(|(_, l)| MadeFor::read(l));
@@ -155,7 +168,7 @@ impl ModuleTable {
         }
         for (i, line) in lines {
             let (lookup, answer) =
-                read_line(line).map_err(|why| Problem::new(TABLE, i + 1, why))?;
+                read_line(line).map_err(|why| Problem::new(path, i + 1, why))?;
             if matches!(answer, Answer::Unread(_)) {
                 continue; // asked again, as `text` says
             }
@@ -231,6 +244,27 @@ impl ModuleTable {
                 .map_err(|why| failed(format!("answer {}: {why}", i + 1)))?;
             self.answers.insert(lookup, answer);
         }
+        Ok(())
+    }
+    /// `ask`, for what the build does not write and the table does not keep:
+    /// each answer is kept beside the project's build, and Lean is asked only
+    /// for those not kept there. Lean reads the whole of Mathlib to answer
+    /// one, which takes minutes where memory is short of it.
+    pub fn ask_kept(
+        &mut self,
+        root: &Path,
+        asked: &BTreeSet<Lookup>,
+        threads: usize,
+    ) -> Result<(), Problem> {
+        let mut kept = ModuleTable::read_at(&Disk::new(root.to_path_buf()), KEPT)?;
+        let missing = kept.missing(asked);
+        if !missing.is_empty() {
+            kept.ask(root, &missing, threads)?;
+            fs::write(root.join(KEPT), kept.text())
+                .map_err(|e| Problem::new(KEPT, 1, e.to_string()))?;
+        }
+        let answers = asked.iter().filter_map(|l| kept.answers.remove_entry(l));
+        self.answers.extend(answers);
         Ok(())
     }
 }

@@ -267,6 +267,8 @@ pub struct Maker<'a> {
     checked: &'a IndexMap<String, CheckedTheorem>,
     /// Every item a citation may name, as the checker read it.
     library_read: &'a LibraryReading,
+    /// How each theorem is elaborated.
+    options: Options,
 }
 
 /// What every `Maker` of a run reads, which threads share: all of the
@@ -278,6 +280,7 @@ pub struct Shared<'a> {
     checked: &'a IndexMap<String, CheckedTheorem>,
     library_read: &'a LibraryReading,
     libraries: &'a Libraries,
+    options: Options,
 }
 
 impl<'a> Shared<'a> {
@@ -292,7 +295,13 @@ impl<'a> Shared<'a> {
             checked: &checked.theorems,
             library_read: &checked.library,
             libraries,
+            options: Options::default(),
         }
+    }
+
+    /// The same, each theorem elaborated as `options` says.
+    pub fn with_options(self, options: Options) -> Shared<'a> {
+        Shared { options, ..self }
     }
 }
 
@@ -336,6 +345,7 @@ impl<'a> Maker<'a> {
             made,
             checked: shared.checked,
             library_read: shared.library_read,
+            options: shared.options,
         }
     }
 
@@ -380,7 +390,8 @@ impl<'a> Maker<'a> {
         Ok(text)
     }
 
-    fn theorem(&mut self, name: &str) -> Checked<Elaborated> {
+    /// The theorem `name` elaborated.
+    pub fn theorem(&mut self, name: &str) -> Checked<Elaborated> {
         if self.library.is_none() {
             let proved = self.text_of(PROVED);
             self.library = Some(self.libraries.library(proved.as_deref()));
@@ -423,7 +434,7 @@ impl<'a> Maker<'a> {
             library,
             self.library_read,
             &statements,
-            Options::default(),
+            self.options,
         )
     }
 }
@@ -522,42 +533,54 @@ fn gb(bytes: u64) -> f64 {
     bytes as f64 / f64::from(1u32 << 30)
 }
 
-/// Build the artifact `wanted`, or every artifact, in the tree at `root`,
-/// writing each file that changed. set.mm is where the environment or the
-/// root of the tree says (`where_set_mm`). What each artifact held is as
-/// `measure` says.
-pub fn run(root: &Path, wanted: Option<&str>, measure: Measure) -> Said {
+/// Build the artifacts `asked` names, or every artifact where it names
+/// none, in the tree at `root`, writing each file that changed. The page
+/// is read and checked once for all of them. set.mm is where the
+/// environment or the root of the tree says (`where_set_mm`). What each
+/// artifact held is as `measure` says.
+pub fn run(root: &Path, asked: &[&str], measure: Measure) -> Said {
     let source = Disk::new(root.to_path_buf());
     // The checker reads the page first, and the build builds only what it
     // accepts, from what it read.
-    let (mut said, checked) = match super::checked_first(&source) {
-        Ok(first) => first,
-        Err(out) => return out,
-    };
+    match super::checked_first(&source) {
+        Ok((said, checked)) => built(root, asked, measure, &source, said, &checked),
+        Err(out) => out,
+    }
+}
+
+/// `run` of a corpus already checked, `said` being what its check said,
+/// which what the build says is added to.
+pub fn built(
+    root: &Path,
+    asked: &[&str],
+    measure: Measure,
+    source: &Disk,
+    mut said: Said,
+    checked: &CheckedCorpus,
+) -> Said {
     let every = artifacts(&checked.corpus);
-    let asked = wanted;
     // A name is one theorem's artifact, or a file's, which builds each
     // theorem the file holds.
-    let wanted: Vec<&Artifact> = match asked {
-        Some(name) => {
-            let file = format!("{name}/");
-            every
-                .iter()
-                .filter(|a| a.name == name || a.name.starts_with(&file))
-                .collect()
-        }
-        None => every.iter().collect(),
+    let named = |a: &Artifact, name: &str| {
+        a.name == name || a.name.starts_with(&format!("{name}/"))
     };
-    if wanted.is_empty() {
+    if let Some(name) = asked
+        .iter()
+        .find(|name| !every.iter().any(|a| named(a, name)))
+    {
         let names: Vec<&str> = every.iter().map(|a| a.name.as_str()).collect();
         said.printed += &format!(
             "no artifact {}; there are: {}\n",
-            text::repr(asked.unwrap_or_default()),
+            text::repr(name),
             names.join(", ")
         );
         said.status = 2;
         return said;
     }
+    let wanted: Vec<&Artifact> = every
+        .iter()
+        .filter(|a| asked.is_empty() || asked.iter().any(|name| named(a, name)))
+        .collect();
     let library = where_set_mm(None, root);
     let library = match library {
         Some(path) => path,
@@ -578,7 +601,7 @@ pub fn run(root: &Path, wanted: Option<&str>, measure: Measure) -> Said {
             return said;
         }
     };
-    let shared = Shared::of(&source, &checked, &libraries);
+    let shared = Shared::of(source, checked, &libraries);
 
     let mut changed = 0;
     let mut marks: IndexMap<String, char> = IndexMap::new();

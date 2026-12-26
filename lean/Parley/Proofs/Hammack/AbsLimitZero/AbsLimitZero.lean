@@ -7,9 +7,6 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
-public import Mathlib.Data.Int.Order.Basic
-public import Mathlib.Order.Filter.AtTopBot.Defs
-public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -23,11 +20,8 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
-public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Numbers
+public import Parley.Items.Stdlib.Sequences
 
 /-! Written from proofs/hammack/abs-limit-zero.proof by parley build lean. -/
 
@@ -35,14 +29,14 @@ public section
 
 namespace Parley.Proofs.Hammack.AbsLimitZero.AbsLimitZero
 
-theorem abs_limit_zero (a : ℤ → ℝ) (hH2 : Filter.Tendsto (fun n : ℤ => (abs (a n) : ℝ)) Filter.atTop (nhds 0)) :
-    Filter.Tendsto (fun n : ℤ => (a n : ℝ)) Filter.atTop (nhds 0) := by
+theorem abs_limit_zero (a : ℤ → ℝ) (hH2 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ b : ℤ, 0 < b → b ≥ N → abs (abs (a b) - 0) < ε))) :
+    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - 0) < ε))) := by
   -- the theorem. proof
   have hG : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n) < ε)) := by
     intro ε
     intro hA1
-    -- 1. def:tends-to L := 0, from H2
-    have s1 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (abs (a n) - 0) < ε)) := by exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := (fun n : ℤ => abs (a n))) (L := (0 : ℝ)))).mp hH2
+    -- 1. def:sequence-limit x := (n ∈ ℕ ↦ |a(n)|), L := 0, from H2
+    have s1 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (abs (a n) - 0) < ε)) := hH2
     -- 2. instantiate ε := ε in line 1, from A1, H1
     have s2 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (abs (a n)) < ε) := by simpa only [sub_zero] using (s1 ε hA1)
     -- 3. obtain N from line 2
@@ -65,7 +59,7 @@ theorem abs_limit_zero (a : ℤ → ℝ) (hH2 : Filter.Tendsto (fun n : ℤ => (
       exact Eq.subst (motive := (fun t : ℝ => t < ε)) s4_5 s4_1
     -- 5. exhibit, from 4
     exact ⟨N, s3a, s4⟩
-  -- the suffices line. def:tends-to L := 0, from G, H1
-  exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := a) (L := (0 : ℝ)))).mpr (by simpa only [sub_zero] using hG)
+  -- the suffices line. def:sequence-limit L := 0, from G, H1
+  exact by simpa only [sub_zero] using hG
 
 end Parley.Proofs.Hammack.AbsLimitZero.AbsLimitZero

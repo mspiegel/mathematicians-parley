@@ -8,7 +8,7 @@
 
 use super::super::conditions::{Ask, Condition, Conditions, PartAsked};
 use super::super::record::{
-    ConditionBy, ConditionPart, PartialCondition, Sign, StatedIn,
+    Absolute, ConditionBy, ConditionPart, PartialCondition, Sign, StatedIn,
 };
 use super::*;
 use crate::checker::library::{membership_places, part_pair, part_places};
@@ -19,11 +19,11 @@ use crate::formula::page;
 use crate::matching::Defined;
 use crate::methods::membership::{self as members, Facts, Range, Summed};
 use crate::notations::{
-    APPLICATION, AT_MOST, CLOSED_INTERVAL, CONDITIONAL, DERIVATIVE, EMPTY_SET,
-    EQUALITY, FUNCTION_LIMIT, IMPLICATION, INTEGERS, INTEGER_RANGE, INTEGRAL, LESS,
-    LOGICAL_NOT, MAP, MATRIX_SIGMA, MEMBERSHIP, MINUS, NATURALS, NATURALS0,
-    NTH_DERIVATIVE, OPEN_INTERVAL, PERMUTATIONS, REAL_POWER, SERIES, SINGLETON,
-    SUM_OVER, TENDS_TO, THERE_IS, THERE_IS_SOME, UNARY_MINUS, UNION, WITHOUT,
+    ABSOLUTE_VALUE, APPLICATION, AT_MOST, CLOSED_INTERVAL, CONDITIONAL, EMPTY_SET,
+    EQUALITY, IMPLICATION, INTEGERS, INTEGER_RANGE, LESS, LOGICAL_NOT, MAP,
+    MATRIX_SIGMA, MEMBERSHIP, MINUS, NATURALS, NATURALS0, OPEN_INTERVAL, PERMUTATIONS,
+    REAL_POWER, SET_BUILDER, SINGLETON, SUM_OVER, SUM_OVER_CONDITION, THERE_IS,
+    THERE_IS_SOME, UNARY_MINUS, UNION, WITHOUT,
 };
 use crate::sorts;
 use crate::targets::{shape_part, ShapeWord};
@@ -60,6 +60,56 @@ pub fn check_conditions(
             a.line,
             format!(
                 "{} writes {}, which asks {}, and nothing it cites or requires says so",
+                a.what,
+                known.print(&a.applied),
+                known.print(&a.asks)
+            ),
+        );
+    }
+}
+
+/// Each partial operation the rule of `d`, a define its file writes outside
+/// its theorems, writes shows its condition at every member of the define's
+/// domain. Nothing stands above such a define, so the domain is all that
+/// can show it. `thm` is the theorem `d` is read in as the one let of
+/// (`Checking::check_file_define_conditions`), and `defined` the rule with
+/// the defines above it written out (`sorts::file_define`).
+pub fn check_file_define(
+    report: &mut Report,
+    d: &DefineLine,
+    defined: &Defined,
+    known: &Known,
+    targets: &Targets,
+    table: &Conditions,
+) {
+    let thm = known.thm;
+    let step = thm
+        .step_after(d.line)
+        .and_then(|after| d.as_step(after, &thm.names));
+    let (Some(step), Some(rule)) = (step, said_of_rule(defined, known)) else {
+        return;
+    };
+    let whole = format!("define {}", d.label);
+    let at = ClosureClaim::step(&step);
+    let read = at.read_as(rule.clone(), known, targets, true);
+    let mut out = Vec::new();
+    nodes_asked(
+        &at,
+        &read,
+        &[rule],
+        &whole,
+        None,
+        known,
+        targets,
+        table,
+        &mut out,
+    );
+    for a in out.iter().filter(|a| a.parts.is_none()) {
+        report.say(
+            &d.path,
+            d.line,
+            format!(
+                "{} writes {}, which asks {}, and its domain does not say so",
                 a.what,
                 known.print(&a.applied),
                 known.print(&a.asks)
@@ -194,21 +244,6 @@ struct Place {
     valued: Vec<Node>,
 }
 
-/// Whether every partial operation a step's claim, its requires lines and
-/// its rows write shows its condition: a requires line or a cited line
-/// that shows one does work (`check_method_cites_used`).
-pub(in crate::checker) fn step_shown(
-    step: &Step,
-    path: &str,
-    known: &Known,
-    targets: &Targets,
-    table: &Conditions,
-) -> bool {
-    let mut out = Vec::new();
-    step_asked(step, path, known, targets, table, &mut out);
-    out.iter().all(|a| a.parts.is_some())
-}
-
 fn asked(
     thm: &Theorem,
     known: &Known,
@@ -298,7 +333,13 @@ fn rule_read(d: &DefineLine, thm: &Theorem, known: &Known) -> Option<Node> {
     };
     let cited =
         sorts::cited_defines(thm, known.env, &known.sorts, slice::from_ref(&d.label));
-    match cited.get(&one.name)? {
+    said_of_rule(cited.get(&one.name)?, known)
+}
+
+/// What a define's rule says, at every member of a function's domain, `for
+/// all x ∈ D, rule`.
+fn said_of_rule(defined: &Defined, known: &Known) -> Option<Node> {
+    match defined {
         Defined::Term(body) => Some(body.clone()),
         Defined::Rule(r) => {
             let mut body = r.body.clone();
@@ -349,7 +390,7 @@ fn step_asked(
         claim_asked(&at, &required, None, known, targets, table, out);
     }
     let row = format!("a row of {}", step.called());
-    for req in &row_reasons(step, path) {
+    for req in &row_reasons(step, path, known.rows_met()) {
         let at = ClosureClaim::row(step, req);
         claim_asked(&at, &row, None, known, targets, table, out);
     }
@@ -460,22 +501,28 @@ fn applied<'n, 't>(
 
 /// Each operation in `node` and below, asked where it stands.
 fn walk(node: &Node, place: &Place, reading: &Reading, out: &mut Vec<Asked>) {
-    // Whether a limit, a series, a derivative or an integral exists is a
-    // theorem about a whole function, not a fact about inputs, and nothing
-    // inside one is asked; a map's rule is a function's, asked with its
-    // domain as a define's is.
-    if [
-        FUNCTION_LIMIT,
-        SERIES,
-        DERIVATIVE,
-        NTH_DERIVATIVE,
-        INTEGRAL,
-        TENDS_TO,
-        MAP,
-    ]
-    .contains(&node.notation())
-    {
+    // A map written in a claim, or the one a limit's formula is held as, is
+    // asked at every member of its set, as a function a let names is asked
+    // of its rule (`rule_read`).
+    if let (MAP, [_, _, _]) = (node.notation(), node.children()) {
+        let every = node.children().to_vec();
+        if let Some(said) =
+            page::made_as(reading.known.env.g, "for all _ ∈ _, _", every)
+        {
+            walk(&said, place, reading, out);
+        }
         return;
+    }
+    // A sum over the members meeting a condition is the sum over the set the
+    // condition gives, and is asked as that.
+    if let (SUM_OVER_CONDITION, [bound, set, condition, body]) =
+        (node.notation(), node.children())
+    {
+        let g = reading.known.env.g;
+        let members = vec![bound.clone(), set.clone(), condition.clone()];
+        let members = page::made_by_name(g, SET_BUILDER, members);
+        let over = vec![bound.clone(), members, body.clone()];
+        return walk(&page::made_by_name(g, SUM_OVER, over), place, reading, out);
     }
     if place.valued.iter().any(|t| reading.known.alike(t, node)) {
         return;
@@ -557,15 +604,7 @@ fn walk(node: &Node, place: &Place, reading: &Reading, out: &mut Vec<Asked>) {
                     .contains(&n) =>
         {
             let mut inner = place.clone();
-            member_of(bound, set, &mut inner.letters, &mut inner.ranged);
-            if let Some(member) =
-                page::made_as(known.env.g, "_ ∈ _", vec![bound.clone(), set.clone()])
-            {
-                inner
-                    .opened
-                    .extend(implied_facts(&member, known.env, &known.sorts));
-                inner.opened.push(member);
-            }
+            opened_member(bound, set, &mut inner, known);
             let within = inner.letters.get(bound.text().as_str()).copied();
             for said in said_at_every_member(bound, set, within, reading) {
                 if let Some(term) = number_valued(&said) {
@@ -604,6 +643,37 @@ fn walk(node: &Node, place: &Place, reading: &Reading, out: &mut Vec<Asked>) {
             Some((body, inner)) if *body == i => walk(kid, inner, reading, out),
             _ => walk(kid, place, reading, out),
         }
+    }
+}
+
+/// What `bound ∈ set` says at a binder's letter, put into `place`: the
+/// membership, what it implies and the system it puts the letter in. A set
+/// given by a condition, `{k ∈ S : P(k)}`, says `bound ∈ S` and P(bound)
+/// besides: p ∈ ℕ and p ≤ n in `Σ(p ∈ ℕ : p ≤ n) 1/p`.
+fn opened_member(bound: &Node, set: &Node, place: &mut Place, known: &Known) {
+    member_of(bound, set, &mut place.letters, &mut place.ranged);
+    let pair = vec![bound.clone(), set.clone()];
+    if let Some(member) = page::made_as(known.env.g, "_ ∈ _", pair) {
+        place
+            .opened
+            .extend(implied_facts(&member, known.env, &known.sorts));
+        place.opened.push(member);
+    }
+    let (SET_BUILDER, [letter, from, condition]) = (set.notation(), set.children())
+    else {
+        return;
+    };
+    opened_member(bound, from, place, known);
+    if !letter.is_name() {
+        return;
+    }
+    let put = Binding::from([(Symbol::of(&letter.text()), bound.clone())]);
+    let at = substitute_apart_by(condition, &put, &known.env.g.binders());
+    for part in known.conjuncts(&at) {
+        place
+            .opened
+            .extend(implied_facts(&part, known.env, &known.sorts));
+        place.opened.push(part);
     }
 }
 
@@ -1240,6 +1310,10 @@ impl Shower<'_> {
                         system: System::N,
                         shown,
                     },
+                    NonzeroHow::Absolute { line, way } => ConditionBy::Absolute {
+                        way,
+                        by: Box::new(self.stated(line)?),
+                    },
                 };
                 Some(ConditionPart {
                     term: part,
@@ -1307,6 +1381,20 @@ impl Shower<'_> {
         }
         if let Some(line) = self.stated_sign(term, strict) {
             return part(self.stated(line)?);
+        }
+        // |t| > 0 where a line says t ≠ 0 or t > 0.
+        if strict && term.notation() == ABSOLUTE_VALUE {
+            let known = self.reading.known;
+            if let Some(NonzeroHow::Absolute {
+                line,
+                way: way @ Absolute::OfInside,
+            }) = citing::stated_absolute(term, self.given.facts, known.ctx)
+            {
+                return part(ConditionBy::Absolute {
+                    way,
+                    by: Box::new(self.stated(line)?),
+                });
+            }
         }
         let parts = citing::divisor_parts(term);
         if parts.is_empty() || term.notation() == UNARY_MINUS {

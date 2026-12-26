@@ -14,7 +14,7 @@ import axiom              stdlib/numbers/trichotomy
 import definition         stdlib/sets/set-builder
 import mundane theorem    stdlib/sets/set-builder-subset
 import mundane theorem    stdlib/sets/subset-transitive
-import definition         stdlib/calculus/continuous-on
+import definition         stdlib/continuity/continuous-on
 
 theorem intermediate-value
   note        Let c be the least upper bound of the points where f is below 0.
@@ -88,8 +88,7 @@ let S = {x ∈ [a, b] : f(x) < 0}                                       (D1)
 
 15. For all c′ ∈ [a, b], for all ε > 0, there exists δ > 0 such that
     |f(x) − f(c′)| < ε for all x ∈ [a, b] with |x − c′| < δ.
-    def:continuous-on, from H5
-    requires [a, b] ⊆ ℝ: mun:interval-real
+    def:continuous-on D := [a, b], from H5
 
 16. f(c) = 0
     cases, from 14

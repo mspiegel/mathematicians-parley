@@ -1285,6 +1285,19 @@ impl Justification {
             .collect()
     }
 
+    /// Whether the justification is written only with a `from`: one naming
+    /// lines and nothing else, a manipulation of the one it names, a method
+    /// that puts its lines together (`skeleton::needs_from`), or an
+    /// `obtain` from a line.
+    pub fn needs_from(&self) -> bool {
+        match &self.head {
+            Head::Lines | Head::Manipulation(_) => true,
+            Head::Method(Method::Obtain) => self.obtained_from.is_none(),
+            Head::Method(method) => skeleton::needs_from(*method),
+            _ => false,
+        }
+    }
+
     /// The full name a citation written in this justification's file means.
     pub fn item(&self, cited: &str) -> String {
         self.names.full(cited)

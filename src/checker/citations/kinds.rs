@@ -258,7 +258,7 @@ pub(super) fn built_on(req: &Requires, step: &Step, known: &Known) -> bool {
     // A row giving a reason of its own holds every requires line of its
     // step, as one below holds those above it: x·(Σ t(k)) + y·(Σ t(k)) by
     // `algebra` rests on `requires Σ t(k) ∈ ℝ`.
-    let rows = row_reasons(step, step.claim.path());
+    let rows = row_reasons(step, step.claim.path(), known.rows_met());
     step.requires
         .iter()
         .skip_while(|r| r.line != req.line)
@@ -329,8 +329,6 @@ pub(super) fn built_on(req: &Requires, step: &Step, known: &Known) -> bool {
 /// [a, b]` asks g : [a, b] → ℝ and nothing else of g. The checker reads the
 /// define as its rule, and the kernel asks it of every value the rule gives.
 pub(super) struct FamilyAsks {
-    pub(super) held: BTreeSet<String>,
-    pub(super) values: Vec<Node>,
     pub(super) types: Vec<AskedType>,
     /// The item's function types the citation asks of functions a `let`
     /// declares, whose types are not asked for and whose codomains are.
@@ -455,13 +453,7 @@ impl AskedType {
 
 pub(super) fn family_asks(step: &Step, known: &Known, library: &Library) -> FamilyAsks {
     let just = &step.just;
-    let groups = just
-        .cited_item()
-        .and_then(|item| library.groups(&just.item(&item)))
-        .expect("a step whose item was just read");
     let parts = known.parts(step, library);
-    let mut held = BTreeSet::new();
-    let mut values = Vec::new();
     // The item's function types under what the citation writes for its
     // letters, `f := F`, where that makes the function one no `let` types:
     // one the proof defines, its rule, where the step cites the define and
@@ -522,12 +514,15 @@ pub(super) fn family_asks(step: &Step, known: &Known, library: &Library) -> Fami
     // its declared domain does not hold: product-single at a := 1 asks
     // a : {1, …, 1} → ℝ of a function declared on {1, …, n}, and the kernel
     // asks each a(k) to be a number where the page has not said that k is
-    // in a's domain.
+    // in a's domain. A function the citation makes of others, `f + h` or
+    // `g ∘ f`, no `let` types, and its type is asked as a hypothesis is; a
+    // map's type is its rule's, held at every point (`SuppliedBy::Pointwise`).
     let (types, declared_types): (Vec<AskedType>, Vec<AskedType>) =
         types.into_iter().partition(|t| {
             let function = &t.asked.children()[0];
             t.rule.is_some()
                 || function.notation() == PROPERTY_OF
+                || combined_function(function)
                 || (function.is_name()
                     && (!t.filled
                         || !declared.contains(&function.text())
@@ -537,64 +532,20 @@ pub(super) fn family_asks(step: &Step, known: &Known, library: &Library) -> Fami
         .into_iter()
         .filter(|t| t.asked.children()[0].is_name())
         .collect();
-    for group in groups.iter() {
-        let gives = &group.gives;
-        let mut trees = gives.clone();
-        trees.extend(group.asked().cloned());
-        let mut sites = Sites::new();
-        for t in &trees {
-            binding_sites(t, &library.ctx, &[], &mut sites);
-        }
-        let variables = group.letters(&trees);
-        // What a function letter stands for is read where the item applies
-        // it: its conclusions against what the step claims, and its
-        // hypotheses against what the step cites, since an `obtain` claims
-        // the witness and says nothing of the function.
-        let mut pairs: Vec<(Node, &Node)> = Vec::new();
-        for concl in gives {
-            for reading in readings(concl, library) {
-                for cand in conjuncts(&reading.claimed, library) {
-                    for claim in &parts.claims {
-                        pairs.push((cand.clone(), claim));
-                    }
-                }
-            }
-        }
-        for hyp in group.asked() {
-            for fact in &parts.facts {
-                pairs.push((hyp.clone(), fact));
-            }
-        }
-        for (pattern, ground) in &pairs {
-            let found = match_tree(
-                pattern,
-                ground,
-                &parts.seed,
-                &variables,
-                &sites,
-                &library.ctx,
-            );
-            for value in found.iter().flat_map(|b| b.values()) {
-                if value.notation() == PROPERTY_OF {
-                    for n in value.children()[0].names() {
-                        if n != value.text() {
-                            held.insert(n);
-                        }
-                    }
-                    values.push(value.clone());
-                }
-            }
-        }
-    }
     FamilyAsks {
-        held,
-        values,
         types,
         declared_types,
         letters: super::super::library::introduced(known, step),
         in_scope,
         ctx: library.ctx.clone(),
     }
+}
+
+/// Whether a function a citation fills an item's letter with is made of
+/// others, `f + h`, `c·f` or `g ∘ f`: no name, and no map, whose type its
+/// rule gives (`SYNTAX.md`, "Functions combine at each point").
+pub(super) fn combined_function(function: &Node) -> bool {
+    !function.is_name() && function.notation() != MAP
 }
 
 impl FamilyAsks {
@@ -611,73 +562,6 @@ impl FamilyAsks {
             targets: known.targets,
             ctx: &self.ctx,
         }
-    }
-
-    /// Whether one requires line's fact is a membership the item's function
-    /// hypotheses ask for, read as written.
-    pub(super) fn asks(&self, fact: &Written, known: &Known) -> bool {
-        let Some(node) = known.whole_as_written(fact) else {
-            return false;
-        };
-        if node.notation() == FUNCTION_TYPE {
-            return self.types.iter().any(|t| t.stated_by(&node, known));
-        }
-        if self
-            .types
-            .iter()
-            .any(|t| t.said_pointwise(&node, &self.ctx))
-        {
-            return true;
-        }
-        // Or the hypothesis said whole, of every value the function takes:
-        // `x : ℕ → ℝ` where x(n) is a partial sum of the reciprocals of T
-        // asks that every partial sum be real. T is a defined function and
-        // no name a membership could be asked of, so what is compared is the
-        // value itself, read at the name the line binds.
-        if node.notation() == FOR_ALL && node.children().len() == 3 {
-            let (bound, body) = (&node.children()[0], &node.children()[2]);
-            if body.notation() != MEMBERSHIP
-                || body.children()[1].notation() != NUMBER_SYSTEMS
-            {
-                return false;
-            }
-            // A function the proof defines, whose type the item asks over a
-            // set the define may not name: the type said of every point,
-            // `for all i ∈ {1, …, k + 1}, t(i) ∈ ℝ`, which holds where
-            // `t : {1, …, k + 1} → ℝ` does not, t's domain being the
-            // define's.
-            let (set, value) = (&node.children()[1], &body.children()[0]);
-            let pointwise = value.notation() == APPLICATION
-                && value.children().len() == 2
-                && known.alike(&value.children()[1], bound)
-                && self.types.iter().any(|t| {
-                    let [f, d, e] = t.asked.children() else {
-                        return false;
-                    };
-                    f.is_name()
-                        && known.alike(f, &value.children()[0])
-                        && ((d.is_name() && t.open.contains(d.text().as_str()))
-                            || known.alike(d, set))
-                        && known.alike(e, &body.children()[1])
-                });
-            if pointwise {
-                return true;
-            }
-            // The line's letter is put into the value apart from what the
-            // value binds, and the two compared up to their bound letters:
-            // `Σ(n = 1 to k) 1/T(n)` at k is `Σ(a = 1 to k) 1/T(a)`.
-            let none = IndexMap::new();
-            return self.values.iter().any(|v| {
-                let mut at = Binding::new();
-                at.insert(v.text(), bound.clone());
-                let value = substitute_apart(&v.children()[0], &at, &self.ctx);
-                alike(&value, &body.children()[0], &self.ctx, &none, &none)
-            });
-        }
-        node.notation() == MEMBERSHIP
-            && node.children()[1].notation() == NUMBER_SYSTEMS
-            && !node.children()[0].names().is_empty()
-            && node.children()[0].names().is_subset(&self.held)
     }
 }
 
@@ -713,13 +597,29 @@ pub(in crate::checker) fn domains_asked(
             }
         })
         .collect();
-    let asked = applied(&written, &claim, false, known)
+    let asked: Vec<Applied> = applied(&written, &claim, false, known)
         .into_iter()
         .chain(applied_in_cited(step, &cited, known, known.ctx))
         .chain(read_over_cited_theorem(thm, step, scopes, known))
-        .map(|a| standard(&a.says, known.ctx).by_shape())
         .collect();
-    DomainsAsked(asked)
+    // One at a letter the claim binds is said of every value of the letter
+    // too: K + j ∈ ℕ as `for all j ∈ ℕ₀, K + j ∈ ℕ`.
+    let mut out = FxIndexSet::default();
+    for a in &asked {
+        let mut said = a.says.clone();
+        out.insert(standard(&said, known.ctx).by_shape());
+        for b in binder_letters(&claim, &a.arg, known) {
+            let letter = Node::name(Sort::of("number"), &b.letter);
+            let every = vec![letter, b.set, said];
+            let Some(whole) = page::made_as(known.env.g, "for all _ ∈ _, _", every)
+            else {
+                break;
+            };
+            said = whole;
+            out.insert(standard(&said, known.ctx).by_shape());
+        }
+    }
+    DomainsAsked(out)
 }
 
 /// The memberships a step asks of the arguments of the defined functions

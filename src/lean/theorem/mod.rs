@@ -27,10 +27,12 @@ use crate::checker::record::{
     Unfolded,
 };
 use crate::checker::{CheckedCorpus, CheckedTheorem};
+use crate::citing::bounds::SaidBounds;
 use crate::citing::Way;
 use crate::corpus::{Head, Intro, Justification, Method, Step, Theorem};
 use crate::formula::page::Written;
-use crate::formula::Node;
+use crate::formula::{ByShape, Node};
+use crate::matching::{Context, FxIndexSet};
 use crate::notations::{BICONDITIONAL, CONDITIONAL, EQUALITY, IMPLICATION, ORDER};
 use crate::outcome::{Checked, Route};
 
@@ -57,6 +59,7 @@ mod blocks;
 mod cited_lines;
 mod citing;
 mod conversions;
+mod domains;
 mod headers;
 mod helpers;
 mod kinds;
@@ -68,6 +71,7 @@ mod recursions;
 mod rests;
 mod roots;
 mod substitution;
+pub mod symbols;
 mod terms;
 
 /// A theorem's Lean declaration, and for each of its lines the place on
@@ -459,11 +463,19 @@ struct Proof<'a> {
     /// The index of the step being written, whose lines a witness's whole
     /// number is named from (`witness`).
     step_now: Cell<Option<usize>>,
+    /// While a requires line is proved, how many of that step's own are
+    /// stated above it (`step_facts`); None once they all are.
+    requires_now: Cell<Option<usize>>,
     /// The names a claim's leading "for all" is opened under while its
     /// proof is written, `x h_x` of `intro x h_x` (`peel`): a line Lean
     /// states under the same binders is read at them, and a member's fact
     /// is the guard's name.
     intros_now: RefCell<Vec<String>>,
+    /// The "for all" a requires line is proved under, whose binders
+    /// `intros_now` holds: the claim of its step, or what a `let` says of
+    /// every member, `t(k) = (−1)ᵏ/(2k + 1)` of every k ∈ ℕ₀, which is no
+    /// step's claim. None elsewhere, where they are the step's claim's.
+    under_now: RefCell<Option<Node>>,
     /// The sentence of a claim whose proof is being written (`proof_of`),
     /// by which the step's proof puts its cited lines in terms of the
     /// numbers lines name (`specs_in`).
@@ -676,11 +688,10 @@ fn integer_read_without(
         return Route::Built(());
     };
     let line = super::tactics::hyp(&h.name);
-    let written = writer.grammar.print(term);
     let Some(named) = writer
         .integers
         .iter()
-        .find(|i| i.term == written && i.proof.text() == line.text())
+        .find(|i| i.term.spelt_alike(term) && i.proof.text() == line.text())
     else {
         return Route::Built(());
     };
@@ -700,9 +711,8 @@ fn integer_read_without(
         says,
         super::doc::Proof::By(super::tactics::simpa_only(dropped.lemmas, line)),
     ));
-    let term = writer.grammar.print(read_term);
     writer.integers.push(super::expr::SaidInteger {
-        term,
+        term: read_term.clone(),
         proof,
         ty,
         value: None,
@@ -778,17 +788,19 @@ struct WitnessLetter {
 }
 
 /// A line whose number a citation was given: its Lean name, and the term
-/// it says is in ℤ or ℚ as the page prints it.
+/// it says is in ℤ or ℚ.
 struct SaidUsed {
     line: SaidLine,
-    term: String,
+    /// The term, which the cited lines are put in terms of the number at
+    /// where the claim does not have it (`line_number_rules`).
+    value: Node,
 }
 
 /// A rewrite that puts a named number for its term, `← Classical.choose_spec
-/// h`, with the term as the page prints it and as Lean writes it where the
+/// h`, with the term as the page's tree and as Lean writes it where the
 /// rewrite finds it.
 struct NumberRule {
-    term: String,
+    term: Node,
     /// None where the writer cannot write the term, and the rewrite is put
     /// in the goal alone.
     lean: Option<Printed>,
@@ -806,7 +818,7 @@ struct Narrowing {
 }
 
 /// A define's equation said at every member of its domain, by the define's
-/// label, for `narrowed_function`.
+/// label, for `narrowed_function` and `let_requires`.
 struct DefineEquation {
     label: String,
     said: Node,
@@ -931,10 +943,12 @@ pub(super) fn statement_writer<'a>(
     rec: &CheckedTheorem,
 ) -> Writer<'a> {
     let mut writer = Writer::new(
-        &sources.checked.grammar,
+        sources.grammar,
         sources.templates,
         sources.ctx,
         sources.targets,
+        &sources.library.commuting,
+        &sources.library.symbol_recursions,
     );
     writer.function_systems = Rc::new(rec.function_systems.clone());
     writer.things = Rc::new(rec.thing_types.clone());
@@ -942,11 +956,84 @@ pub(super) fn statement_writer<'a>(
     writer.finite_from(&rec.said_finite);
     writer.finite_under = Rc::new(rec.finite_under.clone());
     writer.bounds = rec.statement_bounds.clone();
-    writer.whole_bounds = rec.statement_bounds.clone();
+    writer.whole_bounds = header_bounds(rec);
     writer.page_bounds = Rc::new(rec.page_bounds.clone());
     writer.part_bounds = Rc::new(rec.statement_part_bounds.clone());
     writer.sizes_read = Rc::new(sizes_read(rec));
+    writer.meaning_ands = Rc::new(meaning_ands(rec, sources.ctx));
     writer
+}
+
+/// What the statement's hypotheses and the theorem's outermost steps bound
+/// below (`CheckedTheorem::statement_bounds`, `CheckedTheorem::bounds` at
+/// the last outermost step): `n − 1` of a step `n − 1 ∈ ℕ₀` beside the
+/// header's n ∈ ℕ. Each holds wherever its letters stand, so a power to
+/// such a term is written as a natural power throughout, before the line
+/// that shows it as after. A line inside a block is left out: what a case
+/// or a block's letter says, m ≥ 0 of the case m ≥ 0, holds in that block
+/// alone.
+fn header_bounds(rec: &CheckedTheorem) -> SaidBounds {
+    let mut out = rec.statement_bounds.clone();
+    let last = rec.places.iter().rposition(Option::is_none);
+    if let Some(at) = last.and_then(|i| rec.bounds.get(i)) {
+        out.terms.extend(at.terms.iter().cloned());
+    }
+    out
+}
+
+/// Each "and" of the record's page that the page did not write, by its
+/// shape: the page as read and as written out walked together
+/// (`CheckedTheorem::page_as_read`), an "and" in the written tree where
+/// the read one has none is a meaning's, and so is every "and" inside it.
+/// A shape the page also writes as an "and" of its own, a phrase's meaning
+/// written beside the phrase, is left out, and taken apart wherever it
+/// stands: a shape alone cannot say which of the two a sentence holds.
+fn meaning_ands(rec: &CheckedTheorem, ctx: &Context) -> FxIndexSet<ByShape> {
+    let mut ands = WrittenAnds::default();
+    let Some(as_read) = &rec.page_as_read else {
+        return FxIndexSet::default();
+    };
+    for (key, read) in as_read.entries() {
+        if let Some(written) = rec.page.at(key) {
+            ands_written_out(read, written, ctx, &mut ands);
+        }
+    }
+    ands.meanings.retain(|a| !ands.page.contains(a));
+    ands.meanings
+}
+
+/// The "and"s of a written-out page, by shape: those the page writes, and
+/// those a phrase's meaning writes (`meaning_ands`).
+#[derive(Default)]
+struct WrittenAnds {
+    page: FxIndexSet<ByShape>,
+    meanings: FxIndexSet<ByShape>,
+}
+
+/// The "and"s of `written`, sorted by whether `read`, the same sentence
+/// before its phrases were written out, holds each (`meaning_ands`).
+fn ands_written_out(
+    read: &Node,
+    written: &Node,
+    ctx: &Context,
+    ands: &mut WrittenAnds,
+) {
+    let is_and =
+        |n: &Node| ctx.conjunctions.contains(&n.notation()) && n.children().len() == 2;
+    let alike = read.notation() == written.notation()
+        && read.children().len() == written.children().len();
+    if !alike {
+        for n in written.walk().into_iter().filter(|n| is_and(n)) {
+            ands.meanings.insert(ByShape(n.clone()));
+        }
+        return;
+    }
+    if is_and(written) {
+        ands.page.insert(ByShape(written.clone()));
+    }
+    for (r, w) in read.children().iter().zip(written.children()) {
+        ands_written_out(r, w, ctx, ands);
+    }
 }
 
 /// Each size of a set of matrices that a membership the record says a
@@ -1037,7 +1124,9 @@ fn written(
         named_now: RefCell::new(None),
         held_now: RefCell::new(Vec::new()),
         step_now: Cell::new(None),
+        requires_now: Cell::new(None),
         intros_now: RefCell::new(Vec::new()),
+        under_now: RefCell::new(None),
         claim_now: RefCell::new(None),
         defines_in_goal: RefCell::new(Vec::new()),
         opening_goal: None,

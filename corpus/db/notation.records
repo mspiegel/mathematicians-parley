@@ -123,13 +123,6 @@
 #   wraps       that one hole's term goes inside another notation in the
 #               node: `wraps hole 2 in powerset` makes "there is C ⊆ A with
 #               …" the tree of "there is C ∈ 𝒫A with …".
-#   fills       that the node has, as one hole of the notation spelt, a
-#               notation of no holes the page names in words and never
-#               writes: `fills hole 2 with polynomials` makes "there is a
-#               polynomial q with …" the tree of "there is q ∈ (the
-#               polynomials) with …". The holes written stand one place
-#               further along from it, and a name the spelling binds right
-#               after its words has the sort the filled set holds.
 #   repeats     that a hole, or a run of neighbouring holes, may be followed
 #               by any number more of its kind, each after a token, and what
 #               each adds to the term: `repeats hole 4 after , building _
@@ -178,7 +171,8 @@
 #               hole may be used out of order, which is how `_ > _` builds
 #               `_2 _1 clt wbr` and shares its constructor with `_ < _`. A
 #               term may carry an operand the pattern has no hole for, which
-#               is how `_ is even` builds `c2 _1 cdvds wbr`. And the entry is
+#               is how `_°` builds `_1 cpi cmul co c1 c8 cdc cc0 cdc cdiv co`,
+#               x·π/180. And the entry is
 #               `folded` for a pattern that
 #               the `negates` or `spells` line turns into another notation's
 #               tree, since such a pattern builds no node of its own.
@@ -242,9 +236,9 @@ precedence order
   biconditional   tighter than binder
   trailing        tighter than binder
   note        `predicate` is where a relation written as words sits, and it is
-              deliberately unrelated to negation: `not n is odd` does not parse,
-              because a reader cannot tell it from "(not n) is odd", and
-              `not (n is odd)` is written instead. A relation written as a
+              deliberately unrelated to negation: `not n is prime` does not parse,
+              because a reader cannot tell it from "(not n) is prime", and
+              `not (n is prime)` is written instead. A relation written as a
               symbol stays at `relational`, where `not p = 1` needs no bracket
               because nobody reads it as negating the p.
 
@@ -258,9 +252,9 @@ precedence order
               "or" bind against each other, and no formula in the corpus mixes
               them. If one ever does, it writes a parenthesis.
 
-              `replacement` is "A with column i replaced by b": a sum or a
-              product fills its holes without brackets, and it fills a side
-              of an equation.
+              `replacement` is "A with column i replaced by b" and "the
+              domain of f + g": a sum or a product fills its holes without
+              brackets, and it fills a side of an equation.
 
 notation number-systems
   pattern     ℕ   ℕ₀   ℤ   ℚ   ℝ   ℂ
@@ -591,6 +585,17 @@ notation matrix-power
   metamath-builds _2 _1 @rows1 @ring1 cmat co cmgp cfv cmg cfv co
   note        A^k, of a square A (`checker::shapes`), with A^0 the identity.
 
+notation matrix-superscript
+  pattern     _ⁿ
+  sort        matrix(α, β), number → matrix(α, β)
+  level       power
+  spells      matrix-power ^
+  reads       to the power
+  metamath-builds folded
+  note        A², A⁰: a matrix power whose exponent is a numeral, written
+              raised: the tree of A^2, so a term has one form wherever two
+              are compared.
+
 notation zero-matrix
   pattern     the _ × _ zero matrix
   sort        number, number → matrix
@@ -661,16 +666,13 @@ notation superscript
   pattern     _ⁿ
   sort        number, number → number
   level       power
+  spells      power ^
   reads       to the power
-  metamath-syntax cexp, the exponent being the numeral written raised
-  metamath-builds _1 _2 cexp co
-  lean-builds α, ℕ → α: _1 ^ _2
+  metamath-builds folded
   note        x², N³, 2¹⁰: a power whose exponent is a numeral, written raised
-              as a textbook writes it. `ⁿ` in the pattern stands for any run
-              of raised digits, which is one numeral (`GRAMMAR.md`). A numeral
-              exponent, so `algebra` expands it rather than treating the
-              power as an atom. An exponent with a letter in it is written
-              with `^`.
+              as a textbook writes it: the tree of x^2, so a term has one
+              form wherever two are compared. `ⁿ` in the pattern stands for
+              any run of raised digits, which is one numeral (`GRAMMAR.md`).
 
 notation square-root
   pattern     √_
@@ -693,7 +695,7 @@ notation root
   sort        number, number → number
   level       power
   reads       the root, of the index, of
-  condition   _1 is odd or _2 ≥ 0
+  condition   not (2 divides _1) or _2 ≥ 0
   metamath-syntax the real root: x ↑𝑐 (1/n) for x ≥ 0, and −((−x) ↑𝑐 (1/n))
               below, by if
   metamath-builds cc0 _2 cle wbr _2 c1 _1 cdiv co ccxp co _2 cneg c1 _1 cdiv co ccxp co cneg cif
@@ -1039,6 +1041,19 @@ notation set-builder
   note        Told apart from set-image by what precedes the colon: a variable
               and its domain here, an expression there. See def:stdlib/sets/set-builder.
 
+notation the-one-such-that
+  pattern     the _ ∈ _ such that _
+  sort        α, set of α, formula → α
+  level       binder
+  binds       hole 1 over hole 3
+  reads       the one of the second with the third
+  metamath-syntax crio, the restricted description
+  metamath-builds _3 _1 _2 crio
+  note        A value given by what it alone satisfies, `the L ∈ ℝ such that
+              f has derivative L at c` (`SYNTAX.md`). A step says what it is
+              by thm:stdlib/reasoning/the-one, from a line saying the
+              statement holds of a value and one saying it holds of no other.
+
 notation set-builder-part
   pattern     {_ ⊆ _ : _}
   sort        set of α, set of α, formula → set of set of α
@@ -1123,6 +1138,21 @@ notation map
               kernel's own bracketing and which the parser could not read
               anyway: an opening parenthesis is grouping and is taken before
               any pattern is tried.
+
+notation function-by-rule
+  pattern     the function _ on _ with _(_) = _
+  sort        function from α to β, set of α, function from α to β, α, β → function from α to β
+  level       binder
+  binds       hole 4 over hole 5
+  places      4 2 5
+  spells      map themapsending∈to
+  reads       the function on the second whose value at the fourth is the fifth
+  metamath-syntax cmpt
+  note        A function named by its rule, as a textbook names one: `the
+              function P on A with P(x) = e` is `the map sending x ∈ A to e`,
+              the same tree (`SYNTAX.md`). P is a letter of the phrase only:
+              it is written twice, the same letter both times, and names
+              nothing outside the phrase.
 
 notation map-arrow
   pattern     _ ∈ _ ↦ _
@@ -1407,6 +1437,114 @@ notation coset
               here, and only where the first is a group element and the
               second a group's set; "and" is neither.
 
+notation domain
+  pattern     the domain of _
+  sort        function from α to β → set of α
+  level       replacement
+  reads       the domain of
+  metamath-syntax cdm
+  metamath-builds _1 cdm
+  note        The set a function is defined on, in a textbook's words: a
+              define that speaks of f's points says `x ∈ the domain of f`,
+              and names no letter for the set (`SYNTAX.md`).
+              mun:stdlib/functions/function-domain says what it is where a
+              line gives f's type. It is at `replacement`, so a sum or a
+              product of functions fills its hole without brackets, `the
+              domain of f + g`, and it fills a side of an equation.
+
+notation function-sum
+  pattern     _ + _
+  sort        function from α to number, function from α to number → function from α to number
+  level       additive
+  assoc       left
+  reads       plus the function
+  metamath-syntax oF + of complex numbers, at each point
+  metamath-builds _1 _2 caddc cof co
+  note        f + g, the function whose value at x is f(x) + g(x), on the
+              points both are defined at, (the domain of f) ∩ (the domain
+              of g), as set.mm's `oF` takes it (`SYNTAX.md`, functions
+              combine at each point). Told apart from a sum of numbers by
+              what it joins: a side is a function only where the lines say
+              so (`grammar::takes_said_functions`).
+              mun:stdlib/functions/function-sum-value gives its value and
+              mun:stdlib/functions/function-sum-domain its domain.
+
+notation function-difference
+  pattern     _ − _
+  sort        function from α to number, function from α to number → function from α to number
+  level       additive
+  assoc       left
+  reads       minus the function
+  metamath-syntax oF − of complex numbers, at each point
+  metamath-builds _1 _2 cmin cof co
+  note        f − g, of value f(x) − g(x), as `function-sum` is.
+
+notation function-product
+  pattern     _ · _
+  sort        function from α to number, function from α to number → function from α to number
+  level       multiplicative
+  assoc       left
+  reads       times the function
+  metamath-syntax oF x. of complex numbers, at each point
+  metamath-builds _1 _2 cmul cof co
+  note        f·g, of value f(x)·g(x), as `function-sum` is. f·f is the
+              square of f's values: a power of a function, f^2, is not read,
+              since it may be f(x)² or f(f(x)).
+
+notation number-times-function
+  pattern     _ · _
+  sort        number, function from α to number → function from α to number
+  level       multiplicative
+  assoc       left
+  reads       times the function
+  metamath-syntax oF x. of the constant function of the number on the function's domain
+  metamath-builds _2 cdm _1 csn cxp _2 cmul cof co
+  note        c·f, of value c·f(x), on the domain of f: the function on f's
+              domain whose every value is c, times f at each point, as
+              `scalar-times-matrix` is built. The number is written first;
+              f·c is not read.
+
+notation function-plus-number
+  pattern     _ + _
+  sort        function from α to number, number → function from α to number
+  level       additive
+  assoc       left
+  reads       plus the number
+  metamath-syntax oF + of the constant function of the number on the function's domain
+  metamath-builds _1 _1 cdm _2 csn cxp caddc cof co
+  note        f + C, of value f(x) + C, on the domain of f, as
+              `number-times-function` is built.
+
+notation number-plus-function
+  pattern     _ + _
+  sort        number, function from α to number → function from α to number
+  level       additive
+  assoc       left
+  reads       plus the function
+  metamath-syntax oF + of the constant function of the number on the function's domain
+  metamath-builds _2 cdm _1 csn cxp _2 caddc cof co
+  note        C + f, of value C + f(x), on the domain of f.
+
+notation function-minus-number
+  pattern     _ − _
+  sort        function from α to number, number → function from α to number
+  level       additive
+  assoc       left
+  reads       minus the number
+  metamath-syntax oF − of the constant function of the number on the function's domain
+  metamath-builds _1 _1 cdm _2 csn cxp cmin cof co
+  note        f − C, of value f(x) − C, on the domain of f.
+
+notation number-minus-function
+  pattern     _ − _
+  sort        number, function from α to number → function from α to number
+  level       additive
+  assoc       left
+  reads       minus the function
+  metamath-syntax oF − of the constant function of the number on the function's domain
+  metamath-builds _2 cdm _1 csn cxp _2 cmin cof co
+  note        C − f, of value C − f(x), on the domain of f.
+
 notation image
   pattern     _[_]
   sort        function from α to β, set of α → set of β
@@ -1417,44 +1555,6 @@ notation image
               def:stdlib/functions/image says. Square brackets and not f(X):
               f(X) is f applied to one thing, and M(C) beside f[C] in
               Schröder–Bernstein would be the two meanings side by side.
-
-notation derivative
-  pattern     _′
-  sort        function from number to number → function from number to number
-  reads       the derivative of
-  metamath-syntax cdv over ℝ
-  metamath-builds cr _1 cdv co
-  note        f′ is the derivative of f, set.mm's ( RR _D F ), and f′(x) is it
-              applied to x. A prime is part of a name to the lexer, so c′ and
-              P′ are names; the parser reads f′ as this notation where nothing
-              declares f′ and f is a function, and f′′ as the derivative of f′.
-              Declaring f′ beside a function f is a defect, since a reader
-              would take it for the derivative.
-
-notation nth-derivative
-  pattern     _^(_)
-  sort        function from number to number, number → function from number to number
-  level       power
-  reads       the derivative of the order
-  metamath-syntax cdvn over ℝ
-  metamath-builds _2 cr _1 cdvn co cfv
-  note        f^(n) is the n-th derivative of f, set.mm's ( ( RR Dn F ) ` N ):
-              f^(0) is f, f^(1) is f′, and f^(k + 1) is the derivative of
-              f^(k). The stem's sort decides, as for f′: where f is a number,
-              f^(n) is a power, and a function to a power without the
-              parentheses, f^n, is refused.
-
-notation defined-at
-  pattern     _ is defined at _
-  sort        function from number to number, number → formula
-  level       predicate
-  reads       is defined at
-  metamath-syntax membership of the domain, cdm
-  metamath-builds _2 _1 cdm wcel
-  note        f^(n) is defined at c: the n-th derivative of f has a value at
-              c, so f has derivatives up to the n-th near c. Said of any
-              function, it is that c lies in its domain, which is what
-              taylth asks of the n-th derivative.
 
 notation holds-of
   pattern     _(_)
@@ -1630,54 +1730,6 @@ notation congruent-by-symbol
               book writes it, and builds the same formula.
   spells      congruent triangle≅triangle
 
-notation isosceles
-  pattern     △___ is isosceles
-  lean-builds ℂ, ℂ, ℂ → Prop: LeanBridges.Geometry.Triangle _1 _2 _3 ∧ (dist _1 _2 = dist _1 _3 ∨ dist _2 _1 = dist _2 _3 ∨ dist _3 _1 = dist _3 _2)
-  sort        point, point, point → formula
-  level       predicate
-  reads       is isosceles
-  metamath-syntax the three points form a triangle and two of its sides are equal,
-              as def:stdlib/geometry/isosceles states it
-  metamath-builds _1 _2 wceq wn _2 _3 wceq wn wa _1 _3 wceq wn wa _3 _1 cmin co _2
-              _1 cmin co cdiv co cr wcel wn wa _1 _2 cmin co cabs cfv _1 _3
-              cmin co cabs cfv wceq _2 _1 cmin co cabs cfv _2 _3 cmin co cabs
-              cfv wceq wo _3 _1 cmin co cabs cfv _3 _2 cmin co cabs cfv wceq wo
-              wa
-  note        Two sides equal, any two: the triangle is named by its three
-              points, and which vertex is the apex is not part of the word.
-
-notation equilateral
-  pattern     △___ is equilateral
-  lean-builds ℂ, ℂ, ℂ → Prop: LeanBridges.Geometry.Triangle _1 _2 _3 ∧ dist _1 _2 = dist _2 _3 ∧ dist _2 _3 = dist _3 _1
-  sort        point, point, point → formula
-  level       predicate
-  reads       is equilateral
-  metamath-syntax the three points form a triangle and its three sides are equal,
-              as def:stdlib/geometry/equilateral states it
-  metamath-builds _1 _2 wceq wn _2 _3 wceq wn wa _1 _3 wceq wn wa _3 _1 cmin co _2
-              _1 cmin co cdiv co cr wcel wn wa _1 _2 cmin co cabs cfv _2 _3
-              cmin co cabs cfv wceq wa _2 _3 cmin co cabs cfv _3 _1 cmin co cabs
-              cfv wceq wa
-
-notation right-angled
-  pattern     △___ is right-angled at _
-  lean-builds ℂ, ℂ, ℂ, ℂ → Prop: LeanBridges.Geometry.Triangle _1 _2 _3 ∧ (_4 = _1 ∧ EuclideanGeometry.angle _2 _1 _3 = Real.pi / 2 ∨ _4 = _2 ∧ EuclideanGeometry.angle _1 _2 _3 = Real.pi / 2 ∨ _4 = _3 ∧ EuclideanGeometry.angle _1 _3 _2 = Real.pi / 2)
-  sort        point, point, point, point → formula
-  level       predicate
-  reads       is right-angled at
-  metamath-syntax the three points form a triangle and the angle at the named
-              vertex is 90°, as def:stdlib/geometry/right-angled states it
-  metamath-builds _1 _2 wceq wn _2 _3 wceq wn wa _1 _3 wceq wn wa _3 _1 cmin co _2
-              _1 cmin co cdiv co cr wcel wn wa _4 _1 wceq _2 _1 cmin co _3 _1
-              cmin co cang co cabs cfv c9 cc0 cdc cpi cmul co c1 c8 cdc cc0 cdc
-              cdiv co wceq wa _4 _2 wceq _1 _2 cmin co _3 _2 cmin co cang co cabs
-              cfv c9 cc0 cdc cpi cmul co c1 c8 cdc cc0 cdc cdiv co wceq wa wo _4
-              _3 wceq _1 _3 cmin co _2 _3 cmin co cang co cabs cfv c9 cc0 cdc
-              cpi cmul co c1 c8 cdc cc0 cdc cdiv co wceq wa wo wa
-  note        The named point is one of the three vertices and the angle there
-              is right: △PQR is right-angled at R says ∠PRQ = 90°. Which
-              vertex it is, is the named point's to say, so the word reads
-              the same whichever is named.
 
 
 # Binders. A hole marked by `binds` introduces a variable that scopes over
@@ -2134,34 +2186,6 @@ notation product
               product of a sum or a difference writes its brackets. Over a
               range with no whole number in it the product is 1.
 
-notation series
-  pattern     Σ(_ = _ to ∞) _
-  sort        number, number, number → number
-  level       summation
-  binds       hole 1 over hole 3
-  reads       the sum, from, without end, of
-  metamath-syntax csu over ( ZZ>= ` M )
-  metamath-builds _2 cuz cfv _3 _1 csu
-  note        The sum of the third hole for every whole number from the second
-              on: the value of the series, which def:stdlib/calculus/series-sum
-              says is the limit of its partial sums. set.mm sums over the
-              upper integers from M, and ℕ is those from 1.
-
-notation integral
-  pattern     ∫(_ to _) _ d_
-  sort        number, number, number, number → number
-  binds       hole 4 over hole 3
-  reads       the integral from, to, of, with respect to
-  metamath-syntax cdit, the directed integral S_ [ A -> B ] C _d x
-  metamath-builds _4 _1 _2 _3 cdit
-  note        The integral from the first hole to the second of the third,
-              in the letter the fourth names, as a textbook writes
-              ∫ₐᵇ f(t) dt: `dt` is the literal d and the letter it binds,
-              any letter, read a letter at a time as every run of letters
-              that is no word is. set.mm's integral is Lebesgue's; the
-              directed one runs from the first hole to the second, and
-              backwards gives the integral negated, as a textbook's does.
-
 notation sum-over
   pattern     Σ(_ ∈ _) _
   sort        α, set of α, number → number
@@ -2200,39 +2224,6 @@ notation sum-over-condition
               the sum over a set built by `{_ ∈ _ : _}`, written without
               naming the set.
 
-notation tends-to
-  pattern     _ → _ as _ → ∞
-  sort        number, number, number → formula
-  level       relational
-  binds       hole 3 over hole 1
-  reads       tends to, as, grows without end
-  metamath-syntax ~~> of the sequence ( n e. NN |-> a )
-  metamath-builds _3 cn _1 cmpt _2 cli wbr
-  note        A sequence tending to a limit, written as a textbook writes it:
-              the first hole is its n-th term, and the third names n. The
-              sequence is indexed by ℕ. set.mm's `~~>` is a relation between
-              the sequence and the limit, so this names that relation and
-              introduces nothing; def:stdlib/calculus/tends-to says what it
-              means in ε and N.
-
-notation parity
-  pattern     _ is even        _ is odd        _ is not odd
-  sort        number → formula
-  level       predicate
-  negates     pattern 3 is logical-not of pattern 2
-  reads       is even, is odd, is not odd
-  metamath-syntax 2 ∥ n; n ∈ ℤ and not 2 ∥ n, set.mm's odd integer; its negation
-  metamath-builds c2 _1 cdvds wbr, _1 cz wcel c2 _1 cdvds wbr wn wa, folded
-  lean-builds ℤ → Prop: Even _1 ; ℤ → Prop: Odd _1 ; -
-  note        An odd number is an integer, as set.mm's `df-odd` and its odd
-              theorems (`opoe`, `m1expo`) say, so "n is odd" carries n ∈ ℤ
-              and π is not odd; "n is even" needs no such part, since 2 ∥ n
-              already holds only of integers. "is not odd" keeps the word
-              inside the phrase, which is how the corpus reads best, and the
-              `negates` line is what makes it the same formula as "not (n is
-              odd)". Without it the √2 proof could not cite
-              mun:stdlib/reasoning/disjunctive-syllogism, which assumes "not Q".
-
 notation prime
   pattern     _ is prime
   sort        number → formula
@@ -2241,27 +2232,6 @@ notation prime
   metamath-syntax wcel with cprime
   metamath-builds _1 cprime wcel
   lean-builds ℕ → Prop: Nat.Prime _1 | ℤ → Prop: Nat.Prime _1.toNat
-
-notation perfect
-  pattern     _ is perfect
-  sort        number → formula
-  level       predicate
-  reads       is perfect
-  metamath-syntax σ(n) = 2n, which set.mm writes and never names
-  metamath-builds c1 _1 csgm co c2 _1 cmul co wceq
-  lean-builds ℕ → Prop: ArithmeticFunction.sigma 1 _1 = 2 * _1
-  note        A number is perfect when the sum of its divisors is twice it, which
-              is what the target writes, so the word and the equation are one
-              formula; def:stdlib/divisibility/perfect says so for the reader.
-
-notation irrational
-  pattern     _ is irrational
-  sort        number → formula
-  level       predicate
-  reads       is irrational
-  metamath-syntax wcel with ℝ ∖ ℚ
-  metamath-builds _1 cr cq cdif wcel
-  lean-builds ℝ → Prop: Irrational _1
 
 notation is-a-point
   pattern     _ is a point
@@ -2292,64 +2262,6 @@ notation exists
               stdlib/sets say which collections exist; a proof that does not
               cite them does not write that a set built from sets exists
               (`READERS.md`).
-
-notation continuous
-  pattern     _ is continuous on _
-  sort        function from number to number, set of number → formula
-  level       predicate
-  reads       is continuous on
-  metamath-syntax ccncf, of f restricted to the set, cres
-  metamath-builds _1 _2 cres _2 cr ccncf co wcel
-  note        set.mm has no predicate for continuity at all: `-cn->` takes a
-              domain and a codomain and gives the set of continuous functions
-              between them, so continuity is membership of that set. The
-              codomain is the operand no hole fills. The readable pattern
-              names only the domain because `def:stdlib/calculus/continuous-on` takes
-              `f : D → ℝ` as its hypothesis, so the codomain is ℝ wherever
-              this pattern may be written. It is said of f restricted to the
-              set, as a textbook means it: f on (a, b) is continuous on
-              [c, x] inside it, though its domain is not [c, x]. Where the set
-              is f's whole domain the restriction is f (`fnresdm`).
-
-notation function-limit
-  pattern     _ tends to _ at _
-  sort        function from number to number, number, number → formula
-  level       predicate
-  reads       tends to, at
-  metamath-syntax climc, as membership of the set of limits
-  metamath-builds _2 _1 _3 climc co wcel
-  note        The limit of a function at a point, said of a function with a
-              name, as continuity is: "f tends to L at c". set.mm's limCC
-              gives the set of limits of F at c, which is empty or holds one,
-              so the limit is a member of it. An expression is given a name
-              by a define first. def:stdlib/calculus/limit-at says what it
-              means in ε and δ.
-
-notation differentiable
-  pattern     _ is differentiable on _
-  sort        function from number to number, set of number → formula
-  level       predicate
-  reads       is differentiable on
-  metamath-syntax the domain of the derivative, cdm of cdv over ℝ
-  metamath-builds _2 cr _1 cdv co cdm wss
-  note        set.mm has no predicate for this either. The target says the
-              derivative of f is defined at every point of the set, as a
-              textbook means it: x² is differentiable on (0, 1) though it is
-              differentiable everywhere. mvth and rolle ask the derivative be
-              defined on exactly the open interval, which for f on [a, b]
-              follows, since no derivative is taken at an end (gdvdmicc).
-
-notation open
-  pattern     _ is open
-  sort        set of number → formula
-  level       predicate
-  reads       is open
-  metamath-syntax the open sets of the real line, topGen ran (,)
-  metamath-builds _1 cioo crn ctg cfv wcel
-  note        U is open when every point of it has an open interval about it
-              inside U, which is what being in the topology the open intervals
-              generate says. A line is differentiable on an open set inside its
-              domain and not at an end of a closed interval.
 
 notation collinear
   pattern     _, _, _ are collinear
@@ -2420,19 +2332,6 @@ notation between
               segment from S to T and is neither end. See
               def:stdlib/geometry/between.
 
-notation on-line
-  pattern     _ is on line __        _ is not on line __
-  lean-builds ℂ, ℂ, ℂ → Prop: _1 ∈ LeanBridges.Geometry.line _2 _3 ; -
-  sort        point, point, point → formula
-  level       predicate
-  negates     pattern 2 is logical-not of pattern 1
-  reads       is on the line through, is not on the line through
-  metamath-syntax the three are collinear, as def:stdlib/geometry/on-line states
-              it, and its negation
-  metamath-builds _2 _3 wceq _1 _2 cmin co _3 _2 cmin co cdiv co cr wcel wo, folded
-  note        P is on line AB says what A, B, P are collinear says, with the
-              point first, as a book writes a point on a line.
-
 notation line
   pattern     line __
   sort        point, point → set of point
@@ -2478,21 +2377,6 @@ notation perpendicular
               quotient of their directions has real part 0. Written as
               `parallel` writes its lines. See def:stdlib/geometry/perpendicular.
 
-notation midpoint
-  pattern     _ is the midpoint of __
-  lean-builds ℂ, ℂ, ℂ → Prop: Sbtw ℝ _2 _1 _3 ∧ dist _2 _1 = dist _1 _3
-  sort        point, point, point → formula
-  level       predicate
-  commutes    any order of holes 2 and 3
-  reads       is the midpoint of
-  metamath-syntax between the two ends and equally far from each, as
-              def:stdlib/geometry/midpoint states it
-  metamath-builds _2 _1 wne _3 _1 cmin co _2 _1 cmin co cdiv co cr wcel _3 _1 cmin co
-              _2 _1 cmin co cdiv co cc0 clt wbr w3a _2 _1 cmin co cabs cfv _1 _3
-              cmin co cabs cfv wceq wa
-  note        The two ends are juxtaposed, as `line __` writes them: M is the
-              midpoint of AB.
-
 notation same-side
   pattern     _ and _ are on the same side of line __
   lean-builds ℂ, ℂ, ℂ, ℂ → Prop: 0 < Complex.im ((_1 - _3) / (_4 - _3)) * Complex.im ((_2 - _3) / (_4 - _3))
@@ -2532,40 +2416,6 @@ notation bijection
               the subsets pilot records that the language has no way to name a
               function built on the spot.
 
-notation polynomials
-  pattern     polynomials
-  sort        → set of function from number to number
-  reads       the polynomials with complex coefficients
-  metamath-syntax Poly over ℂ
-  metamath-builds cc cply cfv
-  note        What a polynomial is in. The page says "p is a polynomial" and
-              "there is a polynomial q with …", each of which fills this set
-              into the notation it spells, and never writes the set itself.
-              set.mm's Poly is the functions from ℂ to ℂ that some finite
-              sequence of coefficients gives, which the reader does not meet.
-
-notation is-a-polynomial
-  pattern     _ is a polynomial
-  sort        function from number to number → formula
-  level       predicate
-  spells      membership ∈
-  fills       hole 2 with polynomials
-  reads       is a polynomial
-  metamath-syntax wcel with Poly over ℂ
-  metamath-builds _1 cc cply cfv wcel
-  note        "p is a polynomial" is "p ∈ (the polynomials)", built as exactly
-              that formula, as `there-is-part` builds its power set.
-
-notation is-an-integer-polynomial
-  pattern     _ is a polynomial with integer coefficients
-  sort        function from number to number → formula
-  level       predicate
-  reads       is a polynomial with integer coefficients
-  metamath-syntax wcel with Poly over ℤ
-  metamath-builds _1 cz cply cfv wcel
-  note        "p is a polynomial with integer coefficients" is p ∈ Poly ℤ: a
-              polynomial all of whose coefficients are integers.
-
 notation polynomial-degree
   pattern     deg(_)
   sort        function from number to number → number
@@ -2590,20 +2440,6 @@ notation algebraic
               transcendental when it is a complex number and not algebraic,
               so what is no number is neither. def:stdlib/polynomials/transcendental
               says so for a proof.
-
-notation there-is-a-polynomial
-  pattern     there is a polynomial _ with _
-  sort        function from number to number, formula → formula
-  level       binder
-  binds       hole 1 over hole 2
-  spells      there-is thereis∈with
-  fills       hole 2 with polynomials
-  reads       there is a polynomial, with
-  metamath-syntax wrex over Poly over ℂ
-  metamath-builds _2 _1 cc cply cfv wrex
-  note        "There is a polynomial q with …" is "there is q ∈ (the
-              polynomials) with …", so obtaining and exhibiting it work as
-              for any "there is".
 
 # Graphs. A graph is a structure set.mm names and a reader does not, as a
 # group is: `let G be an undirected multigraph with vertices V and edges E`

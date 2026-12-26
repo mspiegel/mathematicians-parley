@@ -518,3 +518,14 @@ theorem count-one-to-one
               |Y|·(|Y| − 1)·…·(|Y| − |X| + 1): each element of X in turn
               goes to one of the elements of Y not yet used.
   lean-proof  by obtain ⟨m, hm, he⟩ := LeanBridges.Counting.count_one_to_one X Y h1 h2 h3; rw [Set.ncard_def, hm, ENat.toNat_natCast]; exact he
+
+theorem size-of-image
+  let X be a set                                                      (H1)
+  let W be a set                                                      (H2)
+  let f : X → W                                                       (H3)
+  assume X is finite                                                  (H4)
+  then        f[X] is finite. |f[X]| ≤ |X|.
+  metamath-proof stdlib/counting/size-of-image
+  lean-proof  stdlib/counting/size-of-image
+  note        A function takes at most as many values as its domain has
+              members.

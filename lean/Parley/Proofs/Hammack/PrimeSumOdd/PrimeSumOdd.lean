@@ -1,12 +1,9 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Field.Power
-public import Mathlib.Algebra.Ring.Int.Defs
-public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
@@ -23,7 +20,6 @@ public import Mathlib.Tactic.NormNum.Core
 public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.NormNum.Prime
 public import Mathlib.Tactic.Positivity
@@ -41,7 +37,7 @@ public section
 namespace Parley.Proofs.Hammack.PrimeSumOdd.PrimeSumOdd
 
 theorem prime_sum_odd (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (hH3 : Nat.Prime p.toNat) (hH4 : Nat.Prime q.toNat) (hH5 : p < q) :
-    Odd (2 * p + q ^ 2) := by
+    (True ∧ ¬ (2 : ℤ) ∣ 2 * p + q ^ 2) := by
   -- 1. def:prime, from H3
   have s1 : p > 1 := by exact (((Parley.Items.Stdlib.Divisibility.def_prime (p := p) hH1)).mp hH3).1
   -- 2. mun:integer-step m := 1, n := p, from 1
@@ -51,13 +47,13 @@ theorem prime_sum_odd (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (hH3 : Nat
   -- 4. def:prime p := q, from H4
   have s4 : ∀ d : ℤ, 0 < d → d ∣ q → d = 1 ∨ d = q := by exact (((Parley.Items.Stdlib.Divisibility.def_prime (p := q) hH2)).mp hH4).2
   -- 5. mun:even-or-odd n := q
-  have s5 : Even q ∨ Odd q := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := q))
+  have s5 : (2 : ℤ) ∣ q ∨ True ∧ ¬ (2 : ℤ) ∣ q := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := q))
   -- 6. cases, from 5
-  have s6 : Odd q := by
+  have s6 : True ∧ ¬ (2 : ℤ) ∣ q := by
     rcases s5 with hC1 | hC4
     · skip
-      -- 6.1. obtain k: def:even n := q, from C1
-      obtain ⟨k, s6_1⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := q))).mp hC1
+      -- 6.1. obtain k: mun:even-form n := q, from C1
+      obtain ⟨k, s6_1⟩ := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := q))).mp hC1
       -- 6.2. def:divides d := 2, n := q, from 6.1
       have s6_2 : (2 : ℤ) ∣ q := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (2 : ℤ)) (n := q))).mpr ⟨k, s6_1⟩
       -- 6.3. instantiate d := 2 in line 4
@@ -78,11 +74,11 @@ theorem prime_sum_odd (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (hH3 : Nat
       exact absurd s6_5 s6_6
     · skip
       exact hC4
-  -- 7. obtain k: def:odd n := q, from 6
-  obtain ⟨k, s7⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := q))).mp s6
+  -- 7. obtain k: mun:odd-form n := q, from 6
+  obtain ⟨k, s7⟩ := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := q))).mp s6
   -- 8. algebra, from 7
   have s8 : 2 * p + q ^ 2 = 2 * (p + 2 * k ^ 2 + 2 * k) + 1 := by linear_combination (2 * k + q + 1) * s7
-  -- 9. def:odd n := 2p + q², from 8
-  exact ((Parley.Items.Stdlib.Divisibility.def_odd (n := 2 * p + q ^ 2))).mpr ⟨p + 2 * k ^ 2 + 2 * k, s8⟩
+  -- 9. mun:odd-form n := 2p + q², from 8
+  exact ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := 2 * p + q ^ 2))).mpr ⟨p + 2 * k ^ 2 + 2 * k, s8⟩
 
 end Parley.Proofs.Hammack.PrimeSumOdd.PrimeSumOdd

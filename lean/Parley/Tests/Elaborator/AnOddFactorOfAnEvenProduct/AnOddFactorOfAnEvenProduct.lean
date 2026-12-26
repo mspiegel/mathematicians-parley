@@ -1,8 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
-public import Mathlib.Algebra.Ring.Int.Defs
-public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Order.Interval.Finset.Defs
@@ -11,7 +8,7 @@ public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
-public import Mathlib.Tactic.NormNum.Parity
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
@@ -25,13 +22,13 @@ public section
 
 namespace Parley.Tests.Elaborator.AnOddFactorOfAnEvenProduct.AnOddFactorOfAnEvenProduct
 
-theorem an_odd_factor_of_an_even_product (a : ℤ) (b : ℤ) (hH3 : Odd a) (hH4 : Even (a * b)) :
-    Even b := by
+theorem an_odd_factor_of_an_even_product (a : ℤ) (b : ℤ) (hH3 : True ∧ ¬ (2 : ℤ) ∣ a) (hH4 : (2 : ℤ) ∣ a * b) :
+    (2 : ℤ) ∣ b := by
   -- 1. mun:even-product-factor, from H4
-  have s1 : Even a ∨ Even b := by exact ((Parley.Items.Stdlib.Divisibility.mun_even_product_factor (a := a) (b := b))).mp hH4
+  have s1 : (2 : ℤ) ∣ a ∨ (2 : ℤ) ∣ b := by exact ((Parley.Items.Stdlib.Divisibility.mun_even_product_factor (a := a) (b := b))).mp hH4
   -- 2. mun:odd-not-even, from H3
-  have s2 : ¬ Even a := by exact (Parley.Items.Stdlib.Divisibility.mun_odd_not_even (n := a) hH3)
+  have s2 : ¬ (2 : ℤ) ∣ a := by exact (Parley.Items.Stdlib.Divisibility.mun_odd_not_even (n := a) hH3)
   -- 3. mun:disjunctive-syllogism-left, from 1, 2
-  exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism_left (P := Even a) (Q := Even b) s1 s2)
+  exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism_left (P := (2 : ℤ) ∣ a) (Q := (2 : ℤ) ∣ b) s1 s2)
 
 end Parley.Tests.Elaborator.AnOddFactorOfAnEvenProduct.AnOddFactorOfAnEvenProduct

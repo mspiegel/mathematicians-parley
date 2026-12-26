@@ -328,6 +328,12 @@ example : True := by
   fail_if_success (have : ∀ (x : ℚ), ((1 : ℚ) : ℝ) / 3 ≤ (x : ℝ) → (1 : ℝ) / 3 ≤ (x : ℝ) := by intro x; intro h; exact_mod_cast h)
   trivial
 
+-- NumeralIntPow ℚ to ℝ: push_cast moves, norm_cast stops
+example (x : ℝ) (k : ℤ) : x = (((3 : ℚ) ^ k : ℚ) : ℝ) → x = (3 : ℝ) ^ k := by intro h; push_cast at h ⊢; exact h
+example : True := by
+  fail_if_success (have : ∀ (x : ℝ) (k : ℤ), x = (((3 : ℚ) ^ k : ℚ) : ℝ) → x = (3 : ℝ) ^ k := by intro x k; intro h; exact_mod_cast h)
+  trivial
+
 -- IntegerQuotient ℚ to ℝ: push_cast stops, norm_cast moves
 example : True := by
   fail_if_success (have : ∀ (a b : ℤ) (x : ℚ), x = (a : ℚ) / (b : ℚ) → (x : ℝ) = (a : ℝ) / (b : ℝ) := by intro a b x; intro h; push_cast at h ⊢; exact h)

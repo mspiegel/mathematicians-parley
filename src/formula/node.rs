@@ -561,6 +561,11 @@ pub struct NodeData {
     /// Whether the text wrote this node inside brackets, which closes it:
     /// what follows extends the group whatever its level.
     grouped: bool,
+    /// The letter the text wrote in the holes a pattern leaves out of the
+    /// node, `t` of `lim(t → c) u(t) = K` (`Notation::places`): no part of
+    /// the tree, which reads alike whatever letter it is, and kept so that
+    /// the node prints with the letter the page wrote.
+    left_out: Option<Symbol>,
 }
 
 /// A node's standard form or spelling as one context works it out
@@ -731,6 +736,7 @@ impl Node {
             shape_hash: OnceLock::new(),
             standards: OnceLock::new(),
             grouped: false,
+            left_out: None,
         })
     }
 
@@ -813,6 +819,30 @@ impl Node {
         self.remade(true)
     }
 
+    /// The letter the text wrote in the holes the node's pattern leaves
+    /// out of it (`NodeData::left_out`); None for a leaf, and for a node no
+    /// text wrote so.
+    pub fn left_out(&self) -> Option<Symbol> {
+        match &self.body {
+            Body::Leaf(_) => None,
+            Body::Inner(data) => data.left_out,
+        }
+    }
+
+    /// This node, said to be written with `letter` in the holes its pattern
+    /// leaves out of it (`left_out`), its own occurrence (`remade`); a leaf
+    /// is given back as it is.
+    pub fn with_left_out(self, letter: Symbol) -> Node {
+        let grouped = self.grouped();
+        let mut node = self.remade(grouped);
+        if let Body::Inner(arc) = &mut node.body {
+            if let Some(data) = Arc::get_mut(arc) {
+                data.left_out = Some(letter);
+            }
+        }
+        node
+    }
+
     /// Where in the sentence the parser read this node from, as character
     /// offsets, end exclusive.
     pub fn span(&self) -> Option<Span> {
@@ -871,6 +901,7 @@ impl Node {
                 shape_hash: OnceLock::new(),
                 standards: OnceLock::new(),
                 grouped,
+                left_out: data.left_out,
             })),
             at: self.at,
         }
@@ -907,6 +938,7 @@ impl Node {
             shape_hash: OnceLock::new(),
             standards: OnceLock::new(),
             grouped: data.grouped,
+            left_out: data.left_out,
         })
     }
 
@@ -924,6 +956,7 @@ impl Node {
             shape_hash: OnceLock::new(),
             standards: OnceLock::new(),
             grouped: false,
+            left_out: None,
         })
     }
 

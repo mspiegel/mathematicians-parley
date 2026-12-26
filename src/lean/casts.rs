@@ -57,6 +57,12 @@ pub enum CastOp {
     /// numeral under it to `NNRat.divNat 1 3`, which the goal's `1 / 3` is
     /// not, and `push_cast` takes the cast to the numeral.
     NumeralQuotient,
+    /// A power of a numeral to an integer exponent, `3 ^ k`, in a
+    /// statement a line says with the power cast up whole and a goal asks
+    /// in the wider field: `norm_cast` reads the goal's numeral as cast
+    /// from ℕ, which has no such power, and leaves the two apart, and
+    /// `push_cast` takes the line's cast to the numeral.
+    NumeralIntPow,
     /// A quotient of integers cast up, `(a : ℚ) / (b : ℚ)`, in a statement a
     /// line says and a goal asks with the quotient in a wider field.
     IntegerQuotient,
@@ -117,7 +123,9 @@ impl OpTable {
     fn joined_by(&self) -> &'static str {
         match self.op {
             CastOp::Eq | CastOp::Lt | CastOp::Le => "↔",
-            CastOp::NumeralQuotient | CastOp::IntegerQuotient => "→",
+            CastOp::NumeralQuotient
+            | CastOp::NumeralIntPow
+            | CastOp::IntegerQuotient => "→",
             _ => "=",
         }
     }
@@ -128,7 +136,9 @@ impl OpTable {
     /// alike and say nothing of a line against a goal.
     fn tactics(&self) -> CheckTactics {
         match self.op {
-            CastOp::NumeralQuotient | CastOp::IntegerQuotient => CheckTactics {
+            CastOp::NumeralQuotient
+            | CastOp::NumeralIntPow
+            | CastOp::IntegerQuotient => CheckTactics {
                 push_cast: "intro h; push_cast at h ⊢; exact h",
                 norm_cast: "intro h; exact_mod_cast h",
             },
@@ -404,6 +414,18 @@ const TABLES: &[OpTable] = &[
                 norm_cast: false,
             },
         ],
+    },
+    OpTable {
+        op: CastOp::NumeralIntPow,
+        binders: "(x : {T}) (k : ℤ)",
+        lhs: "x = (((3 : {S}) ^ k : {S}) : {T})",
+        rhs: "x = (3 : {T}) ^ k",
+        facts: &[CastFacts {
+            from: Q,
+            to: R,
+            push_cast: true,
+            norm_cast: false,
+        }],
     },
     OpTable {
         op: CastOp::IntegerQuotient,
@@ -781,13 +803,72 @@ fn relations_cross(says: &Term, claim: &Term) -> bool {
 /// `push_cast at h ⊢; exact h` the two relations side by side.
 pub fn push_cast_moves_all_in_sides(term: &Term) -> bool {
     match &term.kind {
-        TermKind::Paren(inner) => push_cast_moves_all_in_sides(inner),
+        TermKind::Paren(inner) | TermKind::Not(inner) => {
+            push_cast_moves_all_in_sides(inner)
+        }
         TermKind::Infix { op, lhs, rhs }
             if matches!(op.symbol, "=" | "≠" | "<" | ">" | "≤" | "≥") =>
         {
             push_cast_moves_all(lhs) && push_cast_moves_all(rhs)
         }
+        // The logic around relations: each relation's sides are pushed
+        // where it stands, under "and"s, "not"s and quantifiers alike.
+        TermKind::Infix { op, lhs, rhs }
+            if matches!(op.symbol, "∧" | "∨" | "→" | "↔") =>
+        {
+            push_cast_moves_all_in_sides(lhs) && push_cast_moves_all_in_sides(rhs)
+        }
+        TermKind::Quantified { guard, body, .. } => {
+            guard
+                .as_ref()
+                .is_none_or(|g| push_cast_moves_all_in_sides(g))
+                && push_cast_moves_all_in_sides(body)
+        }
         _ => push_cast_moves_all(term),
+    }
+}
+
+/// Whether `push_cast` brings `term` to its form with a cast on nothing but
+/// a letter or a numeral: every cast on more goes through each operation it
+/// is to pass, and one on a letter is there already, `(k : ℝ)` of `1 / k`,
+/// whatever stands above it. Two statements alike but for their casts are
+/// then one once pushed. The one thing a property holds of, a series' value,
+/// is such where the property it names is, whose relations are its own.
+pub fn push_cast_reaches_letters(term: &Term) -> bool {
+    match &term.kind {
+        TermKind::Paren(inner) | TermKind::Not(inner) => {
+            push_cast_reaches_letters(inner)
+        }
+        TermKind::Infix { op, lhs, rhs }
+            if matches!(
+                op.symbol,
+                "=" | "≠" | "<" | ">" | "≤" | "≥" | "∧" | "∨" | "→" | "↔"
+            ) =>
+        {
+            push_cast_reaches_letters(lhs) && push_cast_reaches_letters(rhs)
+        }
+        TermKind::Quantified { guard, body, .. } => {
+            guard.as_ref().is_none_or(|g| push_cast_reaches_letters(g))
+                && push_cast_reaches_letters(body)
+        }
+        TermKind::Lambda { body, .. } => push_cast_reaches_letters(body),
+        TermKind::App { head, args, .. } if matches!(&head.kind, TermKind::Const(c) if c.name == super::sets::THE) =>
+        {
+            args.iter().all(|arg| {
+                let (Arg::Explicit(value) | Arg::Named { value, .. }) = arg;
+                match &value.kind {
+                    // The set given its type, `(Set.univ : Set ℝ)`, holds
+                    // no cast.
+                    TermKind::Cast { inner, .. }
+                        if matches!(inner.kind, TermKind::Const(_)) =>
+                    {
+                        true
+                    }
+                    _ => push_cast_reaches_letters(value),
+                }
+            })
+        }
+        _ => moves_all(term, &[], Mover::PushCastToLetters),
     }
 }
 
@@ -815,9 +896,12 @@ pub fn norm_cast_form(term: &Term) -> Term {
                 return norm_cast_form(&natural);
             }
         }
+        // A norm of reals cast up, or of their sums, differences, products
+        // and quotients, which `norm_cast` gathers into one cast first:
+        // `‖(x : ℂ) - (a : ℂ)‖` as `|x - a|`.
         TermKind::Enclosed {
             open: "‖", inner, ..
-        } if matches!(inner.kind, TermKind::Cast { .. }) => {
+        } if of_casts(inner) => {
             return absolute(norm_cast_form(inner));
         }
         // `abs x` and `|x|` are one function written two ways.
@@ -869,6 +953,23 @@ pub fn as_natural(term: &Term) -> Option<Term> {
     }
 }
 
+/// Whether `term` is a cast, or a sum, difference, product, quotient or
+/// negation of casts and numerals with at least one cast: a term
+/// `norm_cast` writes as one cast of the operation done before it.
+fn of_casts(term: &Term) -> bool {
+    match &term.kind {
+        TermKind::Cast { .. } => true,
+        TermKind::Paren(inner) | TermKind::Neg(inner) => of_casts(inner),
+        TermKind::Infix { op, lhs, rhs }
+            if matches!(op.symbol, "+" | "-" | "*" | "/") =>
+        {
+            let part = |t: &Term| of_casts(t) || numeral(t);
+            part(lhs) && part(rhs) && (of_casts(lhs) || of_casts(rhs))
+        }
+        _ => false,
+    }
+}
+
 /// `|x|`.
 fn absolute(x: Term) -> Term {
     Term {
@@ -882,16 +983,19 @@ fn absolute(x: Term) -> Term {
 }
 
 /// The tactic a walk asks of the table.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Mover {
     PushCast,
+    /// `push_cast`, a cast on a letter being where it is to be
+    /// (`push_cast_reaches_letters`).
+    PushCastToLetters,
     NormCast,
 }
 
 impl Mover {
     fn moves(self, f: CastFacts) -> bool {
         match self {
-            Mover::PushCast => f.push_cast,
+            Mover::PushCast | Mover::PushCastToLetters => f.push_cast,
             Mover::NormCast => f.norm_cast,
         }
     }
@@ -902,6 +1006,20 @@ fn numeral(term: &Term) -> bool {
     match &term.kind {
         TermKind::Numeral(_) => true,
         TermKind::Cast { inner, .. } | TermKind::Paren(inner) => numeral(inner),
+        _ => false,
+    }
+}
+
+/// Whether `term` is a numeral to an integer exponent, `3 ^ k`.
+fn numeral_int_power(term: &Term) -> bool {
+    match &term.kind {
+        TermKind::Paren(inner) => numeral_int_power(inner),
+        TermKind::Cast { inner, to } if inner.ty.as_ref() == Some(to) => {
+            numeral_int_power(inner)
+        }
+        TermKind::Infix { op, lhs, rhs } if op.symbol == "^" => {
+            numeral(lhs) && rhs.ty == Some(LeanType::Num(Num::Int))
+        }
         _ => false,
     }
 }
@@ -945,10 +1063,15 @@ fn moves_all(term: &Term, over: &[Option<CastOp>], by: Mover) -> bool {
             if from == to {
                 return moves_all(inner, over, by);
             }
+            if by == Mover::PushCastToLetters && on_letter(inner) {
+                return true;
+            }
             let through = over.iter().all(|op| {
                 op.is_some_and(|op| facts(op, from, to).is_some_and(|f| by.moves(f)))
             });
-            through && moves_all(inner, &[], by)
+            let power = !numeral_int_power(inner)
+                || facts(CastOp::NumeralIntPow, from, to).is_none_or(|f| by.moves(f));
+            through && power && moves_all(inner, &[], by)
         }
         TermKind::Paren(inner) => moves_all(inner, over, by),
         // The logic around statements passes a cast through to them.
@@ -1056,6 +1179,15 @@ fn moves_all(term: &Term, over: &[Option<CastOp>], by: Mover) -> bool {
             .children()
             .iter()
             .all(|c| moves_all(c, &under(None), by)),
+    }
+}
+
+/// Whether `term` is a letter, or a cast of one.
+fn on_letter(term: &Term) -> bool {
+    match &term.kind {
+        TermKind::Letter(_) => true,
+        TermKind::Cast { inner, .. } | TermKind::Paren(inner) => on_letter(inner),
+        _ => false,
     }
 }
 

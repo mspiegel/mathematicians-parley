@@ -331,7 +331,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("      G(a, 0) = Σ".to_string()),
                 "      G(a, 1) = Σ".to_string(),
             )],
-            "a^j is not what D1 makes it",
+            "aʲ is not what D1 makes it",
         ),
         // `substitute` walks its equation both ways and each sentence of the
         // line it names, trying the next where one declines. A name the proof
@@ -427,7 +427,7 @@ pub(super) fn cases() -> Vec<Case> {
             "a congruence and an order in one chain",
             vec![edit(
                 "proofs/wiedijk/divisibility-by-three.proof",
-                Some("            10^0 = 1              arithmetic".to_string()),
+                Some("            10⁰ = 1               arithmetic".to_string()),
                 "            10^0 ≤ 1              arithmetic".to_string(),
             )],
             "joins a congruence with an order",
@@ -456,11 +456,11 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "substitute an equation from a line that does not say it",
             vec![edit(
-                "tests/notations/integrals.proof",
-                Some("    substitute F(1) = 1² (line 9) into line 6\n".to_string()),
-                "    substitute F(1) = 1² (line 10) into line 6\n".to_string(),
+                "proofs/wiedijk/reals-uncountable.proof",
+                Some("substitute y = L(j) (line 10.1.3) into line 10.1.2".to_string()),
+                "substitute y = L(j) (line 10.1.1) into line 10.1.2".to_string(),
             )],
-            "step 11 takes F(1) = 1² from 10, which does not say it",
+            "step 10.1.4 takes y = L(j) from 10.1.1, which does not say it",
         ),
         // A substitution puts one side for the other and reorders nothing.
         case(
@@ -475,11 +475,11 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "substitute with no line, claiming more than the equation puts in",
             vec![edit(
-                "proofs/wiedijk/liouville.proof",
-                Some("10. |q^N|·|F(p/q)| = q^N·|F(p/q)|\n".to_string()),
-                "10. |q^N|·|F(p/q)| = q^(N + 1)·|F(p/q)|\n".to_string(),
+                "proofs/setmm/squares-keep-order.proof",
+                Some("2.4.  a² = b²\n".to_string()),
+                "2.4.  a² = 2·b²\n".to_string(),
             )],
-            "step 10 claims |q^N| · |F(p / q)| = q^(N + 1) · |F(p / q)|, which putting one side of |q^N| = q^N for the other does not make",
+            "step 2.4 claims a² = 2 · b², which putting one side of a = b for the other does not make",
         ),
         // A requires line whose reason is `substitute` is checked as the step
         // it would be. H16, ∠QHS = 90°, has no line XY for an equation of
@@ -515,12 +515,12 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "matches no production",
         ),
-        // Line 15 of intermediate-value still binds δ once c′ and ε are given,
-        // so a value naming δ would be caught by it.
+        // Line 4.3 of limit-constant-multiple still binds N once ε is given,
+        // so a value naming N would be caught by it.
         case(
             "substitute a term that captures a bound variable",
             vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("           instantiate c′ := c, ε := −f(c) in line 15, from H4, 13, 16.3".to_string()), "           instantiate c′ := c, ε := −f(δ) in line 15, from H4, 13, 16.3".to_string()),
+                edit("proofs/setmm/limit-constant-multiple.proof", Some("instantiate ε := ε/(2·(|C| + 1)) in line 4.2, from 4.1".to_string()), "instantiate ε := ε/(2·(|C| + N)) in line 4.2, from 4.1".to_string()),
             ],
             "may not capture",
         ),
@@ -528,7 +528,8 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "substitute a term with a comma that captures a bound variable",
             vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("           instantiate c′ := c, ε := −f(c) in line 15, from H4, 13, 16.3".to_string()), "           instantiate c′ := c, ε := −f(c)·|[δ, c]| in line 15, from H4, 13, 16.3".to_string()),
+                edit("proofs/setmm/limit-constant-multiple.proof", Some("import mundane theorem    stdlib/numbers/quotient-positive\n".to_string()), "import mundane theorem    stdlib/numbers/quotient-positive\nimport definition         stdlib/numbers/min\n".to_string()),
+                edit("proofs/setmm/limit-constant-multiple.proof", Some("instantiate ε := ε/(2·(|C| + 1)) in line 4.2, from 4.1".to_string()), "instantiate ε := ε/(2·(|C| + min(N, 1))) in line 4.2, from 4.1".to_string()),
             ],
             "may not capture",
         ),
@@ -632,6 +633,15 @@ pub(super) fn cases() -> Vec<Case> {
                 edit("proofs/wiedijk/sum-formula.proof", Some("            S(k + 1) = S(k) + (k + 1)               1.2".to_string()), "            S(k + 1) = S(k) + (k + 1)               D1, 1.2".to_string()),
             ],
             "a calculation line cites one line or label, and this one cites D1, 1.2",
+        ),
+        // A define that needs lines to apply is a step of its own, which
+        // the chain line cites by number (`SYNTAX.md`, calculation).
+        case(
+            "a chain line citing a define with from",
+            vec![
+                edit("tests/elaborator/a-cited-conclusion-without-its-zero.proof", Some("               = d(n) + 2      D0\n".to_string()), "               = d(n) + 2      D0, from H1\n".to_string()),
+            ],
+            "a chain line cites a define's label alone, with no `from`, and this one cites D0 with `from`",
         ),
         case(
             "a chain that turns round",

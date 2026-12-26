@@ -22,7 +22,19 @@ pub enum Lookup {
     Tactic(String),
     /// Declarations as Lean text, elaborated for the constants their
     /// proofs use: a module of records' own proofs.
-    Command(String),
+    Command(Declarations),
+}
+
+/// Declarations Lean is asked the modules of, and the text of the
+/// generated modules they import, elaborated before them and not asked of,
+/// so that a statement naming an item of another module reads: the Taylor
+/// polynomial's define writes the n-th derivative of stdlib/derivatives.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Declarations {
+    /// The imported modules' text, each in its namespace, a module after
+    /// those it imports; None where it imports none.
+    pub imported: Option<String>,
+    pub text: String,
 }
 
 impl Lookup {
@@ -39,21 +51,31 @@ impl Lookup {
     /// The constant's name, or the sample.
     pub fn key(&self) -> &str {
         match self {
-            Lookup::Const(k)
-            | Lookup::Term(k)
-            | Lookup::Tactic(k)
-            | Lookup::Command(k) => k,
+            Lookup::Const(k) | Lookup::Term(k) | Lookup::Tactic(k) => k,
+            Lookup::Command(d) => &d.text,
         }
     }
 
-    /// The lookup of a kind and a key as the script writes them; None for a
-    /// kind it does not read.
-    pub fn of(kind: &str, key: &str) -> Option<Lookup> {
+    /// The text of the generated modules a command imports, elaborated
+    /// before it; None where it imports none, and for any other lookup.
+    pub fn imported(&self) -> Option<&str> {
+        match self {
+            Lookup::Command(d) => d.imported.as_deref(),
+            _ => None,
+        }
+    }
+
+    /// The lookup of a kind, a key and the text it imports as the script
+    /// writes them; None for a kind it does not read.
+    pub fn of(kind: &str, key: &str, imported: Option<&str>) -> Option<Lookup> {
         match kind {
             "const" => Some(Lookup::Const(key.to_string())),
             "term" => Some(Lookup::Term(key.to_string())),
             "tactic" => Some(Lookup::Tactic(key.to_string())),
-            "command" => Some(Lookup::Command(key.to_string())),
+            "command" => Some(Lookup::Command(Declarations {
+                imported: imported.map(str::to_string),
+                text: key.to_string(),
+            })),
             _ => None,
         }
     }
@@ -104,6 +126,101 @@ pub struct Declaration {
     pub binders: Vec<Binder>,
     pub says: Term,
     pub proof: DeclProof,
+}
+
+/// A function of a Lean file chosen, not computed: `noncomputable def
+/// repeatedShift (f : ℝ → ℝ) (D_f : Set ℝ) : ℤ → (ℝ → ℝ) × Set ℝ :=
+/// Classical.choose …`, a symbol a define gives by recursion, at each index
+/// the function and its domain (`theorem::symbols`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FunctionDef {
+    pub name: String,
+    pub binders: Vec<Binder>,
+    /// The type of what it gives.
+    pub ty: LeanType,
+    pub value: Term,
+}
+
+impl FunctionDef {
+    /// The definition as Lean text.
+    pub fn text(&self) -> String {
+        let binders: Vec<String> = self.binders.iter().map(Binder::text).collect();
+        let space = if binders.is_empty() { "" } else { " " };
+        format!(
+            "noncomputable def {}{space}{} :\n    {} :=\n  {}",
+            self.name,
+            binders.join(" "),
+            self.ty.text(),
+            self.value.text()
+        )
+    }
+}
+
+/// One command of an items module: a theorem, or a function chosen.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Command {
+    Theorem(Declaration),
+    Function(FunctionDef),
+}
+
+impl Command {
+    /// The command as Lean text.
+    pub fn text(&self) -> String {
+        match self {
+            Command::Theorem(d) => d.text(),
+            Command::Function(f) => f.text(),
+        }
+    }
+
+    /// Every term and tactic it writes.
+    pub fn parts(&self) -> Parts<'_> {
+        match self {
+            Command::Theorem(d) => d.parts(),
+            Command::Function(f) => {
+                let mut parts = Parts::default();
+                parts.term(&f.value);
+                parts
+            }
+        }
+    }
+
+    /// What it writes that Lean or Mathlib declares (`Declaration::lookups`).
+    pub fn lookups(&self) -> BTreeSet<Lookup> {
+        match self {
+            Command::Theorem(d) => d.lookups(),
+            Command::Function(f) => {
+                let mut out = BTreeSet::new();
+                for t in &self.parts().terms {
+                    out.extend(t.named());
+                    if let Some(sample) = t.sample() {
+                        out.insert(Lookup::Term(sample));
+                    }
+                }
+                for b in &f.binders {
+                    if let Binder::Typed { sample, .. } = b {
+                        out.insert(Lookup::Term(format!("∀ {sample}, True")));
+                    }
+                }
+                out
+            }
+        }
+    }
+
+    /// The binders it takes.
+    pub fn binders(&self) -> &[Binder] {
+        match self {
+            Command::Theorem(d) => &d.binders,
+            Command::Function(f) => &f.binders,
+        }
+    }
+
+    /// The library modules a record's own proof names.
+    pub fn verbatim_modules(&self) -> BTreeSet<String> {
+        match self {
+            Command::Theorem(d) => d.verbatim_modules(),
+            Command::Function(_) => BTreeSet::new(),
+        }
+    }
 }
 
 impl Binder {
@@ -206,7 +323,10 @@ impl Declaration {
             }
         }
         if self.called == Called::Lemma {
-            out.insert(Lookup::Command(LEMMA_SAMPLE.to_string()));
+            out.insert(Lookup::Command(Declarations {
+                imported: None,
+                text: LEMMA_SAMPLE.to_string(),
+            }));
         }
         out
     }

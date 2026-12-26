@@ -27,10 +27,8 @@ public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Set
 public import Mathlib.Tactic.SetNotationForOrder
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
 public import Parley.Items.Stdlib.Calculus
+public import Parley.Items.Stdlib.Continuity
 public import Parley.Items.Stdlib.Numbers
 public import Parley.Items.Stdlib.Sets
 public import Parley.Proofs.Wiedijk.TriangleInequality.AbsBounds
@@ -41,7 +39,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.IntermediateValue.IntermediateValue
 
-theorem intermediate_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (hH4 : Set.MapsTo f (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ)) (hH5 : ContinuousOn f (Set.Icc a b : Set ℝ)) (hH6 : f a < 0) (hH7 : 0 < f b) :
+theorem intermediate_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (hH4 : Set.MapsTo f (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ)) (hH5 : (Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c) < δ → abs (f x - f c) < ε)))) (hH6 : f a < 0) (hH7 : 0 < f b) :
     (∃ c ∈ (Set.Icc a b : Set ℝ), f c = 0) := by
   set S : Set ℝ := {x ∈ (Set.Icc a b : Set ℝ) | f x < 0} with hD1
   -- 1. def:interval x := a
@@ -51,10 +49,7 @@ theorem intermediate_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (
   -- 2. def:set-builder u := a, from D1, H6, 1
   have s2 : a ∈ S := ((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun x : ℝ => f x < 0)) (X := (Set.Icc a b : Set ℝ)) (u := a))).mpr ⟨s1, hH6⟩
   -- 3. mun:set-builder-subset, from D1
-  have s3 : S ⊆ (Set.Icc a b : Set ℝ) := by
-    simp only [hD1] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun x : ℝ => f x < 0)) (X := (Set.Icc a b : Set ℝ))); push_cast at h; exact h)
+  have s3 : S ⊆ (Set.Icc a b : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun x : ℝ => f x < 0)) (X := (Set.Icc a b : Set ℝ)))
   -- 4. mun:interval-real
   have s4 : (Set.Icc a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := a) (b := b))
   -- 5. mun:subset-transitive X := S, Y := [a, b], Z := ℝ, from 3, 4
@@ -83,9 +78,8 @@ theorem intermediate_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (
   have s13 : c ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := c) (a := a) (b := b))).mpr ⟨⟨by trivial, s11⟩, s12⟩
   -- 14. axi:trichotomy x := f(c), from H4, 13
   have s14 : (f c < 0 ∨ f c = 0) ∨ 0 < f c := by exact (Parley.Items.Stdlib.Numbers.axi_trichotomy (x := f c))
-  -- 15. def:continuous-on, from H5
-  have r89_1 : (Set.Icc a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := a) (b := b))
-  have s15 : ∀ c' ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c') < δ → abs (f x - f c') < ε)) := by exact ((Parley.Items.Stdlib.Calculus.def_continuous_on (f := f) (D := (Set.Icc a b : Set ℝ)) r89_1)).mp hH5
+  -- 15. def:continuous-on D := [a, b], from H5
+  have s15 : ∀ c' ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c') < δ → abs (f x - f c') < ε)) := hH5.2
   -- 16. cases, from 14
   have s16 : f c = 0 := by
     rcases s14 with (hC1 | hC2) | hC3
@@ -96,9 +90,9 @@ theorem intermediate_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (
         -- 16.1.1. substitute c = b (S1) into C1
         have s16_1_1 : f b < 0 := Eq.subst (motive := (fun t : ℝ => f t < 0)) hS1 hC1
         -- 16.1.2. def:interval x := b
-        have r108_1 : a ≤ b := by linarith only [hH3]
-        have r108_2 : b ≤ b := by linarith
-        have s16_1_2 : b ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := b) (a := a) (b := b))).mpr ⟨⟨by trivial, r108_1⟩, r108_2⟩
+        have r107_1 : a ≤ b := by linarith only [hH3]
+        have r107_2 : b ≤ b := by linarith
+        have s16_1_2 : b ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := b) (a := a) (b := b))).mpr ⟨⟨by trivial, r107_1⟩, r107_2⟩
         -- 16.1.3. inequalities
         have s16_1_3 : 0 ≤ f b := by linarith only [hH7]
         -- 16.1.4. inequalities, from 16.1.3
@@ -120,12 +114,8 @@ theorem intermediate_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (
       -- 16.8. mun:lt-min z := c, x := b, y := c + δ/2, from D2, 16.2, 16.7
       have s16_8 : c < x₁ := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := c) (x := b) (y := c + δ / 2))).mpr ⟨s16_2, s16_7⟩
       -- 16.9. mun:min-le x := b, y := c + δ/2, from D2
-      have s16_9a : x₁ ≤ b := by
-        simp only [hD2] at ⊢
-        exact (Parley.Items.Stdlib.Numbers.mun_min_le_1 (x := b) (y := c + δ / 2))
-      have s16_9b : x₁ ≤ c + δ / 2 := by
-        simp only [hD2] at ⊢
-        exact (Parley.Items.Stdlib.Numbers.mun_min_le_2 (x := b) (y := c + δ / 2))
+      have s16_9a : x₁ ≤ b := by exact (Parley.Items.Stdlib.Numbers.mun_min_le_1 (x := b) (y := c + δ / 2))
+      have s16_9b : x₁ ≤ c + δ / 2 := by exact (Parley.Items.Stdlib.Numbers.mun_min_le_2 (x := b) (y := c + δ / 2))
       -- 16.10. inequalities
       have s16_10 : x₁ - c ≤ δ / 2 := by linarith only [s16_9b]
       -- 16.11. inequalities

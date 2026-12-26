@@ -9,6 +9,7 @@ import mundane theorem    stdlib/geometry/distance-nonneg
 import theorem            stdlib/geometry/pythagoras
 import theorem            stdlib/geometry/side-side-side
 import definition         stdlib/geometry/congruent
+import definition         stdlib/geometry/on-line
 import mundane theorem    stdlib/numbers/square-equal
 forbid theorem            stdlib/geometry/law-of-cosines
 forbid theorem            stdlib/geometry/law-of-sines

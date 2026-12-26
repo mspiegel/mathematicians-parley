@@ -202,12 +202,12 @@ theorem powerset-split
 theorem subsets-count
   note        By induction on the size. Taking one element a out of a set of
               k + 1 splits its parts into those without a and those with it,
-              2^k of each, and 2^k + 2^k = 2^(k + 1).
+              2ᵏ of each, and 2ᵏ + 2ᵏ = 2ᵏ⁺¹.
   let n ∈ ℕ₀                                                         (H1)
   let A be a set                                                      (H2)
   assume |A| = n                                                      (H3)
-  then        |𝒫A| = 2^n
-  suffices    for all k ∈ ℕ₀, for all sets X, if |X| = k then |𝒫X| = 2^k   (G)
+  then        |𝒫A| = 2ⁿ
+  suffices    for all k ∈ ℕ₀, for all sets X, if |X| = k then |𝒫X| = 2ᵏ    (G)
               instantiate k := n, X := A in G, from H3
   by          induction on k starting at 0
 
@@ -230,10 +230,10 @@ assume |X| = 0                                                        (C1)
 4.  |𝒫X| = 1
     substitute 𝒫X = {∅} (line 3) into line 2
 
-5.  |𝒫X| = 2^0
+5.  |𝒫X| = 2⁰
     calculation
       |𝒫X| = 1        4
-           = 2^0      arithmetic
+           = 2⁰       arithmetic
 
 step
 note remove an element a and split the subsets of X by whether they contain it
@@ -254,15 +254,15 @@ let U = 𝒫(X ∖ {a})                                                    (D1)
 let T = {S ∪ {a} : S ∈ U}                                             (D2)
      reads the subsets of X that do contain a
 
-8.  |U| = 2^k
+8.  |U| = 2ᵏ
     instantiate X := X ∖ {a} in IH, from D1, 7
 
 9.  There is a bijection from U to T.
     lem:add-element-bijection X := X ∖ {a}, from D1, D2
     requires a ∉ X ∖ {a}: mun:not-in-difference
 
-10. |T| = 2^k
-    mun:card-bijection X := U, Y := T, m := 2^k,
+10. |T| = 2ᵏ
+    mun:card-bijection X := U, Y := T, m := 2ᵏ,
       from 8, 9
 
 11. U ∩ T = ∅
@@ -271,15 +271,15 @@ let T = {S ∪ {a} : S ∈ U}                                             (D2)
 12. 𝒫X = U ∪ T
     thm:powerset-split, from D1, D2, 6
 
-13. |U ∪ T| = 2^k + 2^k
-    mun:card-disjoint-union X := U, Y := T, m := 2^k,
-      n := 2^k, from 8, 10, 11
+13. |U ∪ T| = 2ᵏ + 2ᵏ
+    mun:card-disjoint-union X := U, Y := T, m := 2ᵏ,
+      n := 2ᵏ, from 8, 10, 11
 
-14. |𝒫X| = 2^k + 2^k
+14. |𝒫X| = 2ᵏ + 2ᵏ
     substitute 𝒫X = U ∪ T (line 12) into line 13
 
-15. |𝒫X| = 2^(k + 1)
+15. |𝒫X| = 2ᵏ⁺¹
     calculation
-      |𝒫X| = 2^k + 2^k      14
-           = 2^k·2          algebra
-           = 2^(k + 1)      mun:exponent-step a := 2, m := k
+      |𝒫X| = 2ᵏ + 2ᵏ        14
+           = 2ᵏ·2           algebra
+           = 2ᵏ⁺¹           mun:exponent-step a := 2, m := k

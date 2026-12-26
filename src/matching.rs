@@ -22,6 +22,7 @@ use indexmap::{IndexMap, IndexSet};
 use rustc_hash::FxBuildHasher;
 use sha2::{Digest, Sha256};
 
+use crate::corpus::define::LetterRuns;
 use crate::corpus::{Param, Record, RecordKind};
 use crate::formula::grammar::Grammar;
 use crate::formula::node::CachedStandard;
@@ -29,8 +30,9 @@ use crate::formula::notation_id::{NotationId, Spelling, NO_LITERAL};
 use crate::formula::symbol::Symbol;
 use crate::formula::{page, Binds, ByShape, Node, NodeId, Notation, Sort, Sorts};
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_SEVERAL, INTEGER_RANGE, MAP, MAP_OF_SEVERAL,
-    MATRIX_ENTRY, NAME, NUMERAL, PROPERTY_OF,
+    APPLICATION, APPLICATION_TO_SEVERAL, COMPLEXES, INTEGERS, INTEGER_RANGE, MAP,
+    MAP_OF_SEVERAL, MATRIX_ENTRY, NAME, NATURALS, NATURALS0, NUMERAL, PROPERTY_OF,
+    RATIONALS, REALS,
 };
 use crate::targets::Commutes;
 use crate::{regex, rules, targets};
@@ -88,7 +90,7 @@ pub struct Context {
     pub universals: FxIndexSet<NotationId>,
     /// Each spelling that is another of its notation's with the holes in
     /// another order: `x > 0` is `0 < x` (`turned`).
-    pub turned: FxIndexMap<Spelling, Turned>,
+    pub turned: TurnedSpellings,
     /// Each spelling that, holding another in one hole, is a third: a
     /// product over the set {a, …, b} is the product from a to b (`filled`).
     pub filled: FxIndexMap<Spelling, Vec<Filled>>,
@@ -104,6 +106,9 @@ pub struct Context {
     /// records' `identity` field. It goes without saying wherever it
     /// stands, so every match and comparison reads x + 0 as x (`SYNTAX.md`).
     pub identities: IdentityLaws,
+    /// The notations writing a function by its value, `lim(n → ∞) x(n) = L`
+    /// of x (`Notation::maps`), with where their nodes hold it.
+    pub mapped: FxIndexMap<NotationId, MappedPlace>,
     /// Each fact the page may write in two forms, by the form that is not
     /// standard, with the standard one (`rules::OTHER_FORMS`): `x ⊆ S` read
     /// as `x ∈ 𝒫S`.
@@ -113,6 +118,16 @@ pub struct Context {
     /// read from the same records spell every tree alike and share it, and
     /// a context read from others, as a planted defect's, works its own out.
     pub id: u64,
+}
+
+/// Where a node holds the function its pattern writes by its value, among
+/// its children counted from 0.
+#[derive(Clone, Copy, Debug)]
+pub struct MappedPlace {
+    /// The function.
+    pub function: usize,
+    /// The whole number its letter runs from; None where it runs over ℕ.
+    pub from: Option<usize>,
 }
 
 /// A fact's form that is not standard, as the grammar reads it, with its
@@ -139,7 +154,10 @@ struct OtherForms {
 /// read by the grammar.
 fn other_forms(g: &Grammar) -> OtherForms {
     let mut read = Vec::new();
-    for family in rules::OTHER_FORMS {
+    let readable = rules::OTHER_FORMS
+        .iter()
+        .filter(|family| family.phrase.is_none_or(|p| g.phrases.contains(p)));
+    for family in readable {
         let mut sorts = Sorts::new();
         for rules::FormLetter { name, sort } in family.letters {
             sorts.insert((*name).into(), Sort::of(sort));
@@ -219,6 +237,24 @@ pub struct Reading<'a> {
     pub ctx: &'a Context,
     pub unfolds: Option<&'a Unfolds>,
     pub budget: u8,
+    /// The letters the ground's binders above the place being matched bind.
+    bound: Option<&'a BoundAbove<'a>>,
+}
+
+/// The letters one binder of the ground binds, and those of the binders it
+/// stands in.
+struct BoundAbove<'a> {
+    letters: Vec<Symbol>,
+    outer: Option<&'a BoundAbove<'a>>,
+}
+
+impl BoundAbove<'_> {
+    /// Whether `node` names a letter bound here or further out.
+    fn named_in(&self, node: &Node, ctx: &Context) -> bool {
+        let names = free_names(node, &ctx.binders);
+        self.letters.iter().any(|l| names.contains(l.as_str()))
+            || self.outer.is_some_and(|o| o.named_in(node, ctx))
+    }
 }
 
 impl<'a> Reading<'a> {
@@ -228,6 +264,7 @@ impl<'a> Reading<'a> {
             ctx,
             unfolds: None,
             budget: 0,
+            bound: None,
         }
     }
 
@@ -238,6 +275,7 @@ impl<'a> Reading<'a> {
             ctx,
             unfolds: Some(unfolds),
             budget: 8,
+            bound: None,
         }
     }
 
@@ -283,14 +321,29 @@ impl<'a> Reading<'a> {
 /// define this reading may read out, a function of several arguments
 /// stands alone, or a name that is no map is applied.
 fn unfold_head(node: &Node, ctx: Reading<'_>) -> Option<(Node, String)> {
-    let put = head_put(node, ctx)?;
+    unfold_head_against(node, None, ctx)
+}
+
+/// `unfold_head` where `node` is compared with `other`: a function of one
+/// argument standing alone reads as its map where `other` is a map
+/// (`Rule::map`), and as its rule otherwise.
+fn unfold_head_against(
+    node: &Node,
+    other: Option<&Node>,
+    ctx: Reading<'_>,
+) -> Option<(Node, String)> {
+    let put = head_put(node, other, ctx)?;
     Some((standard(&put.read, ctx.ctx), put.name.to_string()))
 }
 
-/// `unfold_head` as a meeting records it (`Unfold`): with what reading the
-/// define out adds.
-fn unfold_head_recorded(node: &Node, ctx: Reading<'_>) -> Option<HeadRead> {
-    let put = head_put(node, ctx)?;
+/// `unfold_head_against` as a meeting records it (`Unfold`): with what
+/// reading the define out adds.
+fn unfold_head_recorded(
+    node: &Node,
+    other: Option<&Node>,
+    ctx: Reading<'_>,
+) -> Option<HeadRead> {
+    let put = head_put(node, other, ctx)?;
     let added = applications_placed(&put.written, &put.read);
     let read = standard(&put.read, ctx.ctx);
     Some(HeadRead {
@@ -311,15 +364,25 @@ struct HeadPut<'a> {
     read: Node,
 }
 
-/// `unfold_head`'s reading, not yet in standard form, with the tree the
-/// define writes.
-fn head_put<'a>(node: &Node, ctx: Reading<'a>) -> Option<HeadPut<'a>> {
+/// `unfold_head_against`'s reading, not yet in standard form, with the
+/// tree the define writes.
+fn head_put<'a>(
+    node: &Node,
+    other: Option<&Node>,
+    ctx: Reading<'a>,
+) -> Option<HeadPut<'a>> {
     let (name, defined) = ctx.define_at(node)?;
+    let map_asked = other.filter(|o| o.notation() == MAP);
     let (written, read) = match (defined, node.is_name()) {
         (Defined::Term(term), true) => (Cow::Borrowed(term), term.clone()),
         // A matrix's define read out is its map of two arguments.
         (Defined::Rule(rule), true) if rule.matrix_size().is_some() => {
             let map = rule.matrix_map()?;
+            (Cow::Owned(map.clone()), map)
+        }
+        // Compared with a map, a function of one argument is its map.
+        (Defined::Rule(rule), true) if map_asked.is_some() => {
+            let map = rule.map(map_asked?)?;
             (Cow::Owned(map.clone()), map)
         }
         (Defined::Rule(rule), true) => {
@@ -396,17 +459,35 @@ pub fn head_read_out(node: &Node, ctx: Reading<'_>) -> Option<Node> {
 /// with R := {1, …, n} is the product from 1 to n, and `x + Z` with Z := 0
 /// holds its identity, which comparing the node notes. With each part read
 /// out, by its place in the node. None where no part's head is a define this
-/// reading may read out.
-fn parts_unfolded(node: &Node, ctx: Reading<'_>) -> Option<(Node, Vec<Rewritten>)> {
+/// reading may read out. Where `other`, the tree `node` is compared with,
+/// has its notation and as many parts, each part is read against the part
+/// of `other` at its place (`unfold_head_against`), and a function the
+/// notation takes the values of over the set it takes them at
+/// (`map_where_taken`).
+fn parts_unfolded(
+    node: &Node,
+    other: Option<&Node>,
+    ctx: Reading<'_>,
+) -> Option<(Node, Vec<Rewritten>)> {
+    let others = other
+        .filter(|o| {
+            o.notation() == node.notation()
+                && o.children().len() == node.children().len()
+        })
+        .map(|o| o.children());
     let mut read = Vec::new();
     let mut kids = Vec::with_capacity(node.children().len());
     for (i, child) in node.children().iter().enumerate() {
-        match unfold_head_recorded(child, ctx) {
+        let against = others.map(|o| &o[i]);
+        match unfold_head_recorded(child, against, ctx) {
             Some(HeadRead {
                 read: part,
                 name,
                 added,
             }) => {
+                let part = against
+                    .and_then(|like| map_where_taken(node, i, &part, like, ctx.ctx))
+                    .unwrap_or(part);
                 read.push(Rewritten {
                     rewrite: Rewrite::ReadOut(Unfold {
                         name,
@@ -569,6 +650,23 @@ pub struct Turned {
     pub places: Vec<usize>,
 }
 
+/// Each spelling another is in the kernel, by the spelling (`turned`).
+pub type TurnedSpellings = FxIndexMap<Spelling, Turned>;
+
+/// Whether `a` and `b` are two spellings of one term in the kernel with
+/// their holes in the same order, `x⁰` and `x^0`: a comparison reads their
+/// children place by place. One spelling is not two, since its literal
+/// tells `a < b` from `a ≥ b`.
+pub fn one_spelling(a: Spelling, b: Spelling, turned: &TurnedSpellings) -> bool {
+    let standard = |s: Spelling| {
+        turned
+            .get(&s)
+            .filter(|t| in_order(&t.places))
+            .map_or(s, |t| t.spelling)
+    };
+    a != b && standard(a) == standard(b)
+}
+
 impl Context {
     pub fn new(g: &Grammar, records: &[Record]) -> Context {
         let notations = &g.notations;
@@ -585,11 +683,12 @@ impl Context {
             implications: ids_of(targeting(records, "wi")),
             biconditionals: ids_of(targeting(records, "wb")),
             universals: ids_of(universals(records)),
-            turned: turned(notations, records),
+            turned: g.turned.clone(),
             filled,
             unordered: ids_of(unordered(records)),
             unordered_pairs: unordered_pairs(records),
             identities: g.identities.clone(),
+            mapped: mapped_places(notations),
             other_forms: other_forms(g),
             id: records_digest(records),
         }
@@ -668,6 +767,37 @@ pub fn free_names(
     out
 }
 
+/// The letters the binders of `node` above the part at `at` hold there, `at`
+/// the way down to it, a child's index at each level: x of "for all x ∈ ℝ,
+/// w(x) = 1·s(x)" at 1·s(x).
+pub fn letters_bound_around(
+    node: &Node,
+    at: &[usize],
+    binders: &FxIndexMap<NotationId, Binds>,
+) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let mut here = node;
+    for &step in at {
+        let count = here.children().len();
+        let held = binders
+            .get(&here.notation())
+            .filter(|binds| binds.is_body(step, count))
+            .map(|binds| binds.held_in(count))
+            .unwrap_or_default();
+        let letters = held.into_iter().filter_map(|h| here.children().get(h));
+        out.extend(
+            letters
+                .filter(|l| l.is_name())
+                .map(|l| l.text().to_string()),
+        );
+        let Some(next) = here.children().get(step) else {
+            break;
+        };
+        here = next;
+    }
+    out
+}
+
 /// `free_names` of a part, `bound` holding the letters the binders around
 /// it hold.
 fn free_names_under(
@@ -680,6 +810,13 @@ fn free_names_under(
         if !bound.contains(&node.text()) {
             out.insert(node.text().to_string());
         }
+        return;
+    }
+    // A rule standing alone binds the letter it holds as its text.
+    if let (PROPERTY_OF, [body]) = (node.notation(), node.children()) {
+        bound.push(node.text());
+        free_names_under(body, binders, bound, out);
+        bound.pop();
         return;
     }
     let binds = binders.get(&node.notation());
@@ -816,14 +953,13 @@ fn in_order(holes: &[usize]) -> bool {
 /// `_1 _2 clt wbr` with the two holes exchanged, so x > 0 and 0 < x are one.
 /// The pattern whose holes stand in order is the standard one.
 ///
-/// Across records: `x²` (superscript) and `x^2` (power) both target
-/// `_1 _2 cexp co`, and `if A then B` and `A → B` both `_1 _2 wi`, so a
-/// record stating xⁿ is cited at x², and one stating A → B at a conditional.
+/// Across records: `if A then B` and `A → B` both target `_1 _2 wi`, so a
+/// record stating A → B is cited at a conditional.
 /// The record first in the database is the standard one.
 ///
 /// Which is standard is taken from what the database targets rather than
 /// named here.
-fn turned(notations: &[Notation], records: &[Record]) -> FxIndexMap<Spelling, Turned> {
+pub fn turned(notations: &[Notation], records: &[Record]) -> TurnedSpellings {
     let mut out = FxIndexMap::default();
     // The first in-order pattern of each target shape, across records.
     let mut first_of: FxIndexMap<String, Spelling> = FxIndexMap::default();
@@ -1120,6 +1256,10 @@ pub enum Rewrite {
     /// A map applied to a value read as its rule at the value
     /// (`map_applied`).
     MapApplied,
+    /// The map sending n ∈ ℕ to s(n) read as s, where a notation writes the
+    /// function by its values there (`map_of_values`): the limit of either
+    /// is said of the same numbers.
+    MapOfValues,
     /// An identity element dropped, x + 0 read as x.
     Dropped(Dropped),
     /// A fact read in its standard form, `x ⊆ S` as `x ∈ 𝒫S`, by the form's
@@ -1155,6 +1295,7 @@ impl Rewritten {
                 respelt_at_head(here, spelling_at_head(here, ctx)?).0
             }
             Rewrite::MapApplied => map_applied(here, ctx)?,
+            Rewrite::MapOfValues => map_of_values(here)?,
             Rewrite::Dropped(dropped) => here.children().get(1 - dropped.hole)?.clone(),
             Rewrite::OtherForm(form) => {
                 let (made, rewrite) = other_form_at_head(here, ctx)?;
@@ -1211,7 +1352,9 @@ impl Rewritten {
                 return Some([self.at.as_slice(), &[operand], rest].concat());
             }
             Rewrite::ReadOut(_) => return Some(place.to_vec()),
-            Rewrite::MapApplied | Rewrite::OtherForm(_) => return None,
+            Rewrite::MapApplied | Rewrite::MapOfValues | Rewrite::OtherForm(_) => {
+                return None
+            }
         };
         Some([self.at.as_slice(), &moved, tail].concat())
     }
@@ -1472,6 +1615,13 @@ fn standardized_here(
             node.with_children(children)
         }
     };
+    if let Some((read, at)) = values_at_head(&made, ctx) {
+        notes.push(Rewritten {
+            rewrite: Rewrite::MapOfValues,
+            at: vec![at],
+        });
+        made = read;
+    }
     if let Some(here) = spelling_at_head(&made, ctx) {
         let (respelt, rewrite) = respelt_at_head(&made, here);
         notes.push(Rewritten {
@@ -1502,6 +1652,119 @@ fn standardized_here(
         return None;
     }
     Some(Arc::new(Standardized { node: made, notes }))
+}
+
+/// `node` with the function it writes by its value read as s where it is
+/// the map sending each whole number the notation takes it at to s(n)
+/// (`Context::mapped`), and the function's place among the children. None
+/// where the notation writes no function so, or the function is no such map,
+/// as one over another set, whose values the notation asks for elsewhere.
+fn values_at_head(node: &Node, ctx: &Context) -> Option<(Node, usize)> {
+    let taken = values_taken(node, ctx)?;
+    let map = node.children().get(taken.function)?;
+    if map.notation() != MAP || map.children().get(1)?.spelling() != taken.over {
+        return None;
+    }
+    let mut children = node.children().to_vec();
+    children[taken.function] = map_of_values(map)?;
+    Some((node.with_children(children), taken.function))
+}
+
+/// Where a notation writes a function by its values (`Context::mapped`),
+/// and the numbers it takes it at.
+struct ValuesTaken {
+    /// The function's place among the children.
+    function: usize,
+    /// ℕ for a limit or a series from 1, ℕ₀ for a series from 0.
+    over: Spelling,
+}
+
+/// What `node`'s notation takes a function's values at. None where it
+/// writes no function so, or a series starts at another number.
+fn values_taken(node: &Node, ctx: &Context) -> Option<ValuesTaken> {
+    let place = ctx.mapped.get(&node.notation())?;
+    let over = match place.from.map(|from| node.children().get(from)) {
+        None => NATURALS,
+        Some(from) => match (from?.notation(), from?.text().as_str()) {
+            (NUMERAL, "1") => NATURALS,
+            (NUMERAL, "0") => NATURALS0,
+            _ => return None,
+        },
+    };
+    Some(ValuesTaken {
+        function: place.function,
+        over,
+    })
+}
+
+/// The map `read`, a define of one argument read out where `node` takes a
+/// function's values at `like`'s set, over that set: r of `let r(n) = e, for
+/// n ∈ ℕ₀` in `lim(n → ∞) r(n)` is n ∈ ℕ ↦ e there, as the limit asks r at
+/// the n ∈ ℕ alone. None where the set is not the one `node` takes, or r's
+/// own is no number system holding it.
+fn map_where_taken(
+    node: &Node,
+    at: usize,
+    read: &Node,
+    like: &Node,
+    ctx: &Context,
+) -> Option<Node> {
+    let taken = values_taken(node, ctx).filter(|t| t.function == at)?;
+    let ((MAP, [letter, own, rule]), (MAP, [_, set, _])) = (
+        (read.notation(), read.children()),
+        (like.notation(), like.children()),
+    ) else {
+        return None;
+    };
+    let holds_it = SYSTEMS_IN_ORDER
+        .iter()
+        .skip_while(|s| **s != taken.over)
+        .any(|s| *s == own.spelling());
+    (set.spelling() == taken.over && holds_it)
+        .then(|| read.with_children(vec![letter.clone(), set.clone(), rule.clone()]))
+}
+
+/// The number systems, each inside the next.
+const SYSTEMS_IN_ORDER: [Spelling; 6] =
+    [NATURALS, NATURALS0, INTEGERS, RATIONALS, REALS, COMPLEXES];
+
+/// s of the map sending n ∈ D to s(n), where s holds no n; None for any
+/// other map.
+pub fn map_of_values(map: &Node) -> Option<Node> {
+    let (MAP, [letter, _, rule]) = (map.notation(), map.children()) else {
+        return None;
+    };
+    let (APPLICATION, [function, at]) = (rule.notation(), rule.children()) else {
+        return None;
+    };
+    let values = letter.is_name()
+        && at.is_name()
+        && at.text() == letter.text()
+        && !function.names().contains(letter.text().as_str());
+    values.then(|| function.clone())
+}
+
+/// The notations of `Context::mapped`, from each notation's `maps` and the
+/// holes its node holds.
+fn mapped_places(notations: &[Notation]) -> FxIndexMap<NotationId, MappedPlace> {
+    let mut out = FxIndexMap::default();
+    for n in notations {
+        let (Some(maps), Some(places)) = (n.maps, n.places.as_ref()) else {
+            continue;
+        };
+        let at = |hole: usize| places.iter().position(|p| *p == hole);
+        // The map sending t ∈ [a, b] to f(t) is not read as f, which may be
+        // a function on more: an integral speaks of its function's domain.
+        let from = match maps.runs {
+            LetterRuns::Naturals => None,
+            LetterRuns::From(from) => at(from),
+            LetterRuns::Between { .. } => continue,
+        };
+        if let Some(function) = at(maps.formula) {
+            out.insert(n.spelling().notation, MappedPlace { function, from });
+        }
+    }
+    out
 }
 
 /// A map applied to a value, read as the map's rule with the value for the
@@ -1868,7 +2131,7 @@ fn fit_each(
             binding.insert(pattern.text(), seen);
             return false;
         }
-        binding.insert(pattern.text(), ground.clone());
+        binding.insert(pattern.text(), value_outside(ground, ctx));
         return then_kept(true, before, binding, then);
     }
     if applies_variable(pattern, variables, &ctx) {
@@ -1885,12 +2148,13 @@ fn fit_each(
         {
             return fit_each(&filled, ground, binding, variables, sites, ctx, then);
         }
-        if let Some(filled) = map_at_argument(pattern, binding, ctx).filter(|_| !own) {
-            return fit_each(&filled, ground, binding, variables, sites, ctx, then);
-        }
-        if let Some(fits) =
-            own_map_at(pattern, ground, binding, variables, ctx).filter(|_| own)
-        {
+        if argument_open(pattern, binding, variables, &ctx) {
+            if let Some(filled) =
+                map_at_argument(pattern, binding, ctx).filter(|_| !own)
+            {
+                return fit_each(&filled, ground, binding, variables, sites, ctx, then);
+            }
+        } else if let Some(fits) = map_at_read_argument(pattern, ground, binding, ctx) {
             return then_kept(fits, before, binding, then);
         }
         if let Some(fits) = family(pattern, ground, binding, variables, sites, ctx) {
@@ -1908,8 +2172,88 @@ fn fit_each(
             return then_kept(true, before, binding, then);
         }
     }
+    if let Some(respelt) = rule_over(pattern, ground, variables, &ctx) {
+        return fit_structure(&respelt, ground, binding, variables, sites, ctx, then);
+    }
     let ground = &spelt_head(ground, &ctx);
+    if let Some(rest) = values_met(pattern, ground, binding, variables, ctx) {
+        return fit_structure(
+            &rest.pattern,
+            &rest.ground,
+            binding,
+            variables,
+            sites,
+            ctx,
+            then,
+        );
+    }
     fit_structure(pattern, ground, binding, variables, sites, ctx, then)
+}
+
+/// A pattern and its ground, the function each writes by its value met
+/// already and a numeral in its place in both (`values_met`).
+struct ValuesMet {
+    pattern: Node,
+    ground: Node,
+}
+
+/// What is left to fit of a pattern writing a letter of the item by its
+/// value, `lim(n → ∞) x(n) = L` with x bound already to a map, once the
+/// map and the function the ground writes there have met as that notation
+/// reads the two (`values_at_head`): the map sending n ∈ ℕ to s(n) meets s
+/// there, and nowhere else. None where neither is read so, or the two do
+/// not meet, and the parts are fitted as they stand.
+fn values_met(
+    pattern: &Node,
+    ground: &Node,
+    binding: &Binding,
+    variables: &BTreeSet<String>,
+    ctx: Reading<'_>,
+) -> Option<ValuesMet> {
+    let place = ctx.mapped.get(&pattern.notation())?;
+    if pattern.spelling() != ground.spelling() {
+        return None;
+    }
+    let written = pattern.children().get(place.function)?;
+    if !is_variable(written, variables) {
+        return None;
+    }
+    let with = |node: &Node, function: Node| {
+        let mut children = node.children().to_vec();
+        children[place.function] = function;
+        node.with_children(children)
+    };
+    let stands = with(pattern, binding.get(&written.text())?.clone());
+    let read = values_at_head(&stands, &ctx);
+    let ground_read = values_at_head(ground, &ctx);
+    if read.is_none() && ground_read.is_none() {
+        return None;
+    }
+    let ours = read.map_or(stands, |(node, _)| node);
+    let theirs = ground_read.map_or_else(|| ground.clone(), |(node, _)| node);
+    alike_top(
+        &ours.children()[place.function],
+        &theirs.children()[place.function],
+        ctx,
+    )
+    .then(|| ValuesMet {
+        pattern: with(pattern, Node::numeral("0")),
+        ground: with(ground, Node::numeral("0")),
+    })
+}
+
+/// What a letter of the item stands for where it meets `ground`: the page's
+/// term as written, but a map applied to a letter bound above it, h(x) under
+/// "for all x ∈ D" with h the map sending x ∈ D to C, is the map's rule
+/// there, C, where the rule names no such letter. The item's letter stands
+/// outside the binder, where x is nothing.
+fn value_outside(ground: &Node, ctx: Reading<'_>) -> Node {
+    ctx.bound
+        .filter(|above| above.named_in(ground, &ctx))
+        .and_then(|above| {
+            map_applied(ground, &ctx).filter(|rule| !above.named_in(rule, &ctx))
+        })
+        .unwrap_or_else(|| ground.clone())
 }
 
 /// t(u) where t is bound already to a rule and u holds a letter of the item
@@ -1959,29 +2303,36 @@ fn map_at_argument(
     )
 }
 
-/// t(u) where t is bound to a map naming the page's letter of t's name
-/// (`names_its_letter`), u holding no letter still to be bound: the map's
-/// rule at u, read through the binding, is the page's own term, compared
-/// with the ground as written. `continuous-bounded`'s f(x), with f the map
-/// sending y ∈ [c, d] to f(y), is the page's f(x). None where t is bound
-/// to no map, or u has a letter still to be bound.
-fn own_map_at(
+/// Whether what the pattern applies its function letter to holds a letter of
+/// the item still to be bound.
+fn argument_open(
+    pattern: &Node,
+    binding: &Binding,
+    variables: &BTreeSet<String>,
+    ctx: &Context,
+) -> bool {
+    pattern.children()[1..].iter().any(|arg| {
+        free_names(arg, &ctx.binders)
+            .into_iter()
+            .any(|n| variables.contains(&n) && !binding.contains_key(&Symbol::of(&n)))
+    })
+}
+
+/// t(u) where t is bound to a map and u holds no letter still to be bound
+/// (`argument_open`): the map's rule at u, read through the binding, is the
+/// page's own term, compared with the ground as written. A letter in it is
+/// the page's whatever the item's letters are named: `continuous-bounded`'s
+/// f(x), with f the map sending y ∈ [c, d] to f(y), is the page's f(x), and
+/// `continuous-on`'s f(x), with f the map sending y ∈ C to D, is the page's
+/// D and not the item's. None where t is bound to no map.
+fn map_at_read_argument(
     pattern: &Node,
     ground: &Node,
     binding: &Binding,
-    variables: &BTreeSet<String>,
     ctx: Reading<'_>,
 ) -> Option<bool> {
     let stands = value_read(binding.get(&pattern.children()[0].text())?, ctx);
     let args = &pattern.children()[1..];
-    let open = args.iter().any(|arg| {
-        free_names(arg, &ctx.binders)
-            .into_iter()
-            .any(|n| variables.contains(&n) && !binding.contains_key(&Symbol::of(&n)))
-    });
-    if open {
-        return None;
-    }
     let mut children = vec![stands];
     children.extend(args.iter().map(|arg| read_at(arg, binding, &ctx)));
     let applied = Node::of(pattern.spelling(), pattern.sort().clone(), children);
@@ -2084,7 +2435,13 @@ fn fit_structure(
     // in some way.
     let mut written = false;
     if !differs(pattern, ground) {
-        let pattern = bound_as(pattern, ground, binding, variables, &ctx);
+        let BoundAs { pattern, own } =
+            bound_as(pattern, ground, binding, variables, &ctx);
+        let mut inside = Cow::Borrowed(variables);
+        for letter in &own {
+            inside.to_mut().remove(letter.as_str());
+        }
+        let variables = &*inside;
         // The letters a binder binds are paired before what it binds them
         // over, wherever the notation writes them: ∫(a to x) f(t) dt names
         // its letter last, and f(t) read before t is paired would make f
@@ -2102,6 +2459,17 @@ fn fit_structure(
             .partition(|&i| holds_site(&pattern.children()[i], sites));
         first.extend(deciding);
         first.extend(checking);
+        let above = BoundAbove {
+            letters: held.iter().map(|&i| ground.children()[i].text()).collect(),
+            outer: ctx.bound,
+        };
+        let ctx = match held.is_empty() {
+            true => ctx,
+            false => Reading {
+                bound: Some(&above),
+                ..ctx
+            },
+        };
         let mut marked = |b: &mut Binding| {
             written = true;
             then(b)
@@ -2173,10 +2541,10 @@ fn fit_structure(
     let Some(deeper) = ctx.deeper() else {
         return false;
     };
-    if let Some((read, _)) = unfold_head(ground, ctx) {
+    if let Some((read, _)) = unfold_head_against(ground, Some(pattern), ctx) {
         return fit_each(pattern, &read, binding, variables, sites, deeper, then);
     }
-    match parts_unfolded(ground, ctx) {
+    match parts_unfolded(ground, Some(pattern), ctx) {
         Some((read, _)) => {
             fit_each(pattern, &read, binding, variables, sites, deeper, then)
         }
@@ -2469,33 +2837,44 @@ fn without_identity(
 /// A definition's formula read at a term binds a letter of its own, and a
 /// line saying the same thing may bind another: `there is b ∈ G with gH =
 /// bH` answers K's `there is g ∈ G with X = gH` at X := gH. An item's
-/// hypotheses that each bind n, `x(n) → L as n → ∞` and `x(n) ≤ B for all
+/// hypotheses that each bind n, `lim(n → ∞) x(n)/n = L` and `x(n) ≤ B for all
 /// n ≥ N`, meet lines that bind n in one and i in the other: the first
-/// pairs n with n, and the second is read as binding i.
+/// pairs n with n, and the second is read as binding i. Each binder pairs
+/// its own letter: what another of the item's paired a letter of that name
+/// with says nothing of it.
 fn bound_as(
     pattern: &Node,
     ground: &Node,
     binding: &Binding,
     variables: &BTreeSet<String>,
     ctx: &Context,
-) -> Node {
+) -> BoundAs {
     let binds = ctx.held_body(pattern.notation());
     let (held, body) = (binds.held_of(pattern), binds.body_of(pattern));
     let mut pattern = pattern.clone();
+    let mut own: Vec<Symbol> = Vec::new();
     for at in held {
         let ours = pattern.children()[at].clone();
         let theirs = ground.children()[at].clone();
         let paired_elsewhere = binding
             .get(&ours.text())
             .is_some_and(|stood| stood.is_name() && stood.text() != theirs.text());
-        if !ours.is_name()
-            || !theirs.is_name()
-            || ours.text() == theirs.text()
-            || (variables.contains(ours.text().as_str()) && !paired_elsewhere)
-            || variables.contains(theirs.text().as_str())
-            || pattern.names().contains(theirs.text().as_str())
+        if !ours.is_name() || !theirs.is_name() {
+            continue;
+        }
+        if ours.text() == theirs.text() {
+            if paired_elsewhere {
+                own.push(ours.text());
+            }
+            continue;
+        }
+        if (variables.contains(ours.text().as_str()) && !paired_elsewhere)
+            || free_names(&pattern, &ctx.binders).contains(theirs.text().as_str())
         {
             continue;
+        }
+        if variables.contains(theirs.text().as_str()) {
+            own.push(theirs.text());
         }
         let mut swap = Binding::new();
         swap.insert(ours.text(), theirs.clone());
@@ -2516,7 +2895,44 @@ fn bound_as(
             .collect();
         pattern = pattern.with_children(children);
     }
-    pattern
+    BoundAs { pattern, own }
+}
+
+/// A pattern as `bound_as` spells it beside a ground.
+struct BoundAs {
+    pattern: Node,
+    /// The letters its binder binds that are letters of the item's by name
+    /// alone: inside the binder each is the ground's bound letter, and
+    /// stands for nothing the match has bound.
+    own: Vec<Symbol>,
+}
+
+/// A rule standing alone in the pattern, a define's written out, with the
+/// letter it binds spelt as the ground's rule spells its own: x ↦ (b if x =
+/// a, x otherwise) over y, where the page's is y ↦ (d if y = c, y
+/// otherwise). None where either is no rule, where the two bind one letter
+/// already, or where the pattern's holds the ground's letter as another.
+fn rule_over(
+    pattern: &Node,
+    ground: &Node,
+    variables: &BTreeSet<String>,
+    ctx: &Context,
+) -> Option<Node> {
+    let ((PROPERTY_OF, [body]), PROPERTY_OF) =
+        ((pattern.notation(), pattern.children()), ground.notation())
+    else {
+        return None;
+    };
+    let (ours, theirs) = (pattern.text(), ground.text());
+    if ours == theirs
+        || variables.contains(theirs.as_str())
+        || free_names(body, &ctx.binders).contains(theirs.as_str())
+    {
+        return None;
+    }
+    let mut swap = Binding::new();
+    swap.insert(ours, Node::name(letter_sort(body, ours), &theirs));
+    Some(Node::property(&theirs, substitute_apart(body, &swap, ctx)))
 }
 
 /// Whether two trees are one formula, spelt alike but for the letters they
@@ -2670,6 +3086,52 @@ impl Meeting {
         self
     }
 
+    /// How the two meet at the part `at`, the place of a part in both trees,
+    /// each place counted from the part's top: Q of "P and Q" is met turned
+    /// where P is met as it stands. None where the parts were paired out of
+    /// their places or something was taken above the part, so the meeting
+    /// says nothing of the part alone.
+    pub fn at_part(&self, at: &[usize]) -> Option<Meeting> {
+        let above = |place: &[usize]| at.starts_with(place) && place.len() < at.len();
+        let mut places = (self.every_change().map(|c| &c.at))
+            .chain(self.flips.iter().map(|f| &f.at))
+            .chain(&self.turns);
+        if self.permuted || places.any(|p| above(p)) {
+            return None;
+        }
+        let below = |place: &[usize]| place.strip_prefix(at).map(<[usize]>::to_vec);
+        let changes = |of: &[Rewritten]| -> Vec<Rewritten> {
+            of.iter()
+                .filter_map(|c| {
+                    Some(Rewritten {
+                        at: below(&c.at)?,
+                        ..c.clone()
+                    })
+                })
+                .collect()
+        };
+        let flips: Vec<Flip> = self
+            .flips
+            .iter()
+            .filter_map(|f| {
+                Some(Flip {
+                    at: below(&f.at)?,
+                    ..f.clone()
+                })
+            })
+            .collect();
+        let turns: Vec<Vec<usize>> =
+            self.turns.iter().filter_map(|t| below(t)).collect();
+        Some(Meeting {
+            turned: self.turned && !(flips.is_empty() && turns.is_empty()),
+            first: changes(&self.first),
+            second: changes(&self.second),
+            flips,
+            turns,
+            ..self.clone()
+        })
+    }
+
     /// What was done to the tree `which` names to meet the other, in order
     /// (`first`, `second`).
     /// Each place the tree `which` names is read in its other form at
@@ -2738,7 +3200,10 @@ impl Meeting {
         self.every_change().any(|c| {
             matches!(
                 c.rewrite,
-                Rewrite::Turned { .. } | Rewrite::Filled { .. } | Rewrite::MapApplied
+                Rewrite::Turned { .. }
+                    | Rewrite::Filled { .. }
+                    | Rewrite::MapApplied
+                    | Rewrite::MapOfValues
             )
         })
     }
@@ -2952,10 +3417,19 @@ impl Meeting {
         self.reads_out_define() || self.applies_map()
     }
 
+    /// Whether a define was read out as the map it names, its name standing
+    /// alone where the other tree writes a map: `lim(n → ∞) r(n)` beside the
+    /// limit of a formula. The two maps are one where the notation applies
+    /// them, and may be over sets apart (`map_where_taken`), so a backend
+    /// reads each at its argument there.
+    pub fn reads_out_map(&self) -> bool {
+        self.read_outs().any(|r| r.unfold.read.notation() == MAP)
+    }
+
     /// Whether a map applied was read as its rule in either tree.
     pub fn applies_map(&self) -> bool {
         self.every_change()
-            .any(|c| matches!(c.rewrite, Rewrite::MapApplied))
+            .any(|c| matches!(c.rewrite, Rewrite::MapApplied | Rewrite::MapOfValues))
     }
 }
 
@@ -3028,6 +3502,20 @@ pub fn alike_how<'c>(
         return alike_as_written(a, b, ctx, ours, theirs)
             .or_else(|| alike_unfolded(a, b, ctx, ours, theirs));
     }
+    // Two maps applied, each read as its rule at its argument: where map
+    // meets map and argument argument but for the letters they bind, the two
+    // are one term as written, and neither is applied to say so.
+    let applied = |s: Option<&Standardized>| {
+        head_rewrites(s)
+            .iter()
+            .any(|r| matches!(r, Rewrite::MapApplied))
+    };
+    if applied(first.as_deref()) && applied(second.as_deref()) {
+        let met = alike_as_written(a, b, ctx, ours, theirs);
+        if let Some(met) = met.filter(Meeting::renamed_only) {
+            return Some(met);
+        }
+    }
     // Where each head is only spelt otherwise, each is put in its standard
     // spelling at the head alone and the two compared again, so that their
     // parts meet part by part: an element both write, x − 0 in each, is
@@ -3071,14 +3559,28 @@ fn written_alike(
 /// Whether putting two trees in their standard forms rewrites their heads
 /// alike: neither, or each by the same rewrites, so that the two forms are
 /// their parts' forms under one head. A map applied is read as its rule,
-/// which its parts are not, so two maps applied are not.
+/// which its parts are not, so two maps applied are not; nor is a head that
+/// reads a part as it does not stand alone (`reads_values`).
 fn heads_rewritten_alike(
-    first: Option<&Standardized>,
+    first_made: Option<&Standardized>,
     second: Option<&Standardized>,
 ) -> bool {
-    let first = head_rewrites(first);
+    let first = head_rewrites(first_made);
     first == head_rewrites(second)
         && !first.iter().any(|r| matches!(r, Rewrite::MapApplied))
+        && !reads_values(first_made)
+        && !reads_values(second)
+}
+
+/// Whether the head's standard form reads the function it writes by its
+/// value as another (`Rewrite::MapOfValues`), which that part by itself is
+/// not.
+fn reads_values(made: Option<&Standardized>) -> bool {
+    made.is_some_and(|m| {
+        m.notes
+            .iter()
+            .any(|n| n.at.len() == 1 && n.rewrite == Rewrite::MapOfValues)
+    })
 }
 
 /// `node` with each rewrite its standard form makes at its head made there
@@ -3102,7 +3604,7 @@ fn respelt_head(
                 .collect()
         })
         .unwrap_or_default();
-    if !notes.iter().all(|n| n.rewrite.spelling_only()) {
+    if reads_values(made) || !notes.iter().all(|n| n.rewrite.spelling_only()) {
         return None;
     }
     let mut out = node.clone();
@@ -3157,8 +3659,9 @@ fn alike_unfolded(
 ) -> Option<Meeting> {
     let deeper = ctx.deeper()?;
     for tree in [Tree::First, Tree::Second] {
-        let node = if tree == Tree::First { a } else { b };
-        let Some(HeadRead { read, name, added }) = unfold_head_recorded(node, ctx)
+        let (node, other) = if tree == Tree::First { (a, b) } else { (b, a) };
+        let Some(HeadRead { read, name, added }) =
+            unfold_head_recorded(node, Some(other), ctx)
         else {
             continue;
         };
@@ -3176,8 +3679,8 @@ fn alike_unfolded(
         }
     }
     for tree in [Tree::First, Tree::Second] {
-        let node = if tree == Tree::First { a } else { b };
-        let Some((read, parts)) = parts_unfolded(node, ctx) else {
+        let (node, other) = if tree == Tree::First { (a, b) } else { (b, a) };
+        let Some((read, parts)) = parts_unfolded(node, Some(other), ctx) else {
             continue;
         };
         let met = match tree {
@@ -3368,6 +3871,24 @@ fn alike_as_written(
             });
         }
         return (a.text() == b.text()).then(Meeting::default);
+    }
+    // A rule standing alone, a define's written out, binds the letter it
+    // holds as its text: x ↦ (b if x = a, x otherwise) and the same of y are
+    // one rule.
+    if let ((PROPERTY_OF, [p]), (PROPERTY_OF, [q])) =
+        ((a.notation(), a.children()), (b.notation(), b.children()))
+    {
+        if a.text() != b.text() {
+            let (mut inner_ours, mut inner_theirs) = (ours.clone(), theirs.clone());
+            inner_ours.insert(a.text(), b.text());
+            inner_theirs.insert(b.text(), a.text());
+            let met = alike_how(p, q, ctx, &inner_ours, &inner_theirs)?;
+            let renamed = Meeting {
+                renamed: true,
+                ..Meeting::default()
+            };
+            return Some(renamed.with(met.under(0, 0)));
+        }
     }
     if a.notation() != b.notation()
         || a.text() != b.text()
@@ -3857,6 +4378,23 @@ impl Rule {
         matrix_domains(&domains)
     }
 
+    /// The map a define of one argument names, `the map sending x ∈ D to
+    /// e` of `let h(x) = e, for x ∈ D`: what the name standing alone reads
+    /// as where the tree it is compared with is a map, as `let h = (x ∈ D
+    /// ↦ e)` reads (`SYNTAX.md`, the two forms of a function's define say
+    /// the same), spelt as `like`, the map it is compared with. None for a
+    /// rule of several arguments.
+    pub fn map(&self, like: &Node) -> Option<Node> {
+        let [param] = self.read.as_slice() else {
+            return None;
+        };
+        Some(Node::of(
+            like.spelling(),
+            like.sort().clone(),
+            vec![param.name.clone(), param.domain.clone(), self.body.clone()],
+        ))
+    }
+
     /// The map of two arguments a matrix's define names, `the map sending x
     /// ∈ {1, …, n}, y ∈ {1, …, m} to …`: what the name standing alone reads
     /// as, as a function of one argument reads as its rule. None for a rule
@@ -4084,6 +4622,63 @@ pub fn substitute_apart_by(
     binding: &Binding,
     binders: &FxIndexMap<NotationId, Binds>,
 ) -> Node {
+    substitute_apart_from(node, binding, binders, &BTreeSet::new())
+}
+
+/// `substitute_apart_from` of a rule standing alone, `rule`, whose body is
+/// `body`: x ↦ (b if x = a, x otherwise) at a := x is z ↦ (b if z = x, z
+/// otherwise), and never x ↦ (b if x = x, x otherwise).
+fn rule_substituted(
+    rule: &Node,
+    body: &Node,
+    binding: &Binding,
+    binders: &FxIndexMap<NotationId, Binds>,
+    apart: &BTreeSet<String>,
+) -> Node {
+    let own = rule.text();
+    let mut inner: Binding = binding
+        .iter()
+        .filter(|(k, _)| **k != own)
+        .map(|(k, v)| (*k, v.clone()))
+        .collect();
+    let clashes = apart.contains(own.as_str())
+        || inner.iter().any(|(_, v)| v.names().contains(own.as_str()));
+    if !clashes {
+        let body = substitute_apart_from(body, &inner, binders, apart);
+        return Node::property(&own, body);
+    }
+    let mut used = body.names();
+    used.extend(binding.values().flat_map(|v| v.names()));
+    used.extend(apart.iter().cloned());
+    used.insert(own.to_string());
+    let letter = fresh_letters()
+        .into_iter()
+        .find(|c| !used.contains(c))
+        .unwrap_or_default();
+    inner.insert(own, Node::name(letter_sort(body, own), &letter));
+    let body = substitute_apart_from(body, &inner, binders, apart);
+    Node::property(&letter, body)
+}
+
+/// The sort a rule's body gives the letter it binds.
+fn letter_sort(body: &Node, letter: Symbol) -> Sort {
+    body.walk()
+        .into_iter()
+        .find(|n| n.is_name() && n.text() == letter)
+        .map_or_else(Sort::unknown, |n| n.sort().clone())
+}
+
+/// `substitute_apart_by` with each bound letter also kept apart from the
+/// names in `apart`, which renames it alike in two trees written out side by
+/// side: "F(3k) is even" and "F(n) is even", each written out as its meaning
+/// bound by k, are compared once the substitution n = 3k puts one into the
+/// other, which a k renamed in the first alone would not let them be.
+pub fn substitute_apart_from(
+    node: &Node,
+    binding: &Binding,
+    binders: &FxIndexMap<NotationId, Binds>,
+    apart: &BTreeSet<String>,
+) -> Node {
     if node.notation() == NAME || node.notation() == NUMERAL {
         return binding
             .get(&node.text())
@@ -4095,6 +4690,10 @@ pub fn substitute_apart_by(
     if node.children().is_empty() {
         return node.clone();
     }
+    // A rule standing alone binds the letter it holds as its text.
+    if let (PROPERTY_OF, [body]) = (node.notation(), node.children()) {
+        return rule_substituted(node, body, binding, binders, apart);
+    }
     let (held, body) = match binders.get(&node.notation()) {
         Some(b) => (b.held_of(node), b.body_of(node)),
         None => (Vec::new(), Vec::new()),
@@ -4103,7 +4702,7 @@ pub fn substitute_apart_by(
         return node.with_children(
             node.children()
                 .iter()
-                .map(|c| substitute_apart_by(c, binding, binders))
+                .map(|c| substitute_apart_from(c, binding, binders, apart))
                 .collect(),
         );
     }
@@ -4118,14 +4717,16 @@ pub fn substitute_apart_by(
     for v in binding.values() {
         used.extend(v.names());
     }
+    used.extend(apart.iter().cloned());
     let mut spelt: IndexMap<usize, Node> = IndexMap::new();
     let mut renamed = inner.clone();
     for &at in &held {
         let var = &node.children()[at];
-        if inner
-            .values()
-            .any(|v| v.names().contains(var.text().as_str()))
-        {
+        let clashes = apart.contains(var.text().as_str())
+            || inner
+                .values()
+                .any(|v| v.names().contains(var.text().as_str()));
+        if clashes {
             let letter = fresh_letters()
                 .into_iter()
                 .find(|c| !used.contains(c))
@@ -4144,9 +4745,9 @@ pub fn substitute_apart_by(
             if held.contains(&i) {
                 spelt.get(&i).cloned().unwrap_or_else(|| c.clone())
             } else if body.contains(&i) {
-                substitute_apart_by(c, &renamed, binders)
+                substitute_apart_from(c, &renamed, binders, apart)
             } else {
-                substitute_apart_by(c, binding, binders)
+                substitute_apart_from(c, binding, binders, apart)
             }
         })
         .collect();

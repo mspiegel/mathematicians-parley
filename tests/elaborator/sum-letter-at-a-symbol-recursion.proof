@@ -1,0 +1,43 @@
+import definition         stdlib/derivatives/nth-derivative
+
+define derived-sum: the derived sum of f to n at c is
+       Σ(k = 0 to n) f⁽ᵏ⁾(c),
+       for f a function from reals to reals, n ∈ ℕ₀, c ∈ ℝ    (D1)
+       reads the sum of the derivatives
+
+define derived-map: the derived map of f to n at c is
+       the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c),
+       for f a function from reals to reals, n ∈ ℕ₀, c ∈ ℝ    (D2)
+       reads the derived sum
+
+define powers-map: the powers map of f to n at c is
+       the function P on ℝ with P(x) = Σ(k = 0 to n) f(c)·x^k,
+       for f a function from reals to reals, n ∈ ℕ₀, c ∈ ℝ    (D3)
+       reads the powers sum
+
+theorem the-derived-sum-by-its-definition
+  let f : ℝ → ℝ                                                       (H1)
+  let n ∈ ℕ₀                                                          (H2)
+  let c ∈ ℝ                                                           (H3)
+  then the derived sum of f to n at c = Σ(k = 0 to n) f⁽ᵏ⁾(c)
+
+1.  the derived sum of f to n at c = Σ(k = 0 to n) f⁽ᵏ⁾(c)
+    D1
+
+theorem the-derived-map-by-its-definition
+  let f : ℝ → ℝ                                                       (H1)
+  let n ∈ ℕ₀                                                          (H2)
+  let c ∈ ℝ                                                           (H3)
+  then the derived map of f to n at c = the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)
+
+1.  the derived map of f to n at c = the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)
+    D2
+
+theorem the-powers-map-by-its-definition
+  let f : ℝ → ℝ                                                       (H1)
+  let n ∈ ℕ₀                                                          (H2)
+  let c ∈ ℝ                                                           (H3)
+  then the powers map of f to n at c = the function P on ℝ with P(x) = Σ(k = 0 to n) f(c)·x^k
+
+1.  the powers map of f to n at c = the function P on ℝ with P(x) = Σ(k = 0 to n) f(c)·x^k
+    D3

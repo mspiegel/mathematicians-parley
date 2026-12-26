@@ -1,0 +1,20 @@
+import definition         stdlib/polynomials/polynomial
+import theorem            stdlib/polynomials/remainder
+
+theorem a-value-of-a-polynomial
+  note        `let p : ℂ → ℂ be a polynomial` says p's type and the phrase a define gives, and a step citing the theorem supplies both.
+  let p : ℂ → ℂ be a polynomial    (H1)
+  let a ∈ ℂ    (H2)
+  then there is q : ℂ → ℂ with p(x) = (x − a)·q(x) + p(a) for all x ∈ ℂ. q is also a polynomial
+
+1.  There is q : ℂ → ℂ with p(x) = (x − a)·q(x) + p(a) for all x ∈ ℂ. q is also a polynomial.
+    thm:remainder, from H1
+
+theorem the-theorem-cited-of-another-function
+  note        The type is on one line and the phrase on another.
+  let g : ℂ → ℂ    (H1)
+  assume g is a polynomial    (H2)
+  then there is q : ℂ → ℂ with g(x) = (x − 2)·q(x) + g(2) for all x ∈ ℂ. q is also a polynomial
+
+1.  There is q : ℂ → ℂ with g(x) = (x − 2)·q(x) + g(2) for all x ∈ ℂ. q is also a polynomial.
+    thm:a-value-of-a-polynomial p := g, a := 2, from H2

@@ -1,6 +1,8 @@
+import mundane theorem    stdlib/functions/function-into
+import definition         stdlib/sequences/series
 import theorem            stdlib/numbers/archimedean
 import theorem            stdlib/sums/sum-telescopes
-import definition         stdlib/calculus/series-sum
+import theorem            stdlib/sequences/series-value
 import mundane theorem    stdlib/numbers/abs-difference-lt
 import mundane theorem    stdlib/numbers/reciprocal-order
 import mundane theorem    stdlib/numbers/reciprocal-positive
@@ -8,7 +10,7 @@ import mundane theorem    stdlib/numbers/product-positive
 import mundane theorem    stdlib/numbers/quotient-positive
 import mundane theorem    stdlib/sums/sum-real
 import mundane theorem    stdlib/sums/sum-termwise
-import definition         stdlib/calculus/tends-to
+import definition         stdlib/sequences/sequence-limit
 
 define T(k) := k(k + 1)/2, for k ∈ ℕ                                  (D1)
        reads the k-th triangular number
@@ -130,10 +132,11 @@ theorem triangular-reciprocals
           exhibit, from 5.2
           requires for all k ∈ ℕ, 1/T(k) ∈ ℝ: from 3
 
-6.  Σ(k = 1 to n) 1/T(k) → 2 as n → ∞
-    def:tends-to L := 2, from 5
+6.  lim(n → ∞) Σ(k = 1 to n) 1/T(k) = 2
+    def:sequence-limit x := (n ∈ ℕ ↦ Σ(k = 1 to n) 1/T(k)), L := 2, from 5
     requires for all n ∈ ℕ, Σ(k = 1 to n) 1/T(k) ∈ ℝ: mun:sum-real a := 1, b := n, from 3
 
 7.  Σ(k = 1 to ∞) 1/T(k) = 2
-    def:series-sum L := 2, from 6
+    thm:series-value t := (k ∈ ℕ ↦ 1/T(k)), L := 2, from 6
+    requires (k ∈ ℕ ↦ 1/T(k)) : ℕ → ℝ: mun:function-into, from 3
     requires for all k ∈ ℕ, 1/T(k) ∈ ℝ: from 3

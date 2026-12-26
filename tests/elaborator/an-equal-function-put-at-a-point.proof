@@ -1,0 +1,76 @@
+import definition         stdlib/derivatives/has-derivative
+
+theorem an-equal-function-has-the-value
+  note        f and g agree on D alone, so f(c) is g(c) by c being in D.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let c ∈ D                                                           (H4)
+  assume f = g                                                        (H5)
+  assume f(c) = 2                                                     (H6)
+  then g(c) = 2
+
+1.  g(c) = 2
+    substitute f = g (H5) into H6
+
+theorem an-equal-function-has-the-values
+  note        The point is the "for all"'s own letter.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  assume f = g                                                        (H4)
+  assume for all x ∈ D, f(x) > 0                                      (H5)
+  then for all x ∈ D, g(x) > 0
+
+1.  For all x ∈ D, g(x) > 0.
+    substitute f = g (H4) into H5
+
+theorem an-equal-function-at-a-point-and-in-a-phrase
+  note        f stands in a phrase and applied, in one line.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let c ∈ D                                                           (H4)
+  assume f = g                                                        (H5)
+  assume f has derivative f(c) at c                                   (H6)
+  then g has derivative g(c) at c
+
+1.  g has derivative g(c) at c
+    substitute f = g (H5) into H6
+
+theorem an-equal-function-takes-the-value-somewhere
+  note        "There is" gives the point, and the equation is put in turned round.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  assume g = f                                                        (H4)
+  assume there is x ∈ D with f(x) = 0                                 (H5)
+  then there is x ∈ D with g(x) = 0
+
+1.  There is x ∈ D with g(x) = 0.
+    substitute f = g (H4) into H5
+
+theorem an-equal-function-is-least-at-the-point
+  note        A point a line gives and a letter's points, in one line.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let f : (a, b) → ℝ                                                  (H3)
+  let g : (a, b) → ℝ                                                  (H4)
+  let c ∈ (a, b)                                                      (H5)
+  assume f = g                                                        (H6)
+  assume for all x ∈ (a, b), f(c) ≤ f(x)                              (H7)
+  then for all x ∈ (a, b), g(c) ≤ g(x)
+
+1.  For all x ∈ (a, b), g(c) ≤ g(x).
+    substitute f = g (H6) into H7
+
+theorem values-of-equal-functions
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let c ∈ D                                                           (H4)
+  assume f = g                                                        (H5)
+  then f(c) + 1 = g(c) + 1
+
+1.  f(c) + 1 = g(c) + 1
+    substitute f = g (H5)

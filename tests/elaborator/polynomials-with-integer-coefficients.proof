@@ -1,3 +1,5 @@
+import definition         stdlib/polynomials/integer-polynomial
+
 theorem a-polynomial-of-degree-three
   note        F is a polynomial with integer coefficients, F ∈ Poly ℤ, and deg(F) of a function is its degree as a polynomial (`GRAMMAR.md`).
   let F : ℂ → ℂ    (H1)

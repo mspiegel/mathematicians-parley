@@ -1,0 +1,9 @@
+theorem a-range-under-a-letter-the-claim-binds
+  note        0 + 1 is read as 1 in the set the claim's own k runs over.
+  let n ∈ ℕ₀                                                          (H1)
+  let a : ℕ₀ → ℤ                                                      (H2)
+  then for all k ∈ {0 + 1, …, n + 1}, a(k − 1 + 1)·2 = a(k)·2
+
+1.  For all k ∈ {0 + 1, …, n + 1}, a(k − 1 + 1)·2 = a(k)·2.
+    algebra
+    requires a(k) ∈ ℝ: from H2

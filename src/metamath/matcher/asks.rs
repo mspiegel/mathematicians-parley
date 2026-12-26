@@ -5,6 +5,7 @@
 use super::*;
 use crate::metamath::{numerals, tables};
 use crate::Problem;
+use std::iter;
 
 /// Why an entry naming an item hypothesis the step supplies no fact for
 /// (`names_unsupplied`) does not reach what the lemma asks.
@@ -244,21 +245,15 @@ impl Elaborator<'_> {
     }
 
     /// Whether the item hypothesis `label` says an "and" at the citation,
-    /// several facts set.mm asks one by one (`gtriext`'s triangle), so that
-    /// its entry may give a run of conjuncts.
+    /// several facts set.mm asks one by one (`gtriext`'s triangle), or says
+    /// several things, so that its entry may give a run of conjuncts.
     fn says_an_and(&self, label: &str) -> bool {
         let Some(given) = self.item_facts.as_ref() else {
             return false;
         };
-        let place = given
-            .labels
-            .iter()
-            .position(|l| l.as_deref() == Some(label));
-        given
-            .items
-            .iter()
-            .filter(|i| Some(i.place) == place)
-            .any(|i| {
+        let said = given.said_by(label);
+        said.len() > 1
+            || said.iter().any(|i| {
                 let said = self.to_term(&i.said);
                 said.label()
                     .is_some_and(|l| lookup(rules::JOIN, l).is_some())
@@ -400,18 +395,25 @@ impl Elaborator<'_> {
                 };
                 let mut items = Vec::new();
                 for label in labels {
-                    let place = given
-                        .labels
-                        .iter()
-                        .position(|l| l.as_deref() == Some(label));
-                    let Some(item) =
-                        given.items.iter().find(|i| Some(i.place) == place)
-                    else {
+                    let said = given.said_by(label);
+                    let Some(item) = said.first() else {
                         return Ok(Route::no(
                             "the entry names a hypothesis nothing supplies",
                         ));
                     };
-                    items.push(item.clone());
+                    // A hypothesis saying several things gives what the
+                    // lemma asks by the one of them that says it.
+                    if let ([_], [_, _, ..]) = (labels.as_slice(), said.as_slice()) {
+                        for one in &said {
+                            if let Built(p) =
+                                self.asked_from_items(ask, &[one], scope)?
+                            {
+                                return Ok(Built(p));
+                            }
+                        }
+                        return Ok(Route::no("nothing the hypothesis says reaches it"));
+                    }
+                    items.push((*item).clone());
                 }
                 let refs: Vec<&ItemFact> = items.iter().collect();
                 self.asked_from_items(ask, &refs, scope)
@@ -423,26 +425,34 @@ impl Elaborator<'_> {
 
     /// ( scope -> ask ) from the cited sentence's own condition or letter, as
     /// the checker recorded it supplied (`premise_given`, `Cited::firsts`),
-    /// carried as an item hypothesis is.
+    /// carried as an item hypothesis is; or from what the item's hypotheses
+    /// say and it, in the order the lemmas ask them: f(x) ≤ 0 of the
+    /// condition f(x) < 0 by `ltle`, which asks f(x) ∈ ℝ first.
     fn by_premise(&mut self, ask: &Term, scope: &Rpn) -> Checked<Route<Proof>> {
         let Some(given) = self.hypotheses_given.clone() else {
             return Ok(Route::no("the citation reads no premise"));
         };
-        let items: Vec<Rpn> = self
+        let items: Vec<ItemFact> = self
             .item_facts
             .as_ref()
-            .map(|i| i.items.iter().map(|f| f.said.clone()).collect())
+            .map(|i| i.items.clone())
             .unwrap_or_default();
         for (said, proof) in given.entries() {
-            if items.contains(&said) {
+            if items.iter().any(|f| f.said == said) {
                 continue;
             }
             let premise = ItemFact {
                 place: usize::MAX,
+                sentence: 0,
                 said,
                 proof,
             };
             if let Built(p) = self.asked_from_items(ask, &[&premise], scope)? {
+                return Ok(Built(p));
+            }
+            let beside: Vec<&ItemFact> =
+                items.iter().chain(iter::once(&premise)).collect();
+            if let Built(p) = self.asked_from_items(ask, &beside, scope)? {
                 return Ok(Built(p));
             }
         }
@@ -797,9 +807,14 @@ impl Elaborator<'_> {
             return Ok(Built(proof));
         }
         let given = self.to_term(said);
-        if let Built(alike) =
-            self.written_out_alike(&given, wanted, scope, &Facts::new())?
-        {
+        // Whatever the statement, a name a `let` gave is read as what it
+        // names: w ∈ ℝ for ( x − c ) ∈ ℝ, 0 < w for 0 < ( x − c ). Its
+        // equation is among the facts at the citation.
+        let facts = self
+            .item_facts
+            .as_ref()
+            .map_or_else(Facts::new, |i| i.at_citation.copy());
+        if let Built(alike) = self.written_out_alike(&given, wanted, scope, &facts)? {
             return Ok(Built(pf!(self.b; scope, said, want, proof, alike, "mpbid")));
         }
         // The same claim over other bound letters: ∀x ∈ ℕ as ∀q ∈ ℕ
@@ -828,7 +843,7 @@ impl Elaborator<'_> {
             }
             let turned_term = self.to_term(&turned);
             if let Built(alike) =
-                self.written_out_alike(&turned_term, wanted, scope, &Facts::new())?
+                self.written_out_alike(&turned_term, wanted, scope, &facts)?
             {
                 return Ok(Built(
                     pf!(self.b; scope, turned, want, turned_proof, alike, "mpbid"),
@@ -842,9 +857,17 @@ impl Elaborator<'_> {
             return Ok(self.no("{} is not {}", &[said, &want]));
         };
         let (term, at) = (self.rpn(term), self.rpn(at));
+        // The two apart in a `let` and in the system both: w ∈ ℝ for
+        // ( x − c ) ∈ ℂ. The `let` is read first, in the line's own system.
+        let mut proof = proof;
         if term != at {
-            return Ok(self.no("{} is not {}", &[said, &want]));
+            let there = t!(at, self.rpn(from), "wcel");
+            let there_term = self.to_term(&there);
+            let alike =
+                take!(self.written_out_alike(&given, &there_term, scope, &facts)?);
+            proof = pf!(self.b; scope, said, there, proof, alike, "mpbid");
         }
+        let term = at;
         if let Some(p) = self.matrices_widened(&term, from, to, proof.clone(), scope) {
             return Ok(Built(p));
         }
@@ -1312,10 +1335,27 @@ impl Elaborator<'_> {
                     true => (self.rpn(body), item.proof.clone()),
                     false => {
                         let mark = t!(self.rpn(bound), "cv");
-                        let moved = self.rpn(&self.restated(body, &mark, &x));
+                        // A letter the line binds again inside, h of a
+                        // derivative written out, is moved off first where it
+                        // is the line's own or the lemma's: put there, the
+                        // lemma's letter would be caught by it.
+                        let mut body = body.clone();
+                        for own in [bound, &self.to_term(&setvar)] {
+                            let Some(own) = own.variable() else { continue };
+                            if !binds_somewhere(&body, own) {
+                                continue;
+                            }
+                            let Some(spare) = self.unheld(&[&said, wanted, &body])
+                            else {
+                                return Ok(Route::no("no letter left to move one off"));
+                            };
+                            body = bound_moved(&body, own, &spare);
+                        }
+                        let moved = self.rpn(&self.restated(&body, &mark, &x));
                         let renamed = t!(moved, setvar, over, "wral");
-                        let Some(iff) =
-                            self.renaming(&said, &self.to_term(&renamed))?
+                        let renamed_term = self.to_term(&renamed);
+                        let Route::Built(iff) =
+                            self.rebound_proof(&said, &renamed_term)?
                         else {
                             return Ok(Route::no(
                                 "the line's letter is not renamed to the lemma's",

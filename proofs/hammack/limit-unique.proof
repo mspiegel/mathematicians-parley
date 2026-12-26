@@ -1,38 +1,22 @@
-import definition         stdlib/calculus/limit-at
-import mundane theorem    stdlib/sets/subset-self
+import definition         stdlib/limits/limit
 import mundane theorem    stdlib/numbers/abs-difference-lt
+import definition         stdlib/numbers/abs
 import definition         stdlib/numbers/min
 import mundane theorem    stdlib/numbers/min-real
-import mundane theorem    stdlib/numbers/min-le
 import mundane theorem    stdlib/numbers/lt-min
 import mundane theorem    stdlib/functions/function-value
 
-lemma limit-unfolded
-  note        What f tends to L at c says, written out on the part D of the
-              line that f is defined on.
-  ε, δ range over ℝ
-  let D ⊆ ℝ                                                           (H1)
-  let f : D → ℝ                                                       (H2)
-  let c ∈ ℝ                                                           (H3)
-  let L ∈ ℝ                                                           (H4)
-  assume f tends to L at c                                            (H5)
-  then for all ε > 0, there exists δ > 0 such that |f(x) − L| < ε for all x ∈ D with (x ≠ c and |x − c| < δ)
-
-1.  For all ε > 0, there exists δ > 0 such that |f(x) − L| < ε for all x ∈ D with (x ≠ c and |x − c| < δ).
-    def:limit-at, from H1, H5
-
-
 lemma limit-order
-  note        Suppose L < M. Within (M − L)/3 of both, f(x) would lie above
-              M − (M − L)/3 and below L + (M − L)/3, at a point near c that
-              is not c; that makes M − L less than 2(M − L)/3.
+  note        Were L below M, f(x) would lie within (M − L)/3 of both at a
+              point x near c that is not c, so above M − (M − L)/3 and below
+              L + (M − L)/3; that makes M − L less than 2(M − L)/3.
   ε, δ range over ℝ
   let f : ℝ → ℝ                                                       (H1)
   let c ∈ ℝ                                                           (H2)
   let L ∈ ℝ                                                           (H3)
   let M ∈ ℝ                                                           (H4)
-  assume f tends to L at c                                            (H5)
-  assume f tends to M at c                                            (H6)
+  assume lim(x → c) f(x) = L                                          (H5)
+  assume lim(x → c) f(x) = M                                          (H6)
   then M ≤ L
   by          contradiction
 
@@ -48,151 +32,99 @@ suppose not M ≤ L                                                     (S)
       0 < (M − L)/3      multiplying by 1/3
       (M − L)/3 > 0      restate
 
-3.  For all ε > 0, there exists δ > 0 such that |f(x) − L| < ε for all x ∈ ℝ with (x ≠ c and |x − c| < δ).
-    lem:limit-unfolded D := ℝ, from H5
-    requires ℝ ⊆ ℝ: mun:subset-self
+3.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of f, and (|f(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    def:limit a := c, from H5
 
-4.  For all ε > 0, there exists δ > 0 such that |f(x) − M| < ε for all x ∈ ℝ with (x ≠ c and |x − c| < δ).
-    lem:limit-unfolded D := ℝ, L := M, from H6
-    requires ℝ ⊆ ℝ: mun:subset-self
+4.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of f, and (|f(x) − M| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    def:limit a := c, L := M, from H6
 
-5.  There exists δ > 0 such that |f(x) − L| < (M − L)/3 for all x ∈ ℝ with (x ≠ c and |x − c| < δ).
+5.  There exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of f, and (|f(x) − L| < (M − L)/3 for all x ∈ ℝ with 0 < |x − c| < δ).
     instantiate ε := (M − L)/3 in line 3, from 2
 
-6.  There exists δ > 0 such that |f(x) − M| < (M − L)/3 for all x ∈ ℝ with (x ≠ c and |x − c| < δ).
+6.  There exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of f, and (|f(x) − M| < (M − L)/3 for all x ∈ ℝ with 0 < |x − c| < δ).
     instantiate ε := (M − L)/3 in line 4, from 2
 
-7.  p ∈ ℝ. p > 0. For all x ∈ ℝ with (x ≠ c and |x − c| < p), |f(x) − L| < (M − L)/3.
+7.  p ∈ ℝ. p > 0. (c − p, c + p) ∖ {c} ⊆ the domain of f. |f(x) − L| < (M − L)/3 for all x ∈ ℝ with 0 < |x − c| < p.
     obtain p from line 5
 
-8.  q ∈ ℝ. q > 0. For all x ∈ ℝ with (x ≠ c and |x − c| < q), |f(x) − M| < (M − L)/3.
+8.  q ∈ ℝ. q > 0. (c − q, c + q) ∖ {c} ⊆ the domain of f. |f(x) − M| < (M − L)/3 for all x ∈ ℝ with 0 < |x − c| < q.
     obtain q from line 6
 
 let m = min(p, q), a real number                                      (D1)
-     mun:min-real x := p, y := q
-     reads the smaller of p and q
+    mun:min-real x := p, y := q
+    reads the smaller of p and q
 
-9.  0 < min(p, q)
-    mun:lt-min z := 0, x := p, y := q, from 7, 8
-
-10. min(p, q) ≤ p. min(p, q) ≤ q.
-    mun:min-le x := p, y := q
+9.  0 < m
+    mun:lt-min z := 0, x := p, y := q, from D1, 7, 8
 
 let x₁ = c + m/2, a real number                                       (D2)
-     membership
-     reads a point half of m to the right of c
+    membership
+    reads the point half of m to the right of c
 
-11. 0 < m
-    inequalities, from D1, 9
-
-12. c < c + m/2
+10. 0 < m/2
     inequalities
-      0 < m              11
-      0 < m/2            multiplying by 1/2
-      c < c + m/2        adding c
+      0 < m          9
+      0 < m/2        multiplying by 1/2
 
-13. c ≠ c + m/2
+11. m/2 < m
     inequalities
-      c < c + m/2        12
-      c ≠ c + m/2        weakening
+      0 < m/2              10
+      m/2 < m/2 + m/2      adding m/2
+      m/2 < m              algebra
 
-14. x₁ ≠ c
-    inequalities, from D2, 13
+12. x₁ − c = m/2
+    algebra, from D2
 
-15. c + m/2 < c + m
-    inequalities
-      0 < m              11
-      0 < m/2            multiplying by 1/2
-      m/2 < m            adding m/2
-      c + m/2 < c + m    adding c
+13. |x₁ − c| = m/2
+    calculation
+      |x₁ − c| = |m/2|        substitute line 12
+               = m/2          def:abs x := m/2
+    requires 0 ≤ m/2: weakening, from 10
 
-16. m ≤ p
-    inequalities, from D1, 10
+14. 0 < |x₁ − c|
+    transitivity, from 10, 13
 
-17. m ≤ q
-    inequalities, from D1, 10
+15. |x₁ − c| < m
+    transitivity, from 13, 11
 
-18. c + m ≤ c + p
-    inequalities
-      m ≤ p              16
-      c + m ≤ c + p      adding c
+16. |x₁ − c| < p. |x₁ − c| < q.
+    mun:lt-min z := |x₁ − c|, x := p, y := q, from D1, 15
 
-19. c + m ≤ c + q
-    inequalities
-      m ≤ q              17
-      c + m ≤ c + q      adding c
+17. |f(x₁) − L| < (M − L)/3
+    instantiate x := x₁ in line 7, from 14, 16
 
-20. c + m/2 < c + p
-    transitivity, from 15, 18
+18. |f(x₁) − M| < (M − L)/3
+    instantiate x := x₁ in line 8, from 14, 16
 
-21. c + m/2 < c + q
-    transitivity, from 15, 19
-
-22. c − p < c
-    inequalities
-      p > 0              7
-      0 < p              restate
-      c − p < c          adding c − p
-
-23. c − q < c
-    inequalities
-      q > 0              8
-      0 < q              restate
-      c − q < c          adding c − q
-
-24. c − p < c + m/2
-    transitivity, from 22, 12
-
-25. c − q < c + m/2
-    transitivity, from 23, 12
-
-26. c − p < x₁ and x₁ < c + p
-    inequalities, from D2, 20, 24
-
-27. c − q < x₁ and x₁ < c + q
-    inequalities, from D2, 21, 25
-
-28. |x₁ − c| < p
-    mun:abs-difference-lt x := x₁, δ := p, from 26
-
-29. |x₁ − c| < q
-    mun:abs-difference-lt x := x₁, δ := q, from 27
-
-30. |f(x₁) − L| < (M − L)/3
-    instantiate x := x₁ in line 7, from 14, 28
-
-31. |f(x₁) − M| < (M − L)/3
-    instantiate x := x₁ in line 8, from 14, 29
-
-32. f(x₁) < L + (M − L)/3
-    mun:abs-difference-lt x := f(x₁), c := L, δ := (M − L)/3, from 30
+19. f(x₁) < L + (M − L)/3
+    mun:abs-difference-lt x := f(x₁), c := L, δ := (M − L)/3, from 17
     requires f(x₁) ∈ ℝ: mun:function-value
 
-33. M − (M − L)/3 < f(x₁)
-    mun:abs-difference-lt x := f(x₁), c := M, δ := (M − L)/3, from 31
+20. M − (M − L)/3 < f(x₁)
+    mun:abs-difference-lt x := f(x₁), c := M, δ := (M − L)/3, from 18
     requires f(x₁) ∈ ℝ: mun:function-value
 
-34. M − (M − L)/3 < L + (M − L)/3
-    transitivity, from 33, 32
+21. M − (M − L)/3 < L + (M − L)/3
+    transitivity, from 20, 19
     requires f(x₁) ∈ ℝ: mun:function-value
 
-35. M ≤ L
+22. M ≤ L
     inequalities, contradicting S
-      M − (M − L)/3 < L + (M − L)/3     34
+      M − (M − L)/3 < L + (M − L)/3     21
       2·M + L < 2·L + M                  multiplying by 3
       M < L                              adding −M − L
       M ≤ L                              weakening
 
 
 theorem limit-unique
-  note        A function that tends to L and to M at c has M ≤ L, and, with
+  note        A function with limits L and M at c has M ≤ L, and, with
               the two swapped, L ≤ M.
   let f : ℝ → ℝ                                                       (H1)
   let c ∈ ℝ                                                           (H2)
   let L ∈ ℝ                                                           (H3)
   let M ∈ ℝ                                                           (H4)
-  assume f tends to L at c                                            (H5)
-  assume f tends to M at c                                            (H6)
+  assume lim(x → c) f(x) = L                                          (H5)
+  assume lim(x → c) f(x) = M                                          (H6)
   then L = M
 
 1.  M ≤ L

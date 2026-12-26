@@ -1,0 +1,30 @@
+define equidistant: M is equidistant from «AB» means |AM| = |MB|,
+       where M, A and B are points                                    (D1)
+       reads M is as far from A as from B
+
+define equal-legged: △«PQR» is equal-legged means |PQ| = |PR|     (D2)
+       reads the sides from P are equal
+
+theorem equidistant-from-its-ends
+  note        A phrase whose two last slots stand side by side, marked as
+              slots by «…» in the define and written AB where it is used.
+  let A be a point                                                    (H1)
+  let B be a point                                                    (H2)
+  let M be a point                                                    (H3)
+  assume |AM| = |MB|                                                  (H4)
+  then M is equidistant from AB
+
+1.  M is equidistant from AB
+    D1, from H4
+
+theorem equal-legged-from-its-sides
+  note        A phrase opening with three slots side by side after a
+              symbol, written △PQR where it is used.
+  let P be a point                                                    (H1)
+  let Q be a point                                                    (H2)
+  let R be a point                                                    (H3)
+  assume △PQR is equal-legged                                         (H4)
+  then |PQ| = |PR|
+
+1.  |PQ| = |PR|
+    D2, from H4

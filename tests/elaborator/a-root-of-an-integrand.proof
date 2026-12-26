@@ -1,0 +1,13 @@
+import definition         stdlib/integrals/integral
+
+theorem the-integral-named
+  let r ∈ ℝ                                                           (H1)
+  assume for all t ∈ [−r, r], r² − t² ≥ 0                             (H2)
+  let J = ∫(−r to r) 2·√(r² − t²) dt                                  (D1)
+         requires for all t ∈ [−r, r], r² − t² ≥ 0: from H2
+         reads the integral
+  then J = ∫(−r to r) 2·√(r² − u²) du
+
+1.  J = ∫(−r to r) 2·√(r² − u²) du
+    D1
+    requires for all t ∈ [−r, r], r² − t² ≥ 0: from H2

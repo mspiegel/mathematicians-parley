@@ -1,0 +1,461 @@
+import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/derivatives/differentiable-at
+import definition         stdlib/derivatives/derivative
+import definition         stdlib/derivatives/nth-derivative
+import theorem            stdlib/derivatives/derivative-linear
+import theorem            stdlib/derivatives/derivative-value
+import theorem            stdlib/derivatives/derivative-real
+import theorem            stdlib/derivatives/next-derivative
+import theorem            stdlib/derivatives/derivative-power
+import theorem            stdlib/derivatives/derivative-difference
+import theorem            stdlib/derivatives/derivative-scaled
+import theorem            stdlib/derivatives/derivative-local
+import theorem            stdlib/derivatives/derivative-finite-sum
+import theorem            stdlib/derivatives/continuous-extension
+import mundane theorem    stdlib/derivatives/derivative-type
+import theorem            stdlib/derivatives/differentiable-on-continuous
+import definition         stdlib/derivatives/differentiable-on
+import definition         stdlib/continuity/continuous-on
+import definition         stdlib/calculus/open
+import definition         stdlib/limits/limit
+import mundane theorem    stdlib/sets/subset-self
+import theorem            stdlib/derivatives/cauchy-mean-value
+import theorem            stdlib/derivatives/rolle-on-part
+import theorem            stdlib/derivatives/derivative-local-on
+import mundane theorem    stdlib/derivatives/derivative-real-on
+import mundane theorem    stdlib/functions/function-difference-type
+import mundane theorem    stdlib/derivatives/derivative-plus-linear
+import mundane theorem    stdlib/derivatives/differentiable-on-part
+import mundane theorem    stdlib/derivatives/continuous-restricted
+import mundane theorem    stdlib/derivatives/open-without-point
+import mundane theorem    stdlib/derivatives/open-interval-open
+import mundane theorem    stdlib/derivatives/open-within-closed
+import mundane theorem    stdlib/derivatives/inside-interval-neighbourhood
+import mundane theorem    stdlib/calculus/interval-real
+import mundane theorem    stdlib/calculus/open-interval-real
+import mundane theorem    stdlib/sets/intersection-subset
+import mundane theorem    stdlib/sets/subset-transitive
+
+theorem a-line-has-its-slope
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume (c − 1, c + 1) ⊆ D                                           (H4)
+  assume for all x ∈ D, h(x) = 3·x + 1                                (H5)
+  then h has derivative 3 at c
+
+1.  h has derivative 3 at c
+    thm:derivative-linear m := 3, b := 1, r := 1, from H1, H4, H5
+
+theorem a-line-is-differentiable
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume (c − 1, c + 1) ⊆ D                                           (H4)
+  assume for all x ∈ D, h(x) = 3·x + 1                                (H5)
+  then h is differentiable at c
+
+1.  h has derivative 3 at c
+    thm:derivative-linear m := 3, b := 1, r := 1, from H1, H4, H5
+
+2.  h is differentiable at c
+    def:differentiable-at f := h, L := 3, from 1
+
+theorem the-derivative-of-a-line-at-a-point
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume (c − 1, c + 1) ⊆ D                                           (H4)
+  assume for all x ∈ D, h(x) = 3·x + 1                                (H5)
+  then c ∈ the domain of h′. h′(c) = 3.
+
+1.  h has derivative 3 at c
+    thm:derivative-linear m := 3, b := 1, r := 1, from H1, H4, H5
+
+2.  c ∈ the domain of h′. h′(c) = 3.
+    thm:derivative-value f := h, L := 3, from H1, 1
+
+theorem a-differentiable-function-has-a-real-derivative
+  let g : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  assume g is differentiable at c                                     (H3)
+  then g′(c) ∈ ℝ. g has derivative g′(c) at c.
+
+1.  g′(c) ∈ ℝ. g has derivative g′(c) at c.
+    thm:derivative-real D := ℝ, f := g, from H3
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem the-derivative-of-the-second-derivative
+  let g : ℝ → ℝ                                                       (H1)
+  then (g⁽²⁾)′ = g⁽²⁺¹⁾
+
+1.  (g⁽²⁾)′ = g⁽²⁺¹⁾
+    thm:next-derivative D := ℝ, f := g, k := 2
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-cube-has-derivative-three-squares
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume (c − 1, c + 1) ⊆ D                                           (H4)
+  assume for all x ∈ D, h(x) = x^3                                    (H5)
+  then h has derivative 3·c^(3 − 1) at c
+
+1.  h has derivative 3·c^(3 − 1) at c
+    thm:derivative-power n := 3, r := 1, from H1, H4, H5
+
+theorem a-difference-has-the-difference-of-derivatives
+  let A ⊆ ℝ                                                           (H1)
+  let B ⊆ ℝ                                                           (H2)
+  let u : A → ℝ                                                       (H3)
+  let v : B → ℝ                                                       (H4)
+  let t ∈ ℝ                                                           (H5)
+  let p ∈ ℝ                                                           (H6)
+  let q ∈ ℝ                                                           (H7)
+  assume u has derivative p at t                                      (H8)
+  assume v has derivative q at t                                      (H9)
+  then u − v has derivative p − q at t
+
+1.  u − v has derivative p − q at t
+    thm:derivative-difference D := A, E := B, f := u, g := v, c := t, L := p, M := q, from H1, H2, H8, H9
+
+theorem a-multiple-has-the-multiple-of-the-derivative
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let t ∈ ℝ                                                           (H3)
+  let p ∈ ℝ                                                           (H4)
+  let s ∈ ℝ                                                           (H5)
+  assume u has derivative p at t                                      (H6)
+  then s·u has derivative s·p at t
+
+1.  s·u has derivative s·p at t
+    thm:derivative-scaled D := A, f := u, c := t, L := p, k := s, from H1, H6
+
+theorem functions-agreeing-near-a-point-share-its-derivative
+  let A ⊆ ℝ                                                           (H1)
+  let B ⊆ ℝ                                                           (H2)
+  let u : A → ℝ                                                       (H3)
+  let v : B → ℝ                                                       (H4)
+  let t ∈ ℝ                                                           (H5)
+  let p ∈ ℝ                                                           (H6)
+  let ρ ∈ ℝ                                                           (H7)
+  assume ρ > 0                                                        (H8)
+  assume (t − ρ, t + ρ) ⊆ A ∩ B                                       (H9)
+  assume for all x ∈ (t − ρ, t + ρ), u(x) = v(x)                      (H10)
+  assume u has derivative p at t                                      (H11)
+  then v has derivative p at t
+
+1.  v has derivative p at t
+    thm:derivative-local D := A, E := B, f := u, g := v, c := t, L := p, r := ρ, from H1, H2, H8, H9, H10, H11
+
+theorem a-polynomial-has-its-term-by-term-derivative
+  let A ⊆ ℝ                                                           (H1)
+  let b : ℕ₀ → ℝ                                                      (H2)
+  let m ∈ ℕ₀                                                          (H3)
+  let u : A → ℝ                                                       (H4)
+  let t ∈ ℝ                                                           (H5)
+  let ρ ∈ ℝ                                                           (H6)
+  assume ρ > 0                                                        (H7)
+  assume (t − ρ, t + ρ) ⊆ A                                           (H8)
+  assume for all x ∈ A, u(x) = Σ(k = 0 to m + 1) b(k)·x^k            (H9)
+  then u has derivative Σ(k = 0 to m) (k + 1)·b(k + 1)·t^k at t
+
+1.  u has derivative Σ(k = 0 to m) (k + 1)·b(k + 1)·t^k at t
+    thm:derivative-finite-sum D := A, a := b, n := m, h := u, c := t, r := ρ, from H1, H7, H8, H9
+
+theorem a-function-filled-in-at-its-limit-is-continuous
+  let V ⊆ ℝ                                                           (H1)
+  assume V is open                                                    (H2)
+  let t ∈ V                                                           (H3)
+  let p ∈ ℝ                                                           (H4)
+  let u : V ∖ {t} → ℝ                                                 (H5)
+  let G : V → ℝ                                                       (H6)
+  assume for all x ∈ V ∖ {t}, G(x) = u(x)                             (H7)
+  assume G(t) = p                                                     (H8)
+  assume u is differentiable on V ∖ {t}                               (H9)
+  assume lim(x → t) u(x) = p                                          (H10)
+  then G is continuous on V
+
+1.  G is continuous on V
+    thm:continuous-extension U := V, c := t, L := p, f := u, F := G, from H1, H2, H3, H7, H8, H9, H10
+
+theorem a-derivative-has-a-type
+  let D ⊆ ℝ                                                           (H1)
+  let u : D → ℝ                                                       (H2)
+  assume u is differentiable on D                                     (H3)
+  then u′ : D → ℝ
+
+1.  u′ : D → ℝ
+    mun:derivative-type f := u, from H1, H3
+
+theorem continuous-where-differentiable
+  let D ⊆ ℝ                                                           (H1)
+  let u : D → ℝ                                                       (H2)
+  assume u is differentiable on D                                     (H3)
+  then u is continuous on D
+
+1.  u is continuous on D
+    thm:differentiable-on-continuous f := u, from H1, H3
+
+theorem the-slope-of-a-line
+  note        The derivative of 2x is 2 at every point.
+  let g : [0, 1] → ℝ                                                  (H1)
+  assume for all x ∈ [0, 1], g(x) = 2·x                               (H2)
+  then for all x ∈ (0, 1), g′(x) = 2
+
+1.  For all x ∈ (0, 1), g′(x) = 2.
+    proof
+    let x ∈ (0, 1)                                                    (K1)
+
+    1.1.  r ∈ ℝ. r > 0. (x − r, x + r) ⊆ (0, 1).
+          obtain r: mun:inside-interval-neighbourhood a := 0, b := 1, c := x, from K1
+
+    1.2.  (0, 1) ⊆ [0, 1]
+          mun:open-within-closed a := 0, b := 1
+
+    1.3.  (x − r, x + r) ⊆ [0, 1]
+          mun:subset-transitive Y := (0, 1), from 1.1, 1.2
+
+    1.4.  [0, 1] ⊆ ℝ
+          mun:interval-real a := 0, b := 1
+
+    1.5.  g has derivative 2 at x
+          thm:derivative-linear D := [0, 1], h := g, m := 2, b := 0, c := x, from H2, 1.1, 1.3, 1.4
+
+    1.6.  g′(x) = 2
+          thm:derivative-value D := [0, 1], f := g, c := x, L := 2, from 1.4, 1.5
+
+theorem a-square-is-differentiable
+  note        x² on the whole line is differentiable on (0, 1), though its
+              derivative is defined beyond (0, 1) too: "differentiable on"
+              says the derivative exists at every point of the set, not that
+              the set is where it exists.
+  let g : ℝ → ℝ                                                       (H1)
+  assume for all x ∈ ℝ, g(x) = x²                                     (H2)
+  then g is differentiable on (0, 1)
+
+1.  For all c ∈ (0, 1), g is differentiable at c.
+    proof
+    let c ∈ (0, 1)                                                    (K1)
+
+    1.1.  g has derivative 2·c^(2 − 1) at c
+          thm:derivative-power D := ℝ, h := g, n := 2, r := 1, from H2
+          requires ℝ ⊆ ℝ: mun:subset-self
+          requires (c − 1, c + 1) ⊆ ℝ: mun:open-interval-real a := c − 1, b := c + 1
+
+    1.2.  There exists L ∈ ℝ such that g has derivative L at c.
+          exhibit, from 1.1
+
+    1.3.  g is differentiable at c
+          def:differentiable-at f := g, from 1.2
+
+2.  g is differentiable on (0, 1)
+    def:differentiable-on f := g, U := (0, 1), from 1
+
+theorem the-slope-of-a-square
+  let g : ℝ → ℝ                                                       (H1)
+  assume for all x ∈ ℝ, g(x) = x²                                     (H2)
+  then for all x ∈ (0, 1), g′(x) = 2x
+
+1.  For all x ∈ (0, 1), g′(x) = 2x.
+    proof
+    let x ∈ (0, 1)                                                    (K1)
+
+    1.1.  g has derivative 2·x^(2 − 1) at x
+          thm:derivative-power D := ℝ, h := g, n := 2, c := x, r := 1, from H2
+          requires ℝ ⊆ ℝ: mun:subset-self
+          requires (x − 1, x + 1) ⊆ ℝ: mun:open-interval-real a := x − 1, b := x + 1
+
+    1.2.  g′(x) = 2·x^(2 − 1)
+          thm:derivative-value D := ℝ, f := g, c := x, L := 2·x^(2 − 1), from 1.1
+          requires ℝ ⊆ ℝ: mun:subset-self
+
+    1.3.  2 − 1 = 1
+          arithmetic
+
+    1.4.  g′(x) = 2x
+          calculation
+            g′(x) = 2·x^(2 − 1)      1.2
+                  = 2·x^1            substitute line 1.3
+                  = 2x               algebra
+
+theorem derivative-on-the-line
+  let f : ℝ → ℝ                                                       (H1)
+  assume f is differentiable on ℝ                                     (H2)
+  let F : ℝ → ℝ                                                       (H3)
+  assume for all x ∈ ℝ, F(x) = f(x) + 3·x                             (H4)
+  then for all x ∈ ℝ, F′(x) = f′(x) + 3
+
+1.  For all c ∈ ℝ, f is differentiable at c.
+    def:differentiable-on U := ℝ, from H2
+
+2.  For all x ∈ ℝ, F′(x) = f′(x) + 3.
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    2.1.  f is differentiable at x
+          instantiate c := x in line 1
+
+    2.2.  f′(x) ∈ ℝ. f has derivative f′(x) at x.
+          thm:derivative-real D := ℝ, c := x, from 2.1
+          requires ℝ ⊆ ℝ: mun:subset-self
+
+    2.3.  F has derivative f′(x) + 3 at x
+          mun:derivative-plus-linear D := ℝ, g := F, c := x, K := f′(x), m := 3, from H4, 2.2
+          requires ℝ ⊆ ℝ: mun:subset-self
+
+    2.4.  F′(x) = f′(x) + 3
+          thm:derivative-value D := ℝ, f := F, c := x, L := f′(x) + 3, from 2.3
+          requires ℝ ⊆ ℝ: mun:subset-self
+          requires f′(x) + 3 ∈ ℝ: membership, from 2.2
+
+theorem derivative-of-a-difference
+  let f : ℝ → ℝ                                                       (H1)
+  assume f is differentiable on ℝ                                     (H2)
+  let g : ℝ → ℝ                                                       (H3)
+  assume for all x ∈ ℝ, g(x) = 3·x                                    (H4)
+  then for all x ∈ ℝ, (f − g)′(x) = f′(x) − 3
+
+1.  For all c ∈ ℝ, f is differentiable at c.
+    def:differentiable-on U := ℝ, from H2
+
+2.  f − g : ℝ ∩ ℝ → ℝ
+    mun:function-difference-type X := ℝ, Y := ℝ
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+3.  For all x ∈ ℝ, (f − g)′(x) = f′(x) − 3.
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    3.1.  f is differentiable at x
+          instantiate c := x in line 1
+
+    3.2.  f′(x) ∈ ℝ. f has derivative f′(x) at x.
+          thm:derivative-real D := ℝ, c := x, from 3.1
+          requires ℝ ⊆ ℝ: mun:subset-self
+
+    3.3.  g has derivative 3 at x
+          thm:derivative-linear D := ℝ, h := g, m := 3, b := 0, c := x, r := 1, from H4
+          requires ℝ ⊆ ℝ: mun:subset-self
+          requires (x − 1, x + 1) ⊆ ℝ: mun:open-interval-real a := x − 1, b := x + 1
+
+    3.4.  f − g has derivative f′(x) − 3 at x
+          thm:derivative-difference D := ℝ, E := ℝ, c := x, L := f′(x), M := 3, from 3.2, 3.3
+          requires ℝ ⊆ ℝ: mun:subset-self
+
+    3.5.  (f − g)′(x) = f′(x) − 3
+          thm:derivative-value D := ℝ ∩ ℝ, f := f − g, c := x, L := f′(x) − 3, from 2, 3.4
+          requires ℝ ∩ ℝ ⊆ ℝ: mun:intersection-subset
+          requires f′(x) − 3 ∈ ℝ: membership, from 3.2
+
+theorem open-but-for-a-point
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let c ∈ (a, b)                                                      (H3)
+  then (a, b) ∖ {c} is open
+
+1.  (a, b) ∖ {c} is open
+    mun:open-without-point U := (a, b), from H3
+    requires (a, b) ⊆ ℝ: mun:open-interval-real
+    requires (a, b) is open: mun:open-interval-open
+
+theorem rolle-inside-a-larger-domain
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a < b                                                        (H3)
+  let h : ℝ → ℝ                                                       (H4)
+  assume h is continuous on [a, b]                                    (H5)
+  assume h is differentiable on (a, b)                                (H6)
+  assume h(a) = h(b)                                                  (H7)
+  then there is ξ ∈ (a, b) with h has derivative 0 at ξ
+
+1.  [a, b] ⊆ ℝ
+    mun:interval-real
+
+2.  There is ξ ∈ (a, b) with h has derivative 0 at ξ.
+    thm:rolle-on-part D := ℝ, f := h, from H3, H5, H6, H7, 1
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem cauchy-inside-a-larger-domain
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a < b                                                        (H3)
+  let h : ℝ → ℝ                                                       (H4)
+  let k : ℝ → ℝ                                                       (H5)
+  assume h is continuous on [a, b]                                    (H6)
+  assume k is continuous on [a, b]                                    (H7)
+  assume h is differentiable on (a, b)                                (H8)
+  assume k is differentiable on (a, b)                                (H9)
+  then there is c ∈ (a, b) with (h(b) − h(a))·k′(c) = (k(b) − k(a))·h′(c)
+
+1.  [a, b] ⊆ ℝ
+    mun:interval-real
+
+2.  There is c ∈ (a, b) with (h(b) − h(a))·k′(c) = (k(b) − k(a))·h′(c).
+    thm:cauchy-mean-value D := ℝ, f := h, g := k, from H3, H6, H7, H8, H9, 1
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-derivative-on-a-part-is-real
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let S ⊆ D                                                           (H3)
+  assume h is differentiable on S                                     (H4)
+  let y ∈ S                                                           (H5)
+  then h′(y) ∈ ℝ
+
+1.  h′(y) ∈ ℝ
+    mun:derivative-real-on U := S, f := h, x := y, from H1, H3, H4, H5
+
+theorem differentiable-on-a-smaller-set
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let V ⊆ D                                                           (H3)
+  let W ⊆ V                                                           (H4)
+  assume h is differentiable on V                                     (H5)
+  then h is differentiable on W
+
+1.  h is differentiable on W
+    mun:differentiable-on-part U := V, S := W, f := h, from H1, H3, H4, H5
+
+theorem equal-functions-have-one-derivative
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let V ⊆ D                                                           (H3)
+  assume V ⊆ E                                                        (H4)
+  assume V is open                                                    (H5)
+  let h : D → ℝ                                                       (H6)
+  let H : E → ℝ                                                       (H7)
+  assume for all y ∈ V, H(y) = h(y)                                   (H8)
+  assume h is differentiable on V                                     (H9)
+  then for all y ∈ V, H′(y) = h′(y)
+
+1.  For all y ∈ V, H′(y) = h′(y).
+    thm:derivative-local-on U := V, f := h, F := H, from H1, H2, H3, H4, H5, H8, H9
+
+theorem equal-functions-are-differentiable-together
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let V ⊆ D                                                           (H3)
+  assume V ⊆ E                                                        (H4)
+  assume V is open                                                    (H5)
+  let h : D → ℝ                                                       (H6)
+  let H : E → ℝ                                                       (H7)
+  assume for all y ∈ V, H(y) = h(y)                                   (H8)
+  assume h is differentiable on V                                     (H9)
+  then H is differentiable on V
+
+1.  H is differentiable on V
+    thm:derivative-local-on U := V, f := h, F := H, from H1, H2, H3, H4, H5, H8, H9
+
+theorem a-function-continuous-on-its-restriction
+  note        h taken on T alone, as a function on T, is continuous where h is.
+  let E ⊆ ℝ                                                           (H1)
+  let T ⊆ E                                                           (H2)
+  let h : E → ℝ                                                       (H3)
+  assume h is continuous on T                                         (H4)
+  let k : T → ℝ                                                       (H5)
+  assume for all y ∈ T, k(y) = h(y)                                   (H6)
+  then k is continuous on T
+
+1.  k is continuous on T
+    mun:continuous-restricted D := E, E := T, f := h, g := k, from H1, H2, H4, H6

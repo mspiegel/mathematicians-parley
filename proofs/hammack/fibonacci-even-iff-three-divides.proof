@@ -3,7 +3,9 @@ import theorem            proofs/setmm/parity/odd-plus-odd
 import theorem            proofs/setmm/parity/even-plus-odd
 import definition         stdlib/divisibility/divides
 import definition         stdlib/divisibility/even
+import mundane theorem    stdlib/divisibility/even-form
 import definition         stdlib/divisibility/odd
+import mundane theorem    stdlib/divisibility/odd-form
 import mundane theorem    stdlib/divisibility/mod-less
 import mundane theorem    stdlib/divisibility/mod-remainder
 import mundane theorem    stdlib/divisibility/not-both
@@ -23,16 +25,16 @@ lemma odd-plus-even
   then A + B is odd
 
 1.  k ∈ ℤ. A = 2k + 1.
-    obtain k: def:odd n := A, from H3
+    obtain k: mun:odd-form n := A, from H3
 
 2.  l ∈ ℤ. B = 2l.
-    obtain l: def:even n := B, from H4
+    obtain l: mun:even-form n := B, from H4
 
 3.  A + B = 2(k + l) + 1
     algebra, from 1, 2
 
 4.  A + B is odd
-    def:odd n := A + B, from 3
+    mun:odd-form n := A + B, from 3
 
 theorem fibonacci-even-iff-three-divides
   note        The Fibonacci numbers repeat even, odd, odd: F(3k) is even and
@@ -87,7 +89,7 @@ theorem fibonacci-even-iff-three-divides
                    = 2·0     arithmetic
 
     4.7.  F(3·0) is even
-          def:even n := F(3·0), from 4.6
+          mun:even-form n := F(3·0), from 4.6
 
     4.8.  F(3·0 + 1) = 2·0 + 1
           calculation
@@ -96,7 +98,7 @@ theorem fibonacci-even-iff-three-divides
                        = 2·0 + 1     arithmetic
 
     4.9.  F(3·0 + 1) is odd
-          def:odd n := F(3·0 + 1), from 4.8
+          mun:odd-form n := F(3·0 + 1), from 4.8
 
     4.10. F(3·0 + 2) = 2·0 + 1
           calculation
@@ -105,7 +107,7 @@ theorem fibonacci-even-iff-three-divides
                        = 2·0 + 1     arithmetic
 
     4.11. F(3·0 + 2) is odd
-          def:odd n := F(3·0 + 2), from 4.10
+          mun:odd-form n := F(3·0 + 2), from 4.10
 
     4.12. F(3·0) is even and F(3·0 + 1) is odd and F(3·0 + 2) is odd
           join 4.7, 4.9, 4.11
@@ -140,7 +142,6 @@ theorem fibonacci-even-iff-three-divides
 
     4.19. F(3(k + 1)) is even
           substitute F(3(k + 1)) = F(3k + 1) + F(3k + 2) (line 4.17) into line 4.18
-          requires F(3(k + 1)) ∈ ℤ: instantiate k := 3(k + 1) in line 2
 
     4.20. F((3k + 2) + 2) = F(3k + 2) + F((3k + 2) + 1)
           instantiate k := 3k + 2 in line 3
@@ -165,7 +166,6 @@ theorem fibonacci-even-iff-three-divides
 
     4.25. F(3(k + 1) + 1) is odd
           substitute F(3(k + 1) + 1) = F(3k + 2) + F(3(k + 1)) (line 4.22) into line 4.24
-          requires F(3(k + 1) + 1) ∈ ℤ: instantiate k := 3(k + 1) + 1 in line 2
 
     4.26. F(3(k + 1) + 1) ∈ ℤ
           instantiate k := 3(k + 1) + 1 in line 2
@@ -179,7 +179,6 @@ theorem fibonacci-even-iff-three-divides
           substitute
             F(3(k + 1)) + F(3(k + 1) + 1) is odd      4.27
             F(3(k + 1) + 2) is odd                    instantiate k := 3(k + 1) in line 3
-          requires F(3(k + 1) + 2) ∈ ℤ: instantiate k := 3(k + 1) + 2 in line 2
 
     4.29. F(3(k + 1)) is even and F(3(k + 1) + 1) is odd and F(3(k + 1) + 2) is odd
           join 4.19, 4.25, 4.28
@@ -270,7 +269,6 @@ theorem fibonacci-even-iff-three-divides
 
           5.13.8. F(3q + 1) is even
                   substitute n = 3q + 1 (line 5.13.5) into P1
-                  requires F(3q + 1) ∈ ℤ: from 5.13.7
 
           5.13.9. F(3q + 1) is not odd
                   mun:not-both n := F(3q + 1), from 5.13.8, contradicting 5.13.6
@@ -295,7 +293,6 @@ theorem fibonacci-even-iff-three-divides
 
           5.13.14. F(3q + 2) is even
                    substitute n = 3q + 2 (line 5.13.11) into P1
-                   requires F(3q + 2) ∈ ℤ: from 5.13.13
 
           5.13.15. F(3q + 2) is not odd
                    mun:not-both n := F(3q + 2), from 5.13.14, contradicting 5.13.12
@@ -332,4 +329,3 @@ theorem fibonacci-even-iff-three-divides
 
     5.21. F(n) is even
           substitute n = 3·k (line 5.14) into line 5.20
-          requires F(n) ∈ ℤ: instantiate k := n in line 2

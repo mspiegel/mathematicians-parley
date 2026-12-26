@@ -1,0 +1,29 @@
+lemma two-functions-agree-somewhere
+  let f : ℝ → ℝ                                                       (H1)
+  let g : ℝ → ℝ                                                       (H2)
+  let u ∈ ℝ                                                           (H3)
+  assume f(u) = 0                                                     (H4)
+  assume g(u) = 0                                                     (H5)
+  then there is t ∈ ℝ with f(t) = g(t)
+
+1.  f(u) = g(u)
+    transitivity, from H4, H5
+
+2.  There is t ∈ ℝ with f(t) = g(t).
+    exhibit, from 1
+
+theorem an-obtained-equation-turned-round
+  note        The lemma gives p(s) = q(s), and the obtain says it the other
+              way round: which function is the lemma's f is what the lines it
+              cites say, p being 0 at 3.
+  let p : ℝ → ℝ                                                       (H1)
+  let q : ℝ → ℝ                                                       (H2)
+  assume p(3) = 0                                                     (H3)
+  assume q(3) = 0                                                     (H4)
+  then there is s ∈ ℝ with q(s) = p(s)
+
+1.  s ∈ ℝ. q(s) = p(s).
+    obtain s: lem:two-functions-agree-somewhere u := 3, from H3, H4
+
+2.  There is s ∈ ℝ with q(s) = p(s).
+    exhibit, from 1

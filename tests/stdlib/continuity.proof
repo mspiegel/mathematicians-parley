@@ -1,0 +1,213 @@
+import theorem            stdlib/continuity/continuous-at-epsilon
+import theorem            stdlib/continuity/continuous-constant
+import theorem            stdlib/continuity/continuous-sum
+import theorem            stdlib/continuity/continuous-difference
+import theorem            stdlib/continuity/continuous-identity
+import mundane theorem    stdlib/continuity/abs-product-lt
+import theorem            stdlib/continuity/product-close
+import theorem            stdlib/continuity/continuous-product
+import theorem            stdlib/continuity/continuous-scaled
+import theorem            stdlib/continuity/continuous-linear
+import theorem            stdlib/continuity/continuous-on-part
+import theorem            stdlib/continuity/continuous-at-from-on
+import theorem            stdlib/continuity/continuous-power
+import theorem            stdlib/continuity/reciprocal-close
+import theorem            stdlib/continuity/continuous-quotient
+import theorem            stdlib/continuity/continuous-number-minus
+import theorem            stdlib/continuity/continuous-reciprocal
+import theorem            stdlib/continuity/continuous-bounded
+import theorem            stdlib/continuity/extreme-value
+import theorem            stdlib/continuity/extreme-value-minimum
+import definition         stdlib/continuity/continuous-at
+import definition         stdlib/continuity/continuous-on
+import definition         stdlib/calculus/open
+
+theorem near-a-point-of-continuity
+  ε, δ range over ℝ
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let t ∈ ℝ                                                           (H3)
+  assume u is continuous at t                                         (H4)
+  then for all ε > 0, there exists δ > 0 such that |u(y) − u(t)| < ε for all y ∈ A with |y − t| < δ
+
+1.  For all ε > 0, there exists δ > 0 such that |u(y) − u(t)| < ε for all y ∈ A with |y − t| < δ.
+    thm:continuous-at-epsilon D := A, f := u, c := t, from H1, H4
+
+theorem a-constant-is-continuous
+  let A ⊆ ℝ                                                           (H1)
+  then (the function k on A with k(y) = 7) is continuous on A
+
+1.  (the function k on A with k(y) = 7) is continuous on A
+    thm:continuous-constant D := A, C := 7, from H1
+
+theorem a-sum-is-continuous
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let v : A → ℝ                                                       (H3)
+  assume u is continuous on A                                         (H4)
+  assume v is continuous on A                                         (H5)
+  then u + v is continuous on A
+
+1.  u + v is continuous on A
+    thm:continuous-sum D := A, f := u, g := v, from H1, H4, H5
+
+theorem a-difference-is-continuous
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let v : A → ℝ                                                       (H3)
+  assume u is continuous on A                                         (H4)
+  assume v is continuous on A                                         (H5)
+  then u − v is continuous on A
+
+1.  u − v is continuous on A
+    thm:continuous-difference D := A, f := u, g := v, from H1, H4, H5
+
+theorem the-identity-is-continuous
+  let A ⊆ ℝ                                                           (H1)
+  then (the function k on A with k(y) = y) is continuous on A
+
+1.  (the function k on A with k(y) = y) is continuous on A
+    thm:continuous-identity D := A, from H1
+
+theorem a-small-times-a-bounded
+  let y ∈ ℝ                                                           (H1)
+  let z ∈ ℝ                                                           (H2)
+  assume |y| < 3                                                      (H3)
+  assume |z| < 2                                                      (H4)
+  then |y·z| < 3·2
+
+1.  |y·z| < 3·2
+    mun:abs-product-lt C := y, u := z, K := 3, d := 2, from H3, H4
+
+theorem products-close-to-a-product
+  η ranges over ℝ
+  let p ∈ ℝ                                                           (H1)
+  let q ∈ ℝ                                                           (H2)
+  then there exists η > 0 such that for all s, t ∈ ℝ, if |s − p| < η and |t − q| < η then |s·t − p·q| < 1
+
+1.  There exists η > 0 such that for all s, t ∈ ℝ, if |s − p| < η and |t − q| < η then |s·t − p·q| < 1.
+    thm:product-close a := p, b := q, ε := 1
+
+theorem a-product-is-continuous
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let v : A → ℝ                                                       (H3)
+  assume u is continuous on A                                         (H4)
+  assume v is continuous on A                                         (H5)
+  then u·v is continuous on A
+
+1.  u·v is continuous on A
+    thm:continuous-product D := A, f := u, g := v, from H1, H4, H5
+
+theorem a-multiple-is-continuous
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  assume u is continuous on A                                         (H3)
+  then 5·u is continuous on A
+
+1.  5·u is continuous on A
+    thm:continuous-scaled D := A, f := u, k := 5, from H1, H3
+
+theorem a-line-is-continuous
+  let A ⊆ ℝ                                                           (H1)
+  then (the function k on A with k(y) = 2·y + 3) is continuous on A
+
+1.  (the function k on A with k(y) = 2·y + 3) is continuous on A
+    thm:continuous-linear D := A, m := 2, b := 3, from H1
+
+theorem continuous-on-a-smaller-set
+  let A ⊆ ℝ                                                           (H1)
+  let B ⊆ A                                                           (H2)
+  let u : A → ℝ                                                       (H3)
+  assume u is continuous on A                                         (H4)
+  then u is continuous on B
+
+1.  u is continuous on B
+    thm:continuous-on-part D := A, E := B, f := u, from H1, H2, H4
+
+theorem continuous-at-a-point-of-an-open-set
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let V ⊆ A                                                           (H3)
+  assume V is open                                                    (H4)
+  assume u is continuous on V                                         (H5)
+  let t ∈ V                                                           (H6)
+  then u is continuous at t
+
+1.  u is continuous at t
+    thm:continuous-at-from-on D := A, f := u, U := V, c := t, from H1, H3, H4, H5, H6
+
+theorem a-cube-is-continuous
+  let A ⊆ ℝ                                                           (H1)
+  then (the function h on A with h(y) = y^3) is continuous on A
+
+1.  (the function h on A with h(y) = y^3) is continuous on A
+    thm:continuous-power D := A, n := 3, from H1
+
+theorem reciprocals-close-to-a-half
+  η ranges over ℝ
+  then there exists η > 0 such that for all s ∈ ℝ, if s ≠ 0 and |s − 2| < η then |1/s − 1/2| < 1
+
+1.  There exists η > 0 such that for all s ∈ ℝ, if s ≠ 0 and |s − 2| < η then |1/s − 1/2| < 1.
+    thm:reciprocal-close b := 2, ε := 1
+
+theorem a-quotient-is-continuous
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let v : A → ℝ                                                       (H3)
+  let w : A → ℝ                                                       (H4)
+  assume u is continuous on A                                         (H5)
+  assume v is continuous on A                                         (H6)
+  assume for all y ∈ A, v(y) ≠ 0                                      (H7)
+  assume for all y ∈ A, w(y) = u(y)/v(y)                              (H8)
+  then w is continuous on A
+
+1.  w is continuous on A
+    thm:continuous-quotient D := A, f := u, g := v, h := w, from H1, H5, H6, H7, H8
+
+theorem a-number-minus-is-continuous
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let v : A → ℝ                                                       (H3)
+  assume u is continuous on A                                         (H4)
+  assume for all y ∈ A, v(y) = 4 − u(y)                               (H5)
+  then v is continuous on A
+
+1.  v is continuous on A
+    thm:continuous-number-minus D := A, f := u, g := v, k := 4, from H1, H4, H5
+
+theorem a-reciprocal-is-continuous
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let w : A → ℝ                                                       (H3)
+  assume u is continuous on A                                         (H4)
+  assume for all y ∈ A, u(y) ≠ 0                                      (H5)
+  assume for all y ∈ A, w(y) = 1/u(y)                                 (H6)
+  then w is continuous on A
+
+1.  w is continuous on A
+    thm:continuous-reciprocal D := A, g := u, h := w, from H1, H4, H5, H6
+
+theorem continuous-on-zero-one-is-bounded
+  let u : [0, 1] → ℝ                                                  (H1)
+  assume u is continuous on [0, 1]                                    (H2)
+  then there exists B ∈ ℝ such that for all y ∈ [0, 1], u(y) ≤ B
+
+1.  There exists B ∈ ℝ such that for all y ∈ [0, 1], u(y) ≤ B.
+    thm:continuous-bounded a := 0, b := 1, f := u, from H2
+
+theorem continuous-on-zero-one-has-a-largest-value
+  let u : [0, 1] → ℝ                                                  (H1)
+  assume u is continuous on [0, 1]                                    (H2)
+  then there exists t ∈ [0, 1] such that for all y ∈ [0, 1], u(y) ≤ u(t)
+
+1.  There exists t ∈ [0, 1] such that for all y ∈ [0, 1], u(y) ≤ u(t).
+    thm:extreme-value a := 0, b := 1, f := u, from H2
+
+theorem continuous-on-zero-one-has-a-smallest-value
+  let u : [0, 1] → ℝ                                                  (H1)
+  assume u is continuous on [0, 1]                                    (H2)
+  then there exists t ∈ [0, 1] such that for all y ∈ [0, 1], u(t) ≤ u(y)
+
+1.  There exists t ∈ [0, 1] such that for all y ∈ [0, 1], u(t) ≤ u(y).
+    thm:extreme-value-minimum a := 0, b := 1, f := u, from H2

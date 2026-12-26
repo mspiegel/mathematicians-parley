@@ -3,8 +3,12 @@
 //! and a step with rows, or a requires line naming one manipulation, a row
 //! at a time by the manipulation each row names.
 
+use std::cell::RefCell;
+
 use super::*;
-use crate::checker::record::{Added, Multiple, OrderFact, OrderPart, Weighed};
+use crate::checker::record::{
+    Added, MemberBound, Multiple, OrderFact, OrderPart, Weighed,
+};
 use crate::corpus::proof::Manipulation;
 
 /// A fact a recorded combination adds, as the build proves it: the line it
@@ -168,6 +172,40 @@ impl<'a> Elaborator<'a> {
         };
         let weighed = take!(self.resolved_weighed(step, combination, read, lines)?);
         self.weighed_proof(&weighed, goal, scope, facts, lines)
+    }
+
+    /// ( scope -> goal ) by the combination `weighed` of bounds memberships
+    /// in hand imply (`DomainSaid::Between`): each membership is a line of
+    /// its own, whose bound the combination adds. A decline where one is not
+    /// in hand.
+    pub(in crate::metamath) fn bounded_by_members(
+        &mut self,
+        weighed: &Weighed<MemberBound>,
+        goal: &Rpn,
+        scope: &Rpn,
+        held: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let lines = Lines::new();
+        let mut stands = Vec::new();
+        for bound in weighed.facts() {
+            let member = self.term(&bound.member)?;
+            let Some(proof) = self.held(held, &member, scope)? else {
+                return Ok(self.no("{} is not in hand", &[&member]));
+            };
+            let cited = format!("member {}", stands.len());
+            lines.set(cited.clone(), Line::new(member, proof, Vec::new()));
+            let said = self.term(&bound.bound)?;
+            stands.push(Stands {
+                cited,
+                said: self.to_term(&said),
+            });
+        }
+        // `named` meets the facts in the order `facts` lists them.
+        let next = RefCell::new(stands.into_iter());
+        let Some(weighed) = weighed.named(&|_| next.borrow_mut().next()) else {
+            return Ok(Route::no("a bound of the combination has no line"));
+        };
+        self.weighed_proof(&weighed, &self.to_term(goal), scope, held, &lines)
     }
 
     /// `found` with each fact the record names resolved to where the build
@@ -381,6 +419,25 @@ impl<'a> Elaborator<'a> {
         }
     }
 
+    /// The number `spare` is; None where it holds an atom. Atoms that are
+    /// products are read as polynomials, so that (−c)·(1/n) and c·(1/n),
+    /// two atoms of a linear expression, add to nothing.
+    fn constant_left(&self, spare: &linear::Linear) -> Option<Q> {
+        let labels = &self.b.flabel;
+        let whole = spare
+            .weight
+            .iter()
+            .map(|(atom, weight)| {
+                field::read(&self.to_term(atom), labels)
+                    .times(&field::Quotient::whole(field::constant(weight.clone())))
+            })
+            .fold(
+                field::Quotient::whole(field::constant(spare.constant.clone())),
+                |sum, one| sum.plus(&one),
+            );
+        field::exactly(&whole.over, &whole.under)?.constant_value()
+    }
+
     /// ( scope -> goal ) from `parts`, each at its multiple, with the goal
     /// denied taken once: `combination` of an order, what is left over a
     /// constant; one equation at a whole multiple, `one_equation_scaled`;
@@ -436,14 +493,14 @@ impl<'a> Elaborator<'a> {
             };
             spare = spare.minus(&one.side.scaled(&part.times));
         }
-        if !spare.constant_only() {
+        let Some(spare) = self.constant_left(&spare) else {
             return Ok(Route::no("what is left over is not a constant"));
-        }
+        };
         let (left, right) = (self.rpn(&left), self.rpn(&right));
         if let [only] = parts {
             let equation =
                 linear::fact(&only.said, &labels).is_some_and(|f| f.how == How::Eq);
-            if equation && spare.constant.is_zero() && only.times.is_integer() {
+            if equation && spare.is_zero() && only.times.is_integer() {
                 let at = (only.cited.clone(), only.said.clone());
                 return self.one_equation_scaled(
                     &at,
@@ -457,16 +514,7 @@ impl<'a> Elaborator<'a> {
                 );
             }
         }
-        self.combination(
-            parts,
-            &left,
-            &right,
-            how,
-            &spare.constant,
-            scope,
-            facts,
-            lines,
-        )
+        self.combination(parts, &left, &right, how, &spare, scope, facts, lines)
     }
 
     /// ( scope -> ¬ l = r ), `equation` being l = r, from `parts`, each at
@@ -647,6 +695,26 @@ impl<'a> Elaborator<'a> {
                 let name = bound.to_string();
                 let held = lines.copy();
                 held.set(name.clone(), Line::new(bound.clone(), proof, Vec::new()));
+                // A line the side adds that the scope holds no copy of, the
+                // equation a row rewrites a side by, was proved at `scope`
+                // itself, and is carried in here (`carried`).
+                for fact in side.facts() {
+                    let Some(line) = me.line_written(&fact.cited, lines) else {
+                        continue;
+                    };
+                    if facts.line_proof(&fact.cited, &line.claim).is_some() {
+                        continue;
+                    }
+                    if let Some(proof) =
+                        me.lifted_to(&line.claim, &line.proof, scope, &inner)
+                    {
+                        let kept = lines.get(&fact.cited).expect("a line written");
+                        held.set(
+                            fact.cited.clone(),
+                            kept.restated(line.claim.clone(), proof),
+                        );
+                    }
+                }
                 let reading = Stands {
                     cited: name,
                     said: me.to_term(bound),
@@ -867,10 +935,23 @@ impl<'a> Elaborator<'a> {
             ));
         }
         // A distance's two points stand in no order, and a row is read by
-        // its terms as they are spelt: the row above and this row are taken
-        // with every such pair in order, and the row carried back after.
-        let ordered_above = self.pairs_in_order(&self.to_term(&before));
-        let ordered_row = self.pairs_in_order(&self.to_term(said));
+        // its terms as they are spelt: where the checker found the row above
+        // and this row to write a pair both ways round
+        // (`CheckedTheorem::rows_commuted`), both are taken with every such
+        // pair in order, and the row carried back after.
+        let (above_term, row_term) = (self.to_term(&before), self.to_term(said));
+        let commuted = self
+            .checked
+            .rows_commuted
+            .get(&line)
+            .is_some_and(|ns| !ns.is_empty());
+        let (ordered_above, ordered_row) = match commuted {
+            true => (
+                self.pairs_in_order(&above_term),
+                self.pairs_in_order(&row_term),
+            ),
+            false => (above_term, row_term),
+        };
         let (above_rpn, row_rpn) = (self.rpn(&ordered_above), self.rpn(&ordered_row));
         if above_rpn != before || row_rpn != *said {
             let proof = take!(self.carried_to_goal(
@@ -934,6 +1015,12 @@ impl<'a> Elaborator<'a> {
             times,
         }];
         if matches!(reason, RowReason::Algebra) {
+            // `≠` is an equation denied, and its sides are the equation's.
+            let related = |t: &Term| match (t.label(), t.children()) {
+                (Some("wn"), [inner]) => inner.clone(),
+                _ => t.clone(),
+            };
+            let (above, row) = (related(&above), related(&row));
             for (side, sign) in [(0, -1), (1, 1)] {
                 let was_side = self.rpn(&above.children()[side]);
                 let now_side = self.rpn(&row.children()[side]);
@@ -964,6 +1051,9 @@ impl<'a> Elaborator<'a> {
                     times: q(sign),
                 });
             }
+        }
+        if self.apart_pair(&above).is_some() && self.apart_pair(&row).is_some() {
+            return self.apart_row(parts, &row, scope, facts, lines);
         }
         if !order_sides(&row).is_some_and(|s| s.2 == "=") {
             return self.sum_proof(&parts, &row, scope, facts, lines);
@@ -998,6 +1088,53 @@ impl<'a> Elaborator<'a> {
         )?);
         self.joined_bounds(&a, &b, pu, pd, &row, scope, facts)
             .map(Built)
+    }
+
+    /// ( scope -> row ), a disequality, from `parts`: the disequality above
+    /// it at its multiple, and the equation of each side rewritten. The one
+    /// above is taken both ways (`split_proof`): below, its bound and the
+    /// equations at their multiples set the row's one side under the other,
+    /// and above, with each equation the other way, over it.
+    fn apart_row(
+        &mut self,
+        parts: Vec<Part>,
+        row: &Term,
+        scope: &Rpn,
+        facts: &Facts,
+        lines: &Lines,
+    ) -> Checked<Route<Proof>> {
+        let [above, equations @ ..] = parts.as_slice() else {
+            return Ok(Route::no("a row with none above it"));
+        };
+        let stands = |p: &Part| {
+            Added::Fact(Stands {
+                cited: p.cited.clone(),
+                said: p.said.clone(),
+            })
+        };
+        let side = |sign: Q| {
+            let mut sum = vec![
+                Multiple {
+                    added: Added::Denied,
+                    times: q(1),
+                },
+                Multiple {
+                    added: stands(above),
+                    times: above.times.clone(),
+                },
+            ];
+            sum.extend(equations.iter().map(|p| Multiple {
+                added: stands(p),
+                times: &p.times * &sign,
+            }));
+            Box::new(Weighed::Sum(sum))
+        };
+        let split = Weighed::Split {
+            at: stands(above),
+            below: side(q(1)),
+            above: side(q(-1)),
+        };
+        self.weighed_proof(&split, row, scope, facts, lines)
     }
 
     /// ( scope -> row ) from `proof` of `above` by a `weakening` row: a < b

@@ -53,8 +53,8 @@ theorem even-square
   A be a point` for a point of the plane, `let f be a function on A` for a
   function known by its domain alone, `let f : A → B` for a
   function with its domain and codomain, `let f : A → B be one-to-one`, `be
-  onto` or `be one-to-one and onto` for such a function with a property,
-  `let p : ℂ → ℂ be a polynomial` for a polynomial on a stated domain,
+  onto`, `be one-to-one and onto` or `let p : ℂ → ℂ be a polynomial` for such
+  a function with a property,
   `let A be an n × m matrix over ℝ` for a matrix, `let b be a vector of n
   real numbers` for a vector, and `let G be a group with
   operation · and identity e` for a group. A library item may also write `let P be a
@@ -73,26 +73,28 @@ theorem even-square
   does `for all X ⊆ A`, `there is X ⊆ A with`, `{X ⊆ A : …}` and a
   define ending `for X ⊆ A`: each is the power-set form written in the
   words a school reader has, and builds the same formula.
-  Those thirteen are all the forms a `let` line has. It carries an
+  Those twelve are all the forms a `let` line has. It carries an
   introduction, which names something and says what it is, and never a
   formula; `assume` is the line that asserts. The one thing a `let`
   asserts is what `be` says of a function, "be" being how English says
   "is" after "let": `let f : A → B be one-to-one` asserts that f is
   one-to-one, and `let p : ℂ → ℂ be a polynomial` that p is one, and a
-  citation of an item written so must supply it. A polynomial is said in
-  words throughout, "p is a polynomial" and "there is a polynomial q with
-  …", and what it means is below ("A polynomial says what it takes").
+  citation of an item written so must supply it. What follows `be` is any
+  phrase said of the function alone, so a define of "p is a …" gives `let
+  p : A → B be a …`.
   "There is f : X → Y with …" is the "there is" of the functions from X to
-  Y, a set the page never writes (`GRAMMAR.md`, `fills`), and an
+  Y, a set the page never writes (`GRAMMAR.md`, `joins`), and an
   obtain from it states f : X → Y as the membership of f.
   In the same way "for all f : X → Y, …" is the "for all" of the
   functions from X to Y. A proof of one is a block that opens with
   `let f : X → Y`, and a step citing one for a function g needs
   g : X → Y.
-  A function stands as a term only where a set of functions holds it, so
-  far: as a member of one, τ ∈ the permutations of X, or of a part of
-  one, {a}, Y ∪ {a} or S ∖ Y beside Y ⊆ S. `f = g` and `{f, g}` are not
-  read yet.
+  A function stands as a term where a set of functions holds it: as a
+  member of one, τ ∈ the permutations of X, or of a part of one, {a},
+  Y ∪ {a} or S ∖ Y beside Y ⊆ S. It also stands on either side of `=`:
+  `f = g` says the two have one domain and the same value at each point
+  of it, as `let P be the Taylor polynomial of f of degree n at c` says
+  of P. `{f, g}` is not read yet.
   `let G be a finite group with operation · and identity e` asserts that G
   is finite, and a step citing the line has that.
   A group's line names its set, its operation and its identity. G is the set
@@ -479,8 +481,8 @@ block's steps as that one may:
 ```proof
 theorem geometric-sum
   …
-  then G(a, n) = (1 − a^(n + 1))/(1 − a)
-  suffices    for all k ∈ ℕ₀, G(a, k) = (1 − a^(k + 1))/(1 − a)    (G)
+  then G(a, n) = (1 − aⁿ⁺¹)/(1 − a)
+  suffices    for all k ∈ ℕ₀, G(a, k) = (1 − aᵏ⁺¹)/(1 − a)         (G)
               instantiate k := n in G
               requires 1 − a ≠ 0: algebra, from H2
   by          induction on k starting at 0
@@ -534,9 +536,9 @@ its steps continue the part, numbered as the block's:
     let m ∈ ℕ₀                                                        (K)
     assume step 3 is true for m, the induction hypothesis             (IH)
     by          proof
-    assume P divides Q^(m + 1)                                        (C2)
+    assume P divides Qᵐ⁺¹                                             (C2)
 
-    3.5.  Q^(m + 1) = Q^m·Q
+    3.5.  Qᵐ⁺¹ = Qᵐ·Q
           mun:exponent-step a := Q
 ```
 
@@ -579,8 +581,12 @@ Formulas use the notation of `READERS.md`, with these rules for reading:
   `∠PQP` is never written. The rule holds wherever an angle is written: a
   theorem's statement says it among its hypotheses, and so does a library
   item's.
-- Five notations write a negation inside themselves: `≠`, `∉`, "is not odd",
-  "is not on line" and "there is no … with …". Each record says which of its patterns is the
+- A line `line AB`, and `P is on line AB` or `P is not on line AB`, is
+  written only where A ≠ B is said, in the same places and the same ways
+  as an angle's points: line AA is no line (`GEOMETRY.md`).
+- Three notations write a negation inside themselves, `≠`, `∉` and "there
+  is no … with …", and so does every phrase a define gives, as "is not odd"
+  and "is not on line". Each record, the one a define makes included, says which of its patterns is the
   negation of which, so the folded spelling and the "not" spelling are one
   formula and the page writes whichever reads better.
 - "there is x ∈ S with ..." is written for ∃, and "there is no x ∈ S with
@@ -611,7 +617,10 @@ Formulas use the notation of `READERS.md`, with these rules for reading:
   lines: `ε, δ range over ℝ`. "for all ε > 0, …" is then "for all ε ∈ ℝ
   with ε > 0, …", and "there is δ > 0 with …" is "there is δ ∈ ℝ with δ > 0
   and …", the same formulas, so either may be written where the other is
-  cited. The bound is `>`, `≥`, `<`, `≤` or `≠` with the letter on its left.
+  cited. A define says it in its `where` part, `where ε, δ range over ℝ`,
+  and the line covers that define's meaning: `define limit-at: f tends to L
+  at c means for all ε > 0, there exists δ > 0 such that …, where ε, δ range
+  over ℝ`. The bound is `>`, `≥`, `<`, `≤` or `≠` with the letter on its left.
   The line introduces nothing and cannot be cited: it covers the statement
   and every line of the proof, and no other theorem, since a statement is
   read wherever it is cited and carries everything it depends on. It is
@@ -635,6 +644,24 @@ Formulas use the notation of `READERS.md`, with these rules for reading:
   `LINTER.md` says which of the two forms to write where.
 - A claim that is a conjunction is written as separate sentences, so that a
   long "and" is never written: "p ∈ ℤ. q ∈ ℤ. q > 0."
+- A "there is" may be followed by a sentence saying what else its letter is:
+  "There is q : ℂ → ℂ with p(x) = (x − a)·q(x) for all x ∈ ℂ. q is also a
+  polynomial." The two are one claim, "there is q : ℂ → ℂ with (q is a
+  polynomial and p(x) = (x − a)·q(x) for all x ∈ ℂ)", and either spelling
+  cites the other. The sentence is `<letter> is also a …` or `is also an …`,
+  and the letter is one the "there is" before it introduces, not one under a
+  "not" or an "if". The "also" is needed: "q is a polynomial." is a claim of
+  its own. A step cites the two together; to use one alone, `obtain q` first.
+- Inequalities may be chained, as a textbook writes them: `0 < |x − a| < δ`
+  is `0 < |x − a| and |x − a| < δ`, one formula, and `a ≤ x < b ≤ c` is the
+  inequalities between neighbours, joined by "and" from the left. The signs
+  go one way: `<` and `≤` together, or `>` and `≥` together. `a < b > c`,
+  `a ≤ b = c` and `a < b ≠ c` are refused, since they say nothing of the
+  first term against the last; equations chain with `=` alone (`GRAMMAR.md`,
+  "A chain of equations"). A chain is its conjunction in brackets, wherever
+  it stands: `x = 0 or 0 < x < 1` is `x = 0 or (0 < x and x < 1)`, and
+  `P and 0 < x < 1` is `P and (0 < x and x < 1)`. Under "not" it takes
+  brackets, `not (0 < x < 1)`.
 - → and ↔ remain symbols. Where a defined word exists, such as "is even" or
   "divides", the word is used, **and it is written in full everywhere**. English
   drops the copula inside a "there is ... with ..." phrase, and the corpus did
@@ -718,7 +745,7 @@ step of its own.
 | `thm:X v := t, from L` | the same for a theorem, `lem:X` for a lemma, and `axi:X` for an axiom; `mun:X` for a theorem or a lemma a proof takes for granted. A theorem of this proof file is written by its name alone, `thm:sqrt2-irrational`, with no import; any other item is imported at the head of the file, one to a line after its record's header, `import mundane theorem stdlib/numbers/int-real`, and cited by its name, `mun:int-real`. `GRAMMAR.md` gives the rules under "Names" |
 | `obtain a, b: item, from L` or `obtain a, b from line L` | the cited item, or with no item the named line, concludes an existence claim; of a line saying several things, it is the one "there is" among them, and a line saying none or several gives none; name its objects a and b; the claim is the body. The second form takes one line and carries no colon, because there is no item to separate the names from and no hypothesis list to introduce. **The claim states the membership of each name introduced**, as its own sentence, so that nothing has to read the cited item to learn what the name is. See `GRAMMAR.md` on sorts. **Use the first form where the existence comes from an item**, and the second, after a step stating the existence, where it comes from a line. In the first form the name arrives in a claim written above the justification that introduces it, and the claim says all there is of it, so the one line reads as "p = 2r for some integer r" or "choose N with …" does, whatever letter the item uses: the item's text is elsewhere, and its letters never reach the page. `LINTER.md` keeps the rule |
 | `D, from L` | D is a define's label; the claim equates the name it gives, applied or not, with what it names, and for a define by cases L says which case |
-| `exhibit, from L` | the claim is a bare "there is" sentence; the lines L state its body with some value in place of the bound variable, and the reader finds the value by comparing. The value is never written, since by the literal-instance rule the cited lines determine it. Where the "there is" is a sentence of a cited definition, no keyword is used: `def:even n := p², from 2.3` proves "p² is even" from a line stating p² = 2k for some k, by the ↔ convention |
+| `exhibit, from L` | the claim is a bare "there is" sentence; the lines L state its body with some value in place of the bound variable, and the reader finds the value by comparing. The value is never written, since by the literal-instance rule the cited lines determine it. Where the "there is" is a sentence of a cited definition, no keyword is used: `def:divides d := 2, n := p², from 2.3` proves "2 divides p²" from a line stating p² = 2k for some k, by the ↔ convention |
 | `substitute e (line L1) into line L2` | replace by the equation e, which is part of line L1, inside line L2. A claim in one of two spellings is made by making the other (Spellings of one formula): with H12 `Q is not on line XY`, `substitute line HK = line XY (line 8) into H12` puts line HK into Q ∉ line XY to make `Q is not on line HK` |
 | `substitute e (line L1)` | the claim is t = t′, where t′ is t with one side of e, which is part of line L1, replaced by the other |
 | `substitute`, then rows | one substitution after another, a row to each. The first row is a line the step cites, written out, with its number or label as its reason. Each row after it is the row above with one term put for another, in as many places as the row shows. Its reason says why the two terms are equal: `algebra`, `arithmetic`, `substitute line L`, or a theorem or definition. The last row is the claim, or the claim in its other form |
@@ -737,7 +764,7 @@ step of its own.
 | `induction on k starting at m`, with parts `base` and `step` | the claim is "for all k ∈ X, P(k)", X being ℕ or ℕ₀ and m its first element; the `base` part's last step claims P(m); the `step` part opens with `let k ∈ X (K)` and `assume step N is true for k, the induction hypothesis (IH)` (or, where the theorem is proved `by` the induction, `assume the theorem is true for k, the induction hypothesis (IH)`, or `assume G is true for k, …` where a `suffices` line labelled G names what the induction proves), those two lines in that order and no other before any `by` line (Blocks), N being the induction's number, and its last step claims P(k + 1), with P read off the claim. A claim about only some k, "for all k ∈ ℕ₀ with k ≤ n, S", is the formula "for all k ∈ ℕ₀, if k ≤ n then S", so P(k) is "if k ≤ n then S": the base claims "if 0 ≤ n then …", and each part proves its "if" by a `proof` block opening `assume`. The starting point is written even when the set fixes it, so that every induction reads the same way and inductions from 2 or 4 need no new form. k is a letter of the induction's own: one the theorem or a block around the induction has already introduced would be two things at once, and a reader could not tell which a line means. P(k) mentions k: a statement that does not is no induction, and is a step of its own. The claim is one sentence. Over the parts of a finite set, the claim is "for all Y ⊆ X, P(Y)" and the start ∅, and a requires line says X is finite. The `step` part opens with `let Y ⊆ X (K)`, the induction hypothesis and `let a ∈ X ∖ Y`, those three lines in that order, and its last step claims P(Y ∪ {a}) |
 | `cases, from L`, with one `case` part per disjunct, two or more: one case is no case split, and is a plain step; or `cases, from L1, …, Lk`, with one `case` part per combination of a disjunct of each line | L claims "P or Q": the line as a whole is the "or", as written or, for a "for all" line cited inside a block, read at the block's letter (What a cited line says); a line saying the "or" and something besides is not it; each part opens with `assume` of its disjunct, labelled, in the order of L (under several lines, one `assume` per line, of that line's disjunct, in the order the step cites the lines, the combinations in order with the first line's disjuncts varying slowest; each line claims its own disjuncts joined by "or"), and its last step claims the same formula as the step above the block |
 | `both directions`, with two `direction` parts | the claim is "A ↔ B"; the first part opens with `assume A`, labelled, and its last step claims B; the second opens with `assume B` and its last step claims A. It is how a textbook proves "if and only if", a direction at a time |
-| `calculation`, then a chain | each line of the chain is `rel t  reason`, where rel is =, ≤, <, ≥ or >, or `≡ t (mod n)`, and the reason is one of these: a line number or label whose claim is exactly the previous term rel t; `arithmetic` or `real arithmetic`, where the previous term and t differ only in pieces with no letter in them, each piece worked out, or where the line is a congruence of numerals alone; or any other reason a step claiming "previous term rel t" could give: `algebra` or `algebra, from L`, `substitute line L`, `instantiate v := t in line L`, or a theorem or definition cited as a step cites it. Their requires lines go under the calculation step. The chain goes one way, its orders all ≤ and < or all ≥ and >; the claim is first term rel last term, with rel being = if every line is =, ≤ if every line is = or ≤, < if any line is <, ≥ and > the same way going down, and ≡ (mod n) if any line is ≡, every ≡ line saying the same n, none mixed with an order, and every line after the first ≡ a ≡ too (`GRAMMAR.md`). A calculation opens no block: its chain is all of it. A chain that says ≡ relates integers: each term is one, said once, by a line a link cites, or beside one in an equation such a line says |
+| `calculation`, then a chain | each line of the chain is `rel t  reason`, where rel is =, ≤, <, ≥ or >, or `≡ t (mod n)`, and the reason is one of these: a line number or label whose claim is exactly the previous term rel t; `arithmetic` or `real arithmetic`, where the previous term and t differ only in pieces with no letter in them, each piece worked out, or where the line is a congruence of numerals alone; or any other reason a step claiming "previous term rel t" could give: `algebra` or `algebra, from L`, `substitute line L`, `instantiate v := t in line L`, a theorem or definition cited as a step cites it, or a define's label alone, with no `from`: a define that needs lines to apply is cited by a step of its own, which a chain line then cites by number. Their requires lines go under the calculation step. The chain goes one way, its orders all ≤ and < or all ≥ and >; the claim is first term rel last term, with rel being = if every line is =, ≤ if every line is = or ≤, < if any line is <, ≥ and > the same way going down, and ≡ (mod n) if any line is ≡, every ≡ line saying the same n, none mixed with an order, and every line after the first ≡ a ≡ too (`GRAMMAR.md`). A calculation opens no block: its chain is all of it. A chain that says ≡ relates integers: each term is one, said once, by a line a link cites, or beside one in an equation such a line says |
 
 `L` is a list of line numbers, hypothesis labels and supposition labels,
 and nothing else: an item's sentence that a step needs as a fact is first
@@ -755,6 +782,13 @@ line 11 says gcd(a, gcd(b, c)) = 1 and fills both hypotheses that x and y
 are prime to n. The checker reports a line named twice in one list. The
 links of a calculation are each cited on their own, and two links may cite
 one line.
+
+**A combined function's type is said.** A citation that fills an item's
+function letter with a function made of others, `f + h`, `c·f` or `g ∘ f`,
+needs that function's type said by a line the step names or by a requires
+line: a `let` types only a name. A define of one argument by its rule,
+`let h(x) = 2·x + 0, for x ∈ [a, b]`, compared with a map, is read as the
+map `x ∈ [a, b] ↦ 2·x + 0`.
 
 **A list is in order.** Labels come first, sorted by their letters and
 then their number, and then lines, sorted by step number:
@@ -838,7 +872,8 @@ of
   above 0. A power's base is not zero unless its exponent is said in ℕ₀.
 
   The condition is the step's to write or cite wherever the operation is
-  written: in a claim, a requires line, a calculation row or a let's rule.
+  written: in a claim, a requires line, a calculation row, a let's rule or a
+  define's.
   It goes unwritten only where the page says it once:
     - of a term of numerals alone in plain arithmetic, numerals joined by
       +, −, ·, / and whole powers, that `arithmetic` decides: `3`, `1 − 2`
@@ -852,7 +887,11 @@ of
     - of a product, a quotient or a power to a numeral, 0 included, whose
       parts are each shown by this same rule, and for "not zero" a
       negation too. `x·2`, `−x` and `x⁰` are not zero where a line says
-      `x ≠ 0` or `x > 0`.
+      `x ≠ 0` or `x > 0`;
+    - of t where a line says `0 < |t|` or `|t| > 0`, and of |t| where a
+      line says `t ≠ 0` or `t > 0`, since |t| > 0 exactly when t ≠ 0. In
+      "if 0 < |x − c| < δ then |(f(x) − f(c))/(x − c) − L| < ε" the
+      condition shows x − c ≠ 0.
 
   Nothing else is worked out: `1 + x² > 0` and `(a − c)² + (b − d)² ≥ 0`
   are each a line. A theorem's own hypotheses and its `then` line are not
@@ -890,10 +929,10 @@ not a rule: its values are said by a line, as any function's are.
 `let k ∈ ℕ` is still cited for k ≥ 1 and k ≠ 0, which the line says beyond
 the membership. A citation made only for one of these memberships is a line
 doing no work, in a step's citation and in a requires line's reason alike,
-and the checker reports both. A step resting on a method uses each line it
-cites in the same sense: taken away, the method no longer decides the
-claim, or leaves one of its hypotheses unsaid
-(`checker::formulas::check_method_cites_used`). An item cited for a step
+and the checker reports both. A step uses each line it cites in the same
+sense, whatever its reason: taken away, the reason no longer gives the
+claim, or leaves something it asks unsaid (`checker::work::check_work`).
+An item cited for a step
 does work the same way: a step whose claim a line it cites already makes,
 `t ⊆ A  def:subset, from 3.4` where 3.4 says t ⊆ A, is refused, and
 `restate` is the word for it. Only the one statement is meant: n ≥ n is
@@ -1027,7 +1066,7 @@ numbers its rule gives them, and a line below it says any other numbers they
 are among, wider or narrower, as a step with its own reason:
 
 ```proof
-    let f(a) = (a^(p − 2)) mod p, for a ∈ {2, …, p − 2}               (D1)
+    let f(a) = (aᵖ⁻²) mod p, for a ∈ {2, …, p − 2}                    (D1)
           requires p − 2 ∈ ℕ: from 5.3
           reads the inverse of a modulo p
 ```
@@ -1066,6 +1105,12 @@ What follows the name tells a naming line from the `let` that takes any
 member: `let x ∈ ℝ` lets x be anything in ℝ, and `let m = gcd(s, w)` names
 this one number. The name is new, so the line is never read as assuming
 something of a letter already in use.
+
+A value a define names in words may be named in words: `let P be the Taylor
+polynomial of f of degree n at c` is `let P = the Taylor polynomial of f of
+degree n at c`, one line written two ways. `be the` names one object, where
+`be a` or `be an`, as in `let A be an n × m matrix over ℝ`, lets the letter
+be any member of a kind.
 
 Above a file's first theorem a name belongs to the whole file, and another
 file may import it (`import definition`). There it is a `define`, with `:=`:
@@ -1107,8 +1152,8 @@ step's claim against the item's conclusion, a cited line against one of the
 item's hypotheses, and a value the step gives the item, e := t(k) of a
 theorem whose e appears in its hypotheses alone. A line the step cites says
 it, or one of its requires lines, the `let` introducing the argument, or a
-membership said once. An argument holding a letter the formula binds needs
-nothing, since its binder says it of every value. A `let` with a reason is
+membership said once. An argument holding a letter the formula binds is
+asked where the formula is written (below). A `let` with a reason is
 read as a step: its reason cites a define or a theorem as a step does, owes
 the same memberships, and cites no line it does not need.
 
@@ -1123,8 +1168,13 @@ It is said by:
 - the membership rule, or numerals that place a in the domain, 3 ∈ {2, …,
   p − 2} where p ≥ 5.
 
-A letter the formula binds needs nothing. A recursion written and not read
-out asks its whole argument. A `join` writes nothing new, and asks nothing.
+A letter the formula binds needs nothing standing alone, since its binder
+says where it lies. A term built of one, R(K + j) under "for all j ∈ ℕ₀", is
+asked as a statement's is, whether or not the step cites the define: the
+binders and the membership rule say it, or any line in scope, `for all j ∈
+ℕ₀, K + j ∈ ℕ`, which the step need not cite. A recursion written and not read
+out asks its whole argument. A `join` or a `restate` writes nothing new, and
+asks nothing.
 
 **A step that does not cite a define keeps the name as a name.** `x₁ ∈ S`,
 from the define of S and lines saying x₁ ∈ [a, b] and f(x₁) < 0, uses what S
@@ -1173,12 +1223,13 @@ and cite nothing below it; a function's speak of its argument, a member of
 its domain. So a let stands below the lines its conditions rest on:
 
 ```proof
-1.  For all x ∈ ℝ, 1 + x² > 0.
-    ...
+7.5.  2·t ≠ 0
+      ...
 
-let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
-       requires for all x ∈ ℝ, 1 + x² > 0: from 1
-       reads the integrand of J(n)
+let m = min(1, ε/(2·t)), a real number                                (D3)
+       mun:min-real x := 1, y := ε/(2·t)
+       requires 2·t ≠ 0: from 7.5
+       reads the smaller of 1 and ε/(2·t)
 ```
 
 **The statement's lines show their conditions.** An `assume` line, and a
@@ -1223,7 +1274,7 @@ G, and the reader meets G before the fact. A define over the theorem's own
 number the index runs over.** `Σ(k = 1 to n) t(k)` of `let t(j) = j + 1, for
 j ∈ ℕ` applies t at 1, …, n, each in ℕ, and asks no requires line: the sum's
 range says it. `Σ(k = 0 to n) t(k)` applies t at 0, which its rule says
-nothing of, and is refused. The index of a limit, n of `S(n) → K as n → ∞`,
+nothing of, and is refused. The index of a limit, n of `lim(n → ∞) S(n) = K`,
 runs over ℕ, so a define on ℕ, ℕ₀ or ℤ may be applied there.
 
 **A map is a function without a name.** `the map sending x ∈ A to e` is read
@@ -1235,6 +1286,40 @@ says once. It may be given for an item's function letter, `thm:mean-value f
 then said of F(x). A map of several arguments, `the map sending i ∈ I, j ∈
 J, k ∈ K to e`, is read the same way at as many values. Written short, it
 lists them before the arrow, `i ∈ I, j ∈ J ↦ e`, the same map.
+
+**A function may be named by its rule**, as a textbook does: `the function P
+on A with P(x) = e` is the map sending x ∈ A to e, one formula with it. P is a
+letter of the phrase only, and names nothing outside it. A function of
+several arguments lists them, `the function P on A, B with P(x, y) = e`.
+
+**A value may be given by what it alone satisfies**: `the L ∈ ℝ such that f
+has derivative L at c` is the one member of ℝ that the statement after `such
+that` holds of. A step that says what it is cites
+`thm:stdlib/reasoning/the-one` with two lines: one saying the statement holds
+of a value v, and one saying it holds of no other member, `for all y ∈ ℝ, if
+f has derivative y at c then y = v`. The step's claim is then `(the L ∈ ℝ
+such that f has derivative L at c) = v`. Where nothing says there is exactly
+one, the term names nothing a step can use.
+
+**The domain of a function is written `the domain of f`**: the set f is
+defined on. Where a line gives f's type, `f : A → B`, the step `the domain of
+f = A` cites `mun:stdlib/functions/function-domain`.
+
+**Functions combine at each point**, as a textbook adds them. `f + g`,
+`f − g` and `f·g` are the functions whose value at x is f(x) + g(x),
+f(x) − g(x) and f(x)·g(x), on the set where both are defined, `(the domain
+of f) ∩ (the domain of g)`. A number beside a function acts at every point:
+`c·f`, `f + C`, `C + f`, `f − C` and `C − f` are the functions with values
+c·f(x), f(x) + C and so on, on the domain of f. Which is meant is read from
+what the sides are, as for matrices: `f + g` adds functions where the lines
+give f and g as functions, and numbers otherwise. A step that applies one at
+x says that x is in the domain, as for any function: `(f + g)(x) = f(x) +
+g(x)` cites `mun:stdlib/functions/function-sum-value`, and `the domain of
+f + g` is given by `mun:stdlib/functions/function-sum-domain`. A power of a
+function, `f^2`, is refused: in trigonometry it is f(x)², and where
+functions are iterated it is f(f(x)), and a reader cannot tell which. The
+square of the values is written `f·f`. A quotient of functions, `f/g`, is
+refused until a theorem needs it.
 
 **A matrix is declared with its size.** `let A be an n × m matrix over ℝ`
 introduces A, with n rows and m columns, and `over ℂ` gives it complex
@@ -1376,7 +1461,7 @@ written: a matrix power takes an exponent in ℕ₀.
 **A polynomial says what it takes.** `let p : ℂ → ℂ be a polynomial` says
 what p's argument ranges over, and so does a define: `let p(t) = det(t·I −
 A), for t ∈ ℂ`. p is a polynomial when there are n ∈ ℕ₀ and c : {0, …, n} →
-ℂ with p(t) = Σ(k = 0 to n) c(k)·t^k for every t in p's domain. A step
+ℂ with p(t) = Σ(k = 0 to n) c(k)·t^k for every t ∈ ℂ. A step
 citing the definition obtains the coefficients. p is applied only to
 members of its domain, so p(A) of a matrix A is not written. The page
 writes the sum with A, Σ(k = 0 to n) c(k)·A^k, which is how Cayley–Hamilton
@@ -1428,6 +1513,25 @@ values: a combination no rule covers, or one two rules cover, is a defect.
 A rule may reach back further than one, `F(k + 2) = F(k + 1) + F(k)` beside
 `F(0) = 0` and `F(1) = 1`. An index over ℕ starts at 1, as the harmonic
 numbers do, `H(1) = 1, H(k + 1) = H(k) + 1/(k + 1), for k ∈ ℕ`.
+
+A recursion may give functions, and may define a symbol:
+
+```proof
+define repeated-shift: f♯⁽⁰⁾ = f,
+       f♯⁽ᵏ⁺¹⁾ = the function g on ℝ with g(x) = f♯⁽ᵏ⁾(x + 1),
+       for f a function from reals to reals, k ∈ ℕ₀    (D1)
+       reads f moved k to the left
+```
+
+Each rule's head is the symbol at its index: the raised run in brackets
+stands where a bracketed argument would, after the mark where the symbol
+has one, `f♯⁽ᵏ⁺¹⁾`, or straight after the slot where it has none. The k-th
+derivative, `f⁽⁰⁾ = f, f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′`, is written this way, and is refused
+until the database's `nth-derivative`, which writes its pattern today, is
+removed. f, written bare in every head, is a parameter. The values are
+functions, and the rules are read as any recursion's are: one value at each
+index, and each call below its head. A step that needs f♯⁽ᵏ⁺¹⁾ writes it and
+cites the define. It is in scope as any symbol define is.
 
 A rule says its value from values of this name or another the define gives,
 from its own letters, and from what was named before the define. Each value
@@ -1511,11 +1615,21 @@ define triangular-number: n is a triangular number means
 
 After `define` come the name the phrase is imported and cited by, a colon,
 the phrase, `means`, and the meaning, which is a statement. The phrase opens
-with a letter, `is`, and `a` or `an`. A letter in it is a slot, where a term
+with a letter and then one of three things: `is a` or `is an` and a noun, as
+`n is a triangular number`; `is` and another word, as `U is open` or `f is
+continuous on D`; or a verb, as `f tends to L at c` or `f has derivative L at
+c`; or, for a phrase that binds a letter, a word and a bracket, as
+`lim(x → a) f(x) = L` (below). A letter in it is a slot, where a term
 goes; a word of two letters or more is a word; and a letter joined to the
 word after it by a hyphen is an attached slot, the p of `H is a Sylow
 p-subgroup of G`, which takes one letter or one numeral and nothing longer.
-A phrase has any number of slots, never two side by side. Its slots are
+A phrase has any number of slots, and a word stands between any two,
+unless `«…»` marks letters as slots side by side: `M is the midpoint of
+«AB»` has the slots M, A and B, and `△«PQR» is isosceles` has P, Q and R
+after the △. A use writes them without the marks, `M is the midpoint of
+AB`, as the pattern `_ is the midpoint of __` the define makes does. The marks hold
+two letters or more and no other letter, and the word may write a symbol
+before or after them. They are needed only where slots touch. Its slots are
 the letters its meaning leaves free: a letter of the phrase the meaning does
 not use, or one the meaning uses and the phrase does not write, is a defect.
 What a slot takes is what the meaning says it is, and a meaning that leaves
@@ -1538,20 +1652,139 @@ define clique: W is a clique in E of size at least n means
        reads W has at least n points, and every pair of them is in E
 ```
 
-Each piece after `where`, between commas, is `<slot> is a set` or `<slot> is
-a function from <things> to <things>`, things being numbers or points. It
+Each piece after `where`, between commas, is `<slot> is a set`, `<slot> is
+a point`, `<slot> is a number` or `<slot> is a function from <things> to
+<things>`, things being numbers or points; or a list of slots, `M, A and B
+are points` or `ξ, c and x are numbers`. `|AM|` is a
+distance only of points, and otherwise the absolute value of a product, so
+a meaning that writes it says what its letters are: `M is the midpoint of
+«AB» means … |AM| = |MB|, where M, A and B are points`. A piece
 says a kind and no fact. The meaning is what follows `means`, up to the
 comma before `where`, and a fact the phrase should bring, such as `W is
 finite`, is written in the meaning. A `where` part names only slots, each
 once, and only a slot the meaning does not settle by itself; naming one it
-settles already is a defect. Slots the meaning relates share what it leaves
-open: here W holds things of any sort, and E holds sets of those things.
+settles already is a defect, except in a phrase another notation writes too
+(below), which names them all. Slots the meaning relates share what it leaves
+open: here W holds things of any sort, and E holds sets of those things. A
+piece may also say what a letter its quantifiers bound ranges over, `ε, δ
+range over ℝ`, so the meaning may write `for all ε > 0`.
+
+**A long meaning may be followed by sentences** in place of a `where`
+part, so that it is not one long sentence. The meaning ends with a full
+stop, and each sentence after it says one thing:
+
+- `ε, δ and x range over ℝ.` says what letters range over. For a letter a
+  quantifier binds, it is the range a `where` part gives (`ε, δ range over
+  ℝ`). A letter no quantifier binds is bound by it: "for all x ∈ ℝ" is put
+  around the smallest statement holding every x. That is where a textbook
+  means it in "if 0 < |x − a| < δ then |f(x) − L| < ε", which leaves it
+  unwritten.
+- `δ is also chosen with P.` adds P to what the `there exists` introducing
+  δ asks of it: the meaning's `there exists δ > 0 such that Q` becomes
+  `there exists δ > 0 such that P and Q`.
+- `f is a function from numbers to numbers.`, `W is a set.`, and any other
+  piece a `where` part may hold, each as a sentence.
+
+The formula is the one the meaning written out in full gives, so a step
+citing the define meets the same statement either way. A sentence naming a
+letter the meaning does not write, a range for a letter given twice, or `is
+also chosen` for a letter no `there exists` introduces is a defect.
 
 Every phrase also gives its negation: `4 is not a triangular number` is
 `not (4 is a triangular number)`, one formula written two ways, so the not
 is the whole meaning's, and π is not a triangular number because π ∉ ℕ. A
+phrase with a verb is negated with `does not` and the verb's plain form: `f
+does not tend to L at c` is `not (f tends to L at c)`, and `f does not have
+derivative L at c` is `not (f has derivative L at c)`. A
 phrase whose own words write "and" or "or", `d is a common divisor of a and
 b`, is bracketed beside "and" and "or" as betweenness is (Formulas).
+
+**A phrase may be one another notation writes, of things of another sort.**
+`P is between A and B` is said of points, and the library says it of numbers
+too:
+
+```proof
+define between-numbers: ξ is between c and x means
+       (c < ξ and ξ < x) or (x < ξ and ξ < c),
+       where ξ, c and x are numbers                                    (D4)
+       reads ξ lies strictly between c and x, whichever is the smaller
+```
+
+What stands in the slots says which is meant, as it says whether `|x|` is an
+absolute value or a size. So the define says in its `where` part what every
+slot is, the ones its meaning would settle among them: the sorts that tell
+two meanings apart are on the page and not worked out. A notation record says
+them in its `sort` field. Some slot must take a sort the other notation does
+not take there. Two phrases of numbers may not be written alike, and leaving
+a slot unsaid is a defect at the define too. Where a file has both, a
+letter in one says what it is before it stands there, `let P be a point` or
+`let ξ ∈ ℝ`. Two things are never shared: a symbol, `f′`, and `P is a point`,
+which is how a line says what P is.
+
+**A phrase may bind a letter**, as a limit binds x:
+
+```proof
+define limit: lim(x → a) f(x) = L means
+       for all ε > 0, there exists δ > 0 such that if 0 < |x − a| < δ then |f(x) − L| < ε.
+       ε, δ and x range over ℝ.
+       δ is also chosen with (a − δ, a + δ) ∖ {a} ⊆ the domain of f.
+       f is a function from numbers to numbers.                         (D1)
+       reads f(x) is as close to L as wanted for every x ≠ a close enough to a
+```
+
+The letter written before the arrow is bound, not a slot. It is written
+once more, as the argument of the slot after the bracket, and nowhere else,
+as `the function P on A with P(x) = e` writes P twice. So `lim(t → c) g(t)
+= M` is the same formula with t for x, and a use's letter never meets one
+inside the meaning. The slots are a, f and L. In `lim(x → a)`, what follows the bracket is a
+slot applied to the bound letter and nothing else: `lim(x → 2) (x² + 3x) =
+10` does not read. The function is named first, `let g be the function on ℝ
+with g(x) = x² + 3x`, and then `lim(x → 2) g(x) = 10`. The whole sentence is
+the statement, and `lim(x → a) f(x)` alone is not a term. Its negation is
+written with `≠`: `lim(x → a) f(x) ≠ L` is `not (lim(x → a) f(x) = L)`.
+After "not" the phrase takes brackets, as a phrase in words does.
+
+**A sequence's limit is a phrase of the same kind**, with ∞ where the point
+stands:
+
+```proof
+define sequence-limit: lim(n → ∞) x(n) = L means
+       for all ε > 0, there exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
+       n ranges over ℕ. ε ranges over ℝ.
+       x is a function from numbers to numbers.                         (D1)
+       reads x(n) is as close to L as wanted from some n on
+```
+
+The slots are x and L. What follows the bracket may be any formula in n:
+`lim(n → ∞) 1/n = 0` is said of the sequence sending n ∈ ℕ to 1/n. The
+formula's conditions are asked for every n ∈ ℕ. `lim(n → ∞) x(n) ≠ L` is its
+negation.
+
+**A symbol may bind a letter**, as a series does:
+
+```proof
+define series: Σ(k = m to ∞) t(k) is
+       the L ∈ ℝ such that lim(n → ∞) Σ(k = m to n) t(k) = L,
+       for m ∈ ℕ₀, t a function from numbers to reals                   (D2)
+       reads the limit of the sums of the first terms
+```
+
+A series is a term. What follows the bracket may be any formula in k, and
+its conditions are asked for every whole number k from m on. Where the sums
+have no limit, the term names nothing a step can use.
+
+An integral binds its letter after the `d`:
+
+```proof
+define integral: ∫(a to b) f(t) dt is
+       the I ∈ ℝ such that f has integral I from a to b,
+       for a ∈ ℝ, b ∈ ℝ, f a function from numbers to reals            (D3)
+       reads the integral of f from a to b
+```
+
+What stands between the bracket and the `d` may be any formula in t, and its
+conditions are asked for every t ∈ [a, b]. Where f has no integral from a to
+b, as when b < a, the term names nothing a step can use.
 
 A define of a phrase is an item of its file. A step uses what the phrase
 means by citing it, by its label in its own file, `D1 n := 6, from 2`, and
@@ -1571,6 +1804,55 @@ tells a reader something, and unfolding a local name tells them nothing, while
 costing fifteen bridging steps that each put back the long expression the name
 was introduced to avoid.
 
+**A define may name a value in words**, a noun phrase that opens with `the`,
+and say what the value is:
+
+```proof
+define shift: the shift of f by h is the function g on ℝ with g(x) = f(x + h),
+       for f a function from reals to reals, h ∈ ℝ    (D2)
+       reads f moved h to the left
+```
+
+After the name and colon come the phrase, `is`, the value, which is a term,
+and a `for` part. Slots are read as in a phrase that names a statement: a
+letter is a slot, a longer run is a word, and two slots never stand side by
+side. Every slot is a letter the value uses, and every letter the value
+leaves free is a slot. The `for` part gives each slot, in order, what it must
+be: in or inside a set, `n ∈ ℕ₀`, as a function define's arguments are, or a
+function, `f a function from reals to reals`. A condition may speak of the
+slots before it: the Taylor polynomial of f of degree n at c asks `c ∈ the
+domain of f⁽ⁿ⁾`.
+
+The phrase stands wherever a term may: `let s be the shift of f by h`, then
+`s(x)`; or in place, `(the shift of f by h)(x)`. A step that needs the value
+cites the define, `D2` in its own file or `def:shift` in another, with a `requires` line
+for each `for` condition the page does not say once, as for a function
+define's domain. In a step citing the define, the phrase and its value are
+one formula. It is in scope as a phrase that names a statement is: in its own
+file below the define, and in each file that imports it.
+
+**A define may name a symbol.**
+
+```proof
+define difference: f† is the function g on ℝ with g(x) = f(x + 1) − f(x),
+       for f a function from reals to reals    (D1)
+       reads the forward difference of f
+```
+
+This gives `f†` its meaning as a noun-phrase define gives its words theirs.
+The pattern is a slot with a mark after it, `f′`, `f*` or `f†`, perhaps
+followed by an index raised in brackets, `f†⁽ᵏ⁾`, or a slot with the index
+alone, `f⁽ᵏ⁾`. The `for` part says what each slot takes. A mark is one
+character that is no letter, digit, bracket, or raised or lowered
+character, and no token another notation writes, so a symbol reads one way
+only. A symbol whose pattern another notation already writes is refused,
+whatever its slots take: a define never overrides a meaning. The derivative, `define
+derivative: f′ is …`, is refused until the library stage removes the database's `derivative`, which
+writes `_′` today. A file writes the symbol only where it defines it above
+or imports it, `import definition stdlib/calculus/derivative`. Elsewhere
+`f′` is a name, as P′ is a point beside P. Within its scope `f′′` is the
+symbol applied twice.
+
 **A define is followed by a `reads` line** giving, in words, what the name
 means: one line, directly under the define, required on every one. Because a
 define states only what its name is, the acceptance test has nothing to check
@@ -1578,6 +1860,26 @@ about it, and
 a reader can meet a construction with no idea why it is there. The subsets
 proof is where this was noticed: it named one half of a split and wrote the
 other half out in full, so the two halves did not look like two halves.
+
+**A phrase define may carry a `decided` line** under its `reads` line,
+naming the methods that decide the phrase where every term it is said of is
+a closed numeral expression: `decided arithmetic, inspection` under `define
+odd: n is odd means n ∈ ℤ and not (2 divides n)` lets `requires 5 is odd:
+arithmetic` stand. It does for a define what the `decided` field does for a
+record (`DATABASE.md`).
+
+**A phrase define may carry a `commutes` line** under its `reads` line,
+naming two of its slots whose order does not matter: `commutes A and B`
+under `define midpoint: M is the midpoint of «AB» means M is between A and B
+and |AM| = |MB|` makes "M is the midpoint of AB" and "M is the midpoint of
+BA" one claim, matched in either order with no step, as a record's
+`commutes` field does (`DATABASE.md`). The checker swaps the two slots in
+the meaning and holds that the result is the same claim, by the swaps the
+meaning's own notations allow and by turning equations: "M is between B and
+A" is "M is between A and B", and |BM| = |MA| is |AM| = |MB| turned round. A
+`commutes` line whose swap changes the meaning, as it would of `|AM| =
+2|MB|`, is a defect, and so is one naming a letter that is no slot of the
+phrase.
 
 **A block opener may carry a `note` line** saying in one line what the block
 is doing. That is the only prose in a proof that is not about a single named
@@ -1709,7 +2011,7 @@ in its place.
 
 **Spellings of one formula are one formula, wherever they stand.** The
 page may write one fact more than one way: `x > 0` and `0 < x`, `x²`
-and `x^2`, a product over `k ∈ {1, …, n}` and from `k = 1 to n`,
+and `x^2`, `aᵏ⁺¹` and `a^(k + 1)`, a product over `k ∈ {1, …, n}` and from `k = 1 to n`,
 `X ⊆ A` and `X ∈ 𝒫A`, `P is on line AB` and `P ∈ line AB`, and
 `P is not on line AB` and `P ∉ line AB`. Each pair is one formula
 wherever the tools compare two: a claim and the instance it must be, a

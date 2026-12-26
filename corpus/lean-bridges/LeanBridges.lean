@@ -8,7 +8,6 @@ public import Numbers
 public import Sums
 public import PowerTactics
 public import Logarithms
-public import Calculus
 public import Functions
 public import Sets
 public import Groups
@@ -17,6 +16,7 @@ public import Matrices
 public import Geometry
 public import Polynomials
 public import ZF
+public import Reasoning
 
 /-!
 # The bridges a generated proof uses

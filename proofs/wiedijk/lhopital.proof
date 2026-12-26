@@ -1,18 +1,27 @@
-import theorem            stdlib/calculus/cauchy-mean-value
-import theorem            stdlib/calculus/continuous-extension
-import theorem            stdlib/calculus/rolle-on-part
-import definition         stdlib/calculus/limit-at
+import theorem            stdlib/derivatives/cauchy-mean-value
+import theorem            stdlib/derivatives/continuous-extension
+import theorem            stdlib/derivatives/rolle-on-part
+import definition         stdlib/limits/limit
 import definition         stdlib/calculus/interval
 import definition         stdlib/calculus/open-interval
 import mundane theorem    stdlib/calculus/closed-within-open
-import mundane theorem    stdlib/calculus/continuous-on-part
-import mundane theorem    stdlib/calculus/derivative-local
-import mundane theorem    stdlib/calculus/derivative-real-on
-import mundane theorem    stdlib/calculus/differentiable-on-part
-import mundane theorem    stdlib/calculus/open-interval-open
+import theorem            stdlib/continuity/continuous-on-part
+import theorem            stdlib/derivatives/derivative-local-on
+import theorem            stdlib/derivatives/derivative-value
+import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/derivatives/derivative
+import definition         stdlib/derivatives/differentiable-on
+import definition         stdlib/continuity/continuous-on
+import definition         stdlib/calculus/open
+import mundane theorem    stdlib/limits/punctured-interval-member
+import mundane theorem    stdlib/functions/function-domain
+import mundane theorem    stdlib/numbers/abs-positive
+import mundane theorem    stdlib/derivatives/derivative-real-on
+import mundane theorem    stdlib/derivatives/differentiable-on-part
+import mundane theorem    stdlib/derivatives/open-interval-open
 import mundane theorem    stdlib/calculus/open-interval-real
-import mundane theorem    stdlib/calculus/open-within-closed
-import mundane theorem    stdlib/calculus/open-without-point
+import mundane theorem    stdlib/derivatives/open-within-closed
+import mundane theorem    stdlib/derivatives/open-without-point
 import mundane theorem    stdlib/functions/function-into
 import definition         stdlib/numbers/abs
 import mundane theorem    stdlib/numbers/unequal-cases
@@ -54,14 +63,17 @@ theorem cauchy-quotient
     contradiction
     suppose G(p) = G(q)                                               (S)
 
-    3.1.  ξ ∈ (p, q). G′(ξ) = 0.
+    3.1.  ξ ∈ (p, q). G has derivative 0 at ξ.
           obtain ξ: thm:rolle-on-part D := E, a := p, b := q, f := G, from H1, H5, H6, H11, S, 2
 
     3.2.  ξ ∈ U
           mun:in-subset, from H7, 3.1
 
-    3.3.  G′(ξ) ≠ 0
-          instantiate t := ξ in H14, from 3.2, contradicting 3.1
+    3.3.  G′(ξ) = 0
+          thm:derivative-value D := E, f := G, c := ξ, L := 0, from H1, 3.1
+
+    3.4.  G′(ξ) ≠ 0
+          instantiate t := ξ in H14, from 3.2, contradicting 3.3
 
 4.  ξ ∈ (p, q). (F(q) − F(p))·G′(ξ) = (G(q) − G(p))·F′(ξ).
     obtain ξ: thm:cauchy-mean-value D := E, a := p, b := q, f := F, g := G,
@@ -165,8 +177,8 @@ lemma quotient-two-points
     4.5.  G(v) ≠ G(u). There is ξ ∈ (v, u) with (F(u) − F(v))/(G(u) − G(v)) = F′(ξ)/G′(ξ).
           thm:cauchy-quotient E := (a, b), U := (a, b) ∖ {u}, p := v, q := u,
             from C1, H10, H11, H12, 1, 2, 4.1, 4.4
-          requires F is continuous on [v, u]: mun:continuous-on-part D := (a, b), S := [v, u], from H8, 1, 4.1
-          requires G is continuous on [v, u]: mun:continuous-on-part D := (a, b), S := [v, u], from H9, 1, 4.1
+          requires F is continuous on [v, u]: thm:continuous-on-part D := (a, b), E := [v, u], from H8, 1, 4.1
+          requires G is continuous on [v, u]: thm:continuous-on-part D := (a, b), E := [v, u], from H9, 1, 4.1
 
     4.6.  G(v) ≠ G(u)
           restate 4.5
@@ -247,8 +259,8 @@ lemma quotient-two-points
     4.20. G(u) ≠ G(v). There is ξ ∈ (u, v) with (F(v) − F(u))/(G(v) − G(u)) = F′(ξ)/G′(ξ).
           thm:cauchy-quotient E := (a, b), U := (a, b) ∖ {u}, p := u, q := v,
             from C2, H10, H11, H12, 1, 2, 4.16, 4.19
-          requires F is continuous on [u, v]: mun:continuous-on-part D := (a, b), S := [u, v], from H8, 1, 4.16
-          requires G is continuous on [u, v]: mun:continuous-on-part D := (a, b), S := [u, v], from H9, 1, 4.16
+          requires F is continuous on [u, v]: thm:continuous-on-part D := (a, b), E := [u, v], from H8, 1, 4.16
+          requires G is continuous on [u, v]: thm:continuous-on-part D := (a, b), E := [u, v], from H9, 1, 4.16
 
     4.21. G(u) ≠ G(v)
           restate 4.20
@@ -305,8 +317,8 @@ lemma quotient-between
   let g : (a, b) ∖ {c} → ℝ                                            (H5)
   assume f is differentiable on (a, b) ∖ {c}                          (H6)
   assume g is differentiable on (a, b) ∖ {c}                          (H7)
-  assume f tends to 0 at c                                            (H8)
-  assume g tends to 0 at c                                            (H9)
+  assume lim(t → c) f(t) = 0                                          (H8)
+  assume lim(t → c) g(t) = 0                                          (H9)
   assume for all t ∈ (a, b) ∖ {c}, g′(t) ≠ 0                          (H10)
   let x ∈ (a, b) ∖ {c}                                                (H11)
   then g(x) ≠ 0. There is ξ ∈ (a, b) ∖ {c} with |ξ − c| < |x − c| and f(x)/g(x) = f′(ξ)/g′(ξ).
@@ -443,19 +455,19 @@ let G(t) = 0       if t = c
     requires (a, b) is open: mun:open-interval-open
 
 17. F is differentiable on (a, b) ∖ {c}
-    mun:derivative-local D := (a, b) ∖ {c}, E := (a, b), U := (a, b) ∖ {c},
+    thm:derivative-local-on D := (a, b) ∖ {c}, E := (a, b), U := (a, b) ∖ {c},
       from H6, 1, 2, 3, 4, 8, 11, 16
 
 18. For all t ∈ (a, b) ∖ {c}, F′(t) = f′(t).
-    mun:derivative-local D := (a, b) ∖ {c}, E := (a, b), U := (a, b) ∖ {c},
+    thm:derivative-local-on D := (a, b) ∖ {c}, E := (a, b), U := (a, b) ∖ {c},
       from H6, 1, 2, 3, 4, 8, 11, 16
 
 19. G is differentiable on (a, b) ∖ {c}
-    mun:derivative-local D := (a, b) ∖ {c}, E := (a, b), U := (a, b) ∖ {c}, f := g, F := G,
+    thm:derivative-local-on D := (a, b) ∖ {c}, E := (a, b), U := (a, b) ∖ {c}, f := g, F := G,
       from H7, 1, 2, 3, 4, 9, 13, 16
 
 20. For all t ∈ (a, b) ∖ {c}, G′(t) = g′(t).
-    mun:derivative-local D := (a, b) ∖ {c}, E := (a, b), U := (a, b) ∖ {c}, f := g, F := G,
+    thm:derivative-local-on D := (a, b) ∖ {c}, E := (a, b), U := (a, b) ∖ {c}, f := g, F := G,
       from H7, 1, 2, 3, 4, 9, 13, 16
 
 21. For all t ∈ (a, b) ∖ {c}, G′(t) ≠ 0.
@@ -560,16 +572,16 @@ theorem lhopital
   let g : (a, b) ∖ {c} → ℝ                                            (H6)
   assume f is differentiable on (a, b) ∖ {c}                          (H7)
   assume g is differentiable on (a, b) ∖ {c}                          (H8)
-  assume f tends to 0 at c                                            (H9)
-  assume g tends to 0 at c                                            (H10)
+  assume lim(x → c) f(x) = 0                                          (H9)
+  assume lim(x → c) g(x) = 0                                          (H10)
   assume for all x ∈ (a, b) ∖ {c}, g′(x) ≠ 0                          (H11)
   let q(x) = f′(x)/g′(x), for x ∈ (a, b) ∖ {c}                        (D1)
          reads the quotient of the derivatives
   let r(x) = f(x)/g(x), for x ∈ (a, b) ∖ {c}                          (D2)
          requires g(x) ≠ 0: lem:quotient-between f := f, from H3, H7, H8, H9, H10, H11
          reads the quotient of the functions
-  assume q tends to L at c                                            (H12)
-  then r tends to L at c
+  assume lim(x → c) q(x) = L                                          (H12)
+  then lim(x → c) r(x) = L
 
 1.  (a, b) ⊆ ℝ
     mun:open-interval-real
@@ -604,62 +616,81 @@ theorem lhopital
     mun:function-into, from 7
     requires r is a function on (a, b) ∖ {c}: from D2
 
-9.  For all ε > 0, there exists δ > 0 such that |q(x) − L| < ε
-    for all x ∈ (a, b) ∖ {c} with (x ≠ c and |x − c| < δ).
-    def:limit-at D := (a, b) ∖ {c}, f := q, from H12, 2, 5
+9.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of q, and (|q(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    def:limit a := c, f := q, from H12
 
-10. For all ε > 0, there exists δ > 0 such that |r(x) − L| < ε
-    for all x ∈ (a, b) ∖ {c} with (x ≠ c and |x − c| < δ).
+10. For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of r, and (|r(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
     proof
     let ε ∈ ℝ                                                         (K1)
     assume ε > 0                                                      (A1)
 
-    10.1.  There exists δ > 0 such that |q(x) − L| < ε
-           for all x ∈ (a, b) ∖ {c} with (x ≠ c and |x − c| < δ).
+    10.1.  There exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of q, and (|q(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
            instantiate ε := ε in line 9, from A1
 
-    10.2.  δ ∈ ℝ. δ > 0.
-           For all x ∈ (a, b) ∖ {c} with (x ≠ c and |x − c| < δ), |q(x) − L| < ε.
+    10.2.  δ ∈ ℝ. δ > 0. (c − δ, c + δ) ∖ {c} ⊆ the domain of q. For all x ∈ ℝ with 0 < |x − c| < δ, |q(x) − L| < ε.
            obtain δ from line 10.1
 
-    10.3.  For all x ∈ (a, b) ∖ {c} with (x ≠ c and |x − c| < δ), |r(x) − L| < ε.
+    10.3.  (c − δ, c + δ) ∖ {c} ⊆ (a, b) ∖ {c}
+           substitute
+             (c − δ, c + δ) ∖ {c} ⊆ the domain of q      10.2
+             (c − δ, c + δ) ∖ {c} ⊆ (a, b) ∖ {c}         mun:function-domain f := q, from 5
+
+    10.4.  (c − δ, c + δ) ∖ {c} ⊆ the domain of r
+           substitute
+             (c − δ, c + δ) ∖ {c} ⊆ (a, b) ∖ {c}         10.3
+             (c − δ, c + δ) ∖ {c} ⊆ the domain of r      mun:function-domain f := r, from 8
+
+    10.5.  For all x ∈ ℝ with 0 < |x − c| < δ, |r(x) − L| < ε.
            proof
-           let x ∈ (a, b) ∖ {c}                                       (K2)
-           assume x ≠ c and |x − c| < δ                               (A2)
+           let x ∈ ℝ                                                  (K2)
+           assume 0 < |x − c| < δ                                     (A2)
 
-           10.3.1.  ξ ∈ (a, b) ∖ {c}. |ξ − c| < |x − c| and f(x)/g(x) = f′(ξ)/g′(ξ).
-                    obtain ξ: lem:quotient-between, from H3, H7, H8, H9, H10, H11, K2
-                    requires g(x) ≠ 0: from 6
+           10.5.1.  x ∈ (c − δ, c + δ) ∖ {c}
+                    mun:punctured-interval-member a := c, from A2
 
-           10.3.2.  |ξ − c| < δ
-                    transitivity, from 10.3.1, A2
+           10.5.2.  x ∈ (a, b) ∖ {c}
+                    mun:in-subset, from 10.3, 10.5.1
 
-           10.3.3.  ξ ∈ (a, b) and ξ ≠ c
-                    mun:remove-member, from 10.3.1
+           10.5.3.  ξ ∈ (a, b) ∖ {c}. |ξ − c| < |x − c| and f(x)/g(x) = f′(ξ)/g′(ξ).
+                    obtain ξ: lem:quotient-between, from H3, H7, H8, H9, H10, H11, 10.5.2
+                    requires g(x) ≠ 0: instantiate x := x in line 6, from 10.5.2
 
-           10.3.4.  |q(ξ) − L| < ε
-                    instantiate x := ξ in line 10.2, from 10.3.1, 10.3.2, 10.3.3
+           10.5.4.  |ξ − c| < δ
+                    transitivity, from 10.5.3, A2
 
-           10.3.5.  q(ξ) = f′(ξ)/g′(ξ)
-                    D1, from 10.3.1
-                    requires g′(ξ) ≠ 0: instantiate x := ξ in H11, from 10.3.1
+           10.5.5.  ξ ∈ (a, b) and ξ ≠ c
+                    mun:remove-member, from 10.5.3
 
-           10.3.6.  r(x) = f(x)/g(x)
-                    D2, from K2
-                    requires g(x) ≠ 0: from 6
+           10.5.6.  ξ − c ≠ 0
+                    algebra, from 10.5.5
 
-           10.3.7.  r(x) = q(ξ)
+           10.5.7.  0 < |ξ − c|
+                    mun:abs-positive x := ξ − c, from 10.5.6
+
+           10.5.8.  |q(ξ) − L| < ε
+                    instantiate x := ξ in line 10.2, from 10.5.4, 10.5.7
+
+           10.5.9.  q(ξ) = f′(ξ)/g′(ξ)
+                    D1, from 10.5.3
+                    requires g′(ξ) ≠ 0: instantiate x := ξ in H11, from 10.5.3
+
+           10.5.10. r(x) = f(x)/g(x)
+                    D2, from 10.5.2
+                    requires g(x) ≠ 0: instantiate x := x in line 6, from 10.5.2
+
+           10.5.11. r(x) = q(ξ)
                     calculation
-                      r(x) = f(x)/g(x)          10.3.6
-                           = f′(ξ)/g′(ξ)        10.3.1
-                           = q(ξ)               10.3.5
+                      r(x) = f(x)/g(x)          10.5.10
+                           = f′(ξ)/g′(ξ)        10.5.3
+                           = q(ξ)               10.5.9
+                    requires x ∈ (a, b) ∖ {c}: from 10.5.2
 
-           10.3.8.  |r(x) − L| < ε
-                    substitute r(x) = q(ξ) (line 10.3.7) into line 10.3.4
+           10.5.12. |r(x) − L| < ε
+                    substitute r(x) = q(ξ) (line 10.5.11) into line 10.5.8
+                    requires x ∈ (a, b) ∖ {c}: from 10.5.2
 
-    10.4.  There exists δ > 0 such that |r(x) − L| < ε
-           for all x ∈ (a, b) ∖ {c} with (x ≠ c and |x − c| < δ).
-           exhibit, from 10.2, 10.3
+    10.6.  There exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of r, and (|r(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+           exhibit, from 10.2, 10.4, 10.5
 
-11. r tends to L at c
-    def:limit-at D := (a, b) ∖ {c}, f := r, from 2, 8, 10
+11. lim(x → c) r(x) = L
+    def:limit a := c, f := r, from 10

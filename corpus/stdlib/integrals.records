@@ -1,0 +1,96 @@
+# Standard library: integrals
+#
+# The integral of a function from a to b, by its sums over divisions of
+# [a, b]. What an integral is, `f has integral I from a to b` and
+# `∫(a to b) f(t) dt`, is a define of corpus/stdlib/integrals.proof, and has
+# no record.
+#
+# One record per item, in the format DATABASE.md describes. A proof imports
+# each item it cites, `import <header> stdlib/integrals/<name>`. Every item
+# is proved in Parley, and both its proofs name that proof.
+
+theorem division-exists
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let δ ∈ ℝ                                                           (H4)
+  assume δ > 0                                                        (H5)
+  then        there is m ∈ ℕ with there is x : {0, …, m} → [a, b] with x cuts a to b into m pieces shorter than δ
+  metamath-proof stdlib/integrals/division-exists
+  lean-proof  stdlib/integrals/division-exists
+
+theorem shorter-division
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let n ∈ ℕ                                                           (H3)
+  let p : {0, …, n} → [a, b]                                          (H4)
+  let δ ∈ ℝ                                                           (H5)
+  let γ ∈ ℝ                                                           (H6)
+  assume δ ≤ γ                                                        (H7)
+  assume p cuts a to b into n pieces shorter than δ                   (H8)
+  then        p cuts a to b into n pieces shorter than γ
+  metamath-proof stdlib/integrals/shorter-division
+  lean-proof  stdlib/integrals/shorter-division
+
+theorem integral-order
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let D ⊆ ℝ                                                           (H4)
+  let E ⊆ ℝ                                                           (H5)
+  assume [a, b] ⊆ D                                                   (H6)
+  assume [a, b] ⊆ E                                                   (H7)
+  let f : D → ℝ                                                       (H8)
+  let g : E → ℝ                                                       (H9)
+  assume for all u ∈ [a, b], f(u) ≤ g(u)                              (H10)
+  let I ∈ ℝ                                                           (H11)
+  let J ∈ ℝ                                                           (H12)
+  assume f has integral I from a to b                                 (H13)
+  assume g has integral J from a to b                                 (H14)
+  then        I ≤ J
+  metamath-proof stdlib/integrals/integral-order
+  lean-proof  stdlib/integrals/integral-order
+
+theorem integral-unique
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let D ⊆ ℝ                                                           (H4)
+  assume [a, b] ⊆ D                                                   (H5)
+  let f : D → ℝ                                                       (H6)
+  let I ∈ ℝ                                                           (H7)
+  let J ∈ ℝ                                                           (H8)
+  assume f has integral I from a to b                                 (H9)
+  assume f has integral J from a to b                                 (H10)
+  then        I = J
+  metamath-proof stdlib/integrals/integral-unique
+  lean-proof  stdlib/integrals/integral-unique
+
+theorem integral-value
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let D ⊆ ℝ                                                           (H4)
+  assume [a, b] ⊆ D                                                   (H5)
+  let f : D → ℝ                                                       (H6)
+  let I ∈ ℝ                                                           (H7)
+  assume f has integral I from a to b                                 (H8)
+  then        ∫(a to b) f(t) dt = I
+  metamath-proof stdlib/integrals/integral-value
+  lean-proof  stdlib/integrals/integral-value
+
+theorem integral-of-an-equal-function
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let D ⊆ ℝ                                                           (H3)
+  let E ⊆ ℝ                                                           (H4)
+  let f : D → ℝ                                                       (H5)
+  let g : E → ℝ                                                       (H6)
+  assume [a, b] ⊆ D                                                   (H7)
+  assume [a, b] ⊆ E                                                   (H8)
+  assume for all u ∈ [a, b], f(u) = g(u)                              (H9)
+  let I ∈ ℝ                                                           (H10)
+  assume g has integral I from a to b                                 (H11)
+  then        f has integral I from a to b
+  metamath-proof stdlib/integrals/integral-of-an-equal-function
+  lean-proof  stdlib/integrals/integral-of-an-equal-function

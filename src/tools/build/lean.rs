@@ -15,31 +15,35 @@
 //! The build only writes. The gate asks Lean whether the files prove what
 //! they say.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::{fs, iter};
 
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 
 use super::{write_changed, Written};
 use crate::checker::CheckedCorpus;
 use crate::corpus::{cited_items, RecordKind};
+use crate::formula::Grammar;
 use crate::lean::casts;
+use crate::lean::congruence::Congruences;
 use crate::lean::doc::bridges::BridgeModule;
-use crate::lean::doc::file::{Binder, DeclProof, Declaration, Lookup};
-use crate::lean::doc::{Source, Tactic, TermKind};
+use crate::lean::doc::file::{Binder, Command, DeclProof, Declarations, Lookup, Parts};
+use crate::lean::doc::{BoundForm, ConstRef, Source, Tactic, TermKind};
 use crate::lean::expr::Writer;
-use crate::lean::items::{declaration, item, items_module, Item};
+use crate::lean::items::{declaration, item, items_module, record_of, Item};
 use crate::lean::modules::{Answer, ModuleTable, TABLE};
 use crate::lean::names::{module_of, path_of_module};
 use crate::lean::templates::Templates;
-use crate::lean::theorem::{as_item, theorem, Origin, Sources};
+use crate::lean::theorem::{as_item, symbols, theorem, Origin, Sources};
 use crate::matching::Context;
 use crate::methods::terms::Targets;
 use crate::outcome::{Decline, Problem, Route};
 use crate::said::Said;
 use crate::source::Disk;
+use crate::threads;
 use crate::threads::threads;
+use crate::tools::lean_gate::lake_built;
 
 /// The Lean bridges, a library of their own in `corpus/lean-bridges/`,
 /// written by hand: the module importing them all.
@@ -69,10 +73,9 @@ pub struct Made {
     /// Those of `gaps` and `failed` not written only because what they cite
     /// was not.
     after: BTreeSet<String>,
-    /// Each declaration written, by its full Lean name, with the arithmetic
-    /// the page writes in its statement, which the gate's read-back
-    /// compares with what Lean elaborated.
-    pub statements: IndexMap<String, BTreeMap<String, usize>>,
+    /// Each declaration written, by its full Lean name, which the gate reads
+    /// back as Lean elaborated it.
+    pub statements: IndexSet<String>,
     /// Each theorem's file, by its path, with where on the page each of its
     /// lines was written for.
     pub origins: IndexMap<String, Origins>,
@@ -251,22 +254,45 @@ fn named_in(text: &str) -> BTreeSet<String> {
 /// bridge constant it names, and those a record's own proof names. A file
 /// imports no module it does not use, so that a change in one rebuilds
 /// only the files that use it.
-fn modules_of(decl: &Declaration) -> BTreeSet<String> {
+fn modules_of(decl: &Command) -> BTreeSet<String> {
     let mut out = decl.verbatim_modules();
+    out.extend(parts_modules(decl.binders(), &decl.parts()));
+    out
+}
+
+/// The bridge modules a declaration's binders and parts name.
+fn parts_modules(binders: &[Binder], parts: &Parts<'_>) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
     // A binder the writer gives as Lean text, a graph's class beside it,
     // names its bridge module in that text.
-    for b in &decl.binders {
+    for b in binders {
         if let Binder::Typed { text, .. } = b {
             out.extend(named_in(text));
         }
     }
-    let parts = decl.parts();
     for t in &parts.terms {
-        let TermKind::Const(c) = &t.kind else {
-            continue;
-        };
-        if let Source::Bridge(m) = &c.source {
-            out.insert(m.name().to_string());
+        match &t.kind {
+            TermKind::Const(ConstRef {
+                source: Source::Bridge(m),
+                ..
+            }) => {
+                out.insert(m.name().to_string());
+            }
+            // A sum over a set: `norm_cast` moves a cast through it by the
+            // bridge's `rat_cast_finsum` and `int_cast_finsum`, which no
+            // term names.
+            TermKind::Bound {
+                form:
+                    BoundForm::BigOp {
+                        product: false,
+                        finite: true,
+                        ..
+                    },
+                ..
+            } => {
+                out.insert(BridgeModule::Sums.name().to_string());
+            }
+            _ => {}
         }
     }
     // A tactic a bridge defines names its module too.
@@ -278,6 +304,75 @@ fn modules_of(decl: &Declaration) -> BTreeSet<String> {
         }
     }
     out
+}
+
+/// The modules of the generated library a declaration's terms name.
+fn item_modules(parts: &Parts<'_>) -> BTreeSet<String> {
+    parts
+        .terms
+        .iter()
+        .filter_map(|t| match &t.kind {
+            TermKind::Const(ConstRef {
+                source: Source::Item(m),
+                ..
+            }) => Some(m.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The modules in an order where each comes after the generated modules it
+/// names; modules naming one another in a ring, which Lean cannot import,
+/// last.
+fn import_order(named: &IndexMap<String, BTreeSet<String>>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut left: Vec<&String> = named.keys().collect();
+    while !left.is_empty() {
+        let ready: Vec<&String> = left
+            .iter()
+            .filter(|m| {
+                named[m.as_str()]
+                    .iter()
+                    .all(|i| out.contains(i) || !named.contains_key(i))
+            })
+            .copied()
+            .collect();
+        if ready.is_empty() {
+            out.extend(left.iter().map(|m| m.to_string()));
+            break;
+        }
+        left.retain(|m| !ready.contains(m));
+        out.extend(ready.into_iter().cloned());
+    }
+    out
+}
+
+/// Every generated module `module` imports, through the others too, each
+/// after those it imports; `module` itself left out.
+fn imported_closure(
+    module: &str,
+    named: &IndexMap<String, BTreeSet<String>>,
+) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut seen: BTreeSet<String> = BTreeSet::from([module.to_string()]);
+    visit_imports(module, named, &mut seen, &mut out);
+    out
+}
+
+/// Adds to `out` what `module` imports and has not been seen, each after
+/// what it imports (`imported_closure`).
+fn visit_imports(
+    module: &str,
+    named: &IndexMap<String, BTreeSet<String>>,
+    seen: &mut BTreeSet<String>,
+    out: &mut Vec<String>,
+) {
+    for i in named.get(module).into_iter().flatten() {
+        if seen.insert(i.clone()) {
+            visit_imports(i, named, seen, out);
+            out.push(i.clone());
+        }
+    }
 }
 
 /// The modules of Lean and Mathlib a file's lookups name, as the table has
@@ -336,25 +431,84 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
     let targets = Targets::of(&checked.grammar, &checked.corpus.records);
     let ctx = Context::new(&checked.grammar, &checked.corpus.records);
     let mut made = Made::default();
-    let writer = Writer::new(&checked.grammar, &templates, &ctx, &targets);
+    let writer = Writer::new(
+        &checked.grammar,
+        &templates,
+        &ctx,
+        &targets,
+        &checked.library.commuting,
+        &checked.library.symbol_recursions,
+    );
 
     // The library's items with a lean field, by full name, and each
     // module's declarations.
     let mut items: IndexMap<String, Item> = IndexMap::new();
-    let mut modules: IndexMap<String, (String, Vec<Declaration>)> = IndexMap::new();
+    let mut modules: IndexMap<String, (String, Vec<Command>)> = IndexMap::new();
+    // Each symbol a define gives by recursion: a function its file's items
+    // module chooses, with its rules' lemmas, cited as the define's item.
+    // They come first in their module, since another item of the file may
+    // write the symbol, as the Taylor polynomial's writes f⁽ᵏ⁾.
+    for symbol in checked.library.symbol_recursions.values() {
+        let Some(record) = record_of(&checked.corpus.records, &symbol.item) else {
+            made.declined(
+                symbol.item.clone(),
+                &Decline::new("a symbol whose define's record is not in the library"),
+            );
+            continue;
+        };
+        match symbols::commands(&writer, checked, symbol) {
+            Route::Built(commands) => {
+                let module = items_module(record);
+                modules
+                    .entry(module.clone())
+                    .or_insert_with(|| (record.path.clone(), Vec::new()))
+                    .1
+                    .extend(commands);
+                items.insert(
+                    symbol.item.clone(),
+                    Item {
+                        module,
+                        sentences: Vec::new(),
+                        proofs: Vec::new(),
+                    },
+                );
+            }
+            Route::Declined(d) => made.declined(symbol.item.clone(), &d),
+        }
+    }
+    let groups = &checked.library.groups;
+    let mut congruences = Congruences::of(&checked.corpus.records, groups);
     for record in &checked.corpus.records {
         if record.kind == RecordKind::Notation || record.lean_target().is_none() {
             continue;
         }
         let full = format!("{}/{}", record.module(), record.name);
+        // A symbol's define is its function and lemmas, made above.
+        if checked
+            .library
+            .symbol_recursions
+            .values()
+            .any(|s| s.item == full)
+        {
+            continue;
+        }
         match item(&writer, checked, record) {
             Route::Built(it) => {
                 let entry = modules
                     .entry(items_module(record))
                     .or_insert_with(|| (record.path.clone(), Vec::new()));
                 for (s, proof) in it.sentences.iter().zip(&it.proofs) {
-                    entry.1.push(declaration(record, s, proof, named_in(proof)));
-                    made.statements.insert(s.decl.clone(), s.arithmetic.clone());
+                    entry.1.push(Command::Theorem(declaration(
+                        record,
+                        s,
+                        proof,
+                        named_in(proof),
+                    )));
+                    made.statements.insert(s.decl.clone());
+                    // A phrase's item, with the lemma that it says the same
+                    // of an equal function.
+                    let lemmas = congruences.add(record, groups, s, &it.module);
+                    entry.1.extend(lemmas.into_iter().map(Command::Theorem));
                 }
                 items.insert(full, it);
             }
@@ -364,24 +518,75 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
             Route::Declined(d) => made.declined(full, &d),
         }
     }
-    for (module, (path, decls)) in &modules {
-        let texts: Vec<String> = decls.iter().map(Declaration::text).collect();
+    // Each module's declarations as Lean text, and the generated modules its
+    // terms name: the Taylor polynomial's define writes the n-th derivative
+    // of stdlib/derivatives.
+    let bodies: IndexMap<String, String> = modules
+        .iter()
+        .map(|(module, (_, decls))| {
+            let texts: Vec<String> = decls.iter().map(Command::text).collect();
+            let body = format!(
+                "namespace {module}\n\n{}\n\nend {module}\n",
+                texts.join("\n\n")
+            );
+            (module.clone(), body)
+        })
+        .collect();
+    let named: IndexMap<String, BTreeSet<String>> = modules
+        .iter()
+        .map(|(module, (_, decls))| {
+            let names: BTreeSet<String> = decls
+                .iter()
+                .flat_map(|d| item_modules(&d.parts()))
+                .filter(|m| m != module)
+                .collect();
+            (module.clone(), names)
+        })
+        .collect();
+    for module in import_order(&named) {
+        let (path, decls) = &modules[&module];
         let mut library = BTreeSet::new();
         for d in decls {
             library.extend(modules_of(d));
         }
+        // A module importing one Lean does not read is not built either.
+        let below = imported_closure(&module, &named);
+        if let Some(unread) = below
+            .iter()
+            .find(|m| made.failed.contains_key(*m) || !bodies.contains_key(*m))
+        {
+            made.failed.insert(
+                module.clone(),
+                format!("it imports {unread}, which is not built"),
+            );
+            continue;
+        }
+        if let Some(ring) = below
+            .iter()
+            .find(|m| imported_closure(m, &named).contains(&module))
+        {
+            made.failed.insert(
+                module.clone(),
+                format!(
+                    "it imports {ring}, which imports it, and Lean imports no ring"
+                ),
+            );
+            continue;
+        }
+        library.extend(named[&module].iter().cloned());
         // Records' own proofs are asked of with their module whole, as
-        // Lean elaborates them.
+        // Lean elaborates them, after the modules it imports.
         let mut lookups: BTreeSet<Lookup> =
-            decls.iter().flat_map(Declaration::lookups).collect();
+            decls.iter().flat_map(Command::lookups).collect();
         if decls
             .iter()
-            .any(|d| matches!(d.proof, DeclProof::Verbatim { .. }))
+            .any(|d| matches!(d, Command::Theorem(t) if matches!(t.proof, DeclProof::Verbatim { .. })))
         {
-            lookups.insert(Lookup::Command(format!(
-                "namespace {module}\n\n{}\n\nend {module}\n",
-                texts.join("\n\n")
-            )));
+            let imported: Vec<&str> = below.iter().map(|m| bodies[m].as_str()).collect();
+            lookups.insert(Lookup::Command(Declarations {
+                imported: (!imported.is_empty()).then(|| imported.join("\n")),
+                text: bodies[&module].clone(),
+            }));
         }
         // A module Lean does not read is not built, and nor is what cites
         // its items; every other file is.
@@ -394,14 +599,10 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
         };
         let imports: Vec<String> = library.into_iter().chain(mathlib).collect();
         let mut text = header(&imports, path);
-        text.push_str(&format!("public section\n\nnamespace {module}\n\n"));
-        for d in &texts {
-            text.push_str(d);
-            text.push_str("\n\n");
-        }
-        text.push_str(&format!("end {module}\n"));
-        made.files.insert(path_of_module(module), text);
-        made.imports.insert(path_of_module(module), imports);
+        text.push_str("public section\n\n");
+        text.push_str(&bodies[&module]);
+        made.files.insert(path_of_module(&module), text);
+        made.imports.insert(path_of_module(&module), imports);
     }
 
     // Every theorem, first as an item a citation names. A record the Lean
@@ -429,10 +630,13 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
             continue;
         }
         let sources = Sources {
-            checked,
+            grammar: &checked.grammar,
+            records: &checked.corpus.records,
+            library: &checked.library,
             templates: &templates,
             targets: &targets,
             items: &items,
+            congruences: &congruences,
             ctx: &ctx,
         };
         match as_item(&sources, thm, rec) {
@@ -495,16 +699,35 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
         .collect();
     // Each theorem's module, with the theorem and the modules it imports.
     let mut imported: IndexMap<String, (String, Vec<String>)> = IndexMap::new();
-    for (thm, rec) in theorems {
+    // Each theorem is written by itself from what is shared, so the
+    // theorems are written side by side and taken in their order, each
+    // thread with a grammar of the same records loaded for it.
+    let records = &checked.corpus.records;
+    let library = &checked.library;
+    let files = threads::in_order(
+        &theorems,
+        || Grammar::load(records),
+        |grammar, (thm, rec)| {
+            let grammar = match grammar {
+                Ok(grammar) => grammar,
+                Err(problem) => return Err(problem.clone()),
+            };
+            let sources = Sources {
+                grammar,
+                records,
+                library,
+                templates: &templates,
+                targets: &targets,
+                items: &items,
+                congruences: &congruences,
+                ctx: &ctx,
+            };
+            theorem(&sources, thm, rec)
+        },
+    );
+    for ((thm, _), file) in theorems.into_iter().zip(files) {
         let name = thm.qualified();
-        let sources = Sources {
-            checked,
-            templates: &templates,
-            targets: &targets,
-            items: &items,
-            ctx: &ctx,
-        };
-        let file = match theorem(&sources, thm, rec) {
+        let file = match file {
             Ok(Route::Built(f)) => f,
             Ok(Route::Declined(d)) => {
                 made.declined(name, &d);
@@ -526,11 +749,19 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
                 }
             }
         }
+        // An items module a term names without a citation, the function of
+        // a symbol given by recursion in a statement.
+        cited.extend(
+            item_modules(&file.decl.parts())
+                .into_iter()
+                .filter(|m| *m != module),
+        );
         let cited: Vec<String> = cited.into_iter().collect();
         imported.insert(module.clone(), (name.clone(), cited.clone()));
         let decl = &file.decl;
         let body = format!("{}\n", decl.text());
-        let library = modules_of(decl);
+        let mut library = decl.verbatim_modules();
+        library.extend(parts_modules(&decl.binders, &decl.parts()));
         let mut mathlib = match mathlib_of(decl.lookups(), table, &mut made) {
             Ok(mathlib) => mathlib,
             Err(problem) => {
@@ -564,7 +795,7 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
             },
         );
         if let Some(s) = items.get(&name).and_then(|it| it.sentences.first()) {
-            made.statements.insert(s.decl.clone(), s.arithmetic.clone());
+            made.statements.insert(s.decl.clone());
         }
         made.files.insert(path.clone(), text);
         made.imports.insert(path, imports);
@@ -681,6 +912,10 @@ fn made_with_modules(
     let mut table = ModuleTable::read(source)?;
     let mut made = make(checked, &table)?;
     if !made.unanswered.is_empty() {
+        // Lean answers with the compiled bridges, so a bridge edited since is
+        // compiled first: an item its old text does not prove is refused.
+        lake_built(root, &[LIBRARY], threads())
+            .map_err(|why| Problem::new(TABLE, 1, why))?;
         table.ask(root, &made.unanswered, threads())?;
         made = make(checked, &table)?;
     }
@@ -699,15 +934,26 @@ fn made_with_modules(
 
 /// Build the Lean files of the tree at `root`, writing each file that
 /// changed. Every file is made each time, since `lean/Parley.lean` imports
-/// them all; a theorem `wanted` that is not in the build is reported, with
-/// why, and nothing is written.
-pub fn run(root: &Path, wanted: Option<&str>) -> Said {
+/// them all; a theorem `wanted` names that is not in the build is
+/// reported, with why, and nothing is written.
+pub fn run(root: &Path, wanted: &[&str]) -> Said {
     let source = Disk::new(root.to_path_buf());
-    let (mut said, checked) = match super::checked_first(&source) {
-        Ok(first) => first,
-        Err(out) => return out,
-    };
-    let made = match made_with_modules(root, &source, &checked) {
+    match super::checked_first(&source) {
+        Ok((said, checked)) => built(root, wanted, &source, said, &checked),
+        Err(out) => out,
+    }
+}
+
+/// `run` of a corpus already checked, `said` being what its check said,
+/// which what the build says is added to.
+pub fn built(
+    root: &Path,
+    wanted: &[&str],
+    source: &Disk,
+    mut said: Said,
+    checked: &CheckedCorpus,
+) -> Said {
+    let made = match made_with_modules(root, source, checked) {
         Ok(made) => made,
         Err(problem) => {
             said.complained = format!("{problem}\n");
@@ -715,16 +961,19 @@ pub fn run(root: &Path, wanted: Option<&str>) -> Said {
             return said;
         }
     };
-    if let Some(name) = wanted {
-        if !made.files.contains_key(&path_of_module(&module_of(name))) {
-            let failure = made.failures().into_iter().find(|f| f.name == name);
-            said.complained = match failure {
-                Some(f) => format!("{name} is not in the Lean build: {}\n", f.why),
-                None => format!("no theorem {name}\n"),
-            };
-            said.status = 2;
-            return said;
-        }
+    let failures = made.failures();
+    let missing: Vec<String> = wanted
+        .iter()
+        .filter(|name| !made.files.contains_key(&path_of_module(&module_of(name))))
+        .map(|&name| match failures.iter().find(|f| f.name == name) {
+            Some(f) => format!("{name} is not in the Lean build: {}\n", f.why),
+            None => format!("no theorem {name}\n"),
+        })
+        .collect();
+    if !missing.is_empty() {
+        said.complained = missing.concat();
+        said.status = 2;
+        return said;
     }
     let mut changed = 0;
     let mut failed = false;

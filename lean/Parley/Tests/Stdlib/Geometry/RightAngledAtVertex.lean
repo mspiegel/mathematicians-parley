@@ -1,7 +1,6 @@
 module
 
 public import Geometry
-public import Mathlib.Algebra.Group.DivInvMonoid
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.Analysis.Complex.Basic
@@ -35,7 +34,7 @@ public section
 namespace Parley.Tests.Stdlib.Geometry.RightAngledAtVertex
 
 theorem right_angled_at_vertex (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : LeanBridges.Geometry.Triangle P Q R) (hH5 : EuclideanGeometry.angle P R Q = (90 : ℝ) * Real.pi / 180) :
-    (LeanBridges.Geometry.Triangle P Q R ∧ (R = P ∧ EuclideanGeometry.angle Q P R = Real.pi / 2 ∨ R = Q ∧ EuclideanGeometry.angle P Q R = Real.pi / 2 ∨ R = R ∧ EuclideanGeometry.angle P R Q = Real.pi / 2)) := by
+    (LeanBridges.Geometry.Triangle P Q R ∧ ((R = P ∧ EuclideanGeometry.angle Q P R = (90 : ℝ) * Real.pi / 180 ∨ R = Q ∧ EuclideanGeometry.angle P Q R = (90 : ℝ) * Real.pi / 180) ∨ R = R ∧ EuclideanGeometry.angle P R Q = (90 : ℝ) * Real.pi / 180)) := by
   -- 1. mun:geometry-right-angled-at-vertex, from H4, H5
   exact ((Parley.Items.Stdlib.Geometry.mun_right_angled_at_vertex (P := P) (Q := Q) (R := R))).mpr ⟨hH4, hH5⟩
 

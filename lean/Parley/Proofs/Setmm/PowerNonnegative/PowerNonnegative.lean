@@ -68,7 +68,7 @@ theorem power_nonnegative (a : ℝ) (n : ℤ) (hH2 : 0 ≤ n) (hH3 : 0 ≤ a) :
         -- 6.4. inequalities
         linarith only [s6_3]
       · skip
-        -- 6.5. mun:multiply-le x := 0, y := a^m, c := a, from C3, IH
+        -- 6.5. mun:multiply-le x := 0, y := aᵐ, c := a, from C3, IH
         have s6_5 : a * 0 ≤ a * a ^ m.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := (0 : ℝ)) (y := a ^ m.toNat) (c := a) hIH hC3)
         -- 6.6. inequalities
         have s6_6 : 0 ≤ a ^ m.toNat * a := by linarith only [s6_5]

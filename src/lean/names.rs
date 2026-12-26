@@ -29,6 +29,17 @@ fn camel(segment: &str) -> String {
     out
 }
 
+/// A define's name, `repeated-shift`, as the Lean function it gives is
+/// named, in lowerCamelCase, `repeatedShift`.
+pub fn function_name(name: &str) -> String {
+    let upper = camel(&snake(name));
+    let mut chars = upper.chars();
+    match chars.next() {
+        Some(first) => first.to_lowercase().chain(chars).collect(),
+        None => upper,
+    }
+}
+
 /// The Lean module of a name of the corpus, `Parley.Proofs.Hammack.…`.
 pub fn module_of(name: &str) -> String {
     let parts: Vec<String> = name.split('/').map(camel).collect();

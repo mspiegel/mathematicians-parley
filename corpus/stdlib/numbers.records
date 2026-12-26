@@ -41,13 +41,6 @@ mundane theorem i-complex
   metamath-proof ax-icn
   lean-proof  by (simp_all; done)
 
-definition irrational
-  then        x is irrational ↔ x ∈ ℝ and x ∉ ℚ
-  metamath-proof eldif
-  note        Names a word for an existing set.mm construct rather than
-              introducing a symbol. See DATABASE.md on what def: means.
-  lean-proof  lean-bridges/numbers/irrational
-
 definition sqrt
   let x ∈ ℝ                                                           (H1)
   assume x ≥ 0                                                        (H2)
@@ -301,7 +294,7 @@ mundane theorem minus-one-odd-power
   assume n is odd                                                     (H2)
   then        (−1)^n = −1
   metamath-proof m1expo
-  lean-proof  h2.neg_one_zpow
+  lean-proof  (Int.not_even_iff_odd.mp (mt even_iff_two_dvd.mp h2.2)).neg_one_zpow
 
 mundane theorem product-nonzero
   let x ∈ ℂ                                                           (H1)
@@ -550,7 +543,7 @@ definition min
   reads       the smaller of
   note        set.mm has no minimum of its own, so this definition states
               nothing but what min(x, y) builds; what the page needs of it
-              is min-real, min-le and lt-min, from ifcl, min1, min2 and ltmin.
+              is min-real and lt-min, from ifcl and ltmin.
   metamath-proof none
   lean-proof  none
 
@@ -1028,6 +1021,13 @@ mundane theorem abs-negative
   then        |−x| = |x|
   metamath-proof absneg
   lean-proof abs_neg x
+
+mundane theorem abs-difference-swap
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  then        |x − y| = |y − x|
+  metamath-proof stdlib/numbers/abs-difference-swap
+  lean-proof  stdlib/numbers/abs-difference-swap
 
 mundane theorem abs-integer
   let z ∈ ℤ                                                           (H1)

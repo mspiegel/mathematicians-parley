@@ -19,7 +19,9 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
+public import Mathlib.Data.Set.Defs
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Affine
+public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -44,16 +46,16 @@ namespace Parley.Stdlib.Geometry.ChordMidpointRightAngle
 
 theorem chord_midpoint_right_angle (A : ℂ) (B : ℂ) (M : ℂ) (O : ℂ) (hH5 : Sbtw ℝ A M B ∧ dist A M = dist M B) (hH6 : dist A O = dist B O) (hH7 : O ≠ M) (hH8 : M ≠ B) (hH9 : O ≠ B) :
     EuclideanGeometry.angle O M B = (90 : ℝ) * Real.pi / 180 := by
-  -- 1. def:midpoint, from H5
-  have s1a : Sbtw ℝ A M B := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := B) (M := M))).mp hH5).1
-  have s1b : dist A M = dist M B := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := B) (M := M))).mp hH5).2
+  -- 1. D3, from H5
+  have s1a : Sbtw ℝ A M B := hH5.1
+  have s1b : dist A M = dist M B := hH5.2
   -- 2. mun:between-ends-apart R := M, S := A, T := B, from 1
   have s2 : A ≠ B := by exact (Parley.Items.Stdlib.Geometry.mun_between_ends_apart (R := M) (S := A) (T := B) s1a)
   -- 3. mun:between-apart R := M, S := A, T := B, from 1
   have s3a : A ≠ M := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := M) (S := A) (T := B) s1a)
   have s3b : B ≠ M := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_2 (R := M) (S := A) (T := B) s1a)
   -- 4. contradiction
-  have s4 : ¬ O ∈ LeanBridges.Geometry.line A B := by
+  have s4 : ¬ Collinear ℝ {A, B, O} := by
     intro hS
     -- 4.1. mun:on-line-cases P := O, Q := A, R := B, from S, 2
     have s4_1 : (((O = A ∨ Sbtw ℝ A O B) ∨ O = B) ∨ Sbtw ℝ A B O) ∨ Sbtw ℝ O A B := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_cases (P := O) (Q := A) (R := B) s2 hS)
@@ -72,8 +74,8 @@ theorem chord_midpoint_right_angle (A : ℂ) (B : ℂ) (M : ℂ) (O : ℂ) (hH5 
         -- 4.2.4. transitivity, from C1, 4.2.3
         exact Eq.trans hC1.symm s4_2_3.symm
       · skip
-        -- 4.2.5. def:midpoint M := O, from C2, H6
-        have s4_2_5 : Sbtw ℝ A O B ∧ dist A O = dist O B := ((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := B) (M := O))).mpr ⟨hC2, (by (have h := hH6; rw [dist_comm B O] at h; exact h) : dist A O = dist O B)⟩
+        -- 4.2.5. D3 M := O, from C2, H6
+        have s4_2_5 : Sbtw ℝ A O B ∧ dist A O = dist O B := ⟨hC2, (by (have h := hH6; rw [dist_comm B O] at h; exact h) : dist A O = dist O B)⟩
         -- 4.2.6. mun:midpoint-unique M := O, N := M, from H5, 4.2.5
         have s4_2_6 : O = M := by exact (Parley.Items.Stdlib.Geometry.mun_midpoint_unique (A := A) (B := B) (M := O) (N := M) s4_2_5 hH5)
         -- 4.2.7. restate H7

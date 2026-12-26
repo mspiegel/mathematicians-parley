@@ -1,0 +1,40 @@
+import mundane theorem    stdlib/numbers/exponent-step
+
+theorem a-raised-exponent-with-a-letter
+  note        aᵏ⁺¹ is a^(k + 1), one formula with it.
+  let a ∈ ℝ    (H1)
+  let k ∈ ℕ₀    (H2)
+  assume aᵏ⁺¹ = 1    (H3)
+  then a^(k + 1) = 1
+
+1.  a^(k + 1) = 1
+    restate H3
+
+theorem a-raised-exponent-cited
+  note        (x − c)ⁿ⁺¹ meets a lemma written with ^, as (x − c)^(n + 1) does.
+  let x ∈ ℝ    (H1)
+  let c ∈ ℝ    (H2)
+  let n ∈ ℕ₀    (H3)
+  then (x − c)ⁿ⁺¹ = (x − c)ⁿ·(x − c)
+
+1.  (x − c)ⁿ⁺¹ = (x − c)ⁿ·(x − c)
+    mun:exponent-step a := x − c, m := n
+
+theorem a-raised-product-exponent
+  note        x²ⁿ is x to the 2n, one formula with x^(2n).
+  let x ∈ ℝ    (H1)
+  let n ∈ ℕ₀    (H2)
+  assume x^(2n) = 1    (H3)
+  then x²ⁿ = 1
+
+1.  x²ⁿ = 1
+    restate H3
+
+theorem a-raised-bracketed-exponent-of-a-number
+  note        x⁽ⁿ⁾, x a number, is a power, as x^(n) is.
+  let x ∈ ℝ    (H1)
+  let n ∈ ℕ    (H2)
+  then x⁽ⁿ⁾ = xⁿ
+
+1.  x⁽ⁿ⁾ = xⁿ
+    algebra

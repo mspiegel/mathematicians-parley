@@ -19,7 +19,8 @@ use crate::formula::node::ByShape;
 use crate::formula::{Node, Sort};
 use crate::notations::{
     APPLICATION, APPLICATION_TO_SEVERAL, COMMA_CONJUNCTION, CONDITIONAL, CONJUNCTION,
-    EQUALITY, FOR_ALL, IMPLICATION, INTEGER_RANGE, MEMBERSHIP, NAME, NUMERAL, THERE_IS,
+    EQUALITY, FOR_ALL, IMPLICATION, INTEGER_RANGE, INVERSE, MEMBERSHIP, NAME, NUMERAL,
+    THERE_IS,
 };
 
 /// Why a set is finite: what a backend proves it finite from, a line or how
@@ -76,6 +77,8 @@ pub enum Making {
     Builder(Box<FiniteBy>),
     /// {E(s) : s ∈ A}, of a finite A.
     Image(Box<FiniteBy>),
+    /// f[A], of a finite A.
+    Mapped(Box<FiniteBy>),
     /// gH, of a finite H: the image of H under multiplying by g.
     Coset(Box<FiniteBy>),
     /// G(m, n) of a function a define names finite sets with
@@ -151,7 +154,7 @@ pub fn said_finite(
 /// The sets these lines make finite, as the page prints them, each with
 /// why: one a line says is, `A is finite`; one whose count a line gives as
 /// a whole number, |Y| = 2 or |Y| = m, since `Y.encard = m` says Y has m
-/// elements; and one a line puts inside such a set, B of `B ⊆ A`. Each count
+/// elements, or |Y| = |W|·m of a W finite here; and one a line puts inside such a set, B of `B ⊆ A`. Each count
 /// records whether `positive` says its number is at least 1, which says how
 /// its line is written (`FiniteBy::Counted`). A count that may be 0 is taken
 /// only for a set nothing else here makes finite, since its line is written
@@ -211,6 +214,7 @@ fn sets_read<'n>(
 ) -> FiniteSets {
     let mut said = SaidOfSets {
         finite: Vec::new(),
+        beside: Vec::new(),
         subsets: Vec::new(),
         covers: Vec::new(),
         positive,
@@ -240,8 +244,31 @@ fn sets_read<'n>(
             });
         }
         with_parts(&said.subsets, &mut out);
+        // |X| = |Y|·m of a finite Y, which may make a set another line
+        // counts beside it finite in turn.
+        while with_counts(&said.beside, &mut out) {
+            with_parts(&said.subsets, &mut out);
+        }
     }
     out
+}
+
+/// Adds to `out` each set a line gives the count of by the counts of other
+/// sets, each of them finite by `out`; whether it added any.
+fn with_counts(beside: &[CountedBeside<'_>], out: &mut FiniteSets) -> bool {
+    let more: Vec<&CountedBeside<'_>> = beside
+        .iter()
+        .filter(|s| !out.contains_key(&key(s.set)))
+        .filter(|s| s.others.iter().all(|o| is_finite(out, o)))
+        .collect();
+    let any = !more.is_empty();
+    for s in more {
+        out.entry(key(s.set)).or_insert_with(|| FiniteBy::Counted {
+            line: key(s.line),
+            at_least_one: false,
+        });
+    }
+    any
 }
 
 /// Adds to `out` each set a line `covers` says is within the image of a
@@ -295,6 +322,8 @@ fn with_parts(subsets: &[Subset<'_>], out: &mut FiniteSets) {
 struct SaidOfSets<'n, 'p> {
     /// A of `A is finite`, or X of |X| = e.
     finite: Vec<SaidSet<'n>>,
+    /// X of |X| = e, an e that counts other sets.
+    beside: Vec<CountedBeside<'n>>,
     /// `B ⊆ A`, each.
     subsets: Vec<Subset<'n>>,
     /// "for all a ∈ A, there is i ∈ {m, …, n} with a = f(i)", each: A within
@@ -311,6 +340,14 @@ struct SaidSet<'n> {
     /// None where the line says the set is finite; where it gives the
     /// count, whether the number is at least 1.
     counted: Option<bool>,
+}
+
+/// A set whose count a line gives by the counts of other sets, |X| = |Y|·m.
+struct CountedBeside<'n> {
+    set: &'n Node,
+    line: &'n Node,
+    /// Y, each set the value counts.
+    others: Vec<Node>,
 }
 
 /// A line `part ⊆ whole`.
@@ -342,16 +379,22 @@ impl<'n> SaidOfSets<'n, '_> {
             (_, EQUALITY, [a, b]) => {
                 for (count, value) in [(a, b), (b, a)] {
                     let counted = &*count.notation_name() == "cardinality";
-                    let a_number = !value
+                    let ([set], true) = (count.children(), counted) else {
+                        continue;
+                    };
+                    let others: Vec<Node> = value
                         .walk()
-                        .iter()
-                        .any(|n| &*n.notation_name() == "cardinality");
-                    if let ([set], true, true) = (count.children(), counted, a_number) {
-                        self.finite.push(SaidSet {
+                        .into_iter()
+                        .filter(|n| &*n.notation_name() == "cardinality")
+                        .filter_map(|n| n.children().first().cloned())
+                        .collect();
+                    match others.is_empty() {
+                        true => self.finite.push(SaidSet {
                             set,
                             line,
                             counted: Some((self.positive)(value)),
-                        });
+                        }),
+                        false => self.beside.push(CountedBeside { set, line, others }),
                     }
                 }
             }
@@ -465,7 +508,7 @@ pub fn is_finite(finite: &FiniteSets, set: &Node) -> bool {
 /// Why a set is finite, by what lines say (`finite_sets`) and how it is
 /// made: ∅, a listed set {a, b} and a range {a, …, b}; A ∖ B where A is,
 /// A ∩ B where either is, A ∪ B where both are; 𝒫A, {x ∈ A : …} and
-/// {E(s) : s ∈ A} where A is; the functions from X to Y where both are.
+/// {E(s) : s ∈ A} and f[A] where A is; the functions from X to Y where both are.
 /// None where it is not shown finite.
 pub fn finite_by(finite: &FiniteSets, set: &Node) -> Option<FiniteBy> {
     if let Some(why) = finite.get(&key(set)) {
@@ -488,6 +531,8 @@ pub fn finite_by(finite: &FiniteSets, set: &Node) -> Option<FiniteBy> {
         ("powerset", _, [a]) => Making::Powerset(of(a)?),
         ("set-builder", _, [_, a, _]) => Making::Builder(of(a)?),
         ("set-image", _, [_, _, a]) => Making::Image(of(a)?),
+        // f[A], and not f⁻¹[Z], which may be infinite of a finite Z.
+        ("image", _, [f, a]) if f.notation() != INVERSE => Making::Mapped(of(a)?),
         ("coset", _, [_, h]) => Making::Coset(of(h)?),
         ("functions-from", _, [x, y]) => Making::Functions(of(x)?, of(y)?),
         ("product-set", _, [x, y]) => Making::Product(of(x)?, of(y)?),

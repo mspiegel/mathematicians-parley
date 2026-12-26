@@ -1,0 +1,51 @@
+define repeated-shift: f♯⁽⁰⁾ = f,
+       f♯⁽ᵏ⁺¹⁾ = the function g on ℝ with g(x) = f♯⁽ᵏ⁾(x + 1),
+       for f a function from reals to reals, k ∈ ℕ₀    (D1)
+       reads f moved k to the left
+
+theorem the-symbol-at-zero
+  note        A symbol given by recursion is cited for the rule at its head.
+  let f : ℝ → ℝ    (H1)
+  then f♯⁽⁰⁾ = f
+
+1.  f♯⁽⁰⁾ = f
+    D1
+
+theorem the-symbol-one-step-on
+  note        The rule at k + 1, at k := 0.
+  let f : ℝ → ℝ    (H1)
+  then f♯⁽¹⁾ = (the function g on ℝ with g(x) = f♯⁽⁰⁾(x + 1))
+
+1.  f♯⁽¹⁾ = (the function g on ℝ with g(x) = f♯⁽⁰⁾(x + 1))
+    D1
+
+theorem the-symbol-at-a-point
+  note        The symbol applied at a point, by its rules and its map's rule there.
+  let f : ℝ → ℝ    (H1)
+  then f♯⁽¹⁾(0) = f(1)
+
+1.  f♯⁽¹⁾ = (the function g on ℝ with g(x) = f♯⁽⁰⁾(x + 1))
+    D1
+
+2.  f♯⁽⁰⁾ = f
+    D1
+
+3.  f♯⁽¹⁾(0) = (the function g on ℝ with g(x) = f♯⁽⁰⁾(x + 1))(0)
+    substitute line 1
+
+4.  f♯⁽¹⁾(0) = f♯⁽⁰⁾(0 + 1)
+    restate 3
+
+5.  f♯⁽¹⁾(0) = f(1)
+    calculation
+    f♯⁽¹⁾(0) = f♯⁽⁰⁾(0 + 1)    4
+             = f(0 + 1)        substitute line 2
+             = f(1)            arithmetic
+
+theorem the-symbol-one-step-on-at-another-letter
+  note        The define writes the rule at x, and the page may bind any letter.
+  let f : ℝ → ℝ    (H1)
+  then f♯⁽¹⁾ = (the function g on ℝ with g(b) = f♯⁽⁰⁾(b + 1))
+
+1.  f♯⁽¹⁾ = (the function g on ℝ with g(b) = f♯⁽⁰⁾(b + 1))
+    D1

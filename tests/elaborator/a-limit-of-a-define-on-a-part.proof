@@ -1,24 +1,51 @@
-import definition         stdlib/calculus/limit-at
+import definition         stdlib/limits/limit
+import mundane theorem    stdlib/sets/remove-member
+import mundane theorem    stdlib/sets/in-subset
 
 theorem a-limit-of-a-define-off-a-point
   note        The definition of a limit unfolded at a function the theorem
-              defines on a set with a point taken out: the set the ε–δ
-              condition runs over is read off the claim, where the defined
-              name stays the name the citation gives f.
+              defines on a set with a point taken out: the domain the
+              condition names is the defined function's.
   ε, δ range over ℝ
   let D ⊆ ℝ                                                           (H1)
   let c ∈ ℝ                                                           (H2)
   let L ∈ ℝ                                                           (H3)
   let h : D ∖ {c} → ℝ                                                 (H4)
   let k(x) = h(x) + 1, for x ∈ D ∖ {c}                                (D1)
-         reads one more than h
-  assume D ∖ {c} ⊆ ℝ                                                  (H5)
-  assume k : D ∖ {c} → ℝ                                              (H6)
-  assume k tends to L at c                                            (H7)
-  then for all ε > 0, there exists δ > 0 such that |k(x) − L| < ε for all x ∈ D ∖ {c} with (x ≠ c and |x − c| < δ)
+      reads one more than h
+  assume lim(x → c) k(x) = L                                          (H5)
+  then for all ε > 0, there exists δ > 0 such that |k(x) − L| < ε for all x ∈ D ∖ {c} with 0 < |x − c| < δ
 
-1.  For all ε > 0, there exists δ > 0 such that |k(x) − L| < ε for all x ∈ D ∖ {c} with (x ≠ c and |x − c| < δ).
-    def:limit-at D := D ∖ {c}, f := k, from H5, H6, H7
+1.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of k, and (|k(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    def:limit f := k, a := c, from H5
+
+2.  For all ε > 0, there exists δ > 0 such that |k(x) − L| < ε for all x ∈ D ∖ {c} with 0 < |x − c| < δ.
+    proof
+    let ε ∈ ℝ                                                         (K1)
+    assume ε > 0                                                      (A1)
+
+    2.1.  There exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of k, and (|k(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+          instantiate ε := ε in line 1, from A1
+
+    2.2.  r ∈ ℝ. r > 0. (c − r, c + r) ∖ {c} ⊆ the domain of k. |k(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < r.
+          obtain r from line 2.1
+
+    2.3.  |k(x) − L| < ε for all x ∈ D ∖ {c} with 0 < |x − c| < r
+          proof
+          let x ∈ D ∖ {c}                                                   (K2)
+          assume 0 < |x − c| < r                                      (A2)
+
+          2.3.1.  x ∈ D and x ≠ c
+                  mun:remove-member, from K2
+
+          2.3.2.  x ∈ ℝ
+                  mun:in-subset, from H1, 2.3.1
+
+          2.3.3.  |k(x) − L| < ε
+                  instantiate x := x in line 2.2, from A2, 2.3.2
+
+    2.4.  There exists δ > 0 such that |k(x) − L| < ε for all x ∈ D ∖ {c} with 0 < |x − c| < δ.
+          exhibit, from 2.2, 2.3
 
 theorem a-limit-of-a-define-on-an-open-interval
   note        The same on an open interval.
@@ -29,11 +56,31 @@ theorem a-limit-of-a-define-on-an-open-interval
   let L ∈ ℝ                                                           (H4)
   let h : (a, b) → ℝ                                                  (H5)
   let k(x) = h(x) + 1, for x ∈ (a, b)                                 (D1)
-         reads one more than h
-  assume (a, b) ⊆ ℝ                                                   (H6)
-  assume k : (a, b) → ℝ                                               (H7)
-  assume k tends to L at c                                            (H8)
-  then for all ε > 0, there exists δ > 0 such that |k(x) − L| < ε for all x ∈ (a, b) with (x ≠ c and |x − c| < δ)
+      reads one more than h
+  assume lim(x → c) k(x) = L                                          (H6)
+  then for all ε > 0, there exists δ > 0 such that |k(x) − L| < ε for all x ∈ (a, b) with 0 < |x − c| < δ
 
-1.  For all ε > 0, there exists δ > 0 such that |k(x) − L| < ε for all x ∈ (a, b) with (x ≠ c and |x − c| < δ).
-    def:limit-at D := (a, b), f := k, from H6, H7, H8
+1.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of k, and (|k(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    def:limit f := k, a := c, from H6
+
+2.  For all ε > 0, there exists δ > 0 such that |k(x) − L| < ε for all x ∈ (a, b) with 0 < |x − c| < δ.
+    proof
+    let ε ∈ ℝ                                                         (K1)
+    assume ε > 0                                                      (A1)
+
+    2.1.  There exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of k, and (|k(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+          instantiate ε := ε in line 1, from A1
+
+    2.2.  r ∈ ℝ. r > 0. (c − r, c + r) ∖ {c} ⊆ the domain of k. |k(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < r.
+          obtain r from line 2.1
+
+    2.3.  |k(x) − L| < ε for all x ∈ (a, b) with 0 < |x − c| < r
+          proof
+          let x ∈ (a, b)                                                    (K2)
+          assume 0 < |x − c| < r                                      (A2)
+
+          2.3.1.  |k(x) − L| < ε
+                  instantiate x := x in line 2.2, from A2
+
+    2.4.  There exists δ > 0 such that |k(x) − L| < ε for all x ∈ (a, b) with 0 < |x − c| < δ.
+          exhibit, from 2.2, 2.3

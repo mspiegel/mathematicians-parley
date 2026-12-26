@@ -1,5 +1,7 @@
 import theorem            stdlib/divisibility/gcd-mod as divisibility-gcd-mod
 import definition         stdlib/divisibility/gcd
+import definition         stdlib/divisibility/even
+import definition         stdlib/divisibility/odd
 import mundane theorem    stdlib/divisibility/gcd-commutes as divisibility-gcd-commutes
 import mundane theorem    stdlib/divisibility/gcd-one as divisibility-gcd-one
 import mundane theorem    stdlib/divisibility/gcd-zero as divisibility-gcd-zero
@@ -23,6 +25,24 @@ import mundane theorem    stdlib/divisibility/even-product-factor as divisibilit
 import theorem            stdlib/divisibility/prime-divides-product as divisibility-prime-divides-product
 import mundane theorem    stdlib/divisibility/odd-not-even as divisibility-odd-not-even
 import theorem            stdlib/divisibility/prime-divides-power as divisibility-prime-divides-power
+import theorem            stdlib/divisibility/count-of-multiples
+import theorem            stdlib/divisibility/square-times-distinct-primes
+
+theorem an-even-number-is-divisible-by-two
+  let n ∈ ℤ                                                           (H1)
+  assume n is even                                                    (H2)
+  then 2 divides n
+
+1.  2 divides n
+    def:even, from H2
+
+theorem an-odd-number-is-an-integer-two-does-not-divide
+  let n ∈ ℤ                                                           (H1)
+  assume n is odd                                                     (H2)
+  then n ∈ ℤ and not (2 divides n)
+
+1.  n ∈ ℤ and not (2 divides n)
+    def:odd, from H2
 
 theorem odd-not-even
   let n ∈ ℤ                                                           (H1)
@@ -236,3 +256,17 @@ theorem prime-divides-power
 
 1.  q divides x^k ↔ q divides x
     thm:divisibility-prime-divides-power p := q, a := x, n := k, from H2
+
+theorem multiples-of-three-counted
+  let n ∈ ℕ₀                                                          (H1)
+  then |{k ∈ {1, …, n} : 3 divides k}| = ⌊n/3⌋
+
+1.  |{k ∈ {1, …, n} : 3 divides k}| = ⌊n/3⌋
+    thm:count-of-multiples x := n, d := 3
+
+theorem a-square-times-different-primes
+  let m ∈ ℕ                                                           (H1)
+  then there is Z ⊆ {q ∈ {1, …, m} : q is prime and q divides m} with there is t ∈ ℕ with m = (∏(z ∈ Z) z)·t²
+
+1.  There is Z ⊆ {q ∈ {1, …, m} : q is prime and q divides m} with there is t ∈ ℕ with m = (∏(z ∈ Z) z)·t².
+    thm:square-times-distinct-primes n := m

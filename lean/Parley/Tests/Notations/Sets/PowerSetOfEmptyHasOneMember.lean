@@ -28,9 +28,9 @@ namespace Parley.Tests.Notations.Sets.PowerSetOfEmptyHasOneMember
 theorem power_set_of_empty_has_one_member {α : Type*} [Nonempty α] :
     ((𝒫 (∅ : Set α)).ncard : ℤ) = 1 := by
   -- 1. mun:powerset-empty
-  have s1 : 𝒫 (∅ : Set α) = ({∅} : Set (Set α)) := by exact Parley.Items.Stdlib.Sets.mun_powerset_empty
+  have s1 : 𝒫 (∅ : Set α) = ({(∅ : Set α)} : Set (Set α)) := by exact Parley.Items.Stdlib.Sets.mun_powerset_empty
   -- 2. mun:card-singleton x := ∅
-  have s2 : (({∅} : Set (Set α)).ncard : ℤ) = 1 := by exact (Parley.Items.Stdlib.Counting.mun_card_singleton (x := (∅ : Set α)))
+  have s2 : (({(∅ : Set α)} : Set (Set α)).ncard : ℤ) = 1 := by exact (Parley.Items.Stdlib.Counting.mun_card_singleton (x := (∅ : Set α)))
   -- 3. substitute 𝒫∅ = {∅} (line 1) into line 2
   exact Eq.subst (motive := (fun t : Set (Set α) => (t.ncard : ℤ) = 1)) s1.symm s2
 

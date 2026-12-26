@@ -1,14 +1,14 @@
 $( tests/stdlib/polynomials/a-polynomial-derivative-continuous, elaborated from tests/stdlib/polynomials.proof by parley build.
    Nothing here is assumed.
-   Checked against a set.mm of 51,256 assertions, sha256
-   0d7fb3e59afff60f4cec2287cbb616bf651bbfbf2356a611a43a5c98b5e0462d. $)
+   Checked against a set.mm of 52,144 assertions, sha256
+   72774acaf9f7fcbb79696a50f36c2f695f747e0ccc4d5dd4785e8d3f20bd6b21. $)
 
-$[ stdlib/proved.mm $]
+$[ stdlib/polynomials/polynomial-on-the-reals.mm $]
 
 ${
-  $d k m x $.
-  $d A k m x $.
-  $d B k m x $.
-  tests.stdlib.polynomials.a-polynomial-derivative-continuous $p |- ( ( ( ( A : CC --> CC /\ A e. ( Poly ` ZZ ) ) /\ B : RR --> RR ) /\ A. x e. RR ( B ` x ) = ( A ` x ) ) -> ( ( RR _D B ) |` RR ) e. ( RR -cn-> RR ) ) $=
-    ( cc wf cz cply cfv wcel wa cr cv wceq wral vm simpl simpr syl wb vk id fveq2d eqeq12d cbvralvw bitri a1i mpbid gplyredvcn ) DDBEZBFGHZIZJZKKCEZJZALZCHZUOBHZMZAKNZJZOBCUTUNUKUNUSPZUNULUKULUMPUIUKQRRUTUNUMVAULUMQRUTUSOLZCHZVBBHZMZOKNZUNUSQUSVFSUTUSTLZCHZVGBHZMZTKNVFURVJATKUOVGMZUPVHUQVIVKUOVGCVKUAZUBVKUOVGBVLUBUCUDVJVETOKVGVBMZVHVCVIVDVMVGVBCVMUAZUBVMVGVBBVNUBUCUDUEUFUGUH $.
+  $d a c i j k m n p q x z $.
+  $d A a c i j k m n p q x z $.
+  $d B a c i j k m n p q x z $.
+  tests.stdlib.polynomials.a-polynomial-derivative-continuous $p |- ( ( ( ( A : CC --> CC /\ E. n e. NN0 E. a e. ( ZZ ^m ( 0 ... n ) ) A. z e. CC ( A ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) /\ B : RR --> RR ) /\ A. p e. RR ( B ` p ) = ( A ` p ) ) -> ( RR C_ dom ( q e. { c e. RR | E. j e. RR A. k e. RR ( 0 < k -> E. m e. RR ( ( 0 < m /\ ( ( c - m ) (,) ( c + m ) ) C_ dom B ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - c ) ) /\ ( abs ` ( x - c ) ) < m ) -> ( abs ` ( ( ( ( B ` x ) - ( B ` c ) ) / ( x - c ) ) - j ) ) < k ) ) ) } |-> ( iota_ i e. RR A. k e. RR ( 0 < k -> E. m e. RR ( ( 0 < m /\ ( ( q - m ) (,) ( q + m ) ) C_ dom B ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - q ) ) /\ ( abs ` ( x - q ) ) < m ) -> ( abs ` ( ( ( ( B ` x ) - ( B ` q ) ) / ( x - q ) ) - i ) ) < k ) ) ) ) ) /\ A. c e. RR A. k e. RR ( 0 < k -> E. m e. RR ( 0 < m /\ A. x e. RR ( ( abs ` ( x - c ) ) < m -> ( abs ` ( ( ( q e. { c e. RR | E. j e. RR A. k e. RR ( 0 < k -> E. m e. RR ( ( 0 < m /\ ( ( c - m ) (,) ( c + m ) ) C_ dom B ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - c ) ) /\ ( abs ` ( x - c ) ) < m ) -> ( abs ` ( ( ( ( B ` x ) - ( B ` c ) ) / ( x - c ) ) - j ) ) < k ) ) ) } |-> ( iota_ i e. RR A. k e. RR ( 0 < k -> E. m e. RR ( ( 0 < m /\ ( ( q - m ) (,) ( q + m ) ) C_ dom B ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - q ) ) /\ ( abs ` ( x - q ) ) < m ) -> ( abs ` ( ( ( ( B ` x ) - ( B ` q ) ) / ( x - q ) ) - i ) ) < k ) ) ) ) ) ` x ) - ( ( q e. { c e. RR | E. j e. RR A. k e. RR ( 0 < k -> E. m e. RR ( ( 0 < m /\ ( ( c - m ) (,) ( c + m ) ) C_ dom B ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - c ) ) /\ ( abs ` ( x - c ) ) < m ) -> ( abs ` ( ( ( ( B ` x ) - ( B ` c ) ) / ( x - c ) ) - j ) ) < k ) ) ) } |-> ( iota_ i e. RR A. k e. RR ( 0 < k -> E. m e. RR ( ( 0 < m /\ ( ( q - m ) (,) ( q + m ) ) C_ dom B ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - q ) ) /\ ( abs ` ( x - q ) ) < m ) -> ( abs ` ( ( ( ( B ` x ) - ( B ` q ) ) / ( x - q ) ) - i ) ) < k ) ) ) ) ) ` c ) ) ) < k ) ) ) ) ) $=
+    ( cc wf cv cfv cc0 cfz co cexp cmul csu wceq wral cz cmap wrex cn0 wa cr cdm wss clt wbr cmin cabs wi caddc cioo cdiv crab crio cmpt simpl id syl simpr jca stdlib.polynomials.polynomial-on-the-reals simprd ) NNCOZBPZCQZRIPZSTZGPZLPZQZVMVQUATZUBTZGUCZUDZBNUEZLUFVPUGTZUHZIUIUHZUJZUKUKDOZUJZKPZDQZWKCQZUDZKUKUEZUJZUKDULZUMZRVQUNUOZRHPZUNUOZAPZMPZUPTZUQQZWTUNUOZXBDQZXCDQZUPTZUQQZVQUNUOZURZAUKUEZUJZHUKUHZURZGUKUEZMUKUEZUJZWSXAXCWTUPTZXCWTUSTZUTTZWQUMZUJZRXEUNUOZXFUJZXIXDVATZFPZUPTZUQQZVQUNUOZURZAUKUEZUJZHUKUHZURZGUKUEZFUKUHZMUKUEZUJZUKUKJYRMUKVBZWSXAJPZWTUPTZUUBWTUSTZUTTZWQUMZUJZRXBUUBUPTZUQQZUNUOZUUIWTUNUOZUJZXGUUBDQZUPTZUUHVATZEPZUPTZUQQZVQUNUOZURZAUKUEZUJZHUKUHZURZGUKUEZEUKVCZVDZOZUJZUKUVGULZUMZWSXAXFXBUVGQZXCUVGQZUPTZUQQZVQUNUOZURZAUKUEZUJZHUKUHZURZGUKUEZMUKUEZUJZWPWPUVIUWDUJWPWJWOWPWHWIWPVLWGWPWJVLWJWOVEZWJWHVLWHWIVEZWHVLVLVLWGVEVLVFVGVGVGWPWJWGUWEWJWHWGUWFVLWGVHVGVGVIWPWJWIUWEWHWIVHVGVIWJWOVHVIABCDEFGHIJKLMVJVGVK $.
 $}

@@ -1,5 +1,6 @@
 import definition         stdlib/divisibility/divides
 import definition         stdlib/divisibility/odd
+import mundane theorem    stdlib/divisibility/odd-form
 
 theorem odd-minus-odd
   note        Odd numbers are 2a + 1 and 2b + 1, and their difference is
@@ -11,10 +12,10 @@ theorem odd-minus-odd
   then 2 divides A − B
 
 1.  a ∈ ℤ. A = 2a + 1.
-    obtain a: def:odd n := A, from H3
+    obtain a: mun:odd-form n := A, from H3
 
 2.  b ∈ ℤ. B = 2b + 1.
-    obtain b: def:odd n := B, from H4
+    obtain b: mun:odd-form n := B, from H4
 
 3.  A − B = 2(a − b)
     algebra, from 1, 2

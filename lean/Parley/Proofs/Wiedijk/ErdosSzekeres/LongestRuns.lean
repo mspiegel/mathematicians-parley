@@ -154,14 +154,9 @@ lemma longest_runs (N : ℤ) (hH1 : 0 < N) (r : ℤ) (hH2 : 0 < r) (c : ℤ → 
     -- 1.16. exhibit, from 1.9
     have s1_16 : ∃ s ∈ I k, True := ⟨(({k} : Set ℤ).ncard : ℤ), s1_9, trivial⟩
     -- 1.17. mun:integer-sup-member, from D5, K1, 1.13, 1.15, 1.16
-    have s1_17 : L k ∈ I k := by
-      simp only [hD5] at ⊢
-      exact (Parley.Items.Stdlib.Calculus.mun_integer_sup_member (S := I k) s1_13 s1_16 s1_15)
+    have s1_17 : L k ∈ I k := by exact (Parley.Items.Stdlib.Calculus.mun_integer_sup_member (S := I k) s1_13 s1_16 s1_15)
     -- 1.18. mun:integer-sup-above, from D5, K1, 1.13, 1.15
-    have s1_18 : ∀ x ∈ I k, x ≤ L k := by
-      intro x h_x
-      simp only [hD5] at ⊢
-      exact (Parley.Items.Stdlib.Calculus.mun_integer_sup_above (S := I k) (x := x) s1_13 s1_15 h_x)
+    have s1_18 : ∀ x ∈ I k, x ≤ L k := by intro x h_x; (exact (Parley.Items.Stdlib.Calculus.mun_integer_sup_above (S := I k) (x := x) s1_13 s1_15 h_x))
     -- 1.19. def:upper-bound, from 1.18
     have s1_19 : ∀ s ∈ I k, s ≤ L k := s1_18
     -- 1.20. instantiate x := |{k}| in line 1.18, from 1.9
@@ -235,7 +230,7 @@ lemma longest_runs (N : ℤ) (hH1 : 0 < N) (r : ℤ) (hH2 : 0 < r) (c : ℤ → 
     have s2_14 : T ∪ ({j} : Set ℤ) ⊆ (Set.Icc (1 : ℤ) j : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_union_subset (X := T) (Y := ({j} : Set ℤ)) (Z := (Set.Icc (1 : ℤ) j : Set ℤ)) s2_10 s2_13)
     -- 2.15. mun:in-union-singleton
     have s2_15 : j ∈ T ∪ ({j} : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_in_union_singleton (Y := T) (a := j))
-    -- 2.16. lem:extend-run, from H3, K8, K9, K10, 2.4
+    -- 2.16. lem:extend-run, from K8, K9, K10, 2.4
     have s2_16 : ∀ p ∈ T ∪ ({j} : Set ℤ), ∀ q ∈ T ∪ ({j} : Set ℤ), p < q → c p < c q := by exact (Parley.Proofs.Wiedijk.ErdosSzekeres.ExtendRun.extend_run (N := N) hH1 (c := c) (i := i) hK8 (j := j) hK9 (T := T) s2_4a s2_4b s2_4c hK10.1 hK10.2)
     -- 2.17. join 2.15, 2.16
     have s2_17 : j ∈ T ∪ ({j} : Set ℤ) ∧ (∀ p ∈ T ∪ ({j} : Set ℤ), ∀ q ∈ T ∪ ({j} : Set ℤ), p < q → c p < c q) := ⟨s2_15, s2_16⟩

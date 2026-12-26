@@ -41,8 +41,33 @@ out at that step.
 
 - `page`: every formula on the page, read once, which both backends write
   from.
+- `page_as_read`: every formula of the page as read, before the phrases it
+  writes are written out. A backend takes a sentence's parts from it: an
+  "and" a phrase's meaning writes, odd's `n ∈ ℤ and not (2 divides n)`, is
+  one part of what the page says, as the checker counted it.
 - `items`: every sentence of every item the corpus may cite, read once for
   the corpus and shared by every theorem's record.
+- `commuting` (`LibraryReading`): for each phrase define with a `commutes`
+  line, how its meaning met itself with the two slots swapped, each part
+  that flips by its own notation's order and each equation turned round
+  (`Meeting::flips`, `Meeting::turns`), read once for the corpus. Lean turns
+  the phrase by it at what fills the slots; Metamath writes the phrase out
+  and needs nothing more.
+- `slot_sets` (`LibraryReading`): for each phrase define, the set each
+  `for` condition puts a slot in, `h ∈ ℝ` or `n ∈ ℕ₀`, by the slot's
+  letter, read from the define's one reading (`phrase_readings`). The
+  record's groups leave out memberships of number systems, so Lean, which
+  types an item's slot by its set, reads them here. A `where` or `for`
+  part's `reals` is kept apart from `numbers` in the slot's kind
+  (`Thing::Reals`), both of sort number.
+- `symbol_recursions` (`LibraryReading`): for each define giving a symbol
+  by recursion at file level, `f⁽⁰⁾ = f, f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′`, by the symbol's
+  notation: the recursion, the set its index runs over, each rule's value,
+  and the calls each rule makes below its head, read once against its
+  definition record. Metamath builds the symbol's frecs function from it,
+  and Lean its items module's function of pairs. Which phrase defines a
+  backend writes out where they stand is the checker's to say
+  (`written::define_phrase`).
 - `outside`, `statement_definitions`: the definitions the theorem sees,
   written out, which the statement is read with. `statement_written` holds
   each formula of the page with the statement's term defines written out,
@@ -79,6 +104,13 @@ out at that step.
   values, read the recorded way, whole: "0 − ε < x and x < 0 + ε" of
   abs-difference-lt at c := 0, δ := ε, though each part of the claim met
   one part of it. Lean writes the citation's part from it.
+  A define that gives its name a function by its rule is also read at a
+  point (`Way::AtAPoint`). A step citing `f′ is the function g on S with
+  g(c) = e` may claim `f′(a) = e` with a put for c, the rule read at the
+  point, where a line the step cites says a ∈ S: `f′(c) = the y ∈ ℝ such
+  that f has derivative y at c` by `D4, from 4`. The point and that line are
+  in the record (`Cited::concluded`). Metamath applies the function's value
+  at a from the cited membership, and Lean closes the step by `rfl`.
 - `Cited::supplied`: for each hypothesis of the group a citation takes, in
   the group's order, where the fact stands (`SuppliedBy`). It is one of: a
   line the citation names, or one of the step's requires lines above the
@@ -96,7 +128,9 @@ out at that step.
   membership a function's
   type, a subset or a "for all" line carries, each of the two on its line,
   `k ∈ {1, …, n}` from `{1, …, m} ⊆ {1, …, n}` and the `let` line saying
-  `k ∈ {1, …, m}` (`Through`); the membership the claim's own "for all"
+  `k ∈ {1, …, m}` (`Through`), and of a "for all" line how the fact met
+  what it says there (`Meeting`), `0 ≠ 1 + u²` turned from `1 + u² ≠ 0`;
+  the membership the claim's own "for all"
   gives its letter (`Bound`); an equation the same on both sides once
   identity elements are dropped (`Identity`); an "and" whose parts stand
   apart, each placed (`Parts`), with the part at the citation's values and,
@@ -443,8 +477,13 @@ out at that step.
 - `define_facings`: of each calculation link citing a define of a name, and
   each step citing one, which way it faces the define's equation, by the
   link's line or the step's line. A transitivity chain's link carries the
-  same fact as `ChainLink::define_facing`. A define of a function or a
-  recursion says no one equation and has none.
+  same fact as `ChainLink::define_facing`, for every define it cites. For a
+  define of a name it is the link met with the define's equation. For a
+  define of a function it is the link's meeting with the define read out
+  (`ChainLink::define_met`): straight where the meeting read out the link's
+  left side whole, turned where it read out its right. For a calculation
+  link or a step, a define of a function or a recursion says no one
+  equation and has none.
 - `recursion_steps`: of each step citing a define by recursion, by the
   step's line, the value it takes (`RecursionStep`). That is the function,
   its arguments as the claim writes them, and the rule that gives the
@@ -453,7 +492,10 @@ out at that step.
   with the value the claim gives it and what puts that in the domain. And
   it holds each call the rule makes, with where the call is below the head
   (`CallBelow`). Metamath takes the value by `frr2` at that rule. Lean
-  takes the rule's equation at those values.
+  takes the rule's equation at those values. A step citing a rule of a
+  symbol given by recursion is recorded the same way, with the symbol's
+  side of the claim in `define_sides`; a step that cites a symbol's rule
+  at an index or binding the checker cannot place is a problem.
 - `recursion_calls`: of each define by recursion, by its label, each rule's
   calls of the functions the define gives, in the order written, and the
   index at which each is below its rule's head (`formulas::recursion_calls`):
@@ -481,7 +523,9 @@ out at that step.
   the rule's domain; and, of an obtain, what it reads out of the "there
   is" it obtains from. And, in a reason read with defines written out
   (`defines_read`), each application in such a define's value at its
-  argument: g(x) in F(x) = f(x) + g(x). Each entry names what it applies
+  argument: g(x) in F(x) = f(x) + g(x). And, of a substitution that puts a
+  map in for a function and reads it, the map at each point it is put at: x
+  of x + 1 for f(x), with f = the map sending t ∈ D to t + 1. Each entry names what it applies
   (`Applies`): a function or recursion a define gives, by the define's
   label, or a map, the page's own or one a define's name stands for.
   What says the argument is in the domain:
@@ -489,13 +533,17 @@ out at that step.
   - the `let` introducing it (`Introduced`), also where a line the step
     cites gives the same membership and the `let` stands first on the page;
   - a binder's member: a "for all", a "there is", or a sum or product over
-    a set runs it over the set it writes, an integral over the closed
-    interval between its ends, a series from 1 or 0 over ℕ or ℕ₀, with the
-    binder's set (`Member`), an entry for each set where several binders
-    give it;
+    a set runs it over the set it writes, a map over the set it is given on, as a
+    sequence's limit or a series over ℕ or ℕ₀, with the binder's set
+    (`Member`), an entry for each set where several binders give it;
   - the line or `let` saying the argument is in the domain with points
     taken out, x ∈ V ∖ {v(0)} (`TakenFrom`);
-  - a sum's range (`SumRange`), or ℕ at a sequence's index (`LimitIndex`);
+  - a sum's range (`SumRange`);
+  - where the domain is a range of integers, two bounds that memberships
+    imply, k − 1 in {0, …, b} for the k of Σ(k = 0 + 1 to b + 1)
+    (`Between`, each bound a `MemberBound` with its membership);
+  - the type of the function whose value the argument is, r(y) in {1, …, n}
+    for `r : {0, …, m} → {1, …, n}`, with what places y in turn (`Valued`);
   - the membership rule (`Shown`);
   - the membership rule applied to the argument with its define written
     out, each line it names with where the step supplies it
@@ -504,14 +552,29 @@ out at that step.
     step's letter (`Supplied`).
 
   Each entry keeps the letters its argument holds that a binder around it
-  binds, with their sets (`binders`). An application a meeting reads out that none of these places is a
+  binds, with their sets (`binders`). A define reached through a map
+  applied, D of (z ↦ D(z))(r(y)), is recorded at the map's argument, r(y).
+  An application a meeting reads out that none of these places is a
   problem of the step, which the checker reports, so no backend meets it.
   Lean puts the define's equation in at each argument; Metamath proves the
   membership from the entry.
+- `functions_put`: for each substitution that puts another function for f,
+  by the line it is on: each application of f in what it is put into, with
+  what says the argument is in f's domain, D of `let f : D → ℝ`, or `the
+  domain of f` where no line types f, as none does f′; an entry as
+  `domains_read` has them. A letter run over
+  `the domain of f` is placed by that set. A Lean function is
+  defined off D too, so f = g gives f(c) = g(c) there only by c ∈ D. For
+  Metamath the two are one function, and it reads none of these. An
+  application placed only by the other function's domain, as equal functions
+  have one domain, is left out. One that nothing places is a problem of the
+  step, which the checker reports.
 - `conclusion_domains`: the conclusion's applications, which the last step
   carried to the statement as set.mm writes it reads, each placed from what
   the proof holds at its outermost level, with the last step's reason line,
-  where Metamath reads them.
+  where Metamath reads them. One at a letter the conclusion binds, R(K + j)
+  under "for all j ∈ ℕ₀", is among them, placed by a line's own "for all"
+  read at the letter (`Through`, its member `Bound`) where the page has one.
 - `function_types`: for each reason, by its line, the function types it
   has in reach, as the page writes them: those the `let` and `obtain` lines
   in scope give, and those the lines it names write. Metamath takes a
@@ -626,7 +689,7 @@ out at that step.
   the line giving a function's type or a point, and a line in scope that a bound or
   a finite set the record gives the step is said by, or a define read for
   one (`LEAN.md`). It lists the theorem's sorts too (`sorts`): the lines
-  letting a set, a point, a polynomial, a function, a group or a graph.
+  letting a set, a point, a function, a group or a graph.
   Metamath checks each proof against the lines and the sorts, with its own
   finer origins for memberships said once (R1, R2); Lean checks each step's
   proof against all of it (`LEAN.md`, "What a step rests on").
@@ -642,14 +705,16 @@ out at that step.
 - `said_finite`: the sets the theorem's hypotheses, defines and bound
   letters make finite, each with why (`citing::finite::FiniteBy`): a line
   says so, a line gives its count as a number (|Y| = 2), a part of a
-  finite set by the line `B ⊆ A`, a define, or a letter
+  finite set by the line `B ⊆ A`, a line gives its count by the counts of finite
+  sets (|X| = |Y|·m of a finite Y), a define, or a letter
   bound only over sets of finite sets; and, per hypothesis, the sets only it
   makes finite, since a line giving a count that may be 0 cannot vouch for
   itself. Whether any other set
   is finite, and why, is `citing::finite::finite_by` over these: ∅, a listed
   set, a range, and A ∖ B, A ∩ B, A ∪ B, 𝒫A, a set-builder or an image of
   finite parts, the functions from a finite set to a finite set, and the
-  product of two finite sets; a letter bound only over sets of finite sets
+  product of two finite sets, and f[A] of a finite A; a letter bound only over
+  sets of finite sets
   counts a define applied whose value is such a set, S of S ∈ U(k). Every
   backend asks that one function, and none decides it for itself.
 - `set_systems`: the number system each set letter of numbers holds. Lean
@@ -657,7 +722,9 @@ out at that step.
 - `thing_types`: which of the theorem's sets, members and maps' sides hold
   things of one type (`citing::things::ThingTypes`), read over its
   hypotheses and then every line of its page: A and B of `f : A → B` apart,
-  X and Y of `X × Y` and a and b of `(a, b)` apart, C of `C ⊆ A` with A, and
+  X and Y of `X × Y` and a and b of `(a, b)` apart, C of `C ⊆ A` with A, what
+  the functions of a set T take and give, of `T ⊆ the functions from X to Y`,
+  with X and with Y, and
   the places of two products or pairs a line joins, place by place: a with X
   and b with Y of `(a, b) ∈ X × Y`. The same rule reads an item's sentences. Lean gives
   each type its own type variable.
@@ -763,6 +830,11 @@ out at that step.
   inequalities or transitivity reason reads the two as one term. Lean first
   takes the lines it cites and its goal to one order, by exact rewrites with
   the swap lemmas.
+- `rows_commuted`: for each `inequalities` row after the first, and each
+  one-manipulation requires line, the notations written both ways round in
+  it and the row above, or the relation the requires line is made of: |AB|
+  above and |BA| below (`formulas::rows_commuted`). Metamath reads it to put
+  each such pair in one order before the manipulation.
 - `read_at`: each "for all" a line a step may cite says that the step reads
   at the letter of a `let` of the header or of a block around it, with
   that letter, by the step's index:
@@ -822,7 +894,8 @@ out at that step.
     of the x of "for all x ∈ ℕ₀", and of a define's argument in its domain.
 
   `part_bounds` holds, by the step's index and read with the step's
-  letters and `bounds`, every formula written at the step. That is its
+  letters and `bounds`, every formula written at the step, each term of a
+  calculation among them. That is its
   claim and requires lines, the lines that open the block it owns, the
   lines it and its rows cite, and what it cites at the values
   (`Cited::met_trees`, `Cited::given`, `Cited::unfolded`, the values
@@ -852,9 +925,8 @@ out at that step.
   from it.
 - `claim_finite`: for each sentence of each step's claim, the sets the
   claim's other sentences make finite, and those it vouches for itself by a
-  count at least 1 (`SentenceFinite`). `requires_finite`: for each requires
-  line, the sets the requires lines above it make finite. Both are read of
-  the page as written, with defines written out.
+  count at least 1 (`SentenceFinite`). It is read of the page as written,
+  with defines written out.
 - `defines_read`: the defined names each reason is read with written out,
   by the line the reason is on. The written-out record (`written`) leaves
   off a define it writes out everywhere, so what remains is what a backend
@@ -920,13 +992,20 @@ out at that step.
   item's hypothesis, a sentence of it as met, or a part a reading asks
   first, at the citation's values; a fact of a cited definition read
   backwards that no line shows, `P = 1·P` of "1 divides P"; an
-  instantiated line at its values; what a substitution makes; a part of a
+  instantiated line at its values; a condition it asks, or the membership
+  of a value it is given, and the line that supplies each: `|x − 0| < p`
+  from `|x| < p`; what a substitution makes; a part of a
   step's claim where it ends a block or the proof, and what that part
   owes; an end of a `transitivity` chain and the claim's side there; a
   recursion rule's value and the claim's side it meets; a fact an
   `exhibit` asks of its values and the line that shows it; a part of what
   an `obtain` claims and the part of the "there is" it meets; a
-  calculation link and the line it cites; or a fact a membership took),
+  calculation link and the line it cites; a side of an equation, in a
+  define step, a calculation link or a `transitivity` chain's link citing
+  a define, met with the define read out, `DefineEquation` (a chain's link
+  keyed by its place in the chain, `DefineAt::in_chain`): `h(x) = 2·x`,
+  with h the map sending y to
+  2·y + 0, records the drop that leaves `2·x`; or a fact a membership took),
   the formula as read, and
   each element dropped: its place, the operation and element
   (`Dropped`), what it leaves, and how that is in ℂ (`Shown`). The rest

@@ -40,7 +40,10 @@
 #   pairs A off against what comes out: `f1mpt` reads the "no two the
 #   same" as the map being one-to-one, each value being a set (`unex`),
 #   `f1f1orn` makes it onto its range, and `f1oeng` gives the bijection,
-#   for `mun:stdlib/functions/image-of-injection`.
+#   for `mun:stdlib/functions/image-of-injection`;
+# - a function named by its rule is defined where its rule is given:
+#   `dmmptg` asks each value to be a set, which a value always is
+#   (`fvex`), for `mun:stdlib/functions/function-by-rule-domain`.
 
 $( Functions: images, inverses, a bijection from one-to-one and onto,
    and an onto function from a bijection. $)
@@ -81,6 +84,28 @@ lemma gfeq3i
   |- ( F : C --> A <-> F : C --> B )
   1 feq3 |- ( A = B -> ( F : C --> A <-> F : C --> B ) )
   2 ax-mp gfeq3i.1 1 |- ( F : C --> A <-> F : C --> B )
+
+# frecs ( R , A , F ) = frecs ( R , A , G ), from F = G: a function given by
+# recursion, f⁽ᵏ⁾ of the derivatives, whose step is spelt over other letters.
+lemma gfrecseq3i
+  hypothesis gfrecseq3i.1 |- F = G
+  |- frecs ( R , A , F ) = frecs ( R , A , G )
+  1 eqid |- R = R
+  2 eqid |- A = A
+  3 frecseq123 |- ( ( R = R /\ A = A /\ F = G ) -> frecs ( R , A , F ) = frecs ( R , A , G ) )
+  4 mp3an 1 2 gfrecseq3i.1 3 |- frecs ( R , A , F ) = frecs ( R , A , G )
+
+# ( ph -> frecs ( R , A , F ) = frecs ( R , A , G ) ), from ( ph -> F = G ):
+# a function given by recursion whose rules hold a letter, g⁽ᵏ⁾ under "for all
+# g", at another value of the letter.
+lemma gfrecseq3d
+  hypothesis gfrecseq3d.1 |- ( ph -> F = G )
+  |- ( ph -> frecs ( R , A , F ) = frecs ( R , A , G ) )
+  1 eqid |- R = R
+  2 eqid |- A = A
+  3 frecseq123 |- ( ( R = R /\ A = A /\ F = G ) -> frecs ( R , A , F ) = frecs ( R , A , G ) )
+  4 mp3an12 1 2 3 |- ( F = G -> frecs ( R , A , F ) = frecs ( R , A , G ) )
+  5 syl gfrecseq3d.1 4 |- ( ph -> frecs ( R , A , F ) = frecs ( R , A , G ) )
 
 # ( ( F : A -1-1-> B /\ C e. A ) -> ( `' F ` ( F ` C ) ) = C )
 lemma gf1cnvfv1
@@ -156,6 +181,21 @@ lemma gfmpt
   |- ( A. x e. A C e. B <-> ( x e. A |-> C ) : A --> B )
   1 eqid |- ( x e. A |-> C ) = ( x e. A |-> C )
   2 fmpt 1 |- ( A. x e. A C e. B <-> ( x e. A |-> C ) : A --> B )
+
+# dom ( x e. A |-> ( E ` x ) ) = A
+lemma gdmmptfv
+  |- dom ( x e. A |-> ( E ` x ) ) = A
+  1 fvex |- ( E ` x ) e. _V
+  2 rgenw 1 |- A. x e. A ( E ` x ) e. _V
+  3 dmmptg |- ( A. x e. A ( E ` x ) e. _V -> dom ( x e. A |-> ( E ` x ) ) = A )
+  4 ax-mp 2 3 |- dom ( x e. A |-> ( E ` x ) ) = A
+
+# ( x e. A |-> ( E ` x ) ) Fn A
+lemma gfnmptfv
+  |- ( x e. A |-> ( E ` x ) ) Fn A
+  1 fvex |- ( E ` x ) e. _V
+  2 eqid |- ( x e. A |-> ( E ` x ) ) = ( x e. A |-> ( E ` x ) )
+  3 fnmpti 1 2 |- ( x e. A |-> ( E ` x ) ) Fn A
 
 # ( ( F : A --> B /\ S C_ A /\ D e. S ) -> ( F ` D ) e. ( F " S ) )
 lemma gfnfvima

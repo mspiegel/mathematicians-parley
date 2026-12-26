@@ -16,11 +16,21 @@ use super::notation::{
     binds_tighter, compile_notations, compile_precedence, Binds, Instead, Nest,
     Notation, Part, Tighter, Wrap,
 };
-use super::notation_id::NotationId;
+use super::notation_id::{NotationId, Spelling};
+use super::page;
 use super::symbol::Symbol;
 use super::token::{lowered, tokenise, Lexing, Token, TokenKind};
+use crate::corpus::define::LetterRuns;
 use crate::corpus::{Record, RecordKind};
+use crate::matching::{FxIndexMap, FxIndexSet};
 use crate::memo::{Frozen, Memo, Seeded};
+use crate::notations::{
+    AND, APPLICATION, AT_LEAST, AT_MOST, CLOSED_INTERVAL, EQUALITY,
+    FUNCTION_DIFFERENCE, FUNCTION_MINUS_NUMBER, FUNCTION_PLUS_NUMBER, FUNCTION_PRODUCT,
+    FUNCTION_SUM, GREATER, INTEGERS, LESS, LOGICAL_NOT, MAP, NATURALS, NATURALS0,
+    NUMBER_MINUS_FUNCTION, NUMBER_PLUS_FUNCTION, NUMBER_TIMES_FUNCTION, NUMERAL, ORDER,
+    SET_BUILDER,
+};
 use crate::outcome::{Built, Checked, Decline, Declined, Problem, Route};
 use crate::sorts::infer::{function_sort, signature, NotationSorts};
 use crate::sorts::powers::ROOT_SIGN;
@@ -39,8 +49,10 @@ use sha2::{Digest, Sha256};
 /// range is known.
 #[derive(Clone, Debug)]
 pub struct Sorts {
-    /// Hashed with Fx, as the grammar's caches are: every token of every
-    /// sentence read looks its name up here.
+    /// Hashed with Fx, as the grammar's caches are, and so are the ranges
+    /// and sets below: every token of every sentence read looks its name up
+    /// here, and every reading kept for a sentence is asked again of each
+    /// name and phrase there (`SentenceReadings::found`).
     ///
     /// Names here and in the sets below are interned: the sorts are settled
     /// again at every line a theorem reads, and each time every name is
@@ -48,24 +60,24 @@ pub struct Sorts {
     names: IndexMap<Symbol, Sort, FxBuildHasher>,
     /// This and the sets below but `unsettled` are shared with the reading
     /// that settled them, which keeps them for the whole theorem.
-    pub ranges: Arc<IndexMap<String, String>>,
+    pub ranges: Arc<FxIndexMap<String, String>>,
     /// Names the lines introduce whose sort the reading has not settled, as
     /// a set defined from what it has not read yet. They are the theorem's
     /// all the same, so a library function of the same name is not meant.
-    pub unsettled: IndexSet<Symbol>,
+    pub unsettled: FxIndexSet<Symbol>,
     /// The library functions in scope: those the file imports, or every one
     /// in the library's own records.
-    pub imported: Arc<IndexSet<Symbol>>,
+    pub imported: Arc<FxIndexSet<Symbol>>,
     /// The phrases defines give that are in scope, by their notations' names:
     /// those the file defines above the theorem and those it imports. None
     /// where every one is, as in the library's records, which see the
     /// library whole.
-    pub phrases: Option<Arc<IndexSet<Symbol>>>,
+    pub phrases: Option<Arc<FxIndexSet<Symbol>>>,
     /// Names the lines put among numbers that need not be whole: a number
     /// in ℚ, ℝ or ℂ, or in a set within one of them; such a set; and a
     /// function whose values are such numbers. A power whose exponent holds
     /// one is a real power (`real_powers`).
-    pub reals: Arc<IndexSet<Symbol>>,
+    pub reals: Arc<FxIndexSet<Symbol>>,
 }
 
 impl Sorts {
@@ -79,8 +91,8 @@ thread_local! {
     /// The empty ranges and sets every new `Sorts` starts with, shared, as
     /// sorts are made at every line a theorem reads and most never fill
     /// them; one that changes is copied first.
-    static NO_RANGES: Arc<IndexMap<String, String>> = Arc::default();
-    static NO_NAMES: Arc<IndexSet<Symbol>> = Arc::default();
+    static NO_RANGES: Arc<FxIndexMap<String, String>> = Arc::default();
+    static NO_NAMES: Arc<FxIndexSet<Symbol>> = Arc::default();
 }
 
 impl Default for Sorts {
@@ -88,7 +100,7 @@ impl Default for Sorts {
         Sorts {
             names: IndexMap::default(),
             ranges: NO_RANGES.with(Arc::clone),
-            unsettled: IndexSet::new(),
+            unsettled: FxIndexSet::default(),
             imported: NO_NAMES.with(Arc::clone),
             phrases: None,
             reals: NO_NAMES.with(Arc::clone),
@@ -107,7 +119,7 @@ impl Sorts {
     pub fn without_names(&self) -> Sorts {
         Sorts {
             names: IndexMap::default(),
-            unsettled: IndexSet::new(),
+            unsettled: FxIndexSet::default(),
             ranges: Arc::clone(&self.ranges),
             imported: Arc::clone(&self.imported),
             phrases: self.phrases.clone(),
@@ -328,6 +340,10 @@ pub struct Grammar {
     /// field: what reading the change a row makes drops (`page::changed`),
     /// and what every comparison drops (`matching::Context::identities`).
     pub identities: matching::IdentityLaws,
+    /// Each pattern another one is in the kernel, `x²` being `x^2`: what
+    /// reading the change a row makes reads as one (`page::changed`), and
+    /// what every comparison does (`matching::Context::turned`).
+    pub turned: matching::TurnedSpellings,
     /// The tighter levels, the functions' sorts and the two caches are
     /// hashed with Fx rather than the default SipHash: every sentence read
     /// is looked up in the caches and every node in the tables, and with
@@ -339,9 +355,52 @@ pub struct Grammar {
     notation_sorts: OnceCell<Arc<NotationSorts>>,
     binders: OnceCell<Arc<IndexMap<NotationId, Binds, FxBuildHasher>>>,
     binder_sides: OnceCell<Arc<BinderSides>>,
+    /// Where each notation stands in `notations`, by what printing a node
+    /// asks of it (`NotationIndex`).
+    index: NotationIndex,
     /// The digest of the records it was built from (`Grammar::load`), by
     /// which what it read is kept for a later grammar of the same records.
     digest: String,
+}
+
+/// The places in `Grammar::notations` of the notations, by what printing a
+/// node asks of them, built once with the grammar: printing asks of every
+/// node, and each list keeps the notations' order, so the first one found
+/// in a list is the first found in them all.
+struct NotationIndex {
+    /// By the spelling each writes (`Notation::spelling`).
+    by_spelling: IndexMap<Spelling, Vec<usize>, FxBuildHasher>,
+    /// By the record that declares each (`Notation::record_id`).
+    by_record: IndexMap<NotationId, Vec<usize>, FxBuildHasher>,
+    /// Those of no level opening on a hole, as f(x) does, which read their
+    /// operand as the last name before their tokens.
+    opening_on_a_hole: Vec<usize>,
+}
+
+impl NotationIndex {
+    fn of(notations: &[Notation]) -> NotationIndex {
+        let mut by_spelling: IndexMap<Spelling, Vec<usize>, FxBuildHasher> =
+            IndexMap::default();
+        let mut by_record: IndexMap<NotationId, Vec<usize>, FxBuildHasher> =
+            IndexMap::default();
+        for (at, n) in notations.iter().enumerate() {
+            by_spelling.entry(n.spelling()).or_default().push(at);
+            by_record.entry(n.record_id).or_default().push(at);
+        }
+        let opening_on_a_hole = notations
+            .iter()
+            .enumerate()
+            .filter(|(_, n)| {
+                n.level.is_empty() && n.parts.first().is_some_and(Part::is_hole)
+            })
+            .map(|(at, _)| at)
+            .collect();
+        NotationIndex {
+            by_spelling,
+            by_record,
+            opening_on_a_hole,
+        }
+    }
 }
 
 thread_local! {
@@ -424,9 +483,13 @@ impl Grammar {
             .map(|r| r.name.clone())
             .collect();
         let identities = matching::identities(&notations, records);
+        let turned = matching::turned(&notations, records);
+        let index = NotationIndex::of(&notations);
         Ok(Grammar {
             digest,
+            index,
             identities,
+            turned,
             notations,
             words,
             symbols,
@@ -442,6 +505,38 @@ impl Grammar {
             binders: OnceCell::new(),
             binder_sides: OnceCell::new(),
         })
+    }
+
+    /// The notations that write this spelling, in their order.
+    pub(super) fn writing(
+        &self,
+        spelling: Spelling,
+    ) -> impl Iterator<Item = &Notation> + Clone {
+        self.indexed(self.index.by_spelling.get(&spelling))
+    }
+
+    /// The notations this record declares, in their order.
+    pub(super) fn of_record(
+        &self,
+        record: NotationId,
+    ) -> impl Iterator<Item = &Notation> + Clone {
+        self.indexed(self.index.by_record.get(&record))
+    }
+
+    /// The notations of no level opening on a hole, in their order
+    /// (`NotationIndex::opening_on_a_hole`).
+    pub(super) fn opening_on_a_hole(&self) -> impl Iterator<Item = &Notation> + Clone {
+        self.indexed(Some(&self.index.opening_on_a_hole))
+    }
+
+    fn indexed<'g>(
+        &'g self,
+        places: Option<&'g Vec<usize>>,
+    ) -> impl Iterator<Item = &'g Notation> + Clone {
+        places
+            .map_or(&[][..], Vec::as_slice)
+            .iter()
+            .map(|&at| &self.notations[at])
     }
 
     /// Which notations bind, and the places of what they bind and of what it
@@ -618,9 +713,8 @@ pub fn fits(hole: &str, sort: &Sort) -> bool {
 /// such notation shares its pattern, or its parts do not fit it.
 pub fn wanted_reading(g: &Grammar, node: &Node, want: &str) -> Option<Node> {
     let pattern = &g
-        .notations
-        .iter()
-        .find(|m| m.wanted.is_none() && m.spelling() == node.spelling())?
+        .writing(node.spelling())
+        .find(|m| m.wanted.is_none())?
         .pattern;
     let other = g.notations.iter().find(|m| {
         m.wanted.as_deref() == Some(want)
@@ -770,7 +864,7 @@ fn read(
         stopped: None,
         refused: None,
         refused_order: false,
-        unimported: None,
+        unimported: Vec::new(),
         leaves: SmallVec::new(),
     };
     let read = p.expression(None, &[])?;
@@ -778,7 +872,7 @@ fn read(
     // sentence that does not read is told before any reason a notation
     // tried along the way gave.
     if read.is_none() || p.i != tokens.len() {
-        if let Some(why) = &p.unimported {
+        if let Some(why) = p.unimported.iter().find(|u| u.fits()).map(|u| &u.why) {
             return Err(Stop::Unread(Problem::new(
                 path,
                 line,
@@ -798,7 +892,26 @@ fn read(
         }
     }
     let Some(node) = read else {
-        return Err(Stop::Unread(Problem::new(path, line, p.why())));
+        // Where every reading stopped inside a word cut into letters, since
+        // no notation writes it, the word is named rather than the pattern
+        // that tried its letters: `average` in "the average of x and y",
+        // read as far as `the a` of "the n × n identity matrix". A word only
+        // a phrase out of scope writes is named the same way.
+        let stuck_in = p
+            .stopped
+            .as_ref()
+            .and_then(|(at, _)| tokens.get(*at))
+            .filter(|t| t.kind != TokenKind::Word || !p.writes_in_scope(&t.text))
+            .and_then(|t| word_at(text, t.at));
+        let why = match stuck_in {
+            Some(word) => format!(
+                "{} does not read past {}, a word no notation in scope writes",
+                repr(text),
+                repr(&word)
+            ),
+            None => p.why(),
+        };
+        return Err(Stop::Unread(Problem::new(path, line, why)));
     };
     if p.i != tokens.len() {
         // A reading that went further than the one that stopped here, and
@@ -834,18 +947,106 @@ fn read(
                 ),
             )));
         }
+        let left = &tokens[p.i..];
         return Err(Stop::Unread(Problem::new(
             path,
             line,
             format!(
                 "{} has {} token(s) left over, starting at {}",
                 repr(text),
-                tokens.len() - p.i,
-                repr(&tokens[p.i].text)
+                page_tokens(left),
+                repr(&page_text(text, left))
             ),
         )));
     }
     Ok(powers::settled(&node, g, &local, path, line)?)
+}
+
+/// The pattern of a function's derivative, `f′`: the database's
+/// `derivative`, or a symbol define's that writes it.
+const DERIVATIVE_PATTERN: &str = "_′";
+
+/// The pattern of a function's n-th derivative as the reader holds it,
+/// `f^(n)` for the page's `f⁽ⁿ⁾`: read only off a stem said to be a
+/// function, since off any other it is a power's.
+const NTH_DERIVATIVE_PATTERN: &str = "_^(_)";
+
+/// Whether the page writes a raised run at `at` that opens with no bracket,
+/// the `ⁿ` of `fⁿ`, which is lowered to the same `^(n)` as `⁽ⁿ⁾` is.
+fn raised_without_brackets(text: &str, at: usize) -> bool {
+    text.chars()
+        .nth(at)
+        .is_some_and(|c| c != '⁽' && super::token::is_raised(c))
+}
+
+/// The notations that combine functions at each point, `f + g` and `c·f`
+/// (`SYNTAX.md`, "Functions combine at each point").
+const POINTWISE: [NotationId; 8] = [
+    FUNCTION_SUM,
+    FUNCTION_DIFFERENCE,
+    FUNCTION_PRODUCT,
+    NUMBER_TIMES_FUNCTION,
+    FUNCTION_PLUS_NUMBER,
+    NUMBER_PLUS_FUNCTION,
+    FUNCTION_MINUS_NUMBER,
+    NUMBER_MINUS_FUNCTION,
+];
+
+/// Whether `n` combines functions at each point, so that a hole of it
+/// wanting a function takes only a term the lines say is one
+/// (`unsaid_function`).
+fn takes_said_functions(n: &Notation) -> bool {
+    POINTWISE.contains(&n.key_id)
+}
+
+/// Whether a term of `sort` is turned away from a hole of `n` wanting
+/// `want`, though `fits` lets a term of no known sort in: `f + g` adds
+/// functions where the lines give f and g as functions, and numbers
+/// otherwise (`SYNTAX.md`), so `x + y` of two letters nothing sorts is one
+/// sum of numbers and not four readings.
+fn unsaid_function(n: &Notation, want: &str, sort: &Sort) -> bool {
+    want == "function" && takes_said_functions(n) && !sort.is("function")
+}
+
+/// What to say where a function stands in a hole of the operation written
+/// `pattern` that wants a number, `what` being the function as the message
+/// names it and `letter` whether that is its letter (`SYNTAX.md`,
+/// "Functions combine at each point"). A power of a function may mean two
+/// things, a quotient is not read until a theorem needs it, and any other
+/// operation written between two terms is none of the ones that combine a
+/// function. None for a pattern that is no such operation.
+fn function_as_number(pattern: &str, what: &str, letter: bool) -> Option<String> {
+    if pattern == "_^_" || pattern == "_ⁿ" {
+        let square = match letter {
+            true => format!("{what}·{what}"),
+            false => "the function times itself".to_string(),
+        };
+        return Some(format!(
+            "{what} is a function, and a power of a function is not read: it may mean a power of each value, as f(x)², or the function applied again, as f(f(x)), and a reader cannot tell which; the square of the values is written {square}"
+        ));
+    }
+    if pattern == "_ / _" {
+        return Some(format!(
+            "{what} is a function, and a quotient with a function in it, as f/g, is not read until a theorem needs one"
+        ));
+    }
+    let between = pattern.len() > 4
+        && pattern.starts_with("_ ")
+        && pattern.ends_with(" _")
+        && !pattern[2..pattern.len() - 2].contains('_');
+    between.then(|| {
+        format!(
+            "{what} is a function, and `{pattern}` wants a number: functions combine at each point only as f + g, f − g and f·g, and a function and a number only as f + C, C + f, f − C, C − f and c·f"
+        )
+    })
+}
+
+/// What to say where a number stands after a function in a product,
+/// `f·c`: the number is written first.
+fn number_after_function(function: &str, number: &str) -> String {
+    format!(
+        "{function} is a function and {number} a number: a number times a function is written with the number first, {number}·{function}"
+    )
 }
 
 /// The words a pattern is first written with, after any hole it opens on:
@@ -878,6 +1079,35 @@ fn word_at(text: &str, at: usize) -> Option<String> {
         .unwrap_or(at);
     let word: String = chars[start..=end].iter().collect();
     (word.chars().count() >= 3).then_some(word)
+}
+
+/// How many tokens the page writes among `tokens`. The tokens a raised run
+/// is lowered to, `^(k+1)` for the `ᵏ⁺¹` of `aᵏ⁺¹`, all start where the run
+/// does, and the run is one.
+fn page_tokens(tokens: &[Token]) -> usize {
+    tokens.iter().map(|t| t.at).collect::<BTreeSet<_>>().len()
+}
+
+/// The page's own characters for the first of `tokens`: its text, and for a
+/// token lowered from a raised run, the run, which ends where the next
+/// token the page writes starts.
+fn page_text(text: &str, tokens: &[Token]) -> String {
+    let first = &tokens[0];
+    let chars: Vec<char> = text.chars().collect();
+    let written: String = chars[first.at..].iter().collect();
+    if written.starts_with(first.text.as_str()) {
+        return first.text.to_string();
+    }
+    let end = tokens
+        .iter()
+        .map(|t| t.at)
+        .find(|&at| at > first.at)
+        .unwrap_or(chars.len());
+    chars[first.at..end]
+        .iter()
+        .collect::<String>()
+        .trim_end()
+        .to_string()
 }
 
 /// The first hyphen among `tokens` that is no part of a word: one a word's
@@ -975,11 +1205,16 @@ fn is_shadowed(letter: &str, g: &Grammar) -> bool {
 /// one is a comma, the name before the comma stands in one too: so `{i}` and
 /// `x, i ∈ S` bind nothing, and `for all s, i ∈ A` binds s and i. Only a
 /// shadowed letter is wanted, since any other letter is a name already.
+///
+/// Parentheses say nothing alone, being a function's at its argument too,
+/// `g(e)`: a hole between them, the x of `the function _ on _ with _(_) =`,
+/// is told by the literals past them, `with _(_) =` (`Beside`).
 fn bound_here(tokens: &[Token], g: &Grammar) -> Vec<Symbol> {
     if !tokens.iter().any(|t| is_shadowed(&t.text, g)) {
         return Vec::new();
     }
     let mut sides: IndexSet<(&str, &str)> = IndexSet::new();
+    let mut in_parentheses: Vec<Beside> = Vec::new();
     for n in &g.notations {
         let Some(binds) = &n.binds else { continue };
         let mut seen = 0;
@@ -990,8 +1225,14 @@ fn bound_here(tokens: &[Token], g: &Grammar) -> Vec<Symbol> {
             if binds.holds(seen, n.holes.len()) && k > 0 {
                 let left = n.parts[k - 1].literal();
                 let right = n.parts.get(k + 1).and_then(Part::literal);
-                if let (Some(left), Some(right)) = (left, right) {
-                    sides.insert((left, right));
+                match (left, right) {
+                    (Some("("), Some(")")) => {
+                        in_parentheses.extend(Beside::of(&n.parts, k));
+                    }
+                    (Some(left), Some(right)) => {
+                        sides.insert((left, right));
+                    }
+                    _ => {}
                 }
             }
             seen += 1;
@@ -1002,7 +1243,8 @@ fn bound_here(tokens: &[Token], g: &Grammar) -> Vec<Symbol> {
     for i in 1..tokens.len().saturating_sub(1) {
         let (left, name, right) = (&tokens[i - 1], &tokens[i], &tokens[i + 1]);
         if name.kind != TokenKind::Name
-            || !sides.contains(&(left.text.as_str(), right.text.as_str()))
+            || !(sides.contains(&(left.text.as_str(), right.text.as_str()))
+                || in_parentheses.iter().any(|b| b.stands_at(tokens, i)))
         {
             continue;
         }
@@ -1015,6 +1257,36 @@ fn bound_here(tokens: &[Token], g: &Grammar) -> Vec<Symbol> {
         }
     }
     out
+}
+
+/// The literals past the parentheses around a hole a notation binds, with
+/// one name before the first: `with _(_) =`.
+struct Beside<'a> {
+    before: &'a str,
+    after: &'a str,
+}
+
+impl<'a> Beside<'a> {
+    /// Those of the hole at `k` of `parts`; None where the notation writes
+    /// anything else around its parentheses.
+    fn of(parts: &'a [Part], k: usize) -> Option<Beside<'a>> {
+        if !parts.get(k.checked_sub(2)?)?.is_hole() {
+            return None;
+        }
+        Some(Beside {
+            before: parts.get(k.checked_sub(3)?)?.literal()?,
+            after: parts.get(k + 2)?.literal()?,
+        })
+    }
+
+    /// Whether the name at `i` stands so: `with g(e) =`.
+    fn stands_at(&self, tokens: &[Token], i: usize) -> bool {
+        let text = |at: Option<usize>| at.and_then(|k| tokens.get(k)).map(|t| t.text);
+        text(i.checked_sub(3)).is_some_and(|t| t.as_str() == self.before)
+            && text(i.checked_sub(1)).is_some_and(|t| t.as_str() == "(")
+            && text(Some(i + 1)).is_some_and(|t| t.as_str() == ")")
+            && text(Some(i + 2)).is_some_and(|t| t.as_str() == self.after)
+    }
 }
 
 /// Whether a sort is a set's: one that says what it holds, or a set, a
@@ -1049,50 +1321,13 @@ fn folded(n: &Notation, node: Node, begin: Option<usize>, end: Option<usize>) ->
 struct BinderSides {
     part_of: IndexMap<String, bool>,
     named_set: IndexMap<String, Option<&'static str>>,
-    /// The literal standing just before a filling binder's name, and what
-    /// the set it fills holds.
-    named_after: IndexMap<String, Sort>,
 }
 
 impl BinderSides {
     fn read(g: &Grammar) -> BinderSides {
         let (part_of, named_set) = sides_of_sorts(g);
-        BinderSides {
-            part_of,
-            named_set,
-            named_after: named_after(g),
-        }
+        BinderSides { part_of, named_set }
     }
-}
-
-/// The literal standing just before each filling binder's name, and what
-/// the set it fills holds (`BinderSides::named_after`).
-fn named_after(g: &Grammar) -> IndexMap<String, Sort> {
-    let mut named_after: IndexMap<String, Sort> = IndexMap::new();
-    for n in &g.notations {
-        let (Some(fill), Some(binds)) = (&n.fill, &n.binds) else {
-            continue;
-        };
-        let Some(held) = Whole::read(&fill.yields)
-            .and_then(Sort::whole)
-            .and_then(|s| holds(&s))
-        else {
-            continue;
-        };
-        let mut seen = 0;
-        for (k, part) in n.parts.iter().enumerate() {
-            if !part.is_hole() {
-                continue;
-            }
-            if binds.holds(seen, n.holes.len()) && k > 0 {
-                if let Some(lit) = n.parts[k - 1].literal() {
-                    named_after.insert(lit.to_string(), held.clone());
-                }
-            }
-            seen += 1;
-        }
-    }
-    named_after
 }
 
 /// `BinderSides::part_of` and `named_set`, from the binders' `sort` fields.
@@ -1266,7 +1501,7 @@ fn set_read_to(
         stopped: None,
         refused: None,
         refused_order: false,
-        unimported: None,
+        unimported: Vec::new(),
         leaves: SmallVec::new(),
     };
     let read = match p.expression(None, &[]) {
@@ -1290,9 +1525,8 @@ pub fn sort_in_full(g: &Grammar, node: &Node) -> Sort {
         return node.sort().clone();
     }
     let yielded = g
-        .notations
-        .iter()
-        .find(|m| m.wanted.is_none() && m.spelling() == node.spelling())
+        .writing(node.spelling())
+        .find(|m| m.wanted.is_none())
         .and_then(|m| m.yields_whole.as_ref())
         .and_then(|whole| Sort::of_whole(whole.clone()))
         .filter(|full| full.name() == node.sort().name());
@@ -1339,9 +1573,7 @@ fn bound_sorts(
         if x.kind != TokenKind::Name || !sort_of(&x.text).is_unknown() {
             continue;
         }
-        if let Some(held) = sides.named_after.get(word.text.as_str()) {
-            out.entry(x.text).or_insert(held.clone());
-        } else if let Some(Some(category)) = sides.named_set.get(word.text.as_str()) {
+        if let Some(Some(category)) = sides.named_set.get(word.text.as_str()) {
             out.entry(x.text).or_insert(Sort::of(category));
         }
     }
@@ -1541,15 +1773,39 @@ struct Parser<'a> {
     refused: Option<(usize, Refusal<'a>)>,
     /// Whether what `refused` says is about the precedence order.
     refused_order: bool,
-    /// Why a phrase the text writes was turned away: its file does not
-    /// import it. Said over every other reason where the sentence does not
-    /// read, since it is a defect of the text whatever else was tried.
-    unimported: Option<String>,
+    /// Each phrase the text writes that was turned away because its file
+    /// does not import it, in the order met. Where the sentence does not
+    /// read, the first whose term before it fits the phrase's first slot is
+    /// said over every other reason, since it is a defect of the text
+    /// whatever else was tried (`UnimportedPhrase::fits`).
+    unimported: Vec<UnimportedPhrase<'a>>,
     /// The leaf each token reads as, by the token's place, kept the first
     /// time it is made (`leaf`); None for a token not yet reached as one.
     /// Made a slot for every token at the first, and inline where the
     /// sentence is short, as most are.
     leaves: SmallVec<[Option<Node>; 16]>,
+}
+
+/// A phrase the text writes after a term, turned away because its file
+/// does not import it (`Parser::unimported`).
+struct UnimportedPhrase<'a> {
+    /// What the sentence is told: the phrase, and the define that gives it.
+    why: String,
+    /// The term written before the phrase's run.
+    before: Node,
+    /// The sort the phrase's first slot takes, from its notation record.
+    wants: &'a str,
+}
+
+impl UnimportedPhrase<'_> {
+    /// Whether the term before the run could fill the phrase's first slot:
+    /// only then is the text taken to write the phrase. `aᵏ⁺` with a a
+    /// number writes no symbol whose slot is a function. A term whose sort
+    /// is not known may.
+    fn fits(&self) -> bool {
+        let sort = self.before.sort();
+        sort.is_unknown() || fits(self.wants, sort)
+    }
 }
 
 /// Why a notation the text writes was turned away (`Parser::refused`).
@@ -1584,6 +1840,13 @@ impl Refusal<'_> {
                     Some(letter) => letter.to_string(),
                     None => format!("what stands before `{pattern}`"),
                 };
+                if sort.is("function") && wants.contains(&"number") {
+                    if let Some(why) =
+                        function_as_number(pattern, &what, letter.is_some())
+                    {
+                        return why;
+                    }
+                }
                 let wanted: Vec<String> =
                     wants.iter().map(|w| describe_category(w)).collect();
                 format!(
@@ -1593,6 +1856,51 @@ impl Refusal<'_> {
                 )
             }
             Refusal::Said(why) => why.clone(),
+        }
+    }
+}
+
+/// What an order or equality sign after an inequality does with it
+/// (`Parser::chained`).
+enum Chained<'a> {
+    /// The sign goes the inequality's way: the chain goes on by `by`, the
+    /// order pattern the sign writes, from `middle`, the term the
+    /// inequality ends on.
+    On { middle: Node, by: &'a Notation },
+    /// The sign goes the other way, or is `=` or `≠`: the text says
+    /// nothing of the first term against the last.
+    Turned {
+        /// How the inequality is written.
+        last: Spelling,
+        /// The sign after it.
+        sign: Symbol,
+    },
+}
+
+/// Why a phrase opening on a word may not stand where it was read
+/// (`Parser::phrase_unordered`).
+enum Unordered {
+    /// The notation around it binds tighter.
+    Looser,
+    /// The precedence order leaves the two unrelated, as it leaves a phrase
+    /// and `not`: what to say.
+    Unrelated(String),
+}
+
+/// Which way an inequality goes: `<` and `≤` up, `>` and `≥` down.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Way {
+    Up,
+    Down,
+}
+
+impl Way {
+    /// The way an order node written `spelling` goes; None for any other.
+    fn of(spelling: Spelling) -> Option<Way> {
+        match spelling {
+            LESS | AT_MOST => Some(Way::Up),
+            GREATER | AT_LEAST => Some(Way::Down),
+            _ => None,
         }
     }
 }
@@ -1681,6 +1989,15 @@ impl<'a> Parser<'a> {
                 .iter()
                 .enumerate()
                 .all(|(j, lit)| self.t.get(self.i + j).is_some_and(|t| t.text == *lit))
+    }
+
+    /// Whether a notation in scope writes the word `word`: a phrase whose
+    /// file is not defined or imported here writes nothing.
+    fn writes_in_scope(&self, word: &str) -> bool {
+        self.g.notations.iter().any(|n| {
+            (!n.phrase || self.sorts.phrase_in_scope(&n.name))
+                && n.parts.iter().any(|part| part.literal() == Some(word))
+        })
     }
 
     fn here(&self) -> Option<&'a Token> {
@@ -1823,6 +2140,17 @@ impl<'a> Parser<'a> {
         let Some(mut left) = self.primary()? else {
             return Ok(None);
         };
+        match outer.and_then(|outer| self.phrase_unordered(&left, outer)) {
+            None => {}
+            Some(Unordered::Looser) => return Ok(None),
+            // Said both as why no reading takes the sentence, where the
+            // outer notation opens it, and as why a shorter reading stops
+            // short.
+            Some(Unordered::Unrelated(why)) => {
+                self.refuse_order(self.i, Refusal::Said(why.clone()));
+                return self.stuck(|| Stuck::Said(why));
+            }
+        }
         loop {
             let closed = stops.iter().any(|stop| {
                 !stop.is_empty()
@@ -1842,6 +2170,41 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// Whether `left`, read as a primary in the last hole of `outer`, is a
+    /// phrase a define gives that opens on a word, as `lim(x → a) f(x) = L`
+    /// does, and whose level does not bind tighter than `outer`'s. Such a
+    /// phrase is held by precedence as one opening on a hole is (`extend`):
+    /// `not lim(x → c) g(x) = M` is refused as `not n is odd` is, and the
+    /// brackets say where the negation stops.
+    fn phrase_unordered(&self, left: &Node, outer: &Notation) -> Option<Unordered> {
+        if left.grouped() {
+            return None;
+        }
+        let g = self.g;
+        let phrase = g
+            .notations
+            .iter()
+            .find(|n| n.phrase && n.record_id == left.notation())?;
+        let opening = phrase.parts.first().and_then(Part::literal)?;
+        if phrase.level.is_empty() {
+            return None;
+        }
+        let order = binds_tighter(&g.tighter, &phrase.level, &outer.level);
+        if order == Tighter::Yes {
+            return None;
+        }
+        let unrelated = order == Tighter::Incomparable
+            && phrase.level != outer.level
+            && !outer.level.is_empty();
+        if !unrelated {
+            return Some(Unordered::Looser);
+        }
+        Some(Unordered::Unrelated(format!(
+            "`{}` and `{opening}` are not ordered against each other, so which is inside the other is written with brackets",
+            first_words(outer)
+        )))
+    }
+
     fn primary(&mut self) -> Reading {
         let Some(tok) = self.peek().cloned() else {
             let src = self.src;
@@ -1859,6 +2222,7 @@ impl<'a> Parser<'a> {
                 .iter()
                 .filter(|n| {
                     n.parts.first().and_then(Part::literal) == Some(tok.text.as_str())
+                        && (!n.phrase || self.sorts.phrase_in_scope(&n.name))
                 })
                 .collect();
             if !opening.is_empty() {
@@ -1897,6 +2261,8 @@ impl<'a> Parser<'a> {
         // index, the 5 of ⁵√x.
         let raised = tok.kind == TokenKind::Raised;
         // Kept inline, as `extend`'s are: few notations open with one token.
+        // A phrase a define gives opens a term only where its file defines
+        // it or imports it, as one a hole opens does (`extend`).
         let cands: SmallVec<[&Notation; 8]> = g
             .notations
             .iter()
@@ -1906,7 +2272,9 @@ impl<'a> Parser<'a> {
                 } else {
                     n.parts.first().and_then(Part::literal) == Some(tok.text.as_str())
                 };
-                opens && !(introduced && n.shadowed)
+                opens
+                    && !(introduced && n.shadowed)
+                    && (!n.phrase || self.sorts.phrase_in_scope(&n.name))
             })
             .collect();
         if tok.kind == TokenKind::Name {
@@ -2018,7 +2386,12 @@ impl<'a> Parser<'a> {
         let Some(stem) = text.strip_suffix('′') else {
             return Ok(None);
         };
-        let Some(n) = self.g.notations.iter().find(|n| n.name == "derivative") else {
+        // The notation writing `_′`: the database's, or a symbol define's
+        // where its file defines it above or imports it.
+        let Some(n) = self.g.notations.iter().find(|n| {
+            n.pattern == DERIVATIVE_PATTERN
+                && (!n.phrase || self.sorts.phrase_in_scope(&n.name))
+        }) else {
             return Ok(None);
         };
         let inner = match self.derivative(stem, at)? {
@@ -2063,6 +2436,108 @@ impl<'a> Parser<'a> {
             .filter(|level| !level.is_empty())
     }
 
+    /// What the token `tok` after `left` does to the inequality `left` ends
+    /// on (`GRAMMAR.md`, "A chain of inequalities"): `left` an inequality
+    /// not in brackets, or a chain read so far, whose last conjunct is one
+    /// (`last_inequality`). None where `left` ends on no inequality, or `tok`
+    /// is no sign of order or equality.
+    fn chained(&self, left: &Node, tok: &Token) -> Option<Chained<'a>> {
+        let last = self.last_inequality(left)?;
+        let way = Way::of(last.spelling())?;
+        let sign = tok.text.as_str();
+        let written_by = |record: NotationId| {
+            self.g.notations.iter().find(|n| {
+                n.record_id == record
+                    && n.parts.get(1).and_then(Part::literal) == Some(sign)
+            })
+        };
+        if let Some(by) = written_by(ORDER) {
+            if Way::of(by.spelling()) == Some(way) {
+                let middle = last.children().get(1)?.clone();
+                return Some(Chained::On { middle, by });
+            }
+            return Some(Chained::Turned {
+                last: last.spelling(),
+                sign: tok.text,
+            });
+        }
+        written_by(EQUALITY).map(|_| Chained::Turned {
+            last: last.spelling(),
+            sign: tok.text,
+        })
+    }
+
+    /// The inequality `left` ends on: `left` itself, or the last conjunct
+    /// of a run of `and`s, neither in brackets, which closes it. The run is
+    /// a chain read so far, `a ≤ x < b` before `≤ c`: an `and` written out
+    /// takes the inequality after it into its last hole, where the chain is
+    /// read whole before the run sees the sign.
+    fn last_inequality<'n>(&self, left: &'n Node) -> Option<&'n Node> {
+        if left.grouped() {
+            return None;
+        }
+        if left.notation() == ORDER {
+            return Some(left);
+        }
+        let conjunction = self.conjunction()?;
+        let [_, last] = left.children() else {
+            return None;
+        };
+        (self.level_of(left) == Some(conjunction.level.as_str())
+            && !last.grouped()
+            && last.notation() == ORDER)
+            .then_some(last)
+    }
+
+    /// The notation of `and`, which a chain of inequalities builds.
+    fn conjunction(&self) -> Option<&'a Notation> {
+        self.g.notations.iter().find(|n| n.spelling() == AND)
+    }
+
+    /// The chain `left` and the order sign after it make, as `chained` read
+    /// them, where `outer` is the notation whose last hole `left` fills.
+    ///
+    /// The chain is the `and` of `left` and the inequality from its last
+    /// term on, so `a ≤ x < b ≤ c` goes on from the left as written-out
+    /// `and`s do. The chain is closed wherever it stands, as a bracketed
+    /// group is: `P and 0 < x < 1` is the tree of `P and (0 < x and x < 1)`.
+    /// Under `not` it is written in brackets, since `not 0 < x < 1` could
+    /// deny the first inequality or the chain.
+    fn chain(
+        &mut self,
+        left: &Node,
+        chained: Chained<'a>,
+        outer: Option<&Notation>,
+    ) -> Reading {
+        let at = self.i + 1;
+        let (middle, by) = match chained {
+            Chained::On { middle, by } => (middle, by),
+            Chained::Turned { last, sign } => {
+                let why = format!(
+                    "`{sign}` after `{}` turns the chain: inequalities chain going one way, `<` and `≤` together or `>` and `≥` together, and equations chain with `=` alone",
+                    last.text()
+                );
+                self.refuse_order(at, Refusal::Said(why));
+                return Ok(None);
+            }
+        };
+        if outer.is_some_and(|outer| outer.record_id == LOGICAL_NOT) {
+            let why = "a chain of inequalities is an `and`, and under `not` it is written in brackets, as `not (0 < x < 1)`";
+            self.refuse_order(at, Refusal::Said(why.to_string()));
+            return Ok(None);
+        }
+        let start = self.i;
+        let Some(link) = self.match_pattern(by, Some(&middle))? else {
+            self.i = start;
+            return Ok(None);
+        };
+        let joined = page::made(self.g, AND, vec![left.clone(), link.clone()]);
+        Ok(Some(match (left.span(), link.span()) {
+            (Some(from), Some(to)) => joined.spanned(from.from, to.to),
+            _ => joined,
+        }))
+    }
+
     /// Notations whose pattern opens with a hole, which `left` fills.
     fn extend(&mut self, left: &Node, outer: Option<&Notation>) -> Reading {
         let Some(tok) = self.peek().cloned() else {
@@ -2070,6 +2545,11 @@ impl<'a> Parser<'a> {
         };
         if tok.kind == TokenKind::Close {
             return Ok(None);
+        }
+        // An order sign after an inequality chains it, `0 < x ≤ 1`, and no
+        // notation takes an inequality before an order sign.
+        if let Some(chained) = self.chained(left, &tok) {
+            return self.chain(left, chained, outer);
         }
         let g = self.g;
         // Kept inline: this is asked after every term read, and a few
@@ -2083,12 +2563,23 @@ impl<'a> Parser<'a> {
             // it or imports it; where the text writes it anyway, say which.
             if n.phrase && !self.sorts.phrase_in_scope(&n.name) {
                 let run = n.following();
-                if self.unimported.is_none() && self.writes_run(run) {
-                    self.unimported = Some(format!(
-                        "`{}` is the phrase {} defines, which this file does not import",
-                        run.join(" "),
-                        n.name
-                    ));
+                if self.writes_run(run) {
+                    // A phrase is named by its words; a symbol, whose run is
+                    // signs, by its whole pattern, `_^(_)` and not `^ (`.
+                    let worded = run.iter().any(|w| w.chars().all(char::is_alphabetic));
+                    let shown = if worded {
+                        run.join(" ")
+                    } else {
+                        n.pattern.clone()
+                    };
+                    self.unimported.push(UnimportedPhrase {
+                        why: format!(
+                            "`{shown}` is the phrase {} defines, which this file does not import",
+                            n.name
+                        ),
+                        before: left.clone(),
+                        wants: n.holes.first().map_or("", String::as_str),
+                    });
                 }
                 continue;
             }
@@ -2140,9 +2631,12 @@ impl<'a> Parser<'a> {
             }
             // The n-th derivative is read off a stem something says is a
             // function, as f′ is (`derivative`): a stem nothing sorts is a
-            // power's base, as (a^(p − 2)) is where a is not yet said.
-            if n.name == "nth-derivative"
-                && (left.sort().is_unknown() || left.sort().is_unsorted())
+            // power's base, as (a^(p − 2)) is where a is not yet said. Its
+            // index is raised in brackets: fⁿ is a power of a function.
+            if n.pattern == NTH_DERIVATIVE_PATTERN
+                && (left.sort().is_unknown()
+                    || left.sort().is_unsorted()
+                    || raised_without_brackets(self.src, tok.at))
             {
                 continue;
             }
@@ -2161,7 +2655,11 @@ impl<'a> Parser<'a> {
                 // The tokens after it are the pattern's own, so the text
                 // writes this notation and only the sort of what stands
                 // before it turns it away: say so, in case nothing reads.
-                if self.writes_run(n.following())
+                // A raised numeral after a function, f², writes a power of
+                // it as f^2 does.
+                let raised_after_function = left.sort().is("function")
+                    && matches!(n.parts.get(1), Some(Part::Raised));
+                if (self.writes_run(n.following()) || raised_after_function)
                     && !self.alike_takes(n, 0, left.sort())
                 {
                     let why = Refusal::Sort {
@@ -2170,8 +2668,15 @@ impl<'a> Parser<'a> {
                         pattern: &n.pattern,
                         wants: self.alike_wants(n, 0),
                     };
-                    self.refuse(self.i + n.following().len(), why);
+                    let past = match raised_after_function {
+                        true => 1,
+                        false => n.following().len(),
+                    };
+                    self.refuse(self.i + past, why);
                 }
+                continue;
+            }
+            if unsaid_function(n, want, left.sort()) {
                 continue;
             }
             // A pattern that ends in a token and declares no level is closed:
@@ -2527,7 +3032,7 @@ impl<'a> Parser<'a> {
         // A pattern may name fewer hole sorts than it has holes, which the
         // record check reports; here the extra holes simply go unchecked. A
         // hole read again takes the category of the hole it repeats.
-        for (i, span) in took.iter().enumerate() {
+        for i in 0..took.len() {
             let Some(want) = n.holes.get(n.hole_of(i, took.len())) else {
                 continue;
             };
@@ -2539,23 +3044,64 @@ impl<'a> Parser<'a> {
             }
             let kid = &kids[i];
             if !fits(want, kid.sort()) {
+                let what = |at: usize| match took.get(at) {
+                    _ if kids[at].is_name() => kids[at].text().to_string(),
+                    Some(Some(TokensTaken { from, to })) => {
+                        repr(&self.written(*from, *to))
+                    }
+                    _ => format!("what stands before `{}`", n.pattern),
+                };
+                // f·c: the function product of f and c, turned away for the
+                // number in its second hole.
+                if n.key_id == FUNCTION_PRODUCT && i == 1 && kid.sort().is("number") {
+                    let written = |at: usize| match took.get(at) {
+                        Some(Some(TokensTaken { from, to })) => {
+                            self.written(*from, *to)
+                        }
+                        _ => what(at),
+                    };
+                    let why = number_after_function(&written(0), &written(1));
+                    self.refuse(self.i, Refusal::Said(why.clone()));
+                    return self.no(|| why);
+                }
                 if self.alike_takes(n, n.hole_of(i, took.len()), kid.sort()) {
                     return Ok(None);
                 }
-                let what = match span {
-                    _ if kid.is_name() => kid.text().to_string(),
-                    Some(TokensTaken { from, to }) => repr(&self.written(*from, *to)),
-                    None => format!("what stands before `{}`", n.pattern),
+                let beside = match (want.as_str(), kid.sort().is("function")) {
+                    ("number", true) => {
+                        function_as_number(&n.pattern, &what(i), kid.is_name())
+                    }
+                    _ => None,
                 };
-                let why = format!(
-                    "{what} is {}, and `{}` wants {}",
-                    kid.sort().describe(),
-                    n.pattern,
-                    describe_category(want)
-                );
+                let why = beside.unwrap_or_else(|| {
+                    format!(
+                        "{} is {}, and `{}` wants {}",
+                        what(i),
+                        kid.sort().describe(),
+                        n.pattern,
+                        describe_category(want)
+                    )
+                });
                 self.refuse(self.i, Refusal::Said(why.clone()));
                 return self.no(|| why);
             }
+            if unsaid_function(n, want, kid.sort()) {
+                return Ok(None);
+            }
+        }
+        if let Some(m) = n.maps {
+            let (letter, value) = (&kids[m.letter - 1], &kids[m.formula - 1]);
+            if !letter.is_name() {
+                return self.no(|| format!("`{}` binds a letter", n.pattern));
+            }
+            if value.sort().is("function") {
+                let (what, letter) = (value.text(), letter.text());
+                let why = format!("`{}` takes the value of a function at {letter}, as in {what}({letter})", n.pattern);
+                self.refuse(self.i, Refusal::Said(why.clone()));
+                return self.no(|| why);
+            }
+            let over = letter_set(self.g, letter, m.runs, |hole| &kids[hole - 1]);
+            kids[m.formula - 1] = self.function_of(letter, value, over);
         }
         // A part the hole takes as any term is read as its sort calls for
         // where the other parts settle that: in A = (1, 2), with A a point,
@@ -2608,7 +3154,7 @@ impl<'a> Parser<'a> {
             let name = held.text().to_string();
             let Some(set) = self.sorts.ranges.get(&name).cloned() else {
                 let why = format!(
-                    "nothing says what set {name} belongs to: write `{name} ∈` a set before the bound, or say what {name} ranges over in the theorem's statement"
+                    "nothing says what set {name} belongs to: write `{name} ∈` a set before the bound, or say what {name} ranges over in the theorem's statement or the define's `where` part"
                 );
                 self.refuse(self.i, Refusal::Said(why.clone()));
                 return self.no(|| why);
@@ -2642,13 +3188,11 @@ impl<'a> Parser<'a> {
                 stopped: None,
                 refused: None,
                 refused_order: false,
-                unimported: None,
+                unimported: Vec::new(),
                 leaves: SmallVec::new(),
             };
             let read = sub.expression(None, &[])?;
-            if self.unimported.is_none() {
-                self.unimported = sub.unimported.take();
-            }
+            self.unimported.append(&mut sub.unimported);
             let condition = match read {
                 Some(c) if sub.i == to => c,
                 _ => {
@@ -2687,6 +3231,7 @@ impl<'a> Parser<'a> {
         // A then B". `places` counts holes as written, and names the joined
         // node by the first hole's number and the second by none.
         let mut gone: Option<usize> = None;
+        let mut left_out_letter: Option<Symbol> = None;
         if let Some(j) = &n.joins {
             let (first, then) = (&kids[j.first - 1], &kids[j.then - 1]);
             let joined = Node::of(
@@ -2703,17 +3248,35 @@ impl<'a> Parser<'a> {
             gone = Some(j.then - 1);
         }
         if let Some(places) = &n.places {
+            // The holes a spelling writes and leaves out of the node it
+            // builds name one letter of the phrase, the P of `the function P
+            // on A with P(x) = e`: each is a name, and the same name.
+            let left_out: Vec<&Node> = kids
+                .iter()
+                .enumerate()
+                .filter(|(at, _)| !places.contains(&(at + 1)) && Some(*at) != gone)
+                .map(|(_, k)| k)
+                .collect();
+            if let Some(first) = left_out.first() {
+                let one_name = left_out
+                    .iter()
+                    .all(|k| k.is_name() && k.text() == first.text());
+                if !one_name {
+                    let names: Vec<String> =
+                        left_out.iter().map(|k| k.text().to_string()).collect();
+                    return self.no(|| {
+                        format!(
+                            "`{}` writes {} where it names one letter twice",
+                            n.pattern,
+                            names.join(" and ")
+                        )
+                    });
+                }
+                left_out_letter = Some(first.text());
+            }
             kids = places.iter().map(|p| kids[p - 1].clone()).collect();
         } else if let Some(gone) = gone {
             kids.remove(gone);
-        }
-        // A part the page names in words and never writes, "a polynomial",
-        // stands in the node as the notation it is.
-        if let Some(f) = &n.fill {
-            let sort = Whole::read(&f.yields)
-                .and_then(Sort::whole)
-                .unwrap_or_else(|| Sort::of("set"));
-            kids.insert(f.hole - 1, Node::of(f.spelling, sort, Vec::new()));
         }
         // Where it was read from: its first token, or the value it extends,
         // to its last token.
@@ -2748,9 +3311,13 @@ impl<'a> Parser<'a> {
             }
         }
         // A matrix's sides, from what fills the holes: Aᵀ has A's columns
-        // for its rows, and A·x is a vector where x is one.
+        // for its rows, and A·x is a vector where x is one. Functions
+        // combined at each point are functions on what theirs take, so
+        // (f + g)(x) is a number.
         let yields = match yields.full() {
-            None if n.yields == "matrix" => self.sides(n, &kids).unwrap_or(yields),
+            None if n.yields == "matrix" || takes_said_functions(n) => {
+                self.sides(n, &kids).unwrap_or(yields)
+            }
             _ => yields,
         };
         let node = match self.one_by_one(n, &yields) {
@@ -2759,6 +3326,10 @@ impl<'a> Parser<'a> {
             }
             None => Node::of(n.spelling(), yields, kids.into_vec()),
         };
+        let node = match left_out_letter {
+            Some(letter) => node.with_left_out(letter),
+            None => node,
+        };
         let node = match (begin, end) {
             (Some(from), Some(to)) => node.spanned(from, to),
             _ => node,
@@ -2766,7 +3337,37 @@ impl<'a> Parser<'a> {
         Ok(Some(folded(n, node, begin, end)))
     }
 
-    /// The sort of the matrix a node of `n` makes of `kids`, its sides
+    /// `value`, a formula in `letter`, as the function sending each member
+    /// of `over` to it: `n ∈ ℕ ↦ 1/n` of 1/n, and x of x(n).
+    fn function_of(&self, letter: &Node, value: &Node, over: Node) -> Node {
+        if let (APPLICATION, [f, at]) = (value.notation(), value.children()) {
+            if at.is_name()
+                && at.text() == letter.text()
+                && !f.names().contains(letter.text().as_str())
+            {
+                return f.clone();
+            }
+        }
+        let kids = vec![letter.clone(), over, value.clone()];
+        let full: Vec<Sort> = kids.iter().map(|k| sort_in_full(self.g, k)).collect();
+        let filled: Filled<'_> = full.iter().collect();
+        let sort = self
+            .g
+            .notation_sorts()
+            .signature(MAP)
+            .and_then(|s| s.settled(&filled));
+        let map = page::made_by_name(self.g, MAP, kids);
+        let map = match sort {
+            Some(sort) => Node::of(map.spelling(), sort, map.children().to_vec()),
+            None => map,
+        };
+        match value.span() {
+            Some(span) => map.spanned(span.from, span.to),
+            None => map,
+        }
+    }
+
+    /// The sort of the matrix or function a node of `n` makes of `kids`,
     /// settled by theirs (`Signature::settled`); None where the signature
     /// leaves it open, or the kids do not fit it, which `apply` weighs.
     fn sides(&self, n: &Notation, kids: &[Node]) -> Option<Sort> {
@@ -2920,5 +3521,42 @@ impl<'a> Parser<'a> {
             return Ok(Some(leaf));
         }
         self.expression_until(barrier, stops)
+    }
+}
+
+/// The set the letter of a formula read as a function runs over (`Maps`),
+/// `held` giving what a hole holds.
+pub(super) fn letter_set<'n>(
+    g: &Grammar,
+    letter: &Node,
+    runs: LetterRuns,
+    held: impl Fn(usize) -> &'n Node,
+) -> Node {
+    match runs {
+        LetterRuns::Naturals => whole_numbers_from(g, letter, None),
+        LetterRuns::From(from) => whole_numbers_from(g, letter, Some(held(from))),
+        LetterRuns::Between { from, to } => {
+            let ends = vec![held(from).clone(), held(to).clone()];
+            page::made_by_name(g, CLOSED_INTERVAL, ends)
+        }
+    }
+}
+
+/// The whole numbers a letter runs over: ℕ
+/// where nothing says where it starts, or it starts at 1, ℕ₀ where it
+/// starts at 0, and otherwise the integers from its start on, `{k ∈ ℤ : k ≥
+/// m}` with `letter` for k.
+fn whole_numbers_from(g: &Grammar, letter: &Node, from: Option<&Node>) -> Node {
+    let Some(from) = from else {
+        return page::made(g, NATURALS, Vec::new());
+    };
+    match (from.notation(), from.text().as_str()) {
+        (NUMERAL, "1") => page::made(g, NATURALS, Vec::new()),
+        (NUMERAL, "0") => page::made(g, NATURALS0, Vec::new()),
+        _ => {
+            let late = page::made(g, AT_LEAST, vec![letter.clone(), from.clone()]);
+            let integers = page::made(g, INTEGERS, Vec::new());
+            page::made_by_name(g, SET_BUILDER, vec![letter.clone(), integers, late])
+        }
     }
 }

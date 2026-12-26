@@ -1,7 +1,7 @@
 import definition         stdlib/divisibility/odd
-import definition         stdlib/calculus/limit-at
-import mundane theorem    stdlib/sets/subset-self
+import mundane theorem    stdlib/divisibility/odd-form
 import definition         stdlib/numbers/sqrt
+import definition         stdlib/limits/limit
 
 theorem a-contradiction-ending-in-cases
   note        The block's last step is the cases step, which names the line
@@ -75,24 +75,10 @@ theorem an-obtain-through-the-second-sentence
   then there is j ∈ ℤ with b = 2j + 1
 
 1.  j ∈ ℤ. b = 2j + 1.
-    obtain j: def:odd n := b, from H3
+    obtain j: mun:odd-form n := b, from H3
 
 2.  There is j ∈ ℤ with b = 2j + 1.
     exhibit, from 1
-
-theorem a-limit-unfolded-on-the-line
-  note        The definition read over all of ℝ, D := ℝ, the other way
-              from the one it is folded back.
-  ε, δ range over ℝ
-  let f : ℝ → ℝ                                                       (H1)
-  let c ∈ ℝ                                                           (H2)
-  let L ∈ ℝ                                                           (H3)
-  assume f tends to L at c                                            (H4)
-  then for all ε > 0, there exists δ > 0 such that |f(x) − L| < ε for all x ∈ ℝ with (x ≠ c and |x − c| < δ)
-
-1.  For all ε > 0, there exists δ > 0 such that |f(x) − L| < ε for all x ∈ ℝ with (x ≠ c and |x − c| < δ).
-    def:limit-at D := ℝ, from H4
-    requires ℝ ⊆ ℝ: mun:subset-self
 
 theorem a-root-in-a-bound
   note        2·√a is a number once √a is, which line 1 says.
@@ -107,3 +93,16 @@ theorem a-root-in-a-bound
 2.  a < 2·√a
     inequalities, from H3, 1
     requires a ≥ 0: from H2
+
+theorem a-limit-unfolded-on-the-line
+  note        The definition read of a function on all of ℝ, the other way
+              from the one it is folded back.
+  ε, δ range over ℝ
+  let f : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  let L ∈ ℝ                                                           (H3)
+  assume lim(x → c) f(x) = L                                          (H4)
+  then for all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of f, and (|f(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ)
+
+1.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of f, and (|f(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    def:limit, from H4

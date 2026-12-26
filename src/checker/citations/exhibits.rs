@@ -2,8 +2,6 @@
 
 use std::{iter, slice};
 
-use super::super::conditions::Conditions;
-use super::super::formulas::{step_shown, walk_needs};
 use super::*;
 use crate::checker::record::{AtClaim, MetTrees};
 use crate::citing::ExistsLetter;
@@ -22,55 +20,9 @@ pub fn check_exhibited(
     thm: &Theorem,
     library: &Library,
     known: &Known,
-    table: &Conditions,
 ) {
     for step in thm.steps.iter().filter(|s| s.just.head.is(Method::Exhibit)) {
         check_exhibit(report, thm, step, library, known);
-        check_exhibit_cites_used(report, thm, step, library, known, table);
-    }
-}
-
-/// An exhibit uses each line it cites (`DATABASE.md`, a named thing doing
-/// no work is an error): with the line taken away, what the exhibit needs
-/// of its value is left unsaid, or a partial operation the step writes no
-/// longer shows its condition (`formulas::step_shown`). An exhibit that
-/// does not hold with all its lines is reported by `check_exhibit`, and
-/// asked nothing here.
-pub(super) fn check_exhibit_cites_used(
-    report: &mut Report,
-    thm: &Theorem,
-    step: &Step,
-    library: &Library,
-    known: &Known,
-    table: &Conditions,
-) {
-    let mut whole = Report::default();
-    check_exhibit(&mut whole, thm, step, library, known);
-    if !whole.problems.is_empty() {
-        return;
-    }
-    let targets = &library.targets;
-    let shown_whole = step_shown(step, &thm.path, known, targets, table);
-    let refs = &step.just.refs;
-    let mut seen = BTreeSet::new();
-    for r in refs.iter().filter(|r| seen.insert(r.as_str())) {
-        let mut lighter = step.clone();
-        lighter.just.refs = refs.iter().filter(|x| *x != r).cloned().collect();
-        let mut scratch = Report::default();
-        check_exhibit(&mut scratch, thm, &lighter, library, known);
-        let needed =
-            shown_whole && !step_shown(&lighter, &thm.path, known, targets, table);
-        if scratch.problems.is_empty()
-            && !needed
-            && !shows_value(step, r, library, known)
-            && !walk_needs(thm, step, &lighter, known, library)
-        {
-            report.say(
-                &thm.path,
-                step.just.line,
-                format!("{} cites {r} and uses nothing it says", step.called()),
-            );
-        }
     }
 }
 
@@ -79,7 +31,7 @@ pub(super) fn check_exhibit_cites_used(
 /// the reader the value (`SYNTAX.md`, `exhibit`: "the reader finds the
 /// value by comparing"), as `p·q = p·q` shows n := q for "there is n ∈ ℕ
 /// with p·q = p·n", though the equation would name its value itself.
-pub(super) fn shows_value(
+pub(in crate::checker) fn shows_value(
     step: &Step,
     r: &str,
     library: &Library,
@@ -749,7 +701,7 @@ pub(super) fn value_guards(
                 step,
                 &step.just.refs,
                 None,
-                vec![Supplying::sought(m.read)],
+                vec![Supplying::sought(m.read.clone())],
                 Values {
                     binding: &Binding::new(),
                     bound: None,
@@ -766,6 +718,7 @@ pub(super) fn value_guards(
             Guard {
                 letter: m.letter,
                 written: m.written,
+                read: m.read,
                 by,
                 meeting,
             }
@@ -859,7 +812,7 @@ pub fn instantiations(
 ) -> IndexMap<usize, Instantiated> {
     let mut out = IndexMap::new();
     for step in &thm.steps {
-        let rows = chain_reasons(&step.just, &thm.path)
+        let rows = chain_reasons(&step.just, &thm.path, known.rows_met())
             .into_iter()
             .chain(step.requires.iter().cloned())
             .filter_map(|req| {

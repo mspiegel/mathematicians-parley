@@ -86,7 +86,7 @@ makes is removed.
 
 Every term the writer builds is a tree (`doc::Term`) with no text in it. A
 binder is a node that holds its letter, the letter's type, what it runs over
-and its body: sums and products, `⋃`, integrals, set-builders, `∀ x ∈ S`,
+and its body: sums and products, `⋃`, set-builders, `∀ x ∈ S`,
 `fun` and `if h :`. So are `⟨…⟩`, `{a, b}`, `show`, `''`, `⁻¹'`, `𝒫` and
 `⁻¹`. Only the printer makes text. Substituting, renaming and comparing all go
 through the nodes, so a letter a binder binds is never touched by a value put
@@ -177,7 +177,9 @@ a value applied where the sentence applies it), written by the theorem's
 writer. It states it as `have hI : … := by …` and closes the step's claim
 from `hI` as the checker met the two (`exact`, `.symm`, or the identities
 the meeting names). The item's Lean statement, written once over any ring
-or set, is read in that spelling by what Lean knows of the two forms
+or set, or at ℝ where a notation reads a letter of it at ℝ or the item's own
+statement puts one in ℝ, as irrational's meaning puts x, is read in that
+spelling by what Lean knows of the two forms
 (`spelling`): the item itself where Lean takes the two as one term;
 `push_cast` first where the item, its functions applied, casts a numeral or
 arithmetic to another type; `simp only` with the library's fact for each
@@ -377,10 +379,14 @@ Lean's ℕ starts at 0 where the page's starts at 1.
   `f(n) = ((−1)^n·(2n − 1) + 1)/4` with n ∈ ℕ is written in ℚ.
 - A power whose exponent is no natural number, `x^(−1)`, is Lean's integer
   power, taken in ℚ at least.
-- A power whose exponent the page says once is in ℕ₀, `2^n` of n ∈ ℕ, is the
-  natural power `2 ^ n.toNat`. Any other integer exponent, `2^(n − 1)`, gives
-  the integer power, even after a line says the exponent is in ℕ₀, so that
-  every line writes one term one way.
+- A power whose exponent is at least 0 by the statement, or by a line of the
+  outermost proof, is the natural power: `2^n` of n ∈ ℕ is `2 ^ n.toNat`, and
+  in `derivative-power`, where line 9 says n − 1 ∈ ℕ₀, `x^(n − 1)` is
+  `x ^ (n - 1).toNat`. A define in the statement is written so too, its
+  letter at least 0 by the domain it gives. That form holds on every line of the theorem. A line
+  inside a block does not choose it: a case of a proof by cases may say
+  m ∈ ℕ₀ where another says −m ∈ ℕ₀. Any other integer exponent gives the
+  integer power, so that every line writes one term one way.
 
   A step may write a power one way while what it reads writes it the other.
   What it reads is an item it cites as written or forward, a line it
@@ -503,10 +509,10 @@ is `{G : Type*} [Group G]`, its operation `*`, its identity `1`. A citation of
 an item stated of a group G gives it the citing theorem's group, by the
 value of the item's letter or else the theorem's own, in the item's types
 as well as its terms: `g ∈ (H : Set P)` where the page lets P, not `(H : Set
-G)` (`group_given`). A polynomial
-is a function from ℂ to ℂ among the bridges' polynomials. One with integer
-coefficients is among the bridges' `integerPolynomials`, set.mm's Poly ℤ:
-the functions a polynomial over ℤ gives. deg(F) is the bridges' `degree F`,
+G)` (`group_given`). "F is a polynomial"
+is written out as its define, coefficients and all. The bridges'
+`given_by_coefficients` says that is a function some Mathlib polynomial
+gives, over ℂ or over ℤ. deg(F) is the bridges' `degree F`,
 a natural number. It is the degree of the polynomial over ℂ that gives F
 (there is only one, as ℂ is infinite), and 0 where no polynomial gives F, as
 set.mm's deg is.
@@ -534,6 +540,18 @@ k ∈ {1, …, N}` is `I : ℤ → Set ℤ`, and `let f(i) = (L(i), M(i))` is
 takes X over `Set α`. A set of functions between finite sets, and a product
 of finite sets, is finite (`functions_from_finite`, `Set.Finite.prod`), so
 their counts are natural numbers.
+
+**A set of functions holds Lean functions on the whole type.**
+`the functions from X to Y` is the bridges' `functions_from X Y`: the
+functions that take X into Y and have one value everywhere off X. A page's
+function has values on X alone, so each member is one function of the page's,
+and the set has as many members as the page's. A page's function f that is
+put where a member is wanted is `heldTo f X`, f on X and that one value
+elsewhere. `heldTo_self` says a member is itself so held, and `heldTo_eq`
+that two functions agreeing on X are held to one. Where a line and a claim
+differ only in what is held, the bridge tactic `reads_held` reads each
+`heldTo f X` as f. A "for all σ ∈ the functions from X to Y" of an item is
+met with the page's "for all σ : X → Y" by `reads_functions`.
 
 `X exists` is `LeanBridges.ZF.IsSet X`: X is one of ZF's sets
 (`corpus/lean-bridges/ZF.lean`). The bridge's class `Sets α` says which
@@ -569,7 +587,8 @@ form in each theorem.
 **When a set is finite.** A set is finite where a hypothesis or a line in
 scope says so in words (`A is finite`, `B ⊆ A` of a finite A). It is also
 finite where it is ∅, listed, a range, or made by ∖, ∩, ∪, 𝒫, {x ∈ A : …} or
-{E(s) : s ∈ A} from finite sets. A count given as a number the page shows is
+{E(s) : s ∈ A} from finite sets, or f[A] of a finite A. A line that gives a
+set's count by the counts of finite sets, |X| = |Y|·m, makes X finite too. A count given as a number the page shows is
 at least 1, |Y| = 2 or |Y| = k + 1 of a k ∈ ℕ₀, makes its set finite in its
 own line and the lines after it. Such a line is written in ℕ,
 `(Y.ncard : ℤ) = k + 1`, since no infinite set satisfies it. A count given as
@@ -588,20 +607,42 @@ reason the checker records (`citing::finite::FiniteBy`):
   only` over each letter's lower bound: `0 < k + 1` from `0 ≤ k`.
 
 **Where the two forms meet.** An item states each count in the form its own
-lines give: `mun:stdlib/counting/card-positive` says nothing of X being
-finite, so it asks `0 < X.encard`. A proof that cites it for a set it has
-shown finite holds `0 < X.ncard`. Each count in ℕ∞ of a finite set is taken
-to its count in ℕ by `Set.Finite.cast_ncard_eq`, then `exact_mod_cast`. This
-applies to what a citation concludes and to what it asks. A step that
-computes by a ring or an order (`algebra`, `arithmetic`, `inequalities`)
-first takes each line it cites that counts a finite set in ℕ∞ to the
-integers. The count is rewritten by `Set.Finite.cast_ncard_eq`, the equation
-read in ℕ (`norm_cast`), and said of integers (`zify`). A calculation worked
-in a wider field than its claim, whose terms count a set built by a
-condition, is built as written and met with the claim by `exact_mod_cast`,
-since `qify` and `rify` would rewrite the condition under its binder. Where a
-set is not shown finite by these, a relation that computes with its count is
-not written.
+lines give: `mun:stdlib/counting/card-positive` says nothing of X being finite,
+so it asks `0 < X.encard`. A proof that cites it for a set it has shown finite
+holds `0 < X.ncard`. Each count in ℕ∞ of a finite set is taken to its count in
+ℕ by `Set.Finite.cast_ncard_eq`, then `exact_mod_cast`. This applies to what a
+citation concludes and to what it asks. A step that computes by a ring or an
+order (`algebra`, `arithmetic`, `inequalities`) first takes each line it cites
+that counts a finite set in ℕ∞ to the integers. The line is replaced by the
+equation of integers, `A.encard = n` by `(A.ncard : ℤ) = n`, proved as a
+citation's is, with the reason n is at least 0. A calculation worked in a wider
+field than its claim, whose terms count a set built by a condition, is built as
+written and met with the claim by `exact_mod_cast`, since `qify` and `rify`
+would rewrite the condition under its binder. Where a set is not shown finite
+by these, a relation that computes with its count is not written.
+
+A calculation row whose counts are in ℕ∞, each of a finite set, is proved in
+ℤ and taken up to ℕ∞. A substitution that puts a finite set's count into such
+a line does the same with its equation. ∅ is told the type of its members
+where nothing beside it gives one, and "∅ is finite" is `Set.finite_empty` at
+whatever type it is read.
+
+**Functions combined at each point are Mathlib's operations on functions.**
+f + g, f − g and f·g are `f + g`, `f - g` and `f * g` on the whole type, and
+a number beside a function is the constant function combined with it so:
+c·f is `(fun _ : ℝ => (c : ℝ)) * f`. The value at x is then `f x + g x` by
+definition. The domain is the common part of the two domains the writer
+keeps for f and g, or f's own beside a number. A sentence that the
+combination is a function on a set S is true where each function it
+combines takes S.
+
+A name for functions combined at each point, `let F = f + h`, is written as
+the function of the types they take and give, defined where they all are.
+Where Lean writes one set two ways, the domain of functions on one set as
+`D ∩ D` beside an item's `D`, the step is closed by
+`simpa only [Set.inter_self]`. Where one of the functions is on all of ℝ,
+the domain is `D ∩ Set.univ`, and the lemma is `Set.inter_univ`, or
+`Set.univ_inter` where that function comes first.
 
 ## Matrices
 
@@ -762,8 +803,10 @@ and collinear is `Collinear ℝ {A, B, C}`. A triangle is
 `LeanBridges.Geometry.Triangle P Q R`: its points apart and not collinear.
 Same side, opposite sides, parallel and perpendicular are the page's
 formulas in the imaginary or real part of a quotient of differences.
-`line AB` and `ray AB` are sets in `corpus/lean-bridges/Geometry.lean`,
-empty when A = B, since a line through one point is no line. x° is
+`line AB` and `ray AB` are sets in `corpus/lean-bridges/Geometry.lean`.
+`line AB` is the points collinear with A and B, so a point on line AB is
+a member of it by definition; the page writes a line only where A ≠ B is
+said, so what `line AA` is is never asked. `ray AB` is empty when A = B. x° is
 `x * Real.pi / 180`.
 
 The notations that stand in no order (|AB| and |BA|, a triangle or a
@@ -773,7 +816,12 @@ The checker records each place it met them in the other order
 Lean turns a line at each by an exact instance of the notation's swap
 lemma, `rw [dist_comm C A] at h` or
 `LeanBridges.Geometry.triangle_rot_231 A B C`, never a list for `simp` to
-search. An algebra, inequalities or transitivity reason, which reads |AB|
+search. A phrase define with a `commutes` line has no swap lemma of its
+own. Lean turns it by how the checker met its meaning with the two slots
+swapped (`LibraryReading::commuting`), at what fills the slots: `and_congr`,
+`or_congr` and the like at each connective, each part's own swap lemma
+where it flips, and `eq_comm` where an equation turns, each part's proof
+stating what it proves. An algebra, inequalities or transitivity reason, which reads |AB|
 and |BA| as one term, first takes every line it cites and its goal to one
 order that way.
 
@@ -834,6 +882,94 @@ whose condition holds. Each call is below its head by `omega`, from the call
 the checker records (`recursion_calls`). Each rule's equation is read out of
 that step with `dite_eq_left` and `dite_eq_right`.
 
+## Phrase defines and the terms of analysis
+
+A phrase define is written out as its meaning wherever it stands, a phrase
+naming a value as well as a statement: `f′` and `the average of a and b`
+are their meanings in place, as `n is even` is. Its item states the phrase
+and its meaning, one formula on both sides, proved by `Iff.rfl` for a
+statement and `by rfl` for a value. The `rfl` tactic also takes an equation
+of functions on sets, by `SameFunction.refl`, so a value that is a function
+is proved the same way.
+
+An item types each slot from what its record says of it (`slot_binder`).
+`f a function from reals to reals` is `(f : ℝ → ℝ)`, and one from numbers to
+numbers is of ℝ where the item orders numbers and of ℂ where it does not. A
+number its `for` part puts in ℤ, ℚ, ℝ or ℂ is of that type
+(`LibraryReading::slot_sets`). One put in ℕ or ℕ₀ is an integer with its
+`0 < n` or `0 ≤ n` beside it, as a theorem's `let n ∈ ℕ₀` is. A function
+slot whose domain the item names has a set beside it,
+`(f : ℝ → ℝ) (D_f : Set ℝ)`. This arises only in a define's own item, since
+at a use f has a type.
+
+The domain of f is the set its type names: the domain the writer keeps for
+`f : I → ℝ`, a map's own set, `Set.univ` for a function on the whole of its
+type, and `D_f` in a define's item. So `function-domain` is `rfl`.
+
+`the x ∈ A such that P` is `LeanBridges.Reasoning.the A (fun x => P)`:
+Hilbert's choice of a member of A with P, of the type of A's members.
+`the-one` is `LeanBridges.Reasoning.the_one`. Neither is calculus: they are
+logic, in `corpus/lean-bridges/Reasoning.lean`.
+
+f = g between two functions is `LeanBridges.Functions.SameFunction f g A B`,
+with A and B their domains: `A = B ∧ Set.EqOn f g A`, since a Lean function
+is total. It is one predicate with its own `.symm`, `.trans` and `.refl`, so
+the writer turns and chains it as it does any equation. Where both domains
+are whole types it is plain `f = g`.
+
+`SameFunction f g A B` says only that f and g agree on A. Put into a line,
+it is taken by a motive only where A or B is the whole type; otherwise, and
+in a side of the claim that is a function, `substitute f = g` goes by lemmas
+(`src/lean/congruence.rs`). Each phrase define that states something of a
+function whose domain its item names has one beside its item:
+`def_has_derivative_congr_f` says that, given `SameFunction f f' D_f D_f'`,
+f has derivative L at c just where f' does. The bridge tactic
+`respects_function` proves each. A phrase naming a value has no lemma of its
+own: f′ is written out as the L such that f has derivative L at c, on the set
+where f is differentiable, and the lemmas for those two phrases reach f
+there. A step cites the lemmas of the phrases f stands in on the page,
+`simpa only [↓def_has_derivative_congr_f (h' := e)] using l` into a line l,
+and `simp only […]; rfl` into a side of the claim. `↓` takes a phrase before
+what is inside it.
+
+Where f is applied outside every phrase, `f(c) = 2`, the rule beside those
+lemmas is the equation at the point, `e.value hc : f c = g c`, and hc, that c
+is in the domain, is what the checker's record says places it there
+(`functions_put`). Where the point is a letter a "for all" or a "there is"
+over the whole domain gives, the step is `refine Iff.mp ?_ l;
+agrees_at_members e.value`: the bridge tactic walks the line and the claim
+together to each point, and meets x ∈ D on the way. `the domain of f` is
+rewritten by the equation's first half, `e.1`, and `f : D → ℝ` by
+`e.mapsTo`, or `e.hasType` where g's definition gives its own domain. Where
+the set `e.1` replaces stands inside the set put for it, as D does in Lean's
+domain of f⁽⁰⁾, the rule is `← e.1`: `simp` would otherwise rewrite the D it
+had just put, without end. The line and the claim are both rewritten, so
+either way makes them one. The tactic is given the rule it rewrites by: `e.value`, or `e.value_right` where
+the line speaks of f's domain, since the letter then runs over g's. The step
+declines where nothing
+places the point in the domain, where the letter runs over a part of the
+domain or is bound inside a term (a sum's index), where the point is a term
+holding a bound letter, `f(x + 1)`, and where f is applied inside its own
+argument, `f(f(c))`.
+
+A define giving a symbol by recursion whose values are functions,
+`f⁽⁰⁾ = f, f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′`, is one generated function in its file's items
+module. At each index it gives the pair of the function the symbol is there
+and that function's domain:
+`nthDerivative (f : ℝ → ℝ) (D_f : Set ℝ) : ℤ → (ℝ → ℝ) × Set ℝ`. A rule may
+speak of the domain of the symbol below it, so the domain is given by the
+same recursion. The function is `Classical.choose` of `nthDerivative_exists`,
+proved by `recursion_exists` over the pair type, with one lemma per rule,
+`nthDerivative_rule_i`, stating the pair equation. Each rule's value gives
+both halves: a map gives its own set, and the slot's letter gives the slot's
+domain. On a page, f⁽ᵏ⁾ is `(nthDerivative f D k).1` and the domain of f⁽ᵏ⁾
+is `(nthDerivative f D k).2`, at any index, with D the slot's domain where
+the symbol is written. A step citing a rule states an equation of functions,
+`SameFunction`: its domains are equal by the lemma's second halves, and its
+functions agree at each point by its first halves,
+`⟨congrArg Prod.snd h, fun t _ => congrFun (congrArg Prod.fst h) t⟩`. A file
+that writes the symbol imports its items module.
+
 ## Analysis
 
 √x, π, ln, exp, sin and cos are Mathlib's `Real.sqrt`, `Real.pi`, `Real.log`,
@@ -847,26 +983,21 @@ arithmetic, √8 = 2√2 or sin(9π/4) = √2/2, is proved value by value as the
 method table says, and an item
 stated over ℂ cited at reals is read back in ℝ (each complex operation read
 as the real one cast, as a citation is).
-x(n) → L as n → ∞ is `Filter.Tendsto (fun n : ℕ => x n) Filter.atTop (nhds L)`;
-f tends to L at c is `Filter.Tendsto f (nhdsWithin c (D \ {c})) (nhds L)`, over
-f's domain D with c left out; continuity on D is `ContinuousOn f D`; [a, b] is
-`Set.Icc a b`. Each definition is proved from Mathlib's ε–δ form in
-`Calculus.lean`. Floor takes ℝ, as set.mm's does, and a term the theorem takes
+lim(n → ∞) x(n) = L is written out as its define says it, for all ε > 0 an N
+past which |x(n) − L| < ε, and a series as the L its partial sums tend to;
+[a, b] is `Set.Icc a b`.
+Floor takes ℝ, as set.mm's does, and a term the theorem takes
 the floor of is a real wherever it is written. A claim about natural numbers
 inside a limit's proof is written in ℝ from the start.
 
-f is differentiable on U is `∀ x ∈ U, D ∈ nhds x ∧ DifferentiableAt ℝ f x`,
-with D f's domain where a line gives one. Of f between number systems, only
-the derivative is said. f′ is `deriv f`, and stands wherever a function of
-reals does: continuous, differentiable, or applied. Its domain is where f
-has a derivative, so "f′ is differentiable on U" says `{y | …f at y…} ∈ nhds
-x ∧ DifferentiableAt ℝ (deriv f) x`. A line that says the derivative alone
-meets an item that asks it over a domain that is all of ℝ, by
-`Filter.univ_mem`. f^(n) is `iteratedDeriv n f`, with n as a natural number.
-"g is defined at c" is `c ∈ LeanBridges.Calculus.derivDomain k f`, for g the
-k-th derivative of f, where set.mm takes it to be defined: the 0th
-everywhere, and the (k + 1)-th at a point that the k-th's domain contains a
-neighbourhood of and where the k-th is differentiable.
+A sum over a set given by a condition, Σ(p ∈ S) 1/p, is Mathlib's `∑ᶠ`, which
+its cast tactics do not enter. `LeanBridges.Sums.rat_cast_finsum` and
+`int_cast_finsum` take such a sum from ℚ or ℤ to ℝ, and `norm_cast` uses
+them.
+
+A line restated with a define's name written out, `W ≥ 0` from `Σ|a(k)| ≥ 0`
+of W = Σ|a(k)|, has the name's equation put in the line and in the claim, and
+the casts pushed in, so the two meet in the wider type.
 
 ## Fields
 
@@ -927,7 +1058,7 @@ No proof is left to a general search tactic.
 | algebra | `ring1`, or `ring_nf` where the checker read two terms as one that differ inside a function's argument or an exponent; each pair of values the record says the step took as one and its lines write apart is rewritten first, `rw [show f (n + 1 - 1) = f n by ring_nf]`, as the first step of `linear_combination`'s `norm`, or before `ring1` for an identity (`CheckedTheorem::equal_by_algebra`); a step joining finite sums gathers each side into one sum (`Finset.mul_sum`, `Finset.sum_add_distrib`, …) and compares them term by term; from cited lines, `linear_combination` with the multipliers the checker recorded (`CheckedTheorem::combinations`), each a page term written as Lean writes it; a disequality, by the rescaling recorded; a multiplier's divisor written as the product of the parts the step divides by; where the step divides by a term, `field`, after a fact `hz` for each part it divides by, proved from the line the checker found (`CheckedTheorem::cleared`), taken apart into its factors, a positive integer of letters alone by `positivity`; each fact written with its factors in the order `field` writes them back, which numbers the goal's parts as it first meets them, and turned from the page's order by `ring` where the two differ; every define the record lists for the reason written out (`defines_read`), one of a wider-typed value after `qify` or `rify` at its places, and only at the lines it cites and at its goal (`Proof::rewritten_at`), so a line it does not cite keeps its letters; at each place, only the defines its statement names or a define written out there brings in, then `push_cast` at each place that holds a cast or is given one by a define's value |
 | arithmetic | by what the claim holds: `norm_num`; a factorial, `norm_num [Nat.factorial]`; a sum or product over a range of numerals, `decide`, or `field_simp; norm_cast` where it divides; a fraction denied to be a whole number, `rintro ⟨m, _, h⟩; field_simp at h; norm_cast at h; omega`; a binomial coefficient of numerals declines |
 | real arithmetic | as the Metamath elaborator proves it (`reals`): each special value a `have` proved by its law, from the value the checker's decider works out (`methods::reals`, `methods::surds`): a root of a rational, its square part taken off (`Real.sqrt_mul`, `Real.sqrt_sq`); a quotient by a root, its divisor not 0 by its cofactor and the divisor times the value compared (`div_eq_iff`); a logarithm of q·eᵏ, its primes' (`Real.log_div`, `Real.log_mul`, `Real.log_pow`); an exponential of k + Σ nₚ·ln p (`Real.exp_add`, `Real.exp_nat_mul`, `Real.exp_log`); a sine or cosine of q·π, its whole turns, π and π/2 taken off and then the value Mathlib names; a power below 0, its value times the power above 0 being 1. An equation is then `linear_combination` of those facts and the multiples of (√p)² = p the sides differ by; a disequality, the difference times its cofactor a rational not 0, or of logarithms n times it ln r for r not 1; an order, `linarith only` over the difference's value and its sign as the decider shows it: a rational, ln r above 1 (`Real.log_pos`), or the bounds of its roots, π, e and logarithms (`Logarithms.log_above`, `Logarithms.log_below`) and of their products; a membership, the whole number; a link with letters, each part holding a letter an atom both sides share; a link of a chain in ℂ shown in ℝ and taken up by `exact_mod_cast` |
-| transitivity | the links the checker placed (`CheckedTheorem::links`), each read the way the chain goes and from the side Lean states it, `.symm` of an equation it reads turned, joined by the lemma for each pair of relations (`le_trans`, `lt_of_le_of_lt`, `Eq.trans_le`, …), a chain going down taken up from its last link, a chain of equations the claim turns taken `.symm`; a chain of equations of things other than numbers, sets `A = B = C`, composed as it stands; a link in a narrower type taken up by `show … by exact_mod_cast`; `exact`, or `exact_mod_cast` where the claim is in another type; `linarith only` over the links where the checker met them only with identities dropped; a link of ℚ taken to ℝ as an order step's fact is |
+| transitivity | the links the checker placed (`CheckedTheorem::links`), each read the way the chain goes and from the side Lean states it, `.symm` of an equation it reads turned, joined by the lemma for each pair of relations (`le_trans`, `lt_of_le_of_lt`, `Eq.trans_le`, …), a chain going down taken up from its last link, a chain of equations the claim turns taken `.symm`; a chain of equations of things other than numbers, sets `A = B = C`, composed as it stands; a link in a narrower type taken up by `show … by exact_mod_cast`; `exact`, or `exact_mod_cast` where the claim is in another type; `linarith only` over the links where the checker met them only with identities dropped; a chain's link citing a define whose meeting the record says drops identity elements, the link's equation, shown from the define's by `simpa only` with each drop's identity law; a link citing a define the other way round from its equation, as the checker records (`ChainLink::define_facing`), proved from the define's equation by `.symm`, inside the `simpa` where it drops identity elements; a link of ℚ taken to ℝ as an order step's fact is |
 | inequalities, rows | `linarith only` over the facts recorded in `orders`, or plain `linarith` where they are none; a disequality taken both ways split first by `Ne.lt_or_gt`; a `≠` a fact says, that fact (or `fun h => fact (by linarith only [h])` where Lean writes the two otherwise); one a `weakening` makes, `ne_of_lt`/`ne_of_gt`; a fact in a narrower type taken up by `show … by exact_mod_cast`, a claim in a narrower one proved in the wider and taken down; from ℚ to ℝ by the relation's lemma (`Rat.cast_le`, `Rat.cast_lt`, `Rat.cast_inj`) and `simp only` with ℚ's cast lemmas, which never goes through ℕ as `exact_mod_cast` does with a power of a numeral; `div_eq_mul_one_div` beside quotients the checker reads as one atom; a line stated under the claim's binders is read at them, `r1 x h_x`, and a bound the member implies is its guard; a define's equation in a wider type than every other fact is left out |
 | antisymmetry | `le_antisymm` of the two lines in `antisymmetric` |
 | restate | the line the checker found the claim in (`CheckedTheorem::restated`), a "for all" read at a block's letter with its `let` line as the guard (`ReadAt::opened_by`) |
@@ -980,7 +1111,10 @@ states in a narrower type than the claim's is restated in it: by
 definition read backwards is `(…).mpr w` alone where Lean states its left
 side as it writes the claim. The comparison reads an integer's `toNat` of
 naturals cast up as that natural; inside a witness's `refine` the claim is
-the goal left open.
+the goal left open. A natural-number witness leaves that number in ℕ in the
+goal, where the step's proof says it of its integer form: the proof is of
+the claim at the named numbers, `named_claim`, and the goal follows by
+`exact_mod_cast named_claim`.
 
 ## What a step rests on
 
@@ -1024,13 +1158,15 @@ claim closes by its assumption.
 ## The gate
 
 - The eighth stage builds every Lean file afresh in memory and compares it
-  with the file in the tree.
+  with the file in the tree. `parley gate built`, which
+  `scripts/precommit.sh` runs straight after `parley build all`, leaves it
+  out, as that build has just written every file.
 - The ninth runs `lake build` in `lean/` and says each error against the
   theorem, the step and the line of the proof file it was written for. It
   then reads back each statement Lean accepted, through lean4export: the
-  statement does the page's arithmetic, as many operations of each kind,
-  none in a type that computes otherwise, and it rests on no axiom beyond
-  Lean's own (`propext`, `Classical.choice`, `Quot.sound`), so a `sorry` is
+  statement does no arithmetic in a type that computes otherwise than the
+  page does, a subtraction in ℕ or a division in ℤ, and it rests on no axiom
+  beyond Lean's own (`propext`, `Classical.choice`, `Quot.sound`), so a `sorry` is
   red. Without Mathlib downloaded the stage is red and says how to get it.
 
 ## Evaluating without the gate
@@ -1055,7 +1191,13 @@ one that does not import what it uses is accepted here, and `lake build`
 catches it. The command reads no statement back and does not ask what axioms
 a proof rests on, as the ninth stage does.
 
-`tests/invariance.rs` reads Lean the same way: for each way of rewriting the
-proofs that keeps what they say, it asks that the build fail on nothing
-(`Made::failures`), and that Lean accept every file written otherwise than
-the corpus's (`a_rewritten_proof_is_one_lean_accepts`).
+`tests/invariance.rs` reads Lean the same way
+(`a_proof_means_what_it_says_however_it_spells_it`): for each way of
+rewriting the proofs that keeps what they say, it checks the corpus once,
+builds both backends' files from that check, and asks that the Lean build
+fail on nothing (`Made::failures`) and that Lean accept every file written
+otherwise than the corpus's. It does this for the theorems the rewriting
+reaches: those whose own lines it changed, or a line of their file outside
+every theorem, and those that cite one. What such a file writes that
+`lean/mathlib-modules.jsonl` does not have is asked of Lean once, and the
+answer kept in `lean/.lake/modules-of/kept.jsonl`, which is not committed.

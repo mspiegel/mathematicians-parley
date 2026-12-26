@@ -1,6 +1,7 @@
 module
 
 public import Divisibility
+public import Sums
 public import Batteries.Logic
 public import Batteries.Util.ExtendedBinder
 public import Mathlib.Algebra.BigOperators.Finprod
@@ -21,7 +22,6 @@ public import Mathlib.Algebra.Group.DivInvMonoid
 public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Finsupp
 public import Mathlib.Algebra.Group.Int.Defs
-public import Mathlib.Algebra.Group.Int.Even
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Group.Nat.Defs
 public import Mathlib.Algebra.Group.Semigroup
@@ -65,8 +65,10 @@ public import Mathlib.Algebra.Ring.Nat
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Algebra.Star.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Basic.FunLike.Basic
+public import Mathlib.Basic.Logic.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Basic.SetLike.Basic
 public import Mathlib.Data.Finset.Card
@@ -156,53 +158,53 @@ theorem def_divides (d : ℤ) (n : ℤ) :
     d ∣ n ↔ (∃ k : ℤ, n = d * k) :=
   Iff.rfl
 
-theorem def_even (n : ℤ) :
-    Even n ↔ (∃ k : ℤ, n = 2 * k) :=
-  even_iff_exists_two_mul
-
-theorem def_odd (n : ℤ) :
-    Odd n ↔ (∃ k : ℤ, n = 2 * k + 1) :=
+theorem mun_even_form (n : ℤ) :
+    (2 : ℤ) ∣ n ↔ (∃ k : ℤ, n = 2 * k) :=
   Iff.rfl
 
+theorem mun_odd_form (n : ℤ) :
+    True ∧ ¬ (2 : ℤ) ∣ n ↔ (∃ k : ℤ, n = 2 * k + 1) :=
+  by rw [true_and, ← even_iff_two_dvd, Int.not_even_iff_odd]; rfl
+
 theorem mun_even_or_odd (n : ℤ) :
-    Even n ∨ Odd n :=
-  Int.even_or_odd n
+    (2 : ℤ) ∣ n ∨ True ∧ ¬ (2 : ℤ) ∣ n :=
+  (em _).imp_right (⟨trivial, ·⟩)
 
-theorem mun_not_both (n : ℤ) (h2 : Even n) :
-    ¬ Odd n :=
-  Int.not_odd_iff_even.mpr h2
+theorem mun_not_both (n : ℤ) (h2 : (2 : ℤ) ∣ n) :
+    ¬ (True ∧ ¬ (2 : ℤ) ∣ n) :=
+  fun h => h.2 h2
 
-theorem mun_odd_not_even (n : ℤ) (h2 : Odd n) :
-    ¬ Even n :=
-  Int.not_even_iff_odd.mpr h2
-
-theorem mun_odd_not_divisible (n : ℤ) (h2 : Odd n) :
+theorem mun_odd_not_even (n : ℤ) (h2 : True ∧ ¬ (2 : ℤ) ∣ n) :
     ¬ (2 : ℤ) ∣ n :=
-  by rw [Int.two_dvd_ne_zero]; exact Int.odd_iff.1 h2
+  h2.2
 
-theorem mun_odd_plus_odd (a : ℤ) (h2 : Odd a) (b : ℤ) (h4 : Odd b) :
-    Even (a + b) :=
-  Odd.add_odd h2 h4
+theorem mun_odd_not_divisible (n : ℤ) (h2 : True ∧ ¬ (2 : ℤ) ∣ n) :
+    ¬ (2 : ℤ) ∣ n :=
+  h2.2
 
-theorem mun_odd_minus_odd (a : ℤ) (h2 : Odd a) (b : ℤ) (h4 : Odd b) :
-    Even (a - b) :=
-  Odd.sub_odd h2 h4
+theorem mun_odd_plus_odd (a : ℤ) (h2 : True ∧ ¬ (2 : ℤ) ∣ a) (b : ℤ) (h4 : True ∧ ¬ (2 : ℤ) ∣ b) :
+    (2 : ℤ) ∣ a + b :=
+  by omega
 
-theorem mun_odd_plus_even (a : ℤ) (h2 : Odd a) (b : ℤ) (h4 : Even b) :
-    Odd (a + b) :=
-  Odd.add_even h2 h4
+theorem mun_odd_minus_odd (a : ℤ) (h2 : True ∧ ¬ (2 : ℤ) ∣ a) (b : ℤ) (h4 : True ∧ ¬ (2 : ℤ) ∣ b) :
+    (2 : ℤ) ∣ a - b :=
+  by omega
 
-theorem mun_odd_minus_even (a : ℤ) (h2 : Odd a) (b : ℤ) (h4 : Even b) :
-    Odd (a - b) :=
-  Odd.sub_even h2 h4
+theorem mun_odd_plus_even (a : ℤ) (h2 : True ∧ ¬ (2 : ℤ) ∣ a) (b : ℤ) (h4 : (2 : ℤ) ∣ b) :
+    True ∧ ¬ (2 : ℤ) ∣ a + b :=
+  ⟨trivial, by omega⟩
 
-theorem mun_even_product (a : ℤ) (h2 : Even a) (x : ℤ) :
-    Even (a * x) :=
+theorem mun_odd_minus_even (a : ℤ) (h2 : True ∧ ¬ (2 : ℤ) ∣ a) (b : ℤ) (h4 : (2 : ℤ) ∣ b) :
+    True ∧ ¬ (2 : ℤ) ∣ a - b :=
+  ⟨trivial, by omega⟩
+
+theorem mun_even_product (a : ℤ) (h2 : (2 : ℤ) ∣ a) (x : ℤ) :
+    (2 : ℤ) ∣ a * x :=
   h2.mul_right x
 
 theorem mun_even_product_factor (a : ℤ) (b : ℤ) :
-    Even (a * b) ↔ Even a ∨ Even b :=
-  Int.even_mul
+    (2 : ℤ) ∣ a * b ↔ (2 : ℤ) ∣ a ∨ (2 : ℤ) ∣ b :=
+  Int.prime_two.dvd_mul
 
 theorem thm_prime_divides_product (p : ℤ) (h1 : 0 < p) (h2 : Nat.Prime p.toNat) (m : ℤ) (n : ℤ) :
     p ∣ m * n ↔ p ∣ m ∨ p ∣ n :=
@@ -396,10 +398,6 @@ theorem def_sigma (n : ℤ) (h1 : 0 < n) :
     (ArithmeticFunction.sigma 1 n.toNat : ℤ) = (∑ᶠ d ∈ {d : ℤ | 0 < d ∧ d ∣ n}, (d : ℤ)) :=
   by lift n to ℕ using h1.le; simp only [Int.toNat_natCast]; have hS : {d : ℤ | 0 < d ∧ d ∣ (n : ℤ)} = ((n.divisors.map ⟨fun i : ℕ => (i : ℤ), Nat.cast_injective⟩ : Finset ℤ) : Set ℤ) := (by ext d; simp only [Set.mem_ofPred_eq, Finset.coe_map, Function.Embedding.coeFn_mk, Set.mem_image, Finset.mem_coe, Nat.mem_divisors]; constructor; (rintro ⟨hp, hdv⟩; refine ⟨d.natAbs, ⟨?_, (by omega)⟩, (by omega)⟩; have := Int.natAbs_dvd_natAbs.mpr hdv; simpa using this); (rintro ⟨i, ⟨hi, hn⟩, rfl⟩; exact ⟨(by exact_mod_cast Nat.pos_of_dvd_of_pos hi (by omega)), Int.natCast_dvd_natCast.mpr hi⟩)); rw [hS, finsum_mem_coe_finset, Finset.sum_map, ArithmeticFunction.sigma_one_apply]; push_cast; rfl
 
-theorem def_perfect (n : ℤ) (h1 : 0 < n) :
-    ArithmeticFunction.sigma 1 n.toNat = 2 * n.toNat ↔ (ArithmeticFunction.sigma 1 n.toNat : ℤ) = 2 * n :=
-  by omega
-
 theorem thm_sigma_multiplicative (m : ℤ) (h1 : 0 < m) (n : ℤ) (h2 : 0 < n) (h3 : (Int.gcd m n : ℤ) = 1) :
     (ArithmeticFunction.sigma 1 (m * n).toNat : ℤ) = (ArithmeticFunction.sigma 1 m.toNat : ℤ) * (ArithmeticFunction.sigma 1 n.toNat : ℤ) :=
   by lift m to ℕ using h1.le; lift n to ℕ using h2.le; rw [← Nat.cast_mul]; simp only [Int.toNat_natCast]; have hc : Nat.Coprime m n := (by have h := h3; rw [Int.gcd_natCast_natCast] at h; exact_mod_cast h); exact_mod_cast ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hc
@@ -519,5 +517,17 @@ theorem thm_product_congruent_termwise {α : Type*} [Nonempty α] (t : α → �
 theorem thm_product_congruent (f : ℤ → ℤ) (X : Set ℤ) (h1 : X ⊆ (Set.univ : Set ℤ)) (h2 : X.Finite) (c : ℤ) (n : ℤ) (h4 : 0 < n) (h5 : ∀ y ∈ X, y * c ≡ f y [ZMOD n]) (hf : Set.MapsTo f X X) :
     (∏ᶠ x ∈ X, (x * c : ℤ)) ≡ (∏ᶠ x ∈ X, (f x : ℤ)) [ZMOD n] :=
   by lift n to ℕ using h4.le; rw [finprod_mem_eq_finite_toFinset_prod _ h2, finprod_mem_eq_finite_toFinset_prod _ h2, ← ZMod.intCast_eq_intCast_iff]; push_cast; exact Finset.prod_congr rfl (fun y hy => (by have h := (ZMod.intCast_eq_intCast_iff _ _ _).2 (h5 y (h2.mem_toFinset.1 hy)); push_cast at h; exact h))
+
+theorem def_even (n : ℂ) :
+    (∃ m : ℤ, (m : ℂ) = n ∧ (2 : ℤ) ∣ m) ↔ (∃ m : ℤ, (m : ℂ) = n ∧ (2 : ℤ) ∣ m) :=
+  Iff.rfl
+
+theorem def_odd (n : ℂ) :
+    (∃ m : ℤ, (m : ℂ) = n) ∧ ¬ (∃ m : ℤ, (m : ℂ) = n ∧ (2 : ℤ) ∣ m) ↔ (∃ m : ℤ, (m : ℂ) = n) ∧ ¬ (∃ m : ℤ, (m : ℂ) = n ∧ (2 : ℤ) ∣ m) :=
+  Iff.rfl
+
+theorem def_perfect (n : ℂ) :
+    (∃ m : ℤ, 0 < m ∧ (m : ℂ) = n) ∧ (∃ m : ℕ, (m : ℂ) = n ∧ (ArithmeticFunction.sigma 1 m : ℤ) = 2 * (m : ℤ)) ↔ (∃ m : ℤ, 0 < m ∧ (m : ℂ) = n) ∧ (∃ m : ℕ, (m : ℂ) = n ∧ (ArithmeticFunction.sigma 1 m : ℤ) = 2 * (m : ℤ)) :=
+  Iff.rfl
 
 end Parley.Items.Stdlib.Divisibility

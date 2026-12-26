@@ -1,0 +1,28 @@
+import definition    stdlib/logarithms/exp
+
+theorem a-sum-of-naturals-for-all
+  note        The sum is a natural number at each n the claim binds.
+  let k ∈ ℕ                                                           (H1)
+  then for all n ∈ ℕ, n + k ≥ 1
+
+1.  For all n ∈ ℕ, n + k ∈ ℕ.
+    membership
+
+2.  For all n ∈ ℕ, n + k ≥ 1.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    2.1.  n + k ∈ ℕ
+          instantiate n := n in line 1
+
+    2.2.  n + k ≥ 1
+          inequalities, from 2.1
+
+
+theorem a-factorial-among-real-numbers
+  note        Real arithmetic works out the factorial.
+  then 0^0·exp(−0) = 0!
+
+1.  0^0·exp(−0) = 0!
+    calculation
+      0^0·exp(−0) = 0!        real arithmetic

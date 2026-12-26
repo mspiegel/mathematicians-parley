@@ -30,14 +30,14 @@ use crate::notations::{
     ABSOLUTE_VALUE, APPLICATION, APPLICATION_TO_SEVERAL, DEGREES, DISTANCE, DIVIDED,
     EQUALITY, EULER, FACTORIAL, GREATER, IN, INTEGER_RANGE, JUXTAPOSITION, LESS,
     LOGICAL_NOT, MAP, MEMBERSHIP, MINUS, MOD, MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL,
-    PI, PLUS, POWER, SQUARE_ROOT, SUM, SUPERSCRIPT, TIMES, UNARY_MINUS, WITHOUT,
+    PI, PLUS, POWER, SQUARE_ROOT, SUM, TIMES, UNARY_MINUS, WITHOUT,
 };
 use crate::rules::{self, lookup, System};
 use crate::sorts::types_a_function;
 
 use super::library::Library;
 use super::parts::{Parts, SaidOnceFact};
-use crate::checker::record::{StatedAt, SuppliedBy};
+use crate::checker::record::{Absolute, StatedAt, SuppliedBy};
 use crate::checker::shapes::Shapes;
 use crate::formula::page;
 use crate::matching::Context;
@@ -883,7 +883,7 @@ impl OnceAsk for PageOnce<'_> {
                 Shape::Operation("cmul", a, b)
             }
             (_, DIVIDED, [a, b]) => Shape::Operation("cdiv", a, b),
-            (POWER | SUPERSCRIPT, _, [a, e]) => Shape::Power(a, e),
+            (POWER, _, [a, e]) => Shape::Power(a, e),
             (SQUARE_ROOT, _, [a]) if value(a).is_some_and(|v| root_taken(&v)) => {
                 Shape::Real
             }
@@ -1058,7 +1058,7 @@ pub fn divisor_parts(divisor: &Node) -> Vec<&Node> {
             vec![a, b]
         }
         (UNARY_MINUS, _, [a]) => vec![a],
-        (POWER | SUPERSCRIPT, _, [base, e]) if e.notation() == NUMERAL => vec![base],
+        (POWER, _, [base, e]) if e.notation() == NUMERAL => vec![base],
         _ => Vec::new(),
     }
 }
@@ -1163,6 +1163,63 @@ pub enum NonzeroHow<'f> {
     /// (`membership::shown`), as it does k, j·(j + 1), 2^n and (k + 1)!
     /// where k, j and n are letters in ℕ. How it does is `shown`.
     Positive(membership::Shown),
+    /// A fact about an absolute value says so, as `stated_absolute` finds
+    /// it: the fact as the check read it, and how it meets the divisor.
+    Absolute { line: &'f Node, way: Absolute },
+}
+
+/// The one of `facts` that says a term is not zero through an absolute
+/// value, since |t| > 0 exactly when t ≠ 0 (`SYNTAX.md`): `0 < |t|` or
+/// `|t| > 0` of t, and of |t| `t ≠ 0` either way round or `t > 0` either
+/// way round. None where none does.
+pub fn stated_absolute<'f>(
+    term: &Node,
+    facts: &'f [Node],
+    ctx: &Context,
+) -> Option<NonzeroHow<'f>> {
+    let none = IndexMap::new();
+    let is = |n: &Node, t: &Node| {
+        alike(&standard(n, ctx), &standard(t, ctx), ctx, &none, &none)
+    };
+    let of_term = |n: &Node| matches!((n.notation(), n.children()), (ABSOLUTE_VALUE, [inside]) if is(inside, term));
+    let positive = facts.iter().find(|f| match (f.spelling(), f.children()) {
+        (LESS, [a, b]) => is_zero(a) && of_term(b),
+        (GREATER, [a, b]) => of_term(a) && is_zero(b),
+        _ => false,
+    });
+    if let Some(line) = positive {
+        return Some(NonzeroHow::Absolute {
+            line,
+            way: Absolute::OfPositive,
+        });
+    }
+    let (ABSOLUTE_VALUE, [inside]) = (term.notation(), term.children()) else {
+        return None;
+    };
+    let line =
+        facts
+            .iter()
+            .find(|f| match (f.spelling(), f.notation(), f.children()) {
+                (_, LOGICAL_NOT, [inner]) => match (inner.notation(), inner.children())
+                {
+                    (EQUALITY, [a, b]) => {
+                        (is(a, inside) && is_zero(b)) || (is_zero(a) && is(b, inside))
+                    }
+                    _ => false,
+                },
+                (LESS, _, [a, b]) => is_zero(a) && is(b, inside),
+                (GREATER, _, [a, b]) => is(a, inside) && is_zero(b),
+                _ => false,
+            })?;
+    Some(NonzeroHow::Absolute {
+        line,
+        way: Absolute::OfInside,
+    })
+}
+
+/// Whether a term is the numeral 0.
+fn is_zero(n: &Node) -> bool {
+    n.notation() == NUMERAL && n.text() == "0"
 }
 
 /// The one of `facts`, the lines the step cites and the facts read off
@@ -1233,7 +1290,7 @@ fn value(term: &Node) -> Option<BigRational> {
         }
         // A whole exponent, below 0 too, as `arithmetic` works it out: 2^(−1)
         // is 1/2, and a power of 0 below 0 has no value.
-        (POWER | SUPERSCRIPT, _, [a, e]) => {
+        (POWER, _, [a, e]) => {
             let e = value(e)?;
             if !e.is_integer() {
                 return None;

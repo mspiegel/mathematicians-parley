@@ -18,7 +18,7 @@ use crate::notations::{
     COMMA_CONJUNCTION, CONJUNCTION, EQUALITY, EULER, FACTORIAL, FOR_ALL, GREATER, IN,
     INTEGER_RANGE, JUXTAPOSITION, LESS, MEMBERSHIP, MINUS, MULTIPLICATIVE, NAME,
     NATURALS, NATURALS0, NUMBER_SYSTEMS, NUMERAL, OPEN_INTERVAL, ORDER, PI, PLUS,
-    POWER, PRODUCT, REAL_POWER, SET_BUILDER, SQUARE_ROOT, SUM, SUPERSCRIPT, TIMES,
+    POWER, PRODUCT, REAL_POWER, SET_BUILDER, SQUARE_ROOT, SUM, TIMES,
 };
 
 /// What lines say a term is at least: x ≥ 0 of `x > 0`, p ≥ 1 of `p ∈ ℕ`.
@@ -270,7 +270,7 @@ fn least_by_form<A: BoundsAsk>(ask: &A, node: &Node) -> Option<i64> {
             let (a, b) = (least(ask, a)?, least(ask, b)?);
             (a >= 0 && b >= 0).then(|| a.checked_mul(b)).flatten()
         }
-        (POWER | SUPERSCRIPT, [base, exponent]) => {
+        (POWER, [base, exponent]) => {
             let whole = least(ask, exponent).is_some_and(|e| e >= 0);
             match least(ask, base) {
                 Some(b) if b >= 1 && whole => Some(1),
@@ -373,10 +373,8 @@ pub fn nonnegative<A: BoundsAsk>(ask: &A, node: &Node) -> bool {
         ABSOLUTE_VALUE | FACTORIAL => true,
         ADDITIVE => node.spelling() == PLUS && all(node.children()),
         MULTIPLICATIVE | JUXTAPOSITION => all(node.children()),
-        POWER | SUPERSCRIPT if node.children().get(1).is_some_and(is_even_numeral) => {
-            true
-        }
-        POWER | SUPERSCRIPT | REAL_POWER | SQUARE_ROOT => {
+        POWER if node.children().get(1).is_some_and(is_even_numeral) => true,
+        POWER | REAL_POWER | SQUARE_ROOT => {
             node.children().first().is_some_and(|b| nonnegative(ask, b))
         }
         APPLICATION => ask.exponential(node),

@@ -1413,7 +1413,12 @@ pub fn chain_links(just: &Justification, path: &str) -> Vec<Link> {
 pub(super) fn changed_closed(link: &Link, known: &Known) -> bool {
     let read = |term: &Written| {
         let node = known.read_as_written(&term.formula().ok()?)?;
-        Some(matching::bare(&node, known.ctx))
+        // In standard form, so that a term written two ways is one: `x⁰` and
+        // `x^0` (`GRAMMAR.md`, Tokens).
+        Some(matching::standard(
+            &matching::bare(&node, known.ctx),
+            known.ctx,
+        ))
     };
     let (Some(one), Some(other)) = (read(&link.from), read(&link.line.term)) else {
         return false;

@@ -22,8 +22,10 @@ import mundane theorem    stdlib/numbers/square-equal
 import mundane theorem    stdlib/numbers/square-less
 import mundane theorem    stdlib/numbers/square-positive
 import definition         stdlib/divisibility/even
+import mundane theorem    stdlib/divisibility/even-form
 import mundane theorem    stdlib/divisibility/even-or-odd
 import definition         stdlib/divisibility/odd
+import mundane theorem    stdlib/divisibility/odd-form
 import mundane theorem    stdlib/reasoning/disjunctive-syllogism
 import mundane theorem    stdlib/reasoning/or-left
 import mundane theorem    stdlib/reasoning/or-right
@@ -62,10 +64,10 @@ lemma even-leg
           suppose b is odd                                            (S)
 
           2.2.1.  p ∈ ℤ. a = 2p + 1.
-                  obtain p: def:odd n := a, from C2
+                  obtain p: mun:odd-form n := a, from C2
 
           2.2.2.  q ∈ ℤ. b = 2q + 1.
-                  obtain q: def:odd n := b, from S
+                  obtain q: mun:odd-form n := b, from S
 
           2.2.3.  (2p + 1)² + (2q + 1)² = c²
                   substitute
@@ -79,13 +81,13 @@ lemma even-leg
                        = 2(2p² + 2p + 2q² + 2q + 1)    algebra
 
           2.2.5.  c² is even
-                  def:even n := c², from 2.2.4
+                  mun:even-form n := c², from 2.2.4
 
           2.2.6.  c is even
                   lem:even-square n := c, from 2.2.5
 
           2.2.7.  r ∈ ℤ. c = 2r.
-                  obtain r: def:even n := c, from 2.2.6
+                  obtain r: mun:even-form n := c, from 2.2.6
 
           2.2.8.  (2p + 1)² + (2q + 1)² = (2r)²
                   substitute c = 2r (line 2.2.7) into line 2.2.3
@@ -174,7 +176,7 @@ lemma primitive-triple
        a = 2mn, b = m² − n², and c = m² + n²
 
 1.  w ∈ ℤ. a = 2w.
-    obtain w: def:even n := a, from H6
+    obtain w: mun:even-form n := a, from H6
 
 2.  0 < a
     inequalities, from H1
@@ -200,7 +202,7 @@ lemma primitive-triple
           mun:disjunctive-syllogism P := b is even, Q := b is odd, from S1, 6.1
 
     6.3.  v ∈ ℤ. b = 2v.
-          obtain v: def:even n := b, from 6.2
+          obtain v: mun:even-form n := b, from 6.2
 
     6.4.  2 divides b
           def:divides d := 2, n := b, from 6.3
@@ -212,7 +214,7 @@ lemma primitive-triple
           substitute gcd(a, b) = 1 (H5) into line 6.5
 
 7.  q ∈ ℤ. b = 2q + 1.
-    obtain q: def:odd n := b, from 6
+    obtain q: mun:odd-form n := b, from 6
 
 8.  (2w)² + (2q + 1)² = c²
     substitute
@@ -231,7 +233,7 @@ lemma primitive-triple
           mun:disjunctive-syllogism P := c is even, Q := c is odd, from S2, 9.1
 
     9.3.  r ∈ ℤ. c = 2r.
-          obtain r: def:even n := c, from 9.2
+          obtain r: mun:even-form n := c, from 9.2
 
     9.4.  (2w)² + (2q + 1)² = (2r)²
           substitute c = 2r (line 9.3) into line 8
@@ -243,25 +245,25 @@ lemma primitive-triple
           def:divides d := 2, n := 1, from 9.5
 
 10. r ∈ ℤ. c = 2r + 1.
-    obtain r: def:odd n := c, from 9
+    obtain r: mun:odd-form n := c, from 9
 
 11. c + b = 2(r + q + 1)
     algebra, from 7, 10
 
 12. c + b is even
-    def:even n := c + b, from 11
+    mun:even-form n := c + b, from 11
 
 13. s ∈ ℤ. c + b = 2s.
-    obtain s: def:even n := c + b, from 12
+    obtain s: mun:even-form n := c + b, from 12
 
 14. c − b = 2(r − q)
     algebra, from 7, 10
 
 15. c − b is even
-    def:even n := c − b, from 14
+    mun:even-form n := c − b, from 14
 
 16. t ∈ ℤ. c − b = 2t.
-    obtain t: def:even n := c − b, from 15
+    obtain t: mun:even-form n := c − b, from 15
 
 17. c·2 = (s + t)·2
     algebra, from 13, 16
@@ -479,7 +481,7 @@ let n = gcd(t, w), a positive integer                               (D2)
           mun:disjunctive-syllogism P := m + n is even, Q := m + n is odd, from S3, 67.1
 
     67.3. u ∈ ℤ. m + n = 2u.
-          obtain u: def:even n := m + n, from 67.2
+          obtain u: mun:even-form n := m + n, from 67.2
 
     67.4. m² − n² = (m + n)·(m − n)
           algebra
@@ -494,7 +496,7 @@ let n = gcd(t, w), a positive integer                               (D2)
               = 2(u·(m − n))       algebra
 
     67.7. b is even
-          def:even n := b, from 67.6
+          mun:even-form n := b, from 67.6
 
     67.8. b is not odd
           mun:not-both n := b, from 67.7, contradicting 6

@@ -310,11 +310,11 @@ fn cases() -> Vec<Case> {
         // metamath-proof failing, not something to take as stated.
         case(
             "leave out the lemma saying the supremum is least",
-            "proofs/wiedijk/intermediate-value/intermediate-value",
+            "proofs/wiedijk/reals-uncountable/decimal-number",
             "corpus/stdlib/calculus.records",
             "  metamath-proof suprcl, suprub, suprleub with c := sup S\n  metamath-hypotheses suprleub: H1, H2, H3, premise; suprub: H1, H2, H3, premise\n",
             "  metamath-proof suprcl, suprub with c := sup S\n  metamath-hypotheses suprub: H1, H2, H3, premise\n",
-            "axi:stdlib/calculus/completeness's metamath-proof names suprcl, suprub, and none of them reaches what step 8 obtains",
+            "axi:stdlib/calculus/completeness's metamath-proof names suprcl, suprub, and none of them reaches what step 12 obtains",
         ),
         // A metamath-proof is where the claim lands, and a variable bound to
         // the wrong name makes it land somewhere else. That is reported, not
@@ -328,17 +328,17 @@ fn cases() -> Vec<Case> {
             "  metamath-proof hashdifsnp1 with V := X, N := a, Y := X",
             "hashdifsnp1 (hashdifsnp1) asks ( s e. _V /\\ t e. s /\\ s e. NN0 ), which",
         ),
-        // A definition read with no pair for its subject is about the proof's
-        // letter of the same name (`SYNTAX.md`). odd-square has an n, so
-        // `def:odd` with no pair is read of n, whose witness no line names;
-        // the claim is that n² is odd.
+        // A definition with no pair for its letter is about the proof's
+        // letter of the same name (`SYNTAX.md`). The page has an f, so
+        // `def:differentiable-at` with no pair is read of f; the claim is
+        // that F is differentiable.
         case(
-            "leave out the value a definition is concluded of",
-            "proofs/wiedijk/sqrt2-irrational/odd-square",
-            "proofs/wiedijk/sqrt2-irrational.proof",
-            "    def:odd n := n², from 2",
-            "    def:odd, from 2",
-            "with 2 · j + 1 = n",
+            "leave out the value a definition is folded of",
+            "tests/elaborator/a-define-folded-of-another-letter/differentiable-under-another-name",
+            "tests/elaborator/a-define-folded-of-another-letter.proof",
+            "    def:differentiable-at f := F, c := x, from H4",
+            "    def:differentiable-at c := x, from H4",
+            "def:differentiable-at is about f, and the step gives f no value and is about F; write it, as f := F",
         ),
         // A metamath-proof naming a lemma the library as built does not
         // hold, as one added to corpus/metamath-bridges/ before a whole build has

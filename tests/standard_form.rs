@@ -7,11 +7,12 @@ use std::path::Path;
 use std::sync::Arc;
 
 use indexmap::IndexMap;
-use parley::corpus::{parse_database, Record};
+use parley::corpus::{corpus, parse_database, Record};
 use parley::formula::{page, Grammar, Node, Sort, Sorts};
 use parley::matching::{
     alike_how, standard, standardized, Context, Rewrite, Rewritten, Tree,
 };
+use parley::source::Disk;
 
 fn records() -> Vec<Record> {
     let file = "corpus/db/notation.records";
@@ -36,6 +37,7 @@ fn kinds(notes: &[Rewritten]) -> Vec<(&'static str, Vec<usize>)> {
                 Rewrite::Turned { .. } => "turned",
                 Rewrite::Filled { .. } => "filled",
                 Rewrite::MapApplied => "map applied",
+                Rewrite::MapOfValues => "map of values",
                 Rewrite::Dropped(_) => "dropped",
                 Rewrite::OtherForm(_) => "other form",
                 Rewrite::ReadOut(_) => "read out",
@@ -60,12 +62,14 @@ fn rewrites_inside_are_noted_first_at_their_place_then() {
     let records = records();
     let g = Grammar::load(&records).expect("the grammar loads");
     let ctx = Context::new(&g, &records);
-    let made = standardized(&read("x² > 0", &g), &ctx).expect("x² > 0 is respelt");
-    assert!(made.node.spelt_alike(&read("0 < x^2", &g)));
-    // x² is the left part of x² > 0 when it is respelt, before > is turned.
+    let made = standardized(&read("if x > 0 then y > 0", &g), &ctx)
+        .expect("if x > 0 then y > 0 is respelt");
+    assert!(made.node.spelt_alike(&read("0 < x → 0 < y", &g)));
+    // Each > is turned at its place in the conditional before the
+    // conditional is respelt as →.
     assert_eq!(
         kinds(&made.notes),
-        vec![("turned", vec![0]), ("turned", vec![])]
+        vec![("turned", vec![0]), ("turned", vec![1]), ("turned", vec![])]
     );
 }
 
@@ -183,7 +187,10 @@ fn a_part_of_a_set_is_read_as_a_member_of_its_power_set() {
 
 #[test]
 fn a_point_on_a_line_is_read_as_a_member_of_it() {
-    let records = records();
+    // "P is on line QR" is the notation `define on-line` makes, so the
+    // records are the whole corpus's, the defines' included.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let records = corpus(&Disk::new(root)).expect("the corpus reads").records;
     let g = Grammar::load(&records).expect("the grammar loads");
     let ctx = Context::new(&g, &records);
     let none = IndexMap::new();

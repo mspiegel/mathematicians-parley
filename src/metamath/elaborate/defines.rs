@@ -7,10 +7,11 @@ use crate::formula::page;
 
 use super::*;
 use crate::checker::record::{
-    AppliedDomain, Applies, DefineSide, DomainSaid, Facing, FirstAt, PassedCondition,
+    AppliedDomain, Applies, DefineAt, DefineSide, DomainSaid, Facing, FirstAt,
+    MemberBound, PassedCondition, Weighed,
 };
 use crate::matching::{Meeting, Tree};
-use crate::metamath::matcher::Reads;
+use crate::metamath::matcher::{binds_somewhere, bound_moved, Reads};
 use crate::metamath::spell::Binds;
 use crate::metamath::tables::RecordedLetter;
 use crate::notations::{APPLICATION, APPLICATION_TO_SEVERAL, FOR_ALL, MEMBERSHIP};
@@ -220,9 +221,20 @@ impl<'a> Elaborator<'a> {
                 ));
             };
             let said_in = if falling { Tree::Second } else { Tree::First };
-            return match self
-                .define_makes(step, &wanted, faces, &met, said_in, cite, scope, facts)?
-            {
+            return match self.define_makes(
+                step,
+                &wanted,
+                faces,
+                &met,
+                said_in,
+                DefineAt {
+                    line: link_line,
+                    in_chain: None,
+                },
+                cite,
+                scope,
+                facts,
+            )? {
                 Built(p) => Ok(p),
                 Declined(d) => Err(self.defect(
                     step.line,
@@ -373,6 +385,9 @@ impl<'a> Elaborator<'a> {
     /// checker read it out, `met`, of which `wanted`'s left side is the tree
     /// `said_in`. `faces` is which way `wanted` faces the define's own
     /// equation, as the checker recorded it, and `label` is the define.
+    /// `drops_at` is the equation the record names what that meeting drops
+    /// by (`DroppedIn::DefineEquation`): the calculation link's line, the
+    /// step's reason line, or that and the link's place in its chain.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn define_makes(
         &mut self,
@@ -381,6 +396,7 @@ impl<'a> Elaborator<'a> {
         faces: Option<Facing>,
         met: &Meeting,
         said_in: Tree,
+        drops_at: DefineAt,
         label: &str,
         scope: &Rpn,
         facts: &Facts,
@@ -417,16 +433,55 @@ impl<'a> Elaborator<'a> {
             }
         }
         // The two sides meet with the define read out where the checker read
-        // it out (`CheckedTheorem::define_links`).
+        // it out (`CheckedTheorem::define_links`), each first carried to
+        // what the meeting read it as with its identity elements dropped,
+        // where the record says it dropped one (`DroppedIn::DefineEquation`).
         let claim = self.to_term(wanted);
         let offered = facts.with(&known);
-        self.written_out_read(
-            &claim.children()[0],
-            &claim.children()[1],
-            Reads::Met { met, said_in },
+        let (left, right) = (&claim.children()[0], &claim.children()[1]);
+        let left_read = take!(
+            self.define_side_read(step, drops_at, said_in, left, met, scope, &offered)?
+        );
+        let right_read = take!(self.define_side_read(
+            step,
+            drops_at,
+            said_in.other(),
+            right,
+            met,
             scope,
-            &offered,
-        )
+            &offered
+        )?);
+        if left_read.is_empty() && right_read.is_empty() {
+            return self.written_out_read(
+                left,
+                right,
+                Reads::Met { met, said_in },
+                scope,
+                &offered,
+            );
+        }
+        let one = left_read.last().map_or(left, |l| &l.to).clone();
+        let other = right_read.last().map_or(right, |l| &l.to).clone();
+        let mut links = left_read;
+        if self.rpn(&one) != self.rpn(&other) {
+            let reads = Reads::Met { met, said_in };
+            let proof =
+                take!(self.written_out_read(&one, &other, reads, scope, &offered)?);
+            links.push(ChainLink {
+                from: one,
+                to: other,
+                proof,
+            });
+        }
+        for link in right_read.into_iter().rev() {
+            let proof = self.flipped(scope, &link.from, &link.to, &link.proof);
+            links.push(ChainLink {
+                from: link.to,
+                to: link.from,
+                proof,
+            });
+        }
+        Ok(Built(self.chained(scope, &links)))
     }
 
     /// ( scope -> at ∈ domain ) as the checker recorded the reason being
@@ -501,6 +556,47 @@ impl<'a> Elaborator<'a> {
         Ok(None)
     }
 
+    /// ( scope -> at ∈ ( a ... b ) ) from the two bounds the record gives,
+    /// `low` that a ≤ at and `high` that at ≤ b, each a combination of what
+    /// memberships in hand imply (`DomainSaid::Between`), with at, a and b
+    /// integers by their parts (`elfzd`). None where one is not shown.
+    fn between_ends(
+        &mut self,
+        at: &Rpn,
+        domain: &Rpn,
+        [low, high]: [&Weighed<MemberBound>; 2],
+        scope: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let range = self.to_term(domain);
+        let (Some("co"), [first, last, _]) = (range.label(), range.children()) else {
+            return Ok(None);
+        };
+        let (first, last) = (self.rpn(first), self.rpn(last));
+        let mut asked = Vec::new();
+        for integer in [&first, &last, at] {
+            let Built(p) = self.part(integer, &t!("cz"), scope, held)? else {
+                return Ok(None);
+            };
+            asked.push(p);
+        }
+        for (bound, goal) in [
+            (low, t!(&first, at, "cle", "wbr")),
+            (high, t!(at, &last, "cle", "wbr")),
+        ] {
+            let Built(p) = self.bounded_by_members(bound, &goal, scope, held)? else {
+                return Ok(None);
+            };
+            asked.push(p);
+        }
+        let refs: Vec<&Proof> = asked.iter().collect();
+        Ok(Some(self.b.ap(
+            "elfzd",
+            &binds! {"ph" => scope, "M" => &first, "N" => &last, "K" => at},
+            &refs,
+        )))
+    }
+
     /// The label of the define whose function `term` applies at its head,
     /// f of f(x) or of f(x, y); None where it applies no define's function.
     fn define_at_head(&self, term: &Node) -> Option<String> {
@@ -527,42 +623,13 @@ impl<'a> Elaborator<'a> {
         entry: &AppliedDomain,
         at: &Rpn,
     ) -> Checked<Option<LettersAdded>> {
-        let arg = &entry.arg;
-        let unnamed: Vec<String> = arg
-            .names()
-            .iter()
-            .filter(|n| !self.names.contains_key(n.as_str()))
-            .map(|n| n.to_string())
-            .collect();
-        if unnamed.is_empty() {
-            return Ok(Some(LettersAdded::default()));
-        }
-        let ground = self.to_term(at);
-        let mut places: Vec<Term> = Vec::new();
-        for _ in &unnamed {
-            let mut seen: Vec<&Term> = vec![&ground];
-            seen.extend(places.iter());
-            let Some(place) = self.unheld(&seen) else {
-                return Ok(None);
-            };
-            places.push(place);
-        }
-        let pattern = self.term_at_places(arg, &unnamed, &places)?;
-        let open: BTreeSet<Symbol> =
-            places.iter().filter_map(Term::variable_symbol).collect();
-        let Some(binding) = fit(&pattern, &ground, &Binding::new(), &open) else {
+        let Some(names) = self.name_letters(&entry.arg, at)? else {
             return Ok(None);
         };
-        let mut added = LettersAdded::default();
-        for (letter, place) in unnamed.iter().zip(&places) {
-            let Some(found) = place.variable_symbol().and_then(|v| binding.get(&v))
-            else {
-                continue;
-            };
-            let found = t!(self.rpn(found), "cv");
-            self.names.insert(letter.clone(), found);
-            added.names.push(letter.clone());
-        }
+        let mut added = LettersAdded {
+            names,
+            sets: Vec::new(),
+        };
         for b in &entry.binders {
             let ours =
                 added.names.contains(&b.letter) && !self.sets.contains_key(&b.letter);
@@ -580,9 +647,65 @@ impl<'a> Elaborator<'a> {
         Ok(Some(added))
     }
 
+    /// Each letter of `arg` the scope has no kernel name for, a binder's of
+    /// the page, named for the setvar `at` holds in its place, `arg` fitted
+    /// to `at` with those letters open. The letters named, which the caller
+    /// takes back out; None where `arg` does not fit `at` so, or no letter is
+    /// left to hold a place with.
+    pub(in crate::metamath) fn name_letters(
+        &mut self,
+        arg: &Node,
+        at: &Rpn,
+    ) -> Checked<Option<Vec<String>>> {
+        let unnamed: Vec<String> = arg
+            .names()
+            .iter()
+            .filter(|n| !self.names.contains_key(n.as_str()))
+            .map(|n| n.to_string())
+            .collect();
+        if unnamed.is_empty() {
+            return Ok(Some(Vec::new()));
+        }
+        let ground = self.to_term(at);
+        let mut places: Vec<Term> = Vec::new();
+        for _ in &unnamed {
+            let mut seen: Vec<&Term> = vec![&ground];
+            seen.extend(places.iter());
+            let Some(place) = self.unheld(&seen) else {
+                return Ok(None);
+            };
+            places.push(place);
+        }
+        let pattern = self.term_at_places(arg, &unnamed, &places)?;
+        let open: BTreeSet<Symbol> =
+            places.iter().filter_map(Term::variable_symbol).collect();
+        // The argument as the page writes it, r(y), or as a reading through
+        // the defines has it, with r written out (`entry_proof`).
+        let fitted = match fit(&pattern, &ground, &Binding::new(), &open) {
+            Some(binding) => Some(binding),
+            None => {
+                let named = self.names_out(&pattern);
+                fit(&named, &ground, &Binding::new(), &open)
+            }
+        };
+        let Some(binding) = fitted else {
+            return Ok(None);
+        };
+        let mut added = Vec::new();
+        for (letter, place) in unnamed.iter().zip(&places) {
+            let Some(found) = place.variable_symbol().and_then(|v| binding.get(&v))
+            else {
+                continue;
+            };
+            let found = t!(self.rpn(found), "cv");
+            self.names.insert(letter.clone(), found);
+            added.push(letter.clone());
+        }
+        Ok(Some(added))
+    }
+
     /// ( scope -> at ∈ domain ) where `entry` places a letter a binder gives
-    /// (`DomainSaid::Member`, `DomainSaid::SumRange`), or a sequence's index
-    /// under its limit, which runs over ℕ (`DomainSaid::LimitIndex`), and
+    /// (`DomainSaid::Member`, `DomainSaid::SumRange`), and
     /// `at` is a setvar the scope holds in the binder's set, as the walk
     /// under the binder lays it down: carried from that set into the domain
     /// (`member_within`). None for any other entry or argument.
@@ -606,10 +729,6 @@ impl<'a> Elaborator<'a> {
         let set = match &entry.said {
             DomainSaid::Member { set } => set,
             DomainSaid::SumRange { range } => range,
-            DomainSaid::LimitIndex => {
-                let naturals = t!(System::N.label());
-                return self.held_in_domain(at, &naturals, domain, scope, held);
-            }
             _ => return Ok(None),
         };
         let Some(set) = self.binder_set_held(set, at, held)? else {
@@ -698,11 +817,7 @@ impl<'a> Elaborator<'a> {
         held: &Facts,
     ) -> Checked<Option<Proof>> {
         let set = set.clone();
-        let member = match self.held(held, &t!(at, &set, "wcel"), scope)? {
-            Some(member) => Some(member),
-            None => self.held_from_upper(at, &set, scope, held)?,
-        };
-        let Some(member) = member else {
+        let Some(member) = self.held(held, &t!(at, &set, "wcel"), scope)? else {
             return Ok(None);
         };
         if set == *domain {
@@ -711,35 +826,6 @@ impl<'a> Elaborator<'a> {
         Ok(self
             .member_within(at, &set, domain, member, scope, held)?
             .built())
-    }
-
-    /// ( scope -> at ∈ set ) for ℕ or ℕ₀ where a series holds its letter in
-    /// the integers from its start, `at e. ( ZZ>= ` 1 )`, carried by the
-    /// lemma saying the two are one set (`rules::UPPER_INTEGERS`,
-    /// `eleqtrrdi`). None for another set, or where that is not held.
-    fn held_from_upper(
-        &mut self,
-        at: &Rpn,
-        set: &Rpn,
-        scope: &Rpn,
-        held: &Facts,
-    ) -> Checked<Option<Proof>> {
-        let Some(upper) = rules::UPPER_INTEGERS
-            .iter()
-            .find(|u| set.alone() == Some(u.system))
-        else {
-            return Ok(None);
-        };
-        let from = t!(upper.start, "cuz", "cfv");
-        let Some(member) = self.held(held, &t!(at, &from, "wcel"), scope)? else {
-            return Ok(None);
-        };
-        let same = self.b.ap(upper.lemma, &binds! {}, &[]);
-        Ok(Some(self.b.ap(
-            "eleqtrrdi",
-            &binds! {"ph" => scope, "A" => at, "B" => &from, "C" => set},
-            &[&member, &same],
-        )))
     }
 
     /// ( scope -> at ∈ domain ) by one entry of `domains_read`, where its
@@ -859,7 +945,53 @@ impl<'a> Elaborator<'a> {
             // The claim's member, which the scope under its binder holds.
             // A binder's letter, which `bound_in_domain` takes.
             DomainSaid::Member { .. } | DomainSaid::SumRange { .. } => Ok(None),
-            DomainSaid::LimitIndex => Ok(None),
+            DomainSaid::Between { low, high } => {
+                self.between_ends(at, domain, [low, high], scope, held)
+            }
+            // The function's type as the step supplies it, and its own
+            // argument placed by the record in turn (`ffvelcdmd`).
+            DomainSaid::Valued {
+                typed,
+                by,
+                at: inner,
+            } => {
+                let Some(step) = self.step_now.and_then(|i| self.thm.steps.get(i))
+                else {
+                    return Ok(None);
+                };
+                let step = step.clone();
+                let typed = self.term(typed)?;
+                let kind = self.to_term(&typed);
+                let (Some("wf"), [from, into, function]) =
+                    (kind.label(), kind.children())
+                else {
+                    return Ok(None);
+                };
+                let (from, into) = (self.rpn(from), self.rpn(into));
+                let function = self.rpn(function);
+                let argument = self.term(&inner.arg)?;
+                if into != *domain || t!(&argument, &function, "cfv") != *at {
+                    return Ok(None);
+                }
+                let Some(kept) =
+                    self.supplied_proof(&step, by, None, &typed, scope, held)?
+                else {
+                    return Ok(None);
+                };
+                let placed = match self
+                    .bound_in_domain(inner, &argument, &from, scope, held)?
+                {
+                    Some(p) => Some(p),
+                    None => self.entry_proof(inner, &argument, &from, scope, held)?,
+                };
+                Ok(placed.map(|placed| {
+                    self.b.ap(
+                        "ffvelcdmd",
+                        &binds! {"ph" => scope, "A" => &from, "B" => &into, "C" => &argument, "F" => &function},
+                        &[&kept, &placed],
+                    )
+                }))
+            }
             // The membership rule's derivation of the argument with its
             // define written out, carried back across the define to the
             // argument as the page writes it, and up to the domain.
@@ -956,12 +1088,16 @@ impl<'a> Elaborator<'a> {
         // asks nothing of the page, which says the line of every member, so
         // the checker records nothing for it. The scope the read is made
         // under holds the binder's own membership, k ∈ ℕ under "for all
-        // k ∈ ℕ", and a term built from it is in a number system by its
-        // parts, n + 1 ∈ ℕ₀ under "for all n ∈ ℕ₀".
+        // k ∈ ℕ", or a sum's range the index is in, k ∈ {1, …, n}, which
+        // lies in the system; and a term built from it is in a number
+        // system by its parts, n + 1 ∈ ℕ₀ under "for all n ∈ ℕ₀".
         if let Some(proof) = self.held(held, &wanted, scope)? {
             return Ok(Built(proof));
         }
         if domain.alone().and_then(System::of_label).is_some() {
+            if let Some(proof) = self.index_in_system(&self.to_term(&wanted), scope)? {
+                return Ok(Built(proof));
+            }
             if let Built(proof) = self.part(at, domain, scope, held)? {
                 return Ok(Built(proof));
             }
@@ -1026,6 +1162,10 @@ impl<'a> Elaborator<'a> {
                 faces,
                 &met,
                 Tree::First,
+                DefineAt {
+                    line: step.just.line,
+                    in_chain: None,
+                },
                 &label,
                 scope,
                 facts,
@@ -1447,19 +1587,28 @@ impl<'a> Elaborator<'a> {
 
     /// |- term e. _V from the lemmas `rules::CLOSED_SETHOOD` names, each asked
     /// of the parts it asks for; a decline naming a head none covers.
-    pub(super) fn closed_set(&self, term: &Term) -> Route<Proof> {
+    pub(super) fn closed_set(&mut self, term: &Term) -> Checked<Route<Proof>> {
+        if let Some(apart) = self.map_domain_apart(term) {
+            let same = take!(self.rebound_proof(term, &apart)?);
+            let made = take!(self.closed_set(&apart)?);
+            return Ok(Built(self.b.ap(
+                "eqeltri",
+                &binds! {"A" => self.rpn(term), "B" => self.rpn(&apart), "C" => "cvv"},
+                &[&same, &made],
+            )));
+        }
         let label = if term.variable().is_none() {
             term.label().and_then(|l| lookup(rules::CLOSED_SETHOOD, l))
         } else {
             None
         };
         let Some(label) = label else {
-            return Route::no(format!(
+            return Ok(Route::no(format!(
                 "nothing says a {} is a set",
                 term.label().unwrap_or("None")
-            ));
+            )));
         };
-        let sig = self.sig(label);
+        let sig = self.sig(label).clone();
         let binds: Binds = sig
             .floats
             .iter()
@@ -1468,12 +1617,33 @@ impl<'a> Elaborator<'a> {
             .collect();
         let mut asked = Vec::new();
         for said in &sig.essentials {
-            match self.closed_set(&self.to_term(&binds[said[1].as_str()])) {
-                Built(p) => asked.push(p),
-                Declined(d) => return Declined(d),
-            }
+            let part = self.to_term(&binds[said[1].as_str()]);
+            asked.push(take!(self.closed_set(&part)?));
         }
-        Built(self.b.ap(label, &binds, &asked.iter().collect::<Vec<_>>()))
+        Ok(Built(self.b.ap(
+            label,
+            &binds,
+            &asked.iter().collect::<Vec<_>>(),
+        )))
+    }
+
+    /// `term`, a map whose domain binds the map's own letter again, t of
+    /// (t ∈ {t ∈ ℝ : P(t)} ↦ B) as (f′)′ is written out, with the domain's
+    /// moved to a letter nothing holds: `mptex` keeps the letter out of the
+    /// domain. None where the domain does not bind it.
+    fn map_domain_apart(&self, term: &Term) -> Option<Term> {
+        let (Some("cmpt"), [letter, domain, _]) = (term.label(), term.children())
+        else {
+            return None;
+        };
+        let own = letter.variable()?;
+        if !binds_somewhere(domain, own) {
+            return None;
+        }
+        let spare = self.unheld(&[term])?;
+        let mut kids = term.children().to_vec();
+        kids[1] = bound_moved(domain, own, &spare);
+        Some(term.with_children(kids))
     }
 
     /// Each part of every line `step` cites, known apart in `known`: "A. B"

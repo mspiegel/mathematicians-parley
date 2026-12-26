@@ -39,10 +39,7 @@ theorem remainder_is_real (A : ℝ) (B : ℝ) (hH3 : B > 0) :
   have s1 : B ≠ 0 := ne_of_gt (by linarith only [hH3])
   set q : ℤ := ⌊A / B⌋ with hD1
   -- 2. mun:mod-value a := A, b := B, from D1, H3
-  have s2 : LeanBridges.Divisibility.mod A B = A - B * (q : ℝ) := by
-    simp only [hD1] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Divisibility.mun_mod_value (a := A) (b := B) hH3); push_cast at h; exact h)
+  have s2 : LeanBridges.Divisibility.mod A B = A - B * (q : ℝ) := by exact (Parley.Items.Stdlib.Divisibility.mun_mod_value (a := A) (b := B) hH3)
   -- 3. membership
   -- 4. substitute A mod B = A − B·q (line 2) into line 3
   exact trivial

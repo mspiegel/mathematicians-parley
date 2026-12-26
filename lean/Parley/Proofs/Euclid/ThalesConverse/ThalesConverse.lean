@@ -52,8 +52,8 @@ namespace Parley.Proofs.Euclid.ThalesConverse.ThalesConverse
 theorem thales_converse (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (hH5 : LeanBridges.Geometry.Triangle A B C) (hH6 : EuclideanGeometry.angle A C B = (90 : ℝ) * Real.pi / 180) (hH7 : Sbtw ℝ A M B ∧ dist A M = dist M B) :
     dist M C = dist M A := by
   -- 1. def:midpoint, from H7
-  have s1a : Sbtw ℝ A M B := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := B) (M := M))).mp hH7).1
-  have s1b : dist A M = dist M B := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := B) (M := M))).mp hH7).2
+  have s1a : Sbtw ℝ A M B := hH7.1
+  have s1b : dist A M = dist M B := hH7.2
   -- 2. thm:apollonius A := C, B := A, C := B, from 1
   have s2 : dist C A ^ 2 + dist C B ^ 2 = 2 * dist C M ^ 2 + 2 * dist A M ^ 2 := by exact (Parley.Proofs.Euclid.Apollonius.Apollonius.apollonius (A := C) (B := A) (C := B) (M := M) s1a s1b)
   -- 3. mun:segment-addition P := A, Q := B, S := M, from 1

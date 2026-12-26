@@ -9,9 +9,10 @@ use crate::formula::grammar::Grammar;
 use crate::formula::notation_id::NotationId;
 use crate::formula::symbol::Symbol;
 use crate::formula::{page, Binds, Node, Sort, Sorts, Whole};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use crate::matching::{substitute_apart_by, Binding, Unfolds};
+use crate::matching::{substitute_apart_by, substitute_apart_from, Binding, Unfolds};
 use crate::methods::membership::{Shown, UsedBare};
 use crate::notations::{
     FOR_ALL, FUNCTION_TYPE, IN, INTEGER_RANGE, MEMBERSHIP, NUMBER_SYSTEMS, POWERSET,
@@ -81,11 +82,12 @@ pub fn at_a_member(
 /// are that type's sets: without them, `x ∈ D` would be met by any
 /// membership of x, 5 ∈ ℕ among them, for a function on {0, …, 1}. What f
 /// stands for is what the citation names it, or else what the citation
-/// takes it to be. `ours` is the function types the lines in scope at the
+/// takes it to be. A function no line in scope types, one the proof
+/// defines, has the sets of a cited line that types it. `ours` is the function types the lines in scope at the
 /// citing step say, `v : {0, …, n} → V`, as the citing tool reads them.
 pub fn typed_seed(parts: &mut Parts, name: &str, ours: &[Node], library: &Library) {
     let typed = library.function_types(name);
-    if typed.is_empty() || ours.is_empty() {
+    if typed.is_empty() {
         return;
     }
     let stands = stood_for(parts, name, library);
@@ -108,8 +110,20 @@ pub fn typed_seed(parts: &mut Parts, name: &str, ours: &[Node], library: &Librar
         let [f, d, e] = t.children() else {
             continue;
         };
-        let Some(v) = stands.get(&f.text()).filter(|v| v.is_name()) else {
+        // A term the item's function stands for, f′ or f⁽ᵏ⁾, has no let: its
+        // sets are those of the line the step cites that says its type.
+        let Some(v) = stands.get(&f.text()) else {
             continue;
+        };
+        let types_it = |fact: &Node| match v.is_name() {
+            true => typing(fact, &v.text()),
+            false => {
+                TYPING.contains(&fact.notation())
+                    && fact.children().first().is_some_and(|g| {
+                        let none = IndexMap::new();
+                        matching::alike(g, v, &library.ctx, &none, &none)
+                    })
+            }
         };
         // A line the step cites that types the function says its sets where
         // the item's statement says f's type, and matching the item against
@@ -123,12 +137,17 @@ pub fn typed_seed(parts: &mut Parts, name: &str, ours: &[Node], library: &Librar
                 .chain(&g.gives)
                 .any(|n| n.walk().iter().any(|m| typing(m, &f.text())))
         });
-        let cited = parts.facts.iter().any(|fact| typing(fact, &v.text()));
+        let cited = parts.facts.iter().any(types_it);
         if named && cited {
             continue;
         }
-        let Some(said) = ours.iter().find(|s| s.children()[0].text() == v.text())
-        else {
+        // A function the proof defines has no let to type it: its sets are
+        // those of the line the step cites that says its type, `g : D → ℝ`.
+        let by_let = ours
+            .iter()
+            .find(|s| v.is_name() && s.children()[0].text() == v.text());
+        let by_line = || parts.facts.iter().find(|fact| types_it(fact));
+        let Some(said) = by_let.or_else(by_line).cloned() else {
             continue;
         };
         for (letter, set) in [(d, &said.children()[1]), (e, &said.children()[2])] {
@@ -219,6 +238,7 @@ fn concluded_for(parts: &Parts, name: &str, library: &Library) -> Binding {
             gives: g.gives.clone(),
             functions: g.functions.clone(),
             identities: g.identities.clone(),
+            defines: g.defines,
         })
         .collect();
     let cite = parts.cite(library);
@@ -377,12 +397,35 @@ pub fn under_claim_binders(claim: &Node, fact: &Node) -> Node {
     }
 }
 
+/// The fact under those of the claim's leading "for all" binders down to
+/// the last whose letter it speaks of: 1 + x² ≠ 0 as "for all x ∈ ℝ, 1 + x²
+/// ≠ 0" of a claim "for all x ∈ ℝ, for all ε > 0, …". The fact itself
+/// where it speaks of none.
+pub fn under_binders_named(
+    claim: &Node,
+    fact: &Node,
+    binders: &matching::FxIndexMap<NotationId, Binds>,
+) -> Node {
+    match (claim.notation(), claim.children()) {
+        (FOR_ALL, [letter, set, inner])
+            if speaks_of_claim_letter(claim, fact, binders) =>
+        {
+            claim.with_children(vec![
+                letter.clone(),
+                set.clone(),
+                under_binders_named(inner, fact, binders),
+            ])
+        }
+        _ => fact.clone(),
+    }
+}
+
 /// What a binder says of the letter it binds, `x ∈ S`, at the letter and
 /// the domain: "for all X ⊆ A" is built as "for all X ∈ 𝒫A", and says X ∈
 /// 𝒫A. The tree is built, not read from text, so a letter of any sort is
-/// put in it: "there is a polynomial q with …" asks `q ∈ (the
-/// polynomials)`, which no reading of `x ∈ S` with x a function gives,
-/// since `_ ∈ _` reads a term on its left.
+/// put in it: "there is f : X → Y with …" asks `f ∈ (the functions
+/// from X to Y)`, which no reading of `x ∈ S` with x a function gives, since
+/// `_ ∈ _` reads a term on its left.
 pub fn bound_in(letter: &Node, domain: &Node, g: &Grammar) -> Node {
     page::made(g, IN, vec![letter.clone(), domain.clone()])
 }
@@ -426,9 +469,13 @@ fn triangle_apart(fact: &Node, env: Env, sorts: &Sorts) -> Option<Vec<Node>> {
 /// What a subset says of its members (`SYNTAX.md`, What a cited line says):
 /// `A ⊆ B`, read in its standard form `A ∈ 𝒫B` (`rules::PARTS`), says
 /// "for all x ∈ A, x ∈ B", its letter kept apart from the names A and B
-/// hold. None for any other fact.
+/// hold and from `apart`, the names the line saying it uses: "with any
+/// letter the line does not use", so that a "for all x" the line writes
+/// beside the subset is the only sentence an instantiation `x := t` fits.
+/// None for any other fact.
 pub fn subset_members(
     fact: &Node,
+    apart: &BTreeSet<String>,
     env: Env,
     sorts: &Sorts,
     ctx: &matching::Context,
@@ -448,10 +495,11 @@ pub fn subset_members(
         (Symbol::of("A"), part.clone()),
         (Symbol::of("B"), whole.clone()),
     ]);
-    Some(substitute_apart_by(
+    Some(substitute_apart_from(
         &template("for all x ∈ A, x ∈ B", env, &local),
         &put,
         &env.g.binders(),
+        apart,
     ))
 }
 

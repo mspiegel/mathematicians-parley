@@ -13,6 +13,8 @@ import mundane theorem    stdlib/divisibility/divides-one
 import mundane theorem    stdlib/divisibility/divides-quotient
 import mundane theorem    stdlib/divisibility/divides-self
 import definition         stdlib/divisibility/even
+import mundane theorem    stdlib/divisibility/even-form
+import definition         stdlib/divisibility/odd
 import mundane theorem    stdlib/divisibility/even-or-odd
 import definition         stdlib/divisibility/gcd
 import mundane theorem    stdlib/divisibility/gcd-commutes
@@ -44,110 +46,110 @@ import definition         stdlib/divisibility/perfect
 import definition         stdlib/divisibility/σ
 
 define power-times-odd: j is a power of two times an odd number means
-       there is k ∈ ℕ₀ with there is m ∈ ℕ with m is odd and j = 2^k·m   (D1)
+       there is k ∈ ℕ₀ with there is m ∈ ℕ with m is odd and j = 2ᵏ·m    (D1)
        reads j is 2 to some power, times an odd number
 
 theorem euclid-perfect
-  note        σ multiplies over numbers that share no factor, as 2^(p − 1) and
-              2^p − 1 do. σ(2^(p − 1)) = 2^p − 1 by the geometric sum, and
-              σ(2^p − 1) = 2^p since it is prime. Their product is twice the
+  note        σ multiplies over numbers that share no factor, as 2ᵖ⁻¹ and
+              2ᵖ − 1 do. σ(2ᵖ⁻¹) = 2ᵖ − 1 by the geometric sum, and
+              σ(2ᵖ − 1) = 2ᵖ since it is prime. Their product is twice the
               number, which is what perfect means.
   let p ∈ ℕ                                                           (H1)
-  assume 2^p − 1 is prime                                             (H2)
-  then 2^(p − 1)·(2^p − 1) is perfect
+  assume 2ᵖ − 1 is prime                                              (H2)
+  then 2ᵖ⁻¹·(2ᵖ − 1) is perfect
 
 1.  (p − 1) + 1 = p
     algebra
 
-2.  2^((p − 1) + 1) = 2^(p − 1)·2
+2.  2⁽ᵖ⁻¹⁾⁺¹ = 2ᵖ⁻¹·2
     mun:exponent-step a := 2, m := p − 1
     requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p
 
-3.  2^p = 2^(p − 1)·2
+3.  2ᵖ = 2ᵖ⁻¹·2
     substitute (p − 1) + 1 = p (line 1) into line 2
 
-4.  not (2^p − 1 divides 2^(p − 1))
+4.  not (2ᵖ − 1 divides 2ᵖ⁻¹)
     contradiction
-    suppose 2^p − 1 divides 2^(p − 1)                                 (S)
+    suppose 2ᵖ − 1 divides 2ᵖ⁻¹                                       (S)
 
-    4.1.  2^p − 1 divides 2^(p − 1)·2
-          mun:divides-multiple e := 2^p − 1, a := 2^(p − 1), x := 2, from S
+    4.1.  2ᵖ − 1 divides 2ᵖ⁻¹·2
+          mun:divides-multiple e := 2ᵖ − 1, a := 2ᵖ⁻¹, x := 2, from S
           requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p
 
-    4.2.  2^p − 1 divides 2^p
-          substitute 2^p = 2^(p − 1)·2 (line 3) into line 4.1
+    4.2.  2ᵖ − 1 divides 2ᵖ
+          substitute 2ᵖ = 2ᵖ⁻¹·2 (line 3) into line 4.1
 
-    4.3.  2^p − 1 divides 2^p − 1
-          mun:divides-self n := 2^p − 1
+    4.3.  2ᵖ − 1 divides 2ᵖ − 1
+          mun:divides-self n := 2ᵖ − 1
 
-    4.4.  2^p − 1 divides 2^p − (2^p − 1)
-          mun:divides-difference d := 2^p − 1, a := 2^p, b := 2^p − 1, from 4.2, 4.3
+    4.4.  2ᵖ − 1 divides 2ᵖ − (2ᵖ − 1)
+          mun:divides-difference d := 2ᵖ − 1, a := 2ᵖ, b := 2ᵖ − 1, from 4.2, 4.3
 
-    4.5.  2^p − 1 divides 1
+    4.5.  2ᵖ − 1 divides 1
           substitute
-            2^p − 1 divides 2^p − (2^p − 1)      4.4
-            2^p − 1 divides 1                    algebra
+            2ᵖ − 1 divides 2ᵖ − (2ᵖ − 1)         4.4
+            2ᵖ − 1 divides 1                     algebra
 
-    4.6.  2^p − 1 = 1
-          mun:divides-one d := 2^p − 1, from 4.5
-          requires 2^p − 1 ∈ ℕ: mun:prime-nat p := 2^p − 1, from H2
+    4.6.  2ᵖ − 1 = 1
+          mun:divides-one d := 2ᵖ − 1, from 4.5
+          requires 2ᵖ − 1 ∈ ℕ: mun:prime-nat p := 2ᵖ − 1, from H2
 
-    4.7.  2^p − 1 > 1
-          def:prime p := 2^p − 1, from H2
-          requires 2^p − 1 ∈ ℕ: mun:prime-nat p := 2^p − 1, from H2
+    4.7.  2ᵖ − 1 > 1
+          def:prime p := 2ᵖ − 1, from H2
+          requires 2ᵖ − 1 ∈ ℕ: mun:prime-nat p := 2ᵖ − 1, from H2
 
-    4.8.  2^p − 1 ≠ 1
+    4.8.  2ᵖ − 1 ≠ 1
           inequalities, contradicting 4.6
-            2^p − 1 > 1      4.7
-            2^p − 1 ≠ 1      weakening
+            2ᵖ − 1 > 1       4.7
+            2ᵖ − 1 ≠ 1       weakening
 
-5.  gcd(2^(p − 1), 2^p − 1) = 1
+5.  gcd(2ᵖ⁻¹, 2ᵖ − 1) = 1
     calculation
-      gcd(2^(p − 1), 2^p − 1) = gcd(2^p − 1, 2^(p − 1))     mun:gcd-commutes a := 2^(p − 1), b := 2^p − 1
-                             = 1                            mun:prime-coprime p := 2^p − 1, a := 2^(p − 1), from H2, 4
-    requires 2^p − 1 ∈ ℕ: mun:prime-nat p := 2^p − 1, from H2
+      gcd(2ᵖ⁻¹, 2ᵖ − 1) = gcd(2ᵖ − 1, 2ᵖ⁻¹)                       mun:gcd-commutes a := 2ᵖ⁻¹, b := 2ᵖ − 1
+                             = 1                            mun:prime-coprime p := 2ᵖ − 1, a := 2ᵖ⁻¹, from H2, 4
+    requires 2ᵖ − 1 ∈ ℕ: mun:prime-nat p := 2ᵖ − 1, from H2
     requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p
 
-6.  σ(2^p − 1) = 2^p
+6.  σ(2ᵖ − 1) = 2ᵖ
     calculation
-      σ(2^p − 1) = (2^p − 1) + 1      thm:sigma-prime p := 2^p − 1, from H2
-                 = 2^p                algebra
-    requires 2^p − 1 ∈ ℕ: mun:prime-nat p := 2^p − 1, from H2
+      σ(2ᵖ − 1) = (2ᵖ − 1) + 1         thm:sigma-prime p := 2ᵖ − 1, from H2
+                 = 2ᵖ                 algebra
+    requires 2ᵖ − 1 ∈ ℕ: mun:prime-nat p := 2ᵖ − 1, from H2
 
-7.  σ(2^(p − 1)) = 2^p − 1
+7.  σ(2ᵖ⁻¹) = 2ᵖ − 1
     calculation
-      σ(2^(p − 1)) = Σ(j = 0 to p − 1) 2^j            thm:sigma-prime-power p := 2, k := p − 1
-                   = (1 − 2^((p − 1) + 1))/(1 − 2)    thm:geometric-sum a := 2, n := p − 1
-                   = (1 − 2^p)/(1 − 2)                substitute line 1
-                   = 2^p − 1                          algebra
+      σ(2ᵖ⁻¹) = Σ(j = 0 to p − 1) 2ʲ                  thm:sigma-prime-power p := 2, k := p − 1
+                   = (1 − 2⁽ᵖ⁻¹⁾⁺¹)/(1 − 2)    thm:geometric-sum a := 2, n := p − 1
+                   = (1 − 2ᵖ)/(1 − 2)                 substitute line 1
+                   = 2ᵖ − 1                           algebra
     requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p
     requires 2 is prime: mun:two-prime
 
-8.  (2^p − 1)·2^p = 2·(2^(p − 1)·(2^p − 1))
+8.  (2ᵖ − 1)·2ᵖ = 2·(2ᵖ⁻¹·(2ᵖ − 1))
     algebra, from 3
     requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p
 
-9.  σ(2^(p − 1)·(2^p − 1)) = 2·(2^(p − 1)·(2^p − 1))
+9.  σ(2ᵖ⁻¹·(2ᵖ − 1)) = 2·(2ᵖ⁻¹·(2ᵖ − 1))
     calculation
-      σ(2^(p − 1)·(2^p − 1)) = σ(2^(p − 1))·σ(2^p − 1)      thm:sigma-multiplicative m := 2^(p − 1), n := 2^p − 1, from 5
-                             = (2^p − 1)·σ(2^p − 1)          substitute line 7
-                             = (2^p − 1)·2^p                 substitute line 6
-                             = 2·(2^(p − 1)·(2^p − 1))       8
+      σ(2ᵖ⁻¹·(2ᵖ − 1)) = σ(2ᵖ⁻¹)·σ(2ᵖ − 1)                        thm:sigma-multiplicative m := 2ᵖ⁻¹, n := 2ᵖ − 1, from 5
+                             = (2ᵖ − 1)·σ(2ᵖ − 1)            substitute line 7
+                             = (2ᵖ − 1)·2ᵖ                   substitute line 6
+                             = 2·(2ᵖ⁻¹·(2ᵖ − 1))             8
     requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p
-    requires 2^p − 1 ∈ ℕ: mun:prime-nat p := 2^p − 1, from H2
+    requires 2ᵖ − 1 ∈ ℕ: mun:prime-nat p := 2ᵖ − 1, from H2
 
-10. 2^(p − 1)·(2^p − 1) is perfect
-    def:perfect n := 2^(p − 1)·(2^p − 1), from 9
+10. 2ᵖ⁻¹·(2ᵖ − 1) is perfect
+    def:perfect n := 2ᵖ⁻¹·(2ᵖ − 1), from 9
     requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p
-    requires 2^p − 1 ∈ ℕ: mun:prime-nat p := 2^p − 1, from H2
+    requires 2ᵖ − 1 ∈ ℕ: mun:prime-nat p := 2ᵖ − 1, from H2
 
 lemma odd-part
   note        Every natural number is a power of 2 times an odd number. An
-              odd number is 2^0 times itself, and an even number is twice a
+              odd number is 2⁰ times itself, and an even number is twice a
               smaller one, which is a power of 2 times an odd number by
               induction, with the power one higher.
   let n ∈ ℕ                                                           (H1)
-  then there is k ∈ ℕ₀ with there is m ∈ ℕ with m is odd and n = 2^k·m
+  then there is k ∈ ℕ₀ with there is m ∈ ℕ with m is odd and n = 2ᵏ·m
 
 1.  For all N ∈ ℕ₀, for all j ∈ {1, …, N}, j is a power of two times an odd number.
     induction on N starting at 0
@@ -180,7 +182,7 @@ lemma odd-part
     1.6.  j is even or j is odd
           mun:even-or-odd n := j
 
-    1.7.  There is k ∈ ℕ₀ with there is m ∈ ℕ with m is odd and j = 2^k·m.
+    1.7.  There is k ∈ ℕ₀ with there is m ∈ ℕ with m is odd and j = 2ᵏ·m.
           cases, from 1.6
 
           case
@@ -188,7 +190,7 @@ lemma odd-part
           assume j is even                                            (C1)
 
           1.7.1.  i ∈ ℤ. j = 2i.
-                  obtain i: def:even n := j, from C1
+                  obtain i: mun:even-form n := j, from C1
 
           1.7.2.  1 ≤ 2i
                   substitute j = 2i (line 1.7.1) into line 1.4
@@ -224,29 +226,29 @@ lemma odd-part
           1.7.10. i is a power of two times an odd number
                   instantiate j := i in IH, from 1.7.9
 
-          1.7.11. There is k ∈ ℕ₀ with there is m ∈ ℕ with m is odd and i = 2^k·m.
+          1.7.11. There is k ∈ ℕ₀ with there is m ∈ ℕ with m is odd and i = 2ᵏ·m.
                   D1, from 1.7.10
 
-          1.7.12. k ∈ ℕ₀. m ∈ ℕ. m is odd. i = 2^k·m.
+          1.7.12. k ∈ ℕ₀. m ∈ ℕ. m is odd. i = 2ᵏ·m.
                   obtain k, m from line 1.7.11
 
-          1.7.13. 2^(k + 1) = 2^k·2
+          1.7.13. 2ᵏ⁺¹ = 2ᵏ·2
                   mun:exponent-step a := 2, m := k
 
-          1.7.14. j = 2^(k + 1)·m
+          1.7.14. j = 2ᵏ⁺¹·m
                   algebra, from 1.7.1, 1.7.12, 1.7.13
 
-          1.7.15. There is k ∈ ℕ₀ with there is m ∈ ℕ with m is odd and j = 2^k·m.
+          1.7.15. There is k ∈ ℕ₀ with there is m ∈ ℕ with m is odd and j = 2ᵏ·m.
                   exhibit, from 1.7.12, 1.7.14
 
           case
-          note j is 2^0 times itself
+          note j is 2⁰ times itself
           assume j is odd                                             (C2)
 
-          1.7.16. j = 2^0·j
+          1.7.16. j = 2⁰·j
                   algebra
 
-          1.7.17. There is k ∈ ℕ₀ with there is m ∈ ℕ with m is odd and j = 2^k·m.
+          1.7.17. There is k ∈ ℕ₀ with there is m ∈ ℕ with m is odd and j = 2ᵏ·m.
                   exhibit, from C2, 1.7.16
 
     1.8.  j is a power of two times an odd number
@@ -263,7 +265,7 @@ lemma odd-part
 4.  n is a power of two times an odd number
     instantiate j := n in line 2, from 3
 
-5.  There is k ∈ ℕ₀ with there is m ∈ ℕ with m is odd and n = 2^k·m.
+5.  There is k ∈ ℕ₀ with there is m ∈ ℕ with m is odd and n = 2ᵏ·m.
     D1, from 4
 
 lemma three-divisors
@@ -306,29 +308,29 @@ lemma three-divisors
     requires e ≠ m: weakening, from H5
 
 theorem euler-perfect
-  note        Write the number as 2^k·m with m odd. σ multiplies, so
-              (2^(k + 1) − 1)·σ(m) = 2^(k + 1)·m, and 2^(k + 1) − 1 divides
-              m, say m = (2^(k + 1) − 1)·c. Then σ(m) = m + c, and m has no
-              divisor beyond 1, c and m; so c = 1, and m = 2^(k + 1) − 1 has
+  note        Write the number as 2ᵏ·m with m odd. σ multiplies, so
+              (2ᵏ⁺¹ − 1)·σ(m) = 2ᵏ⁺¹·m, and 2ᵏ⁺¹ − 1 divides
+              m, say m = (2ᵏ⁺¹ − 1)·c. Then σ(m) = m + c, and m has no
+              divisor beyond 1, c and m; so c = 1, and m = 2ᵏ⁺¹ − 1 has
               no divisor but 1 and itself.
   let n ∈ ℕ                                                           (H1)
   assume n is even                                                    (H2)
   assume n is perfect                                                 (H3)
-  then there is p ∈ ℕ with 2^p − 1 is prime and n = 2^(p − 1)·(2^p − 1)
+  then there is p ∈ ℕ with 2ᵖ − 1 is prime and n = 2ᵖ⁻¹·(2ᵖ − 1)
 
-1.  k ∈ ℕ₀. m ∈ ℕ. m is odd. n = 2^k·m.
+1.  k ∈ ℕ₀. m ∈ ℕ. m is odd. n = 2ᵏ·m.
     obtain k, m: lem:odd-part
 
 2.  k ≠ 0
     contradiction
     suppose k = 0                                                     (S1)
 
-    2.1.  n = 2^0·m
+    2.1.  n = 2⁰·m
           substitute k = 0 (S1) into line 1
 
     2.2.  n = m
           calculation
-            n = 2^0·m       2.1
+            n = 2⁰·m        2.1
               = m           algebra
 
     2.3.  n is odd
@@ -342,126 +344,126 @@ theorem euler-perfect
 
 let p = k + 1, a positive integer                                     (D2)
     mun:nat0-successor
-    reads the exponent of 2 in the prime 2^p − 1
+    reads the exponent of 2 in the prime 2ᵖ − 1
 
 4.  1 < p
     inequalities, from D2, 3
 
-5.  2^1 < 2^p
+5.  2¹ < 2ᵖ
     mun:power-order a := 2, m := 1, n := p, from 4
 
-6.  2^p − 1 > 1
+6.  2ᵖ − 1 > 1
     inequalities, from 5
 
-7.  2^p − 1 ∈ ℕ
+7.  2ᵖ − 1 ∈ ℕ
     mun:pos-int-nat
-    requires 0 < 2^p − 1: inequalities, from 6
+    requires 0 < 2ᵖ − 1: inequalities, from 6
 
-8.  2^p = 2^k·2
+8.  2ᵖ = 2ᵏ·2
     mun:exponent-step a := 2, m := k, from D2
 
-9.  not (2 divides 2^p − 1)
+9.  not (2 divides 2ᵖ − 1)
     contradiction
-    suppose 2 divides 2^p − 1                                         (S2)
+    suppose 2 divides 2ᵖ − 1                                          (S2)
 
     9.1.  2 divides 2
           mun:divides-self n := 2
 
-    9.2.  2 divides 2·2^k
-          mun:divides-multiple e := 2, a := 2, x := 2^k, from 9.1
+    9.2.  2 divides 2·2ᵏ
+          mun:divides-multiple e := 2, a := 2, x := 2ᵏ, from 9.1
 
-    9.3.  2 divides 2^p
+    9.3.  2 divides 2ᵖ
           substitute
-            2 divides 2·2^k      9.2
-            2 divides 2^p        algebra, from 8
+            2 divides 2·2ᵏ       9.2
+            2 divides 2ᵖ         algebra, from 8
 
-    9.4.  2 divides 2^p − (2^p − 1)
-          mun:divides-difference d := 2, a := 2^p, b := 2^p − 1, from S2, 9.3
+    9.4.  2 divides 2ᵖ − (2ᵖ − 1)
+          mun:divides-difference d := 2, a := 2ᵖ, b := 2ᵖ − 1, from S2, 9.3
 
     9.5.  2 divides 1
           substitute
-            2 divides 2^p − (2^p − 1)      9.4
+            2 divides 2ᵖ − (2ᵖ − 1)        9.4
             2 divides 1                    algebra
 
     9.6.  2 = 1, which is impossible
           mun:divides-one d := 2, from 9.5
 
-10. gcd(2, 2^p − 1) = 1
-    mun:prime-coprime p := 2, a := 2^p − 1, from 9
+10. gcd(2, 2ᵖ − 1) = 1
+    mun:prime-coprime p := 2, a := 2ᵖ − 1, from 9
     requires 2 is prime: mun:two-prime
 
-11. gcd(2^p, 2^p − 1) = 1
-    mun:coprime-power a := 2, b := 2^p − 1, k := p, from 10
+11. gcd(2ᵖ, 2ᵖ − 1) = 1
+    mun:coprime-power a := 2, b := 2ᵖ − 1, k := p, from 10
 
 12. gcd(2, m) = 1
     mun:prime-coprime p := 2, a := m
     requires 2 is prime: mun:two-prime
     requires not (2 divides m): mun:odd-not-divisible n := m, from 1
 
-13. gcd(2^k, m) = 1
+13. gcd(2ᵏ, m) = 1
     mun:coprime-power a := 2, b := m, from 12
 
-14. σ(2^k) = 2^p − 1
+14. σ(2ᵏ) = 2ᵖ − 1
     calculation
-      σ(2^k) = Σ(j = 0 to k) 2^j               thm:sigma-prime-power p := 2
-             = (1 − 2^(k + 1))/(1 − 2)         thm:geometric-sum a := 2, n := k
-             = 2^p − 1                         algebra, from D2
+      σ(2ᵏ) = Σ(j = 0 to k) 2ʲ                 thm:sigma-prime-power p := 2
+             = (1 − 2ᵏ⁺¹)/(1 − 2)              thm:geometric-sum a := 2, n := k
+             = 2ᵖ − 1                          algebra, from D2
     requires 2 is prime: mun:two-prime
 
-15. (2^p − 1)·σ(m) = 2^p·m
+15. (2ᵖ − 1)·σ(m) = 2ᵖ·m
     calculation
-      (2^p − 1)·σ(m) = σ(2^k)·σ(m)       substitute line 14
-                     = σ(2^k·m)           thm:sigma-multiplicative m := 2^k, n := m, from 13
+      (2ᵖ − 1)·σ(m) = σ(2ᵏ)·σ(m)         substitute line 14
+                     = σ(2ᵏ·m)             thm:sigma-multiplicative m := 2ᵏ, n := m, from 13
                      = σ(n)               substitute line 1
                      = 2n                 def:perfect, from H3
-                     = 2^p·m              algebra, from 1, 8
+                     = 2ᵖ·m               algebra, from 1, 8
 
 16. σ(m) ∈ ℕ
     mun:sigma-nat n := m
 
-17. m·2^p = (2^p − 1)·σ(m)
+17. m·2ᵖ = (2ᵖ − 1)·σ(m)
     algebra, from 15
     requires σ(m) ∈ ℝ: from 16
 
-18. 2^p − 1 divides m·2^p
-    def:divides d := 2^p − 1, n := m·2^p, from 16, 17
+18. 2ᵖ − 1 divides m·2ᵖ
+    def:divides d := 2ᵖ − 1, n := m·2ᵖ, from 16, 17
 
-19. 2^p − 1 divides m
-    thm:coprime-divides x := m, c := 2^p, n := 2^p − 1, from 7, 11, 18
+19. 2ᵖ − 1 divides m
+    thm:coprime-divides x := m, c := 2ᵖ, n := 2ᵖ − 1, from 7, 11, 18
 
-let c = m/(2^p − 1), a positive integer                               (D3)
-    mun:divides-quotient n := m, d := 2^p − 1, from 7, 19
-    reads m with the factor 2^p − 1 taken out
+let c = m/(2ᵖ − 1), a positive integer                                (D3)
+    mun:divides-quotient n := m, d := 2ᵖ − 1, from 7, 19
+    reads m with the factor 2ᵖ − 1 taken out
 
-20. m = (2^p − 1)·c
+20. m = (2ᵖ − 1)·c
     algebra, from D3
-    requires 2^p − 1 ≠ 0: from 7
+    requires 2ᵖ − 1 ≠ 0: from 7
 
-21. σ(m)·(2^p − 1) = (2^p·c)·(2^p − 1)
+21. σ(m)·(2ᵖ − 1) = (2ᵖ·c)·(2ᵖ − 1)
     algebra, from 15, 20
     requires σ(m) ∈ ℝ: from 16
 
 22. σ(m) = m + c
     calculation
-      σ(m) = 2^p·c       mun:multiply-cancel a := σ(m), b := 2^p·c, c := 2^p − 1, from 21
+      σ(m) = 2ᵖ·c          mun:multiply-cancel a := σ(m), b := 2ᵖ·c, c := 2ᵖ − 1, from 21
            = m + c       algebra, from 20
     requires σ(m) ∈ ℝ: from 16
-    requires 2^p − 1 ≠ 0: from 7
+    requires 2ᵖ − 1 ≠ 0: from 7
 
 23. c = 1
     contradiction
     note were c more than 1, m would have the three divisors 1, c and m
     suppose c ≠ 1                                                     (S3)
 
-    23.1.  2^p − 1 − 1 > 0
+    23.1.  2ᵖ − 1 − 1 > 0
            inequalities, from 6
 
-    23.2.  (2^p − 1 − 1)·c > 0
-           mun:product-positive x := 2^p − 1 − 1, y := c, from D3, 23.1
+    23.2.  (2ᵖ − 1 − 1)·c > 0
+           mun:product-positive x := 2ᵖ − 1 − 1, y := c, from D3, 23.1
 
     23.3.  m − c > 0
            substitute
-             (2^p − 1 − 1)·c > 0      23.2
+             (2ᵖ − 1 − 1)·c > 0       23.2
              m − c > 0                algebra, from 20
 
     23.4.  c < m
@@ -472,9 +474,9 @@ let c = m/(2^p − 1), a positive integer                               (D3)
 
     23.5.  1 < c
            inequalities, from D3, S3
-           requires 2^p − 1 ≠ 0: from 7
+           requires 2ᵖ − 1 ≠ 0: from 7
 
-    23.6.  m = c·(2^p − 1)
+    23.6.  m = c·(2ᵖ − 1)
            algebra, from 20
 
     23.7.  c divides m
@@ -491,7 +493,7 @@ let c = m/(2^p − 1), a positive integer                               (D3)
              1 + c + m ≤ m + c        23.9
              1 ≤ 0                    adding −c − m
 
-24. m = 2^p − 1
+24. m = 2ᵖ − 1
     substitute c = 1 (line 23) into line 20
 
 25. σ(m) = m + 1
@@ -532,22 +534,22 @@ let c = m/(2^p − 1), a positive integer                               (D3)
            inequalities, from 26.7, contradicting 26.3
 
 27. m > 1
-    substitute m = 2^p − 1 (line 24) into line 6
+    substitute m = 2ᵖ − 1 (line 24) into line 6
 
 28. m is prime
     def:prime p := m, from 26, 27
 
-29. 2^p − 1 is prime
-    substitute m = 2^p − 1 (line 24) into line 28
+29. 2ᵖ − 1 is prime
+    substitute m = 2ᵖ − 1 (line 24) into line 28
 
 30. p − 1 = k
     algebra, from D2
 
-31. n = 2^(p − 1)·(2^p − 1)
+31. n = 2ᵖ⁻¹·(2ᵖ − 1)
     calculation
-      n = 2^k·m                       1
-        = 2^(p − 1)·m                 substitute line 30
-        = 2^(p − 1)·(2^p − 1)         substitute line 24
+      n = 2ᵏ·m                        1
+        = 2ᵖ⁻¹·m                      substitute line 30
+        = 2ᵖ⁻¹·(2ᵖ − 1)               substitute line 24
 
-32. There is p ∈ ℕ with 2^p − 1 is prime and n = 2^(p − 1)·(2^p − 1).
+32. There is p ∈ ℕ with 2ᵖ − 1 is prime and n = 2ᵖ⁻¹·(2ᵖ − 1).
     exhibit, from 29, 31

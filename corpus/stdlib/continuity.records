@@ -1,0 +1,265 @@
+# Standard library: continuity
+#
+# Continuity of a function of a real variable, at a point and on a set.
+# Both are defines of corpus/stdlib/continuity.proof, and have no record.
+#
+# One record per item. A record begins at column 0 with its kind, axiom,
+# theorem or definition, and its name; `mundane` before the kind marks an
+# item a proof takes for granted. A proof imports each item it cites,
+# `import <header> stdlib/continuity/<name>`, where the header is the
+# record's own before its name, as `theorem`. Format is described in
+# DATABASE.md.
+#
+# An item's statement is written in the theorem form of SYNTAX.md: let and
+# assume lines with labels, then a `then` line.
+#
+# Every item carries both:
+#   metamath-proof  how the Metamath build proves it: a set.mm label, the
+#                   full name of a Parley proof or of a bridge, `none` where
+#                   it has nothing to prove, or `not yet implemented`
+#   lean-proof      the same for the Lean build, a Mathlib proof in place of
+#                   a set.mm label
+
+
+theorem continuous-at-epsilon
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume f is continuous at c                                         (H4)
+  then        for all ε > 0, there exists δ > 0 such that |f(x) − f(c)| < ε
+              for all x ∈ D with |x − c| < δ
+  metamath-proof stdlib/continuity/continuous-at-epsilon
+  lean-proof  stdlib/continuity/continuous-at-epsilon
+
+theorem continuous-constant
+  let D ⊆ ℝ                                                           (H1)
+  let C ∈ ℝ                                                           (H2)
+  then        (the function h on D with h(x) = C) is continuous on D
+  metamath-proof stdlib/continuity/continuous-constant
+  lean-proof  stdlib/continuity/continuous-constant
+
+theorem continuous-sum
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  assume f is continuous on D                                         (H4)
+  assume g is continuous on D                                         (H5)
+  then        f + g is continuous on D
+  metamath-proof stdlib/continuity/continuous-sum
+  lean-proof  stdlib/continuity/continuous-sum
+
+theorem continuous-difference
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  assume f is continuous on D                                         (H4)
+  assume g is continuous on D                                         (H5)
+  then        f − g is continuous on D
+  metamath-proof stdlib/continuity/continuous-difference
+  lean-proof  stdlib/continuity/continuous-difference
+
+theorem continuous-identity
+  let D ⊆ ℝ                                                           (H1)
+  then        (the function h on D with h(x) = x) is continuous on D
+  metamath-proof stdlib/continuity/continuous-identity
+  lean-proof  stdlib/continuity/continuous-identity
+
+mundane theorem abs-product-lt
+  let C ∈ ℝ                                                           (H1)
+  let u ∈ ℝ                                                           (H2)
+  let K ∈ ℝ                                                           (H3)
+  let d ∈ ℝ                                                           (H4)
+  assume K > 0                                                        (H5)
+  assume |C| < K                                                      (H6)
+  assume |u| < d                                                      (H7)
+  then        |C·u| < K·d
+  metamath-proof stdlib/continuity/abs-product-lt
+  lean-proof  stdlib/continuity/abs-product-lt
+
+theorem product-close
+  η ranges over ℝ
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let ε ∈ ℝ                                                           (H3)
+  assume ε > 0                                                        (H4)
+  then        there exists η > 0 such that for all u, v ∈ ℝ, if |u − a| < η
+              and |v − b| < η then |u·v − a·b| < ε
+  metamath-proof stdlib/continuity/product-close
+  lean-proof  stdlib/continuity/product-close
+
+theorem continuous-product
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  assume f is continuous on D                                         (H4)
+  assume g is continuous on D                                         (H5)
+  then        f·g is continuous on D
+  metamath-proof stdlib/continuity/continuous-product
+  lean-proof  stdlib/continuity/continuous-product
+
+theorem continuous-scaled
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℝ                                                           (H3)
+  assume f is continuous on D                                         (H4)
+  then        k·f is continuous on D
+  metamath-proof stdlib/continuity/continuous-scaled
+  lean-proof  stdlib/continuity/continuous-scaled
+
+theorem continuous-linear
+  let D ⊆ ℝ                                                           (H1)
+  let m ∈ ℝ                                                           (H2)
+  let b ∈ ℝ                                                           (H3)
+  then        (the function h on D with h(x) = m·x + b) is continuous on D
+  metamath-proof stdlib/continuity/continuous-linear
+  lean-proof  stdlib/continuity/continuous-linear
+
+theorem continuous-on-part
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ D                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  assume f is continuous on D                                         (H4)
+  then        f is continuous on E
+  metamath-proof stdlib/continuity/continuous-on-part
+  lean-proof  stdlib/continuity/continuous-on-part
+
+theorem continuous-at-from-on
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let U ⊆ D                                                           (H3)
+  assume U is open                                                    (H4)
+  assume f is continuous on U                                         (H5)
+  let c ∈ U                                                           (H6)
+  then        f is continuous at c
+  metamath-proof stdlib/continuity/continuous-at-from-on
+  lean-proof  stdlib/continuity/continuous-at-from-on
+
+theorem continuous-power
+  let D ⊆ ℝ                                                           (H1)
+  let n ∈ ℕ₀                                                          (H2)
+  then        (the function h on D with h(x) = x^n) is continuous on D
+  metamath-proof stdlib/continuity/continuous-power
+  lean-proof  stdlib/continuity/continuous-power
+
+theorem reciprocal-close
+  η ranges over ℝ
+  let b ∈ ℝ                                                           (H1)
+  let ε ∈ ℝ                                                           (H2)
+  assume b ≠ 0                                                        (H3)
+  assume ε > 0                                                        (H4)
+  then        there exists η > 0 such that for all v ∈ ℝ, if v ≠ 0 and
+              |v − b| < η then |1/v − 1/b| < ε
+  metamath-proof stdlib/continuity/reciprocal-close
+  lean-proof  stdlib/continuity/reciprocal-close
+
+theorem continuous-quotient
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let h : D → ℝ                                                       (H4)
+  assume f is continuous on D                                         (H5)
+  assume g is continuous on D                                         (H6)
+  assume for all x ∈ D, g(x) ≠ 0                                      (H7)
+  assume for all x ∈ D, h(x) = f(x)/g(x)                              (H8)
+  then        h is continuous on D
+  metamath-proof stdlib/continuity/continuous-quotient
+  lean-proof  stdlib/continuity/continuous-quotient
+
+theorem continuous-number-minus
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let k ∈ ℝ                                                           (H4)
+  assume f is continuous on D                                         (H5)
+  assume for all x ∈ D, g(x) = k − f(x)                               (H6)
+  then        g is continuous on D
+  metamath-proof stdlib/continuity/continuous-number-minus
+  lean-proof  stdlib/continuity/continuous-number-minus
+
+theorem continuous-reciprocal
+  let D ⊆ ℝ                                                           (H1)
+  let g : D → ℝ                                                       (H2)
+  let h : D → ℝ                                                       (H3)
+  assume g is continuous on D                                         (H4)
+  assume for all x ∈ D, g(x) ≠ 0                                      (H5)
+  assume for all x ∈ D, h(x) = 1/g(x)                                 (H6)
+  then        h is continuous on D
+  metamath-proof stdlib/continuity/continuous-reciprocal
+  lean-proof  stdlib/continuity/continuous-reciprocal
+
+theorem continuous-bounded
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  then        there exists B ∈ ℝ such that for all x ∈ [a, b], f(x) ≤ B
+  metamath-proof stdlib/continuity/continuous-bounded
+  lean-proof  stdlib/continuity/continuous-bounded
+
+theorem near-one-number
+  let p ∈ ℝ                                                           (H1)
+  let q ∈ ℝ                                                           (H2)
+  let r ∈ ℝ                                                           (H3)
+  let ε ∈ ℝ                                                           (H4)
+  assume |p − r| < ε/2                                                (H5)
+  assume |q − r| < ε/2                                                (H6)
+  then        |p − q| < ε
+  metamath-proof stdlib/continuity/near-one-number
+  lean-proof  stdlib/continuity/near-one-number
+
+theorem uniformly-continuous
+  δ ranges over ℝ
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  let ε ∈ ℝ                                                           (H6)
+  assume ε > 0                                                        (H7)
+  then        there exists δ > 0 such that for all x, y ∈ [a, b], if |x − y| < δ then |f(x) − f(y)| < ε
+  metamath-proof stdlib/continuity/uniformly-continuous
+  lean-proof  stdlib/continuity/uniformly-continuous
+
+theorem extreme-value
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  then        there exists c ∈ [a, b] such that for all x ∈ [a, b], f(x) ≤ f(c)
+  metamath-proof stdlib/continuity/extreme-value
+  lean-proof  stdlib/continuity/extreme-value
+
+theorem extreme-value-minimum
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  then        there exists c ∈ [a, b] such that for all x ∈ [a, b], f(c) ≤ f(x)
+  metamath-proof stdlib/continuity/extreme-value-minimum
+  lean-proof  stdlib/continuity/extreme-value-minimum
+
+theorem continuous-composite
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let g : D → E                                                       (H3)
+  let f : E → ℝ                                                       (H4)
+  let h : D → ℝ                                                       (H5)
+  assume for all x ∈ D, h(x) = f(g(x))                                (H6)
+  assume g is continuous on D                                         (H7)
+  assume f is continuous on E                                         (H8)
+  then        h is continuous on D
+  metamath-proof stdlib/continuity/continuous-composite
+  lean-proof  stdlib/continuity/continuous-composite
+
+theorem continuous-sqrt
+  let D ⊆ ℝ                                                           (H1)
+  assume for all x ∈ D, x ≥ 0                                         (H2)
+  let h : D → ℝ                                                       (H3)
+  assume for all x ∈ D, h(x) = √x                                     (H4)
+  then        h is continuous on D
+  metamath-proof stdlib/continuity/continuous-sqrt
+  lean-proof  stdlib/continuity/continuous-sqrt

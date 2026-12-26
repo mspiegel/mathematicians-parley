@@ -69,9 +69,15 @@ impl<'a> Elaborator<'a> {
         let want = t!(self.rpn(body), name, where_, "wral");
         let across = self.renaming(&self.to_term(&said), &self.to_term(&want))?;
         let Some(across) = across else {
-            return Ok(Route::no(format!(
-                "the scope names {name}, and the claim over another name is not carried back to it"
-            )));
+            // The claim's own letter may be bound inside the body too, the u
+            // of `for all u ∈ ℝ, …` over a set whose condition says "for all
+            // u": then every letter is moved by way of ones neither holds.
+            return Ok(match self.renamed_across(&said, made, &want, scope)? {
+                Some(proof) => Built(proof),
+                None => Route::no(format!(
+                    "the scope names {name}, and the claim over another name is not carried back to it"
+                )),
+            });
         };
         Ok(Built(self.b.ap(
             "sylib",
@@ -783,7 +789,7 @@ impl<'a> Elaborator<'a> {
                         // bind.
                         let node = said.clone();
                         let name = node.leftmost().text().to_string();
-                        let var = self.fixed_var(&name, &block.scope.clone())?;
+                        let var = self.let_var(&node, &block.scope.clone())?;
                         self.names.insert(name.clone(), t!(var, "cv"));
                         block.variable = Some(var);
                         // `let X be a set` fixes a name over nothing, so
@@ -1016,7 +1022,7 @@ impl<'a> Elaborator<'a> {
             };
             if let (Intro::Let, Some(node)) = (o.kind, &said) {
                 let name = node.leftmost().text().to_string();
-                let var = self.fixed_var(&name, &block.scope.clone())?;
+                let var = self.let_var(node, &block.scope.clone())?;
                 self.names.insert(name.clone(), t!(var, "cv"));
                 if lets == 0 {
                     block.variable = Some(var);

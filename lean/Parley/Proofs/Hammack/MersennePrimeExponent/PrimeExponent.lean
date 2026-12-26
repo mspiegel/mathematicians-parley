@@ -1,17 +1,14 @@
 module
 
-public import PowerTactics
 public import Batteries.Tactic.Init
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Field.Power
-public import Mathlib.Algebra.Order.GroupWithZero.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Nat.Prime.Defs
-public import Mathlib.Data.Rat.Init
 public import Mathlib.Order.Basic
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
@@ -28,7 +25,6 @@ public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.NormNum.Prime
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
-public import Mathlib.Tactic.Qify
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
@@ -46,9 +42,9 @@ namespace Parley.Proofs.Hammack.MersennePrimeExponent.PrimeExponent
 
 theorem prime_exponent (n : ℤ) (hH1 : 0 < n) (hH2 : Nat.Prime (2 ^ n.toNat - 1 : ℤ).toNat) :
     Nat.Prime n.toNat := by
-  -- 1. mun:prime-nat p := 2^n − 1, from H2
+  -- 1. mun:prime-nat p := 2ⁿ − 1, from H2
   have s1 : (0 : ℤ) < 2 ^ n.toNat - 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_prime_nat (p := (2 ^ n.toNat - 1 : ℤ)) hH2)
-  -- 2. def:prime p := 2^n − 1, from H2, 1
+  -- 2. def:prime p := 2ⁿ − 1, from H2, 1
   have s2a : (2 ^ n.toNat - 1 : ℤ) > 1 := by exact (((Parley.Items.Stdlib.Divisibility.def_prime (p := (2 ^ n.toNat - 1 : ℤ)) s1)).mp hH2).1
   have s2b : ∀ c : ℤ, 0 < c → c ∣ (2 ^ n.toNat - 1 : ℤ) → c = 1 ∨ c = 2 ^ n.toNat - 1 := by exact (((Parley.Items.Stdlib.Divisibility.def_prime (p := (2 ^ n.toNat - 1 : ℤ)) s1)).mp hH2).2
   -- 3. contradiction
@@ -117,10 +113,9 @@ theorem prime_exponent (n : ℤ) (hH1 : 0 < n) (hH2 : Nat.Prime (2 ^ n.toNat - 1
     obtain ⟨q, s4_8a, ⟨s4_8b, s4_8c⟩⟩ := (Parley.Proofs.Hammack.MersennePrimeExponent.PowerMultipleQuotient.power_multiple_quotient (d := d) hK1 (m := e) s4_4)
     -- 4.9. calculation
     have s4_9 : 2 ^ n.toNat - 1 = (2 ^ d.toNat - 1) * q := by
-      qify
-      calc (2 ^ n.toNat - 1 : ℚ) = 2 ^ (d * e) - 1 := by (have h := congrArg (fun t : ℤ => ((2 ^ t - 1) : ℚ)) s4_2; simp only [parley_zpow_toNat (n := n) (h := le_of_lt (lt_of_le_of_lt (by norm_num) s3)), parley_zpow_toNat (n := d * e) (h := mul_nonneg (le_of_lt hK1) (le_of_lt (lt_of_le_of_lt (by norm_num) s4_3)))] at h ⊢; exact_mod_cast h)
-        _ = (2 ^ d.toNat - 1) * (q : ℚ) := by (have h := s4_8b; simp only [parley_zpow_toNat (n := d * e) (h := mul_nonneg (le_of_lt hK1) (le_of_lt (lt_of_le_of_lt (by norm_num) s4_3)))] at h ⊢; exact_mod_cast h)
-    -- 4.10. def:divides d := 2^d − 1, n := 2^n − 1, from 4.9
+      calc (2 ^ n.toNat - 1 : ℤ) = 2 ^ (d * e).toNat - 1 := by (have h := congrArg (fun t : ℤ => ((2 ^ t.toNat - 1) : ℤ)) s4_2; push_cast at h ⊢; exact_mod_cast h)
+        _ = (2 ^ d.toNat - 1) * q := s4_8b
+    -- 4.10. def:divides d := 2ᵈ − 1, n := 2ⁿ − 1, from 4.9
     have s4_10 : (2 ^ d.toNat - 1 : ℤ) ∣ (2 ^ n.toNat - 1 : ℤ) := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (2 ^ d.toNat - 1 : ℤ)) (n := (2 ^ n.toNat - 1 : ℤ)))).mpr ⟨q, s4_9⟩
     -- 4.11. lem:two-power-bound
     have s4_11 : 2 ^ d.toNat ≥ d + 1 := by exact (Parley.Proofs.Hammack.MersennePrimeExponent.TwoPowerBound.two_power_bound (d := d) hK1)
@@ -130,10 +125,10 @@ theorem prime_exponent (n : ℤ) (hH1 : 0 < n) (hH2 : Nat.Prime (2 ^ n.toNat - 1
     have s4_13 : (1 + 1 : ℤ) ≤ 2 ^ d.toNat - 1 := by exact le_trans s4_7 s4_12
     -- 4.14. inequalities
     have s4_14 : (2 ^ d.toNat - 1 : ℤ) ≥ 2 := by linarith only [s4_13]
-    -- 4.15. mun:pos-int-nat m := 2^d − 1
+    -- 4.15. mun:pos-int-nat m := 2ᵈ − 1
     have r283_1 : (0 : ℤ) < 2 ^ d.toNat - 1 := by linarith only [s4_14]
     have s4_15 : (0 : ℤ) < 2 ^ d.toNat - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := (2 ^ d.toNat - 1 : ℤ)) r283_1)
-    -- 4.16. instantiate c := 2^d − 1 in line 2, from 4.15
+    -- 4.16. instantiate c := 2ᵈ − 1 in line 2, from 4.15
     have s4_16 : (2 ^ d.toNat - 1 : ℤ) ∣ (2 ^ n.toNat - 1 : ℤ) → (2 ^ d.toNat - 1 : ℤ) = 1 ∨ (2 ^ d.toNat - 1 : ℤ) = 2 ^ n.toNat - 1 := by exact (s2b (2 ^ d.toNat - 1 : ℤ) s4_15)
     -- 4.17. mun:modus-ponens, from 4.10, 4.16
     have s4_17 : (2 ^ d.toNat - 1 : ℤ) = 1 ∨ (2 ^ d.toNat - 1 : ℤ) = 2 ^ n.toNat - 1 := by exact (Parley.Items.Stdlib.Reasoning.mun_modus_ponens (P := (2 ^ d.toNat - 1 : ℤ) ∣ (2 ^ n.toNat - 1 : ℤ)) (Q := (2 ^ d.toNat - 1 : ℤ) = 1 ∨ (2 ^ d.toNat - 1 : ℤ) = 2 ^ n.toNat - 1) s4_16 s4_10)
@@ -153,7 +148,7 @@ theorem prime_exponent (n : ℤ) (hH1 : 0 < n) (hH2 : Nat.Prime (2 ^ n.toNat - 1
         have s4_18_4 : e ≤ q := by linarith only [s4_8c]
         -- 4.18.5. transitivity, from 4.18.3, 4.18.4
         have s4_18_5 : 2 ≤ q := by exact le_trans s4_18_3 s4_18_4
-        -- 4.18.6. mun:multiply-le x := 2, y := q, c := 2^d − 1, from 4.18.5
+        -- 4.18.6. mun:multiply-le x := 2, y := q, c := 2ᵈ − 1, from 4.18.5
         have r321_1 : (2 ^ d.toNat - 1 : ℤ) > 0 := by linarith only [s4_14]
         have s4_18_6 : (2 ^ d.toNat - 1) * 2 ≤ (2 ^ d.toNat - 1) * q := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := (2 : ℤ)) (y := q) (c := (2 ^ d.toNat - 1 : ℤ)) s4_18_5 r321_1)
         -- 4.18.7. calculation

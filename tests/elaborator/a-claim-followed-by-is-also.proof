@@ -1,0 +1,29 @@
+define even-square: n is an even square means
+       n ∈ ℕ and there is k ∈ ℕ with n = (2k)²                         (D1)
+       reads n is the square of an even natural number
+
+theorem also-of-a-phrase
+  note        `m is also a B` after `there is m … with P` is the claim "there is m … with (m is a B and P)", so each cites the other.
+  let a ∈ ℤ    (H1)
+  assume there is m ∈ ℤ with a < m. m is also an even square.    (H2)
+  then there is m ∈ ℤ with a < m. m is also an even square
+
+1.  There is m ∈ ℤ with (m is an even square and a < m).
+    restate H2
+
+2.  m ∈ ℤ. m is an even square. a < m.
+    obtain m from line 1
+
+3.  There is m ∈ ℤ with a < m. m is also an even square.
+    exhibit, from 2
+
+theorem an-even-square-written-out
+  let m ∈ ℕ                                                           (H1)
+  assume m is an even square                                          (H2)
+  then there is k ∈ ℕ with m = (2k)²
+
+1.  m ∈ ℕ and there is k ∈ ℕ with m = (2k)²
+    D1, from H2
+
+2.  There is k ∈ ℕ with m = (2k)².
+    restate 1

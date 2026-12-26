@@ -14,6 +14,7 @@ use std::cell::RefCell;
 use indexmap::IndexMap;
 
 use super::terms::Targets;
+use crate::checker::record::BoundInside;
 use crate::checker::shapes::Shapes;
 use crate::citing::{index_system, range_system, Introduced, NonzeroHow, OnceReason};
 use crate::formula::symbol::Symbol;
@@ -22,8 +23,8 @@ use crate::matching::{alike_how, substitute_apart, Binding, Context, DroppedAt};
 use crate::notations::{
     ADDITIVE, APPLICATION, BY_CASES, DETERMINANT, DIVIDED, DOT_PRODUCT, EQUALITY,
     FOR_ALL, FUNCTION_TYPE, INTEGER_RANGE, JUXTAPOSITION, MATRIX_ENTRY, MEMBERSHIP,
-    MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL, ONE_BY_ONE_PRODUCT, POWER, PROPERTY_OF,
-    SUM, SUPERSCRIPT, TRACE, UNARY_MINUS, VECTOR_ENTRY, WITHOUT,
+    MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL, ONE_BY_ONE_PRODUCT, POWER, POWERSET,
+    PROPERTY_OF, SUBSET, SUM, TRACE, UNARY_MINUS, VECTOR_ENTRY, WITHOUT,
 };
 use crate::rules::{self, System};
 use crate::sorts::introduction::Entries;
@@ -159,10 +160,16 @@ impl<'a> Facts<'a> {
 /// system `letters` holds the letter in, and otherwise ℝ, as only a real
 /// number is ordered; and of the rule a function's type is written with,
 /// the system of the type's domain, k of `(k ↦ k + 0) : {1, …, n} → ℝ`.
+///
+/// A "for all" or a "there is" over a set letter, x of "for all x ∈ D",
+/// takes the system one of `facts` puts the letter's set inside, ℝ of
+/// `D ⊆ ℝ`: the facts the reason rests on, which a backend proves the
+/// letter's membership from under the binder.
 pub fn bound_systems(
     formula: &Node,
     ctx: &Context,
     letters: &Introduced,
+    facts: &[Node],
 ) -> Introduced {
     let mut out = Introduced::new();
     for node in formula.walk() {
@@ -183,13 +190,80 @@ pub fn bound_systems(
                             .copied()
                             .unwrap_or(System::R),
                     ),
-                    false => citing::set_system(over),
+                    false => citing::set_system(over)
+                        .or_else(|| set_inside(over, facts).map(|s| s.system)),
                 };
                 if let Some(system) = system {
                     out.insert(name.text().to_string(), system);
                 }
             }
             _ => {}
+        }
+    }
+    out
+}
+
+/// A set put inside a number system by a fact: `D ⊆ ℝ` of D, and ℝ.
+struct SetInside<'f> {
+    fact: &'f Node,
+    system: System,
+}
+
+/// The fact among `facts` putting `set` inside a number system, `D ⊆ ℝ`
+/// written so or as `D ∈ 𝒫ℝ`, with that system. None where no fact does.
+fn set_inside<'f>(set: &Node, facts: &'f [Node]) -> Option<SetInside<'f>> {
+    facts.iter().find_map(|f| {
+        let (small, big) = match (f.notation(), f.children()) {
+            (SUBSET, [small, big]) => (small, big),
+            (MEMBERSHIP, [small, power]) if power.notation() == POWERSET => {
+                (small, power.children().first()?)
+            }
+            _ => return None,
+        };
+        if !small.spelt_alike(set) {
+            return None;
+        }
+        Some(SetInside {
+            fact: f,
+            system: citing::set_system(big)?,
+        })
+    })
+}
+
+/// Each letter `left` names that a "for all" or a "there is" of `formula`
+/// binds over a set letter put inside a number system by one of `facts`,
+/// with that fact (`bound_systems`): x of "for all x ∈ D, …" with `D ⊆ ℝ`.
+pub fn bound_inside(
+    formula: &Node,
+    left: &Node,
+    ctx: &Context,
+    facts: &[Node],
+) -> Vec<BoundInside> {
+    let named: Vec<String> = left
+        .walk()
+        .iter()
+        .filter(|n| n.is_name())
+        .map(|n| n.text().to_string())
+        .collect();
+    let mut out: Vec<BoundInside> = Vec::new();
+    for node in formula.walk() {
+        let (n, [name, over, _]) = (node.notation(), node.children()) else {
+            continue;
+        };
+        let binds = name.is_name()
+            && (ctx.existences.contains(&n) || ctx.universals.contains(&n));
+        if !binds || over.sort().is("number") || citing::set_system(over).is_some() {
+            continue;
+        }
+        let letter = name.text().to_string();
+        if !named.contains(&letter) || out.iter().any(|b| b.letter == letter) {
+            continue;
+        }
+        if let Some(inside) = set_inside(over, facts) {
+            out.push(BoundInside {
+                letter,
+                fact: inside.fact.clone(),
+            });
         }
     }
     out
@@ -610,8 +684,7 @@ fn powered_shown(
     facts: &Facts,
     carry: &Carry,
 ) -> Option<Shown> {
-    let (POWER | SUPERSCRIPT, [base, exponent]) = (term.notation(), term.children())
-    else {
+    let (POWER, [base, exponent]) = (term.notation(), term.children()) else {
         return None;
     };
     rules::closed("cexp", system.label())?;
@@ -990,7 +1063,9 @@ pub fn nonzero_how<'f>(
 /// How a divisor is not zero (`SYNTAX.md`), in one fixed order: numerals
 /// alone whose value is not zero; a positive integer, which the one rule
 /// puts in ℕ (`shown`), so that a line saying it is not zero does no work;
-/// or one of the facts saying so. None where none does. A divisor of a
+/// one of the facts saying so; or a fact about an absolute value, `0 <
+/// |d|`, or `d₀ ≠ 0` where d is |d₀| (`citing::stated_absolute`). None
+/// where none does. A divisor of a
 /// term at a bound letter, a sum's index or a rule's parameter, has no
 /// fact of its own, since a line speaks of the proof's letters; such a
 /// test passes no facts.
@@ -1005,7 +1080,9 @@ fn said_nonzero_how<'f>(
     if let Some(shown) = shown_at(divisor, System::N, facts, carry) {
         return Some(NonzeroHow::Positive(shown));
     }
-    citing::stated_nonzero(divisor, facts.facts, facts.ctx).map(NonzeroHow::Stated)
+    citing::stated_nonzero(divisor, facts.facts, facts.ctx)
+        .map(NonzeroHow::Stated)
+        .or_else(|| citing::stated_absolute(divisor, facts.facts, facts.ctx))
 }
 
 /// The first part of `term` nothing in `facts` says is in `system`, as a
@@ -1052,7 +1129,7 @@ pub fn unsaid_part(divisor: &Node, facts: &Facts) -> Option<Node> {
                 vec![a, b]
             }
             (UNARY_MINUS, _, [a]) => vec![a],
-            (POWER | SUPERSCRIPT, _, [a, e]) if e.notation() == NUMERAL => vec![a],
+            (POWER, _, [a, e]) if e.notation() == NUMERAL => vec![a],
             _ => Vec::new(),
         };
     parts
@@ -1209,7 +1286,7 @@ impl Parts {
                 self.take(b);
             }
             (UNARY_MINUS, _, [a]) => self.take(a),
-            (POWER | SUPERSCRIPT, _, [a, e]) if numeral_exponent(e) => self.take(a),
+            (POWER, _, [a, e]) if numeral_exponent(e) => self.take(a),
             _ => self.atoms.push(term.clone()),
         }
     }

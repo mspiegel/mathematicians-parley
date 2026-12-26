@@ -1,3 +1,4 @@
+import definition         stdlib/numbers/irrational
 import mundane theorem    stdlib/numbers/less-scaled
 import mundane theorem    stdlib/numbers/product-positive
 import theorem            proofs/setmm/rational-closure/irrational-product

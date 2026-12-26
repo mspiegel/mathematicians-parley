@@ -73,25 +73,62 @@ impl<'a> Elaborator<'a> {
             .iter()
             .map(|c| self.defines_out(c, vars))
             .collect();
-        term.with_children(kids)
+        self.phrase_kept(term, kids)
     }
 
-    /// A term with each finite sum, one holding no sum of its own, written
-    /// over `letter`: a sum a define names and the same sum a line writes
-    /// are then one term, whatever letters the two were written over.
+    /// A term with each map the page writes applied to a value read as its
+    /// rule at the value (`applied_body`), parts first, as the checker reads
+    /// a claim and its lines (`SYNTAX.md`, a map): (the function h on D with
+    /// h(x) = C)(x) is C. A function a name stands for is left as written.
+    pub(in crate::metamath) fn page_maps_read(&mut self, term: &Term) -> Term {
+        if term.variable().is_some() || term.children().is_empty() {
+            return term.clone();
+        }
+        let kids: Vec<Term> = term
+            .children()
+            .iter()
+            .map(|c| self.page_maps_read(c))
+            .collect();
+        let parts = term.with_children(kids);
+        if !self.applies_page_map(&parts) {
+            return parts;
+        }
+        match self.applied_body(&parts) {
+            Some(body) => self.page_maps_read(&body),
+            None => parts,
+        }
+    }
+
+    /// Whether `term` applies a map written as one, `( x ` ( y ∈ D ↦ e ) )`
+    /// or `( a ( y ∈ A , z ∈ B ↦ e ) b )`, and not a name, nor a phrase
+    /// that means one, f′ (`phrase_maps`).
+    fn applies_page_map(&self, term: &Term) -> bool {
+        let written =
+            |f: &Term, map: &str| f.variable().is_none() && f.label() == Some(map);
+        match (term.label(), term.children()) {
+            (Some("cfv"), [_, f]) => written(f, "cmpt") && !self.is_phrase_map(f),
+            (Some("co"), [_, _, f]) => written(f, "cmpo"),
+            _ => false,
+        }
+    }
+
+    /// A term with each finite sum and product, one holding neither inside
+    /// it, written over `letter`: a sum a define names and the same sum a
+    /// line writes are then one term, whatever letters the two were written
+    /// over.
     pub(super) fn sums_over(&self, term: &Term, letter: &str) -> Term {
         if term.variable().is_some() {
             return term.clone();
         }
         let kids = term.children();
-        if term.label() == Some("csu") && kids.len() == 3 {
+        if let (Some(run @ ("csu" | "cprod")), 3) = (term.label(), kids.len()) {
             let inner = self.rpn(&kids[1]);
-            if !inner.has("csu") {
+            if !inner.has("csu") && !inner.has("cprod") {
                 let from = self.rpn(&kids[2]);
                 let summand =
                     self.restated(&kids[1], &t!(from, "cv"), &t!(letter, "cv"));
                 return Term::apply(
-                    "csu",
+                    run,
                     vec![kids[0].clone(), summand, self.var_of(letter)],
                 );
             }
@@ -122,8 +159,8 @@ impl<'a> Elaborator<'a> {
             .iter()
             .filter(|r| self.line_written(r, lines).is_some())
             .collect();
-        // Every sum is written over one letter nothing holds, so that a sum
-        // a define names and the same sum a line writes are one term.
+        // Every sum and product is written over one letter nothing holds, so
+        // that one a define names and the same one a line writes are one term.
         let mut seen: Vec<Term> = vec![claim.clone(), self.to_term(scope)];
         seen.extend(cited.iter().map(|l| self.to_term(&l.claim)));
         let refs: Vec<&Term> = seen.iter().collect();
@@ -135,28 +172,38 @@ impl<'a> Elaborator<'a> {
             read: LinesRead {
                 letter: letter.clone(),
                 bare: false,
+                ordered: false,
                 respelt: None,
             },
         };
         // A distance's two points stand in no order, and the methods read a
-        // term's atoms as they are spelt: every such pair is put in order.
+        // term's atoms as they are spelt: where the checker found the
+        // reason's claim and lines to write a pair both ways round
+        // (`CheckedTheorem::commuted_by_lines`), every such pair is put in
+        // order.
         let mut said = vec![term.clone()];
         said.extend(cited.iter().map(|l| l.claim.clone()));
-        let mut out_of_order = false;
-        for s in &said {
-            let ordered = self.pairs_in_order(&self.to_term(s));
-            out_of_order = out_of_order || self.rpn(&ordered) != *s;
+        let wholes: Vec<Term> = said.iter().map(|s| self.to_term(s)).collect();
+        let out_of_order = self
+            .reason_line
+            .and_then(|line| self.checked.commuted_by_lines.get(&line))
+            .is_some_and(|ns| !ns.is_empty());
+        let mut maps_applied = false;
+        for (s, whole) in said.iter().zip(&wholes) {
+            let read = self.page_maps_read(whole);
+            maps_applied = maps_applied || self.rpn(&read) != *s;
         }
         let names = self.recorded_defines();
-        if names.is_empty() && !out_of_order {
+        if names.is_empty() && !out_of_order && !maps_applied {
             return Ok(Built(as_written));
         }
-        let out = self.written_out(&claim, &names, letter.as_deref());
+        let out = self.written_out(&claim, &names, letter.as_deref(), out_of_order);
         let term_out = self.rpn(&out);
         let (facts_out, lines_out) = (facts.copy(), lines.copy());
         for (r, line) in labels.into_iter().zip(&cited) {
             let said = self.to_term(&line.claim);
-            let written = self.written_out(&said, &names, letter.as_deref());
+            let written =
+                self.written_out(&said, &names, letter.as_deref(), out_of_order);
             let out_rpn = self.rpn(&written);
             if out_rpn == line.claim {
                 continue;
@@ -183,6 +230,7 @@ impl<'a> Elaborator<'a> {
             read: LinesRead {
                 letter,
                 bare: false,
+                ordered: out_of_order,
                 respelt: None,
             },
         }))
@@ -190,15 +238,18 @@ impl<'a> Elaborator<'a> {
 
     /// Whether dropping identity elements changes an atom of `term`, a part
     /// `field` reads as a whole, F(0 + 1) for F(1): what is under +, −, ·, /,
-    /// a power or a negation is the field's to read, and an identity element
-    /// there is one it reads already.
+    /// a power to a numeral or a negation is the field's to read, and an
+    /// identity element there is one it reads already. A power to anything
+    /// else is one atom (`field::Power::Atom`), (x − 0)ᵏ for xᵏ.
     pub(super) fn drops_inside_atom(&self, term: &Term) -> bool {
         if term.variable().is_some() || term.children().is_empty() {
             return false;
         }
         let arithmetic = field::Op::applied(term).is_some()
             || (term.label() == Some(field::NEG) && term.children().len() == 1);
-        if arithmetic {
+        let power_whole = field::Op::applied(term) == Some(field::Op::Exp)
+            && numerals::value(&term.children()[1]).is_none();
+        if arithmetic && !power_whole {
             let operands = match field::Op::applied(term) {
                 Some(_) => &term.children()[..2],
                 None => term.children(),
@@ -242,14 +293,18 @@ impl<'a> Elaborator<'a> {
             let Some(line) = self.line_written(r, &out.lines) else {
                 continue;
             };
-            let bare = self.rpn(&self.without_identities(&self.to_term(&line.claim)));
+            let bare = self.rpn(&self.sentences_bare(&self.to_term(&line.claim)));
             if bare == line.claim {
                 continue;
             }
             let held = self.carried(r, &out.facts, &out.lines);
-            let Some(proof) =
-                self.tidied(&held, &line.claim, &bare, scope, &out.facts)?
-            else {
+            // A define's own line written out says a rule is itself, and is
+            // that of the rule read bare: nothing is carried in it.
+            let carried = match self.says_itself(&bare, scope) {
+                Some(proof) => Some(proof),
+                None => self.tidied(&held, &line.claim, &bare, scope, &out.facts)?,
+            };
+            let Some(proof) = carried else {
                 return Ok(Route::no(
                     "a cited line is not carried to its identity elements dropped",
                 ));
@@ -273,12 +328,40 @@ impl<'a> Elaborator<'a> {
         }))
     }
 
+    /// A cited line with the identity elements of its sentences dropped, a
+    /// sentence said of every value of a letter left as it stands: the field
+    /// reads equations and denials, and lim(x → ∞) v(x) = 0 beside v(0) = M,
+    /// which writes |v(n) − 0| under its quantifiers, is no line of it.
+    fn sentences_bare(&self, line: &Term) -> Term {
+        match (line.label(), line.children()) {
+            (Some("wa"), [one, other]) => line.with_children(vec![
+                self.sentences_bare(one),
+                self.sentences_bare(other),
+            ]),
+            (Some("wral" | "wrex" | "wal" | "wex"), _) => line.clone(),
+            _ => self.without_identities(line),
+        }
+    }
+
+    /// ( scope -> A = A ), where `claim` is that; None for any other claim.
+    fn says_itself(&self, claim: &Rpn, scope: &Rpn) -> Option<Proof> {
+        let said = self.to_term(claim);
+        let (Some("wceq"), [one, other]) = (said.label(), said.children()) else {
+            return None;
+        };
+        let (one, other) = (self.rpn(one), self.rpn(other));
+        (one == other).then(|| {
+            self.b
+                .ap("eqidd", &binds! {"ph" => scope, "A" => &one}, &[])
+        })
+    }
+
     /// A term of the step read as its lines were (`WrittenOut::read`): its
     /// defined names written out, and its identity elements dropped where
     /// theirs are.
     pub(super) fn read_alike(&mut self, term: &Term, read: &LinesRead) -> Term {
         let names = self.recorded_defines();
-        let out = self.written_out(term, &names, read.letter.as_deref());
+        let out = self.written_out(term, &names, read.letter.as_deref(), read.ordered);
         let out = match &read.respelt {
             Some(respelt) => self.as_paired(&out, &respelt.pairs),
             None => out,
@@ -291,19 +374,25 @@ impl<'a> Elaborator<'a> {
 
     /// A term as `names_written_out` reads it: with the defined names
     /// `names` written out, its sums over `letter` where it writes one out
-    /// and a letter is given, and its pairs in no order put in order.
+    /// and a letter is given, and its pairs in no order put in order where
+    /// `ordered` says.
     pub(super) fn written_out(
         &mut self,
         term: &Term,
         names: &[String],
         letter: Option<&str>,
+        ordered: bool,
     ) -> Term {
         let out = self.defines_out(term, names);
+        let out = self.page_maps_read(&out);
         let read = match letter {
             Some(letter) if !names.is_empty() => self.sums_over(&out, letter),
             _ => out,
         };
-        self.pairs_in_order(&read)
+        match ordered {
+            true => self.pairs_in_order(&read),
+            false => read,
+        }
     }
 
     /// `membership`: a term in a number system because its parts are, down

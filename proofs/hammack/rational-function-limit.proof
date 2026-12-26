@@ -1,4 +1,4 @@
-import definition         stdlib/calculus/tends-to
+import definition         stdlib/sequences/sequence-limit
 import theorem            stdlib/numbers/archimedean
 import mundane theorem    stdlib/numbers/abs-difference-lt
 import mundane theorem    stdlib/numbers/multiply-le
@@ -16,9 +16,9 @@ theorem rational-function-limit
   n ranges over ℕ
   let a : ℕ → ℝ                                                       (H1)
   assume for all n ∈ ℕ, a(n) = (5n² + n + 1)/(4n² + 2)               (H2)
-  then        a(n) → 5/4 as n → ∞
+  then lim(n → ∞) a(n) = 5/4
   suffices    for all ε > 0, there exists N ∈ ℕ such that |a(n) − 5/4| < ε for all n ≥ N   (G)
-              def:tends-to L := 5/4, from G
+              def:sequence-limit L := 5/4, from G
   by          proof
 
 let ε ∈ ℝ                                                             (K1)

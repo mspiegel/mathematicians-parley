@@ -1,0 +1,31 @@
+module
+
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Int.ModEq
+public import Mathlib.Data.Set.Defs
+public import Mathlib.Data.Set.Operations
+public import Mathlib.Order.Interval.Finset.Defs
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Linarith.Frontend
+public import Mathlib.Tactic.NormNum
+public import Mathlib.Tactic.NormNum.Basic
+public import Mathlib.Tactic.NormNum.Eq
+public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.Rify
+public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.TypeStar
+public import Parley.Items.Stdlib.Functions
+
+/-! Written from tests/stdlib/functions.proof by parley build lean. -/
+
+public section
+
+namespace Parley.Tests.Stdlib.Functions.FunctionDifferenceDomain
+
+theorem function_difference_domain {α : Type*} [Nonempty α] (A : Set α) (B : Set α) (f : α → ℝ) (hH3 : Set.MapsTo f A (Set.univ : Set ℝ)) (g : α → ℝ) (hH4 : Set.MapsTo g B (Set.univ : Set ℝ)) :
+    A ∩ B = A ∩ B := by
+  -- 1. mun:functions-function-difference-domain
+  exact (Parley.Items.Stdlib.Functions.mun_function_difference_domain (X := A) (f := f) (Y := B) (g := g))
+
+end Parley.Tests.Stdlib.Functions.FunctionDifferenceDomain

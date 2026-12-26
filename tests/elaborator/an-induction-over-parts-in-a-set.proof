@@ -1,0 +1,24 @@
+import mundane theorem    stdlib/sets/set-builder-subset
+
+theorem an-induction-over-parts-in-a-set
+  note        W stands in the set's condition, under the set's letter.
+  let T be a set                                                      (H1)
+  let Y be a set                                                      (H2)
+  assume Y is finite                                                  (H3)
+  then for all W ⊆ Y, {σ ∈ T : σ ∈ W} ⊆ T
+
+1.  For all W ⊆ Y, {σ ∈ T : σ ∈ W} ⊆ T.
+    induction on W starting at ∅
+    requires Y is finite: from H3
+
+    base
+    1.1.  {σ ∈ T : σ ∈ ∅} ⊆ T
+          mun:set-builder-subset
+
+    step
+    let W ⊆ Y                                                         (K1)
+    assume step 1 is true for W, the induction hypothesis             (IH)
+    let b ∈ Y ∖ W                                                     (K2)
+
+    1.2.  {σ ∈ T : σ ∈ W ∪ {b}} ⊆ T
+          mun:set-builder-subset

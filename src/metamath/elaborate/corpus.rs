@@ -30,7 +30,7 @@ impl<'a> Elaborator<'a> {
         at: usize,
         h: &Hypothesis,
         path: &str,
-        entry: Option<&Supplied>,
+        entries: &[&Supplied],
         values: &NodeBinding,
         one: &Rpn,
         scope: &Rpn,
@@ -53,6 +53,14 @@ impl<'a> Elaborator<'a> {
             let line = self.kind_line(step, at)?;
             return self.own_hypothesis(step, line, form.as_ref(), one, scope, known);
         }
+        // What a phrase says of a function, `p : ℂ → ℂ be a polynomial`, is
+        // recorded after its type, each with what supplies it.
+        let (typed, entry) = match (&form, entries) {
+            (Some(Form::FunctionBeing { .. }), [typed, being]) => {
+                (Some(*typed), Some(*being))
+            }
+            _ => (None, entries.first().copied()),
+        };
         // A matrix or a vector the citation gives as a term built from
         // others, the minor of a matrix, is in the set the item's `let`
         // asks by the sizes the checker records (`Shapes::of`), held by the
@@ -79,10 +87,7 @@ impl<'a> Elaborator<'a> {
                 ),
             ));
         };
-        let split = matches!(
-            form,
-            Some(Form::NotIn(_) | Form::FunctionBeing { .. } | Form::Polynomial { .. })
-        );
+        let split = matches!(form, Some(Form::NotIn(_) | Form::FunctionBeing { .. }));
         let node = self.to_term(one);
         let (own, recorded) = match (split, node.label(), node.children()) {
             (true, Some("wa"), [left, right]) => {
@@ -115,19 +120,35 @@ impl<'a> Elaborator<'a> {
         let Some(own) = own else {
             return Ok(given);
         };
+        if let Some(typed) = typed {
+            let supply = RecordedSupply {
+                supplied: typed,
+                values,
+            };
+            let left =
+                self.supplied_proof(step, &typed.by, Some(supply), &own, scope, known)?;
+            let Some(left) = left else {
+                return Err(self.defect(
+                    step.line,
+                    format!(
+                        "what the checker recorded as supplying {} does not give it",
+                        self.render(&own)
+                    ),
+                ));
+            };
+            return Ok(pf!(self.b; scope, own, recorded, left, given, "jca"));
+        }
         // A function's type is written on the line the record names for the
         // part beside it, `f : S → S is one-to-one`, or the `let` saying
         // `f : ℕ → ℤ be one-to-one and onto`; a ∉ X's sethood is the kind
         // the line introducing a says.
         let line = match form {
-            Some(Form::FunctionBeing { .. } | Form::Polynomial { .. }) => {
-                match &entry.by {
-                    SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => {
-                        Some(at.line.clone())
-                    }
-                    _ => None,
+            Some(Form::FunctionBeing { .. }) => match &entry.by {
+                SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => {
+                    Some(at.line.clone())
                 }
-            }
+                _ => None,
+            },
             _ => self.kind_line(step, at)?,
         };
         let left =
@@ -562,16 +583,20 @@ impl<'a> Elaborator<'a> {
         };
         let values = cited.binding_with_written();
         for (i, (one, h)) in wanted.iter().zip(&other.hypotheses).enumerate() {
-            let entry = cited
+            // In the order the line says them, the type of a function a
+            // phrase says something of first.
+            let mut entries: Vec<&Supplied> = cited
                 .supplied
                 .iter()
-                .find(|s| s.at.is_some_and(|a| a.line == i));
+                .filter(|s| s.at.is_some_and(|a| a.line == i))
+                .collect();
+            entries.sort_by_key(|s| s.at.map(|a| a.sentence));
             let proof = self.hypothesis_supplied(
                 step,
                 i,
                 h,
                 &other.path,
-                entry,
+                &entries,
                 &values,
                 one,
                 scope,
@@ -602,17 +627,18 @@ impl<'a> Elaborator<'a> {
         let mut pushed = self.cited_pushes(step, &full, &applied)?;
         // The theorem keeps its bound letters apart, and a class put in it
         // that binds one of them again would hand two of them one letter:
-        // its statement is read with its own letters moved off
-        // (`unshadowed`), and `concluded` carries that back to the claim.
+        // what it concludes is taken over letters of its own
+        // (`concluded_apart`), and `concluded` carries that back to the
+        // claim.
         let mut whole = whole;
         if pushed.letters_meet() {
-            let Some(unshadowed) = self.unshadowed(&self.to_term(&whole)) else {
+            let Some(apart) = self.concluded_apart(&pushed, pair.is_some())? else {
                 return Err(self.defect(
                     step.line,
                     "no letter is left to move the cited theorem's bound letters apart from the classes put in it",
                 ));
             };
-            whole = self.rpn(&unshadowed);
+            whole = apart;
             applied = match &pair {
                 Some(pair) => t!(pair, whole, "wi"),
                 None => whole.clone(),
@@ -891,11 +917,11 @@ impl<'a> Elaborator<'a> {
         {
             let (part, shown) = match self.concluded_part(step, cited, k)? {
                 None => (read, shown),
-                Some(target) => match self.conjunct_proof(&read, shown, &target, scope)
-                {
-                    Some(at) => at,
-                    None => {
-                        return Err(self.unreached(
+                Some(target) => {
+                    match self.conjunct_or_written_out(&read, shown, &target, scope) {
+                        Some(at) => at,
+                        None => {
+                            return Err(self.unreached(
                             step.line,
                             format!(
                                 "the checker concluded {} from a part, {}, the reading does not have",
@@ -903,8 +929,9 @@ impl<'a> Elaborator<'a> {
                                 self.render(&target)
                             ),
                         ));
+                        }
                     }
-                },
+                }
             };
             let Some(met) = cited.meetings.get(k).cloned().flatten() else {
                 return Err(self.unreached(
@@ -966,6 +993,24 @@ impl<'a> Elaborator<'a> {
                     ..met
                 },
                 _ => met,
+            };
+            // A phrase whose slots stand in no order (`commutes`), met with
+            // the line unfolded in the other order, is unfolded as the line
+            // has it: |AM| = |BM| of "M is as far from AB" for the claim
+            // |BM| = |AM|, the meaning with the slots swapped.
+            let swapped = cited
+                .firsts
+                .get(k)
+                .into_iter()
+                .flatten()
+                .filter_map(|first| first.meeting.as_ref())
+                .flat_map(|m| m.flips.iter().cloned());
+            let met = match met.flips.is_empty() && part != piece {
+                true => Meeting {
+                    flips: swapped.collect(),
+                    ..met
+                },
+                false => met,
             };
             // Spelt back to the page first, as the item's record says set.mm
             // writes it (`metamath-reads`).
@@ -1090,13 +1135,29 @@ impl<'a> Elaborator<'a> {
         sentence: usize,
         way: Read,
     ) -> Checked<Node> {
+        self.reading_of(step, cited, sentence, way)
+            .map(|r| r.claimed)
+    }
+
+    /// Sentence `sentence` of the cited item, counted across its groups,
+    /// read `way` (`citing::readings`), in the item's letters: what it
+    /// claims, and what it asks first.
+    pub(in crate::metamath) fn reading_of(
+        &mut self,
+        step: &Step,
+        cited: &Cited,
+        sentence: usize,
+        way: Read,
+    ) -> Checked<citing::Reading> {
         let library = self.item_library();
         let found = library.groups(&cited.item).and_then(|groups| {
-            let said = groups.iter().flat_map(|g| g.gives.iter()).nth(sentence)?;
-            citing::readings(said, &library)
+            let (group, said) = groups
+                .iter()
+                .flat_map(|g| g.gives.iter().map(move |said| (g, said)))
+                .nth(sentence)?;
+            citing::readings(said, group, &library)
                 .into_iter()
                 .find(|r| r.way == way)
-                .map(|r| r.claimed)
         });
         found.ok_or_else(|| {
             self.unreached(
@@ -1154,6 +1215,29 @@ impl<'a> Elaborator<'a> {
         let binding: NodeBinding = cited.binding_with_written().into_iter().collect();
         let filled = filled(&node, &binding, &library.ctx);
         self.read_apart(step, &filled)
+    }
+
+    /// What a define's sentence read at a point asks first
+    /// (`citing::Way::AtAPoint`), the point a member of the map's domain, at
+    /// the citation's values.
+    pub(in crate::metamath) fn point_placed(
+        &mut self,
+        step: &Step,
+        cited: &Cited,
+        sentence: usize,
+    ) -> Checked<Rpn> {
+        let reading = self.reading_of(step, cited, sentence, Read::AtAPoint)?;
+        let [member] = reading.first.as_slice() else {
+            return Err(self.unreached(
+                step.line,
+                "the checker read a define at a point, which asks other than one membership",
+            ));
+        };
+        let library = self.item_library();
+        let binding: NodeBinding = cited.binding_with_written().into_iter().collect();
+        let filled = filled(member, &binding, &library.ctx);
+        let term = self.read_apart(step, &filled)?;
+        Ok(self.rpn(&term))
     }
 
     /// `filled`, an item's sentence or hypothesis at a citation's values, as
@@ -1236,6 +1320,25 @@ impl<'a> Elaborator<'a> {
             }
         }
         None
+    }
+
+    /// `conjunct_proof`, and where the reading writes out a define `target`
+    /// names, a least upper bound of {y ∈ ℝ : …} for one of P, the part that
+    /// is `target` with its names written out (`names_out`).
+    fn conjunct_or_written_out(
+        &mut self,
+        whole: &Rpn,
+        proof: Proof,
+        target: &Rpn,
+        scope: &Rpn,
+    ) -> Option<(Rpn, Proof)> {
+        if let Some(found) = self.conjunct_proof(whole, proof.clone(), target, scope) {
+            return Some(found);
+        }
+        let named = self.to_term(target);
+        let written = self.names_out(&named);
+        let written = self.rpn(&written);
+        self.conjunct_proof(whole, proof, &written, scope)
     }
 
     /// The sides of the "and" `term`, one level down, each with its proof

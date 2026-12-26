@@ -54,7 +54,10 @@ pub fn read_lines(text: &str) -> Vec<Line> {
     let mut pending: Option<Line> = None;
     for (at, raw) in text.split('\n').enumerate() {
         let no = at + 1;
-        let stripped = raw.trim();
+        // `let P be the …` is the naming line `let P = the …`, read as that
+        // line from here on (`SYNTAX.md`).
+        let named = super::define::be_the_as_equals(raw.trim());
+        let stripped: &str = &named;
         if stripped.is_empty() || stripped.starts_with('#') {
             if let Some(line) = pending.take() {
                 out.push(line);

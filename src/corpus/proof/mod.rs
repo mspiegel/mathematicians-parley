@@ -21,7 +21,8 @@ use crate::text::{prefix, repr};
 use self::chains::*;
 pub use self::chains::{
     chain, chain_cited, chain_reasons, reason_as_step, requires_as_step, rows,
-    substitute_rows, Chain, ChainLine, Row, RowReason, SubstituteRow, CHAIN_RELATIONS,
+    substitute_rows, Chain, ChainLine, Row, RowReason, RowsMet, SubstituteRow,
+    CHAIN_RELATIONS,
 };
 pub use self::parse::parse_proof;
 use self::steps::*;
@@ -34,7 +35,7 @@ pub use self::steps::{
 use self::theorem::*;
 pub use self::theorem::{
     cited_items, in_scope, outermost, read_visible, references, visible, written_text,
-    FileScope, InScope, Reference, ScopeId, Theorem, Visible,
+    FileScope, InScope, Reference, Said, ScopeId, Theorem, UnderDefine, Visible,
 };
 
 mod chains;

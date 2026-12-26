@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Order.Interval.Finset.Defs
@@ -11,8 +10,8 @@ public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
@@ -25,13 +24,13 @@ public section
 
 namespace Parley.Proofs.Hammack.BinomialEvenForOddK.EvenTimes
 
-lemma even_times (A : ℤ) (B : ℤ) (hH3 : Even A) :
-    Even (A * B) := by
-  -- 1. obtain a: def:even, from H3
-  obtain ⟨a, s1⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := A))).mp hH3
+lemma even_times (A : ℤ) (B : ℤ) (hH3 : (2 : ℤ) ∣ A) :
+    (2 : ℤ) ∣ A * B := by
+  -- 1. obtain a: mun:even-form, from H3
+  obtain ⟨a, s1⟩ := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := A))).mp hH3
   -- 2. algebra, from 1
   have s2 : A * B = 2 * (a * B) := by linear_combination (B) * s1
-  -- 3. def:even n := A·B, from 2
-  exact ((Parley.Items.Stdlib.Divisibility.def_even (n := A * B))).mpr ⟨a * B, s2⟩
+  -- 3. mun:even-form n := A·B, from 2
+  exact ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := A * B))).mpr ⟨a * B, s2⟩
 
 end Parley.Proofs.Hammack.BinomialEvenForOddK.EvenTimes

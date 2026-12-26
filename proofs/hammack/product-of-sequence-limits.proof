@@ -1,4 +1,4 @@
-import definition         stdlib/calculus/tends-to
+import definition         stdlib/sequences/sequence-limit
 import theorem            proofs/wiedijk/triangle-inequality/triangle-inequality
 import mundane theorem    stdlib/numbers/abs-nonneg
 import mundane theorem    stdlib/numbers/abs-product
@@ -9,7 +9,6 @@ import mundane theorem    stdlib/numbers/lt-min
 import mundane theorem    stdlib/numbers/min-real
 import mundane theorem    stdlib/numbers/product-nonneg
 import mundane theorem    stdlib/numbers/quotient-positive
-import mundane theorem    stdlib/numbers/quotient-real
 import mundane theorem    stdlib/numbers/real-closure
 
 lemma bounded-times-small
@@ -71,9 +70,9 @@ theorem product-of-sequence-limits
   let b : ℕ → ℝ                                                       (H2)
   let L ∈ ℝ                                                           (H3)
   let M ∈ ℝ                                                           (H4)
-  assume a(n) → L as n → ∞                                            (H5)
-  assume b(n) → M as n → ∞                                            (H6)
-  then a(n)·b(n) → L·M as n → ∞
+  assume lim(n → ∞) a(n) = L                                          (H5)
+  assume lim(n → ∞) b(n) = M                                          (H6)
+  then lim(n → ∞) a(n)·b(n) = L·M
 
 1.  |L| ≥ 0
     mun:abs-nonneg x := L
@@ -132,141 +131,138 @@ let t = |M| + 1, a real number                                        (D2)
     7.6.  ε/(2·t) > 0
           mun:quotient-positive x := ε, y := 2·t, from A1, 7.4
 
-    7.7.  ε/(2·t) ∈ ℝ
-          mun:quotient-real x := ε, y := 2·t, from 7.5
-
     let m = min(1, ε/(2·t)), a real number                            (D3)
-           mun:min-real x := 1, y := ε/(2·t), from 7.7
+           mun:min-real x := 1, y := ε/(2·t)
            requires 2·t ≠ 0: from 7.5
            reads the smaller of 1 and ε/(2·t)
 
-    7.8.  0 < min(1, ε/(2·t))
+    7.7.  0 < min(1, ε/(2·t))
           mun:lt-min z := 0, x := 1, y := ε/(2·t), from 7.6
           requires t > 0: from 4
 
-    7.9.  m > 0
-          inequalities, from D3, 7.8
+    7.8.  m > 0
+          inequalities, from D3, 7.7
 
-    7.10. For all ε > 0, there exists N ∈ ℕ such that |a(n) − L| < ε for all n ≥ N.
-          def:tends-to x := a, from H5
+    7.9.  For all ε > 0, there exists N ∈ ℕ such that |a(n) − L| < ε for all n ≥ N.
+          def:sequence-limit x := a, from H5
 
-    7.11. For all ε > 0, there exists N ∈ ℕ such that |b(n) − M| < ε for all n ≥ N.
-          def:tends-to x := b, L := M, from H6
+    7.10. For all ε > 0, there exists N ∈ ℕ such that |b(n) − M| < ε for all n ≥ N.
+          def:sequence-limit x := b, L := M, from H6
 
-    7.12. There exists N ∈ ℕ such that |a(n) − L| < m for all n ≥ N.
-          instantiate ε := m in line 7.10, from 7.9
+    7.11. There exists N ∈ ℕ such that |a(n) − L| < m for all n ≥ N.
+          instantiate ε := m in line 7.9, from 7.8
 
-    7.13. There exists N ∈ ℕ such that |b(n) − M| < ε/(2·s) for all n ≥ N.
-          instantiate ε := ε/(2·s) in line 7.11, from 7.3
+    7.12. There exists N ∈ ℕ such that |b(n) − M| < ε/(2·s) for all n ≥ N.
+          instantiate ε := ε/(2·s) in line 7.10, from 7.3
           requires s > 0: from 2
 
-    7.14. P ∈ ℕ. |a(n) − L| < m for all n ≥ P.
-          obtain P from line 7.12
+    7.13. P ∈ ℕ. |a(n) − L| < m for all n ≥ P.
+          obtain P from line 7.11
 
-    7.15. Q ∈ ℕ. |b(n) − M| < ε/(2·s) for all n ≥ Q.
-          obtain Q from line 7.13
+    7.14. Q ∈ ℕ. |b(n) − M| < ε/(2·s) for all n ≥ Q.
+          obtain Q from line 7.12
 
-    7.16. Q > 0
-          inequalities, from 7.15
+    7.15. Q > 0
+          inequalities, from 7.14
 
-    7.17. P + Q ≥ P
+    7.16. P + Q ≥ P
           inequalities
-            Q > 0              7.16
+            Q > 0              7.15
             P + Q > P          adding P
             P + Q ≥ P          weakening
 
-    7.18. P > 0
-          inequalities, from 7.14
+    7.17. P > 0
+          inequalities, from 7.13
 
-    7.19. P + Q ≥ Q
+    7.18. P + Q ≥ Q
           inequalities
-            P > 0              7.18
+            P > 0              7.17
             P + Q > Q          adding Q
             P + Q ≥ Q          weakening
 
-    7.20. For all n ≥ P + Q, |a(n)·b(n) − L·M| < ε.
+    7.19. For all n ≥ P + Q, |a(n)·b(n) − L·M| < ε.
           proof
           let n ∈ ℕ                                                   (K2)
           assume n ≥ P + Q                                            (A2)
 
-          7.20.1.  n ≥ P
-                   transitivity, from A2, 7.17
+          7.19.1.  n ≥ P
+                   transitivity, from A2, 7.16
 
-          7.20.2.  n ≥ Q
-                   transitivity, from A2, 7.19
+          7.19.2.  n ≥ Q
+                   transitivity, from A2, 7.18
 
-          7.20.3.  |a(n) − L| < m
-                   instantiate n := n in line 7.14, from 7.20.1
+          7.19.3.  |a(n) − L| < m
+                   instantiate n := n in line 7.13, from 7.19.1
 
-          7.20.4.  |b(n) − M| < ε/(2·s)
-                   instantiate n := n in line 7.15, from 7.20.2
+          7.19.4.  |b(n) − M| < ε/(2·s)
+                   instantiate n := n in line 7.14, from 7.19.2
                    requires s > 0: from 2
 
-          7.20.5.  |a(n) − L| < 1 and |a(n) − L| < ε/(2·t)
-                   mun:lt-min z := |a(n) − L|, x := 1, y := ε/(2·t), from D3, 7.20.3
+          7.19.5.  |a(n) − L| < 1 and |a(n) − L| < ε/(2·t)
+                   mun:lt-min z := |a(n) − L|, x := 1, y := ε/(2·t), from D3, 7.19.3
                    requires t > 0: from 4
                    requires |a(n) − L| ∈ ℝ: mun:abs-real x := a(n) − L, from H1
 
-          7.20.6.  a(n) − L + L = a(n)
+          7.19.6.  a(n) − L + L = a(n)
                    algebra
                    requires a(n) ∈ ℝ: from H1
 
-          7.20.7.  |a(n)| ≤ |a(n) − L| + |L|
+          7.19.7.  |a(n)| ≤ |a(n) − L| + |L|
                    calculation
-                     |a(n)| = |a(n) − L + L|              substitute line 7.20.6
+                     |a(n)| = |a(n) − L + L|              substitute line 7.19.6
                             ≤ |a(n) − L| + |L|            thm:triangle-inequality a := a(n) − L, b := L
                    requires a(n) − L ∈ ℝ: from H1
 
-          7.20.8.  |a(n) − L| + |L| < |L| + 1
+          7.19.8.  |a(n) − L| + |L| < |L| + 1
                    inequalities
-                     |a(n) − L| < 1                       7.20.5
+                     |a(n) − L| < 1                       7.19.5
                      |a(n) − L| + |L| < |L| + 1           adding |L|
                    requires |a(n) − L| ∈ ℝ: mun:abs-real x := a(n) − L, from H1
 
-          7.20.9.  |a(n)| < |L| + 1
-                   transitivity, from 7.20.7, 7.20.8
+          7.19.9.  |a(n)| < |L| + 1
+                   transitivity, from 7.19.7, 7.19.8
                    requires |a(n)| ∈ ℝ: mun:abs-real x := a(n), from H1
                    requires |a(n) − L| ∈ ℝ: mun:abs-real x := a(n) − L, from H1
 
-          7.20.10. |a(n)| < s
-                   substitute s = |L| + 1 (D1) into line 7.20.9
+          7.19.10. |a(n)| < s
+                   substitute s = |L| + 1 (D1) into line 7.19.9
 
-          7.20.11. |a(n)·(b(n) − M)| < ε/2
+          7.19.11. |a(n)·(b(n) − M)| < ε/2
                    calculation
-                     |a(n)·(b(n) − M)| < s·(ε/(2·s))      lem:bounded-times-small C := a(n), u := b(n) − M, K := s, d := ε/(2·s), from 2, 7.20.4, 7.20.10
+                     |a(n)·(b(n) − M)| < s·(ε/(2·s))      lem:bounded-times-small C := a(n), u := b(n) − M, K := s, d := ε/(2·s), from 2, 7.19.4, 7.19.10
                                        = ε/2              algebra
                    requires a(n) ∈ ℝ: from H1
                    requires b(n) − M ∈ ℝ: from H2
                    requires 2·s ≠ 0: from 7.2
 
-          7.20.12. |M·(a(n) − L)| < ε/2
+          7.19.12. |M·(a(n) − L)| < ε/2
                    calculation
-                     |M·(a(n) − L)| < t·(ε/(2·t))         lem:bounded-times-small C := M, u := a(n) − L, K := t, d := ε/(2·t), from 4, 6, 7.20.5
+                     |M·(a(n) − L)| < t·(ε/(2·t))         lem:bounded-times-small C := M, u := a(n) − L, K := t, d := ε/(2·t), from 4, 6, 7.19.5
                                     = ε/2                 algebra
                    requires a(n) − L ∈ ℝ: from H1
                    requires 2·t ≠ 0: from 7.5
 
-          7.20.13. a(n)·b(n) − L·M = a(n)·(b(n) − M) + M·(a(n) − L)
+          7.19.13. a(n)·b(n) − L·M = a(n)·(b(n) − M) + M·(a(n) − L)
                    algebra
                    requires a(n) ∈ ℝ: from H1
                    requires b(n) ∈ ℝ: from H2
 
-          7.20.14. |a(n)·(b(n) − M)| + |M·(a(n) − L)| < ε/2 + ε/2
-                   inequalities, from 7.20.11, 7.20.12
+          7.19.14. |a(n)·(b(n) − M)| + |M·(a(n) − L)| < ε/2 + ε/2
+                   inequalities, from 7.19.11, 7.19.12
                    requires |a(n)·(b(n) − M)| ∈ ℝ: mun:abs-real x := a(n)·(b(n) − M), from H1, H2
                    requires |M·(a(n) − L)| ∈ ℝ: mun:abs-real x := M·(a(n) − L), from H1
 
-          7.20.15. |a(n)·b(n) − L·M| < ε
+          7.19.15. |a(n)·b(n) − L·M| < ε
                    calculation
-                     |a(n)·b(n) − L·M| = |a(n)·(b(n) − M) + M·(a(n) − L)|                      substitute line 7.20.13
+                     |a(n)·b(n) − L·M| = |a(n)·(b(n) − M) + M·(a(n) − L)|                      substitute line 7.19.13
                                        ≤ |a(n)·(b(n) − M)| + |M·(a(n) − L)|                    thm:triangle-inequality a := a(n)·(b(n) − M), b := M·(a(n) − L)
-                                       < ε/2 + ε/2                                              7.20.14
+                                       < ε/2 + ε/2                                              7.19.14
                                        = ε                                                      algebra
                    requires a(n)·(b(n) − M) ∈ ℝ: membership, from H1, H2
                    requires M·(a(n) − L) ∈ ℝ: membership, from H1
 
-    7.21. There exists N ∈ ℕ such that |a(n)·b(n) − L·M| < ε for all n ≥ N.
-          exhibit, from 7.20
+    7.20. There exists N ∈ ℕ such that |a(n)·b(n) − L·M| < ε for all n ≥ N.
+          exhibit, from 7.19
 
-8.  a(n)·b(n) → L·M as n → ∞
-    def:tends-to L := L·M, from 7
+8.  lim(n → ∞) a(n)·b(n) = L·M
+    def:sequence-limit x := (n ∈ ℕ ↦ a(n)·b(n)), L := L·M, from 7

@@ -1,3 +1,5 @@
+import definition         stdlib/divisibility/odd
+
 theorem a-size-holding-five
   note        5 is a set because it is a complex number, as 4 to 9 are.
   then |{1, 5, 9}| = 3

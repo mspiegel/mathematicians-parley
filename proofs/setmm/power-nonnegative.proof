@@ -3,37 +3,37 @@ import mundane theorem    stdlib/numbers/multiply-le
 import axiom              stdlib/numbers/trichotomy
 
 theorem power-nonnegative
-  note        A power of a nonnegative number is nonnegative: a^0 is 1, and
-              a^(m + 1) is a^m·a, a product of two nonnegative numbers.
+  note        A power of a nonnegative number is nonnegative: a⁰ is 1, and
+              aᵐ⁺¹ is aᵐ·a, a product of two nonnegative numbers.
   let a ∈ ℝ                                                           (H1)
   let n ∈ ℕ₀                                                          (H2)
   assume 0 ≤ a                                                        (H3)
-  then        0 ≤ a^n
-  suffices    for all m ∈ ℕ₀, 0 ≤ a^m                                 (G)
+  then        0 ≤ aⁿ
+  suffices    for all m ∈ ℕ₀, 0 ≤ aᵐ                                  (G)
               instantiate m := n in G
   by          induction on m starting at 0
 
 base
-1.  a^0 = 1
+1.  a⁰ = 1
     algebra
 
 2.  0 ≤ 1
     arithmetic
 
-3.  0 ≤ a^0
+3.  0 ≤ a⁰
     transitivity, from 2, 1
 
 step
 let m ∈ ℕ₀                                                            (K)
 assume G is true for m, the induction hypothesis                      (IH)
 
-4.  a^(m + 1) = a^m·a
+4.  aᵐ⁺¹ = aᵐ·a
     mun:exponent-step
 
 5.  a < 0 or a = 0 or 0 < a
     axi:trichotomy x := a
 
-6.  0 ≤ a^(m + 1)
+6.  0 ≤ aᵐ⁺¹
     cases, from 5
 
     case
@@ -45,27 +45,27 @@ assume G is true for m, the induction hypothesis                      (IH)
     case
     assume a = 0                                                      (C2)
 
-    6.2.  a^m·a = 0
+    6.2.  aᵐ·a = 0
           algebra, from C2
 
-    6.3.  0 = a^(m + 1)
+    6.3.  0 = aᵐ⁺¹
           transitivity, from 6.2, 4
 
-    6.4.  0 ≤ a^(m + 1)
+    6.4.  0 ≤ aᵐ⁺¹
           inequalities
-            0 = a^(m + 1)        6.3
-            0 ≤ a^(m + 1)        weakening
+            0 = aᵐ⁺¹             6.3
+            0 ≤ aᵐ⁺¹             weakening
 
     case
     assume 0 < a                                                      (C3)
 
-    6.5.  a·0 ≤ a·a^m
-          mun:multiply-le x := 0, y := a^m, c := a, from C3, IH
+    6.5.  a·0 ≤ a·aᵐ
+          mun:multiply-le x := 0, y := aᵐ, c := a, from C3, IH
 
-    6.6.  0 ≤ a^m·a
+    6.6.  0 ≤ aᵐ·a
           inequalities
-            a·0 ≤ a·a^m          6.5
-            0 ≤ a^m·a            algebra
+            a·0 ≤ a·aᵐ           6.5
+            0 ≤ aᵐ·a             algebra
 
-    6.7.  0 ≤ a^(m + 1)
+    6.7.  0 ≤ aᵐ⁺¹
           transitivity, from 6.6, 4

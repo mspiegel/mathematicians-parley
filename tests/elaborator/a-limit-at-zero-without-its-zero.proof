@@ -1,5 +1,5 @@
-import definition         stdlib/calculus/limit-at
-import mundane theorem    stdlib/sets/subset-self
+import definition         stdlib/limits/limit
+import mundane theorem    stdlib/limits/punctured-interval-real
 import mundane theorem    stdlib/numbers/abs-difference-lt
 import mundane theorem    stdlib/functions/function-value
 
@@ -9,18 +9,18 @@ theorem a-limit-at-zero-without-its-zero
               |x| < δ answers it, in the build as in the checker.
   ε, δ range over ℝ
   let f : ℝ → ℝ                                                       (H1)
-  assume for all x ∈ ℝ, f(x) = x + 2                                 (H2)
-  then f tends to 2 at 0
+  assume for all x ∈ ℝ, f(x) = x + 2                                  (H2)
+  then lim(x → 0) f(x) = 2
 
-1.  For all ε > 0, there exists δ > 0 such that |f(x) − 2| < ε for all x ∈ ℝ with (x ≠ 0 and |x| < δ).
+1.  For all ε > 0, there exists δ > 0 such that (0 − δ, 0 + δ) ∖ {0} ⊆ the domain of f, and (|f(x) − 2| < ε for all x ∈ ℝ with 0 < |x| < δ).
     proof
     let ε ∈ ℝ                                                         (K1)
     assume ε > 0                                                      (A1)
 
-    1.1.  For all x ∈ ℝ with (x ≠ 0 and |x| < ε), |f(x) − 2| < ε.
+    1.1.  For all x ∈ ℝ with 0 < |x| < ε, |f(x) − 2| < ε.
           proof
           let x ∈ ℝ                                                   (K2)
-          assume x ≠ 0 and |x| < ε                                    (A2)
+          assume 0 < |x| < ε                                          (A2)
 
           1.1.1.  f(x) = x + 2
                   instantiate x := x in H2
@@ -51,9 +51,11 @@ theorem a-limit-at-zero-without-its-zero
                   mun:abs-difference-lt x := f(x), c := 2, δ := ε, from 1.1.7
                   requires f(x) ∈ ℝ: mun:function-value
 
-    1.2.  There exists δ > 0 such that |f(x) − 2| < ε for all x ∈ ℝ with (x ≠ 0 and |x| < δ).
-          exhibit, from A1, 1.1
+    1.2.  (0 − ε, 0 + ε) ∖ {0} ⊆ the domain of f
+          mun:punctured-interval-real a := 0, δ := ε
 
-2.  f tends to 2 at 0
-    def:limit-at D := ℝ, c := 0, L := 2, from 1
-    requires ℝ ⊆ ℝ: mun:subset-self
+    1.3.  There exists δ > 0 such that (0 − δ, 0 + δ) ∖ {0} ⊆ the domain of f, and (|f(x) − 2| < ε for all x ∈ ℝ with 0 < |x| < δ).
+          exhibit, from A1, 1.1, 1.2
+
+2.  lim(x → 0) f(x) = 2
+    def:limit a := 0, L := 2, from 1

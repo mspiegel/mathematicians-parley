@@ -49,7 +49,6 @@ public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Rat.Init
 public import Mathlib.Data.Set.Basic
 public import Mathlib.Data.Set.Card
-public import Mathlib.Data.Set.CoeSort
 public import Mathlib.Data.Set.Defs
 public import Mathlib.Data.Set.Disjoint
 public import Mathlib.Data.Set.Finite.Basic
@@ -300,7 +299,7 @@ theorem thm_count_functions {α β : Type*} [Nonempty α] [Nonempty β] (X : Set
   by obtain ⟨m, hm, he⟩ := LeanBridges.Counting.count_functions X Y h1 h2; rw [Set.ncard_def, hm, ENat.toNat_natCast]; exact he
 
 theorem thm_count_one_to_one {α β : Type*} [Nonempty α] [Nonempty β] (X : Set α) (Y : Set β) (h1 : X.Finite) (h2 : Y.Finite) (h3 : (X.ncard : ℤ) ≤ (Y.ncard : ℤ)) :
-    ({f ∈ LeanBridges.Functions.functions_from X Y | Set.MapsTo f Set.univ Y ∧ Set.InjOn f Set.univ}.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) ((X.ncard : ℤ) - 1), ((Y.ncard : ℤ) - k : ℤ)) :=
+    ({f ∈ LeanBridges.Functions.functions_from X Y | Set.MapsTo f X Y ∧ Set.InjOn f X}.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) ((X.ncard : ℤ) - 1), ((Y.ncard : ℤ) - k : ℤ)) :=
   by obtain ⟨m, hm, he⟩ := LeanBridges.Counting.count_one_to_one X Y h1 h2 h3; rw [Set.ncard_def, hm, ENat.toNat_natCast]; exact he
 
 end Parley.Items.Stdlib.Counting

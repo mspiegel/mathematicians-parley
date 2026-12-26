@@ -434,6 +434,8 @@ struct Matched<'m> {
     candidate: &'m Node,
     /// What the reading of the conclusion asks first.
     first: &'m [Node],
+    /// Which way the conclusion is read.
+    way: Way,
     claim: &'m Node,
     found: Binding,
 }
@@ -452,7 +454,7 @@ fn each_match(
     for of in groups {
         let offer = Offer::of(of, library);
         for claim in offer.claims_read(&whole, &split) {
-            for (candidate, first) in &offer.candidates {
+            for ((candidate, first), &way) in offer.candidates.iter().zip(&offer.ways) {
                 let Some(found) = match_tree(
                     candidate,
                     claim,
@@ -467,6 +469,7 @@ fn each_match(
                     offer: &offer,
                     candidate,
                     first,
+                    way,
                     claim,
                     found,
                 });
@@ -529,6 +532,28 @@ pub fn witnesses_unsaid(
     })
 }
 
+/// The membership a claim a define's map gives at a point asks, where that
+/// is why no group takes it: each claim matched against each reading at a
+/// point the groups offer under the seed (`Way::AtAPoint`), and what that
+/// reading asks first at the match, `c ∈ {x ∈ ℝ : x > 0}` for `f♭(c) =
+/// f(c)/2`. Empty where no reading at a point is the claim.
+pub fn points_unplaced(
+    groups: &[Group],
+    claims: &[Node],
+    seed: &Binding,
+    library: &Cite,
+) -> Vec<Node> {
+    each_match(groups, claims, seed, library, &mut |at| {
+        if at.way != Way::AtAPoint {
+            return Vec::new();
+        }
+        at.first
+            .iter()
+            .map(|member| filled(member, &at.found, &library.ctx))
+            .collect()
+    })
+}
+
 /// A binding to match a claim under: one way of supplying what a reading
 /// asks first, and the facts that way took.
 struct Start {
@@ -579,7 +604,8 @@ fn supplied_first(
 /// groups, and what the item's letters stand for there.
 pub struct Taken {
     pub group: usize,
-    /// Only the letters free in the group's statement. The search also binds
+    /// Only the letters free in the group's statement, and the point a
+    /// reading at a point is taken at (`Group::given_letters`). The search also binds
     /// a letter a "there is" or a "for all" of the item binds itself, to the
     /// value that gave it, and that letter stands for nothing at the
     /// citation: the s of `there is s ∈ S` is still the conclusion's own s.
@@ -622,7 +648,7 @@ impl Taken {
         of: &Group,
         library: &Cite,
     ) -> Taken {
-        let free = of.free_names(&library.ctx.binders);
+        let free = of.given_letters(library);
         let mut bound = binding.clone();
         bound.retain(|name, _| !free.contains(name.as_str()));
         binding.retain(|name, _| free.contains(name.as_str()));
@@ -989,7 +1015,8 @@ struct Offer {
     need: Vec<Node>,
     /// The item's letters, which the claim and the facts bind.
     variables: BTreeSet<String>,
-    /// Of those, the ones free in the item's statements: a letter it binds,
+    /// Of those, the ones free in the item's statements, and the point of
+    /// each reading at a point (`Group::given_letters`): a letter it binds,
     /// a sum's index, is matched afresh wherever it is bound.
     free: BTreeSet<String>,
     /// Where a property or function the item binds is applied.
@@ -1007,7 +1034,7 @@ impl Offer {
         let mut sites = Sites::new();
         for (sentence, concl) in gives.iter().enumerate() {
             binding_sites(concl, &library.ctx, &[], &mut sites);
-            for reading in readings(concl, library) {
+            for reading in readings(concl, group, library) {
                 let first: Vec<Node> = reading
                     .first
                     .iter()
@@ -1035,8 +1062,9 @@ impl Offer {
         }
         let mut trees = gives.clone();
         trees.extend(group.asked().cloned());
-        let variables = group.letters(&trees);
-        let free = group.free_names(&library.ctx.binders);
+        let mut variables = group.letters(&trees);
+        variables.extend(group.points(library));
+        let free = group.given_letters(library);
         Offer {
             letter: concludes_letter(group),
             candidates,
@@ -1074,7 +1102,7 @@ pub fn obtains(
 ///
 /// The facts supply the group's hypotheses as well as what the reading asks
 /// first, so that every letter the item says the "there is" of is bound: the
-/// x of `x(n) → L as n → ∞` is fixed by that hypothesis alone. A letter the
+/// x of `lim(n → ∞) x(n) = L` is fixed by that hypothesis alone. A letter the
 /// citation gives no value and no line fixes, the n of odd-part's `let n ∈
 /// ℕ`, is fixed first by what the step claims of the names it obtains,
 /// `names` in the order the "there is" binds them (`fixed_by_claim`): the
@@ -1097,7 +1125,7 @@ pub fn obtained(
             for t in &asked {
                 binding_sites(t, &library.ctx, &[], &mut sites);
             }
-            for reading in readings(concl, library) {
+            for reading in readings(concl, of, library) {
                 let target = reading.claimed;
                 // The "there is" is the reading's target or a part of it, and
                 // may be a property the definition applies, which the line
@@ -1117,14 +1145,18 @@ pub fn obtained(
                 let mut said = need.clone();
                 said.push(target.clone());
                 let claimed = of.letters(&said);
-                let mut start = seed.clone();
-                for (name, value) in
-                    fixed_by_claim(&target, claims, names, seed, &claimed, library)
-                {
-                    start.entry(name).or_insert(value);
-                }
-                let found =
-                    supply(&need, facts, &start, &variables, library, &sites, false);
+                // The claim may write an equation of the body turned round,
+                // `g′(ξ) = f′(ξ)`, and which way it is read decides what f and
+                // g are: the facts say which.
+                let ways =
+                    fixed_by_claim(&target, claims, names, seed, &claimed, library);
+                let found = ways.into_iter().find_map(|fixed| {
+                    let mut start = seed.clone();
+                    for (name, value) in fixed {
+                        start.entry(name).or_insert(value);
+                    }
+                    supply(&need, facts, &start, &variables, library, &sites, false)
+                });
                 if let Some(binding) = found {
                     if conjuncts(&target, library)
                         .iter()
@@ -1155,8 +1187,10 @@ pub fn obtained(
 /// place, and what that gives the item's own letters is kept. The bound
 /// letters are fixed before the claim is read, because an equation reads
 /// either way round: `L(i) = |T|` read against `u = E(s)` with s free
-/// would give E := L at s := i, where s is T. Empty where the item gives no
-/// "there is" written as one, or the claim says something else, which
+/// would give E := L at s := i, where s is T. One for each way round the
+/// body's equations may be read (`either_way`), as the item writes them
+/// first, and always one at least: empty where the item gives no "there is"
+/// written as one, or the claim says something else, which
 /// `check_obtained_claims` reports.
 fn fixed_by_claim(
     target: &Node,
@@ -1165,9 +1199,9 @@ fn fixed_by_claim(
     seed: &Binding,
     variables: &BTreeSet<String>,
     library: &Cite,
-) -> Binding {
+) -> Vec<Binding> {
     let said: Vec<Node> = claims.iter().flat_map(|c| conjuncts(c, library)).collect();
-    let mut fixed = Binding::new();
+    let mut fixed = vec![Binding::new()];
     for part in conjuncts(target, library) {
         // The letters each level binds, in order, and the body under the last.
         let mut bound: Vec<&Node> = Vec::new();
@@ -1191,20 +1225,51 @@ fn fixed_by_claim(
             bound.iter().map(|l| l.text().to_string()).collect();
         let mut open = variables.clone();
         open.extend(bound.iter().cloned());
-        let pieces = conjuncts(body, library);
-        let Some(binding) =
-            supply(&pieces, &said, &start, &open, library, &Sites::new(), false)
-        else {
-            continue;
-        };
-        for (name, value) in binding {
-            if variables.contains(name.as_str())
-                && !bound.contains(name.as_str())
-                && !seed.contains_key(&name)
-            {
-                fixed.entry(name).or_insert(value);
-            }
+        let mut ways: Vec<Vec<Node>> = vec![Vec::new()];
+        for piece in conjuncts(body, library) {
+            let facings = either_way(&piece, library);
+            ways = facings
+                .iter()
+                .flat_map(|facing| {
+                    ways.iter().map(move |way| {
+                        let mut way = way.clone();
+                        way.push(facing.clone());
+                        way
+                    })
+                })
+                .collect();
         }
+        let found: Vec<Binding> = ways
+            .iter()
+            .filter_map(|pieces| {
+                supply(pieces, &said, &start, &open, library, &Sites::new(), false)
+            })
+            .map(|binding| {
+                binding
+                    .into_iter()
+                    .filter(|(name, _)| {
+                        variables.contains(name.as_str())
+                            && !bound.contains(name.as_str())
+                            && !seed.contains_key(name)
+                    })
+                    .collect()
+            })
+            .collect();
+        if found.is_empty() {
+            continue;
+        }
+        fixed = found
+            .iter()
+            .flat_map(|more: &Binding| {
+                fixed.iter().map(move |had| {
+                    let mut both = had.clone();
+                    for (name, value) in more {
+                        both.entry(*name).or_insert_with(|| value.clone());
+                    }
+                    both
+                })
+            })
+            .collect();
     }
     fixed
 }

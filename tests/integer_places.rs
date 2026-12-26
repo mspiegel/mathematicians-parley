@@ -4,8 +4,8 @@
 //! define (`define_values`), as the Lean writer reads it.
 //!
 //! The places come from the definitions (`Library::place_systems`): a
-//! congruence and "is even" let their numbers in ℤ, so the terms a step puts
-//! there are recorded with ℤ. A term beside an equation is recorded with the
+//! congruence lets its numbers in ℤ, so the terms a step puts there are
+//! recorded with ℤ. A term beside an equation is recorded with the
 //! equation, which the Lean writer turns into the term's witness.
 
 use std::path::Path;
@@ -114,15 +114,14 @@ fn a_define_takes_its_numbers_from_the_lines_that_say_them() {
 }
 
 #[test]
-fn even_asks_its_number_whole_and_no_membership_asks_anything() {
+fn odd_and_membership_ask_nothing() {
     let read = read(&[FIBONACCI]);
     let record = &read.theorems[FIBONACCI];
     let places = places(&read, record);
-    // 5.14.8 puts F(3q + 1) under "is even", which lets its number in ℤ.
+    // 4.25 puts F(3(k + 1) + 1) under "is odd", whose define says n ∈ ℤ in
+    // its meaning and lets n in no system: the term is put in no place.
     assert!(
-        places
-            .iter()
-            .any(|(t, s, _)| t == "F(3 · q + 1)" && s == "ℤ"),
+        !places.iter().any(|(t, _, _)| t == "F(3 · (k + 1) + 1)"),
         "{places:?}"
     );
     // The range's definition says k ∈ {a, …, b} of k ∈ ℤ, which defines the

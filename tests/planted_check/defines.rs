@@ -2,12 +2,304 @@
 
 use super::*;
 
+/// The theorems citing the library's limit, a phrase binding a letter.
+const LIMIT_FILE: &str = "tests/elaborator/limit-define.proof";
+
+/// The library's limit define, its meaning followed by sentences.
+const LIMIT_DEFINE: &str = "corpus/stdlib/limits.proof";
+
+/// The theorems citing the library's sequence limit, a phrase whose slot a
+/// use writes as a formula in the letter it binds.
+const SEQUENCE_LIMIT_FILE: &str = "tests/elaborator/sequence-limit-define.proof";
+
+/// The theorems on the library's series, a symbol that binds a letter, and
+/// on a file's defines read under a limit.
+const SERIES_FILE: &str = "tests/elaborator/series-define.proof";
+
+/// The theorems on the library's integral, a symbol whose letter runs
+/// between two of its slots.
+const INTEGRAL_FILE: &str = "tests/elaborator/integral.proof";
+
 pub(super) fn cases() -> Vec<Case> {
     vec![
+        // A phrase binding a letter writes the letter once more, as the
+        // argument of the slot after the bracket, and nowhere else
+        // (`SYNTAX.md`, "A phrase may bind a letter").
+        case(
+            "a limit define applying its function to another letter",
+            vec![edit(
+                LIMIT_DEFINE,
+                Some("define limit: lim(x → a) f(x) = L means".to_string()),
+                "define limit: lim(x → a) f(y) = L means".to_string(),
+            )],
+            "define limit: 'f(y)' applies f to y, and the letter its phrase binds is x: the letter is written once more, as the argument of the slot after the bracket",
+        ),
+        case(
+            "a limit define binding a letter of its slots",
+            vec![edit(
+                LIMIT_DEFINE,
+                Some("define limit: lim(x → a) f(x) = L means".to_string()),
+                "define limit: lim(a → a) f(a) = L means".to_string(),
+            )],
+            "define limit: the letter a its phrase binds stands in a slot of it too",
+        ),
+        // The sentences after a long meaning name letters the meaning
+        // writes, give each letter one range, and add a condition only to a
+        // `there exists` (`SYNTAX.md`, "A long meaning may be followed by
+        // sentences").
+        case(
+            "a define's sentence ranging a letter its meaning does not write",
+            vec![edit(
+                LIMIT_DEFINE,
+                Some("       ε, δ and x range over ℝ.".to_string()),
+                "       ε, δ, x and y range over ℝ.".to_string(),
+            )],
+            "`ε, δ, x and y range over ℝ` names y, which the meaning does not write",
+        ),
+        case(
+            "a define's sentences ranging one letter twice",
+            vec![edit(
+                LIMIT_DEFINE,
+                Some("       ε, δ and x range over ℝ.".to_string()),
+                "       ε, δ and x range over ℝ.\n       δ ranges over ℚ.".to_string(),
+            )],
+            "define limit says what δ ranges over twice",
+        ),
+        case(
+            "a define's letter also chosen where no there exists introduces it",
+            vec![edit(
+                LIMIT_DEFINE,
+                Some("       δ is also chosen with".to_string()),
+                "       ε is also chosen with".to_string(),
+            )],
+            "`ε is also chosen with …` names ε, which no `there exists` of the meaning introduces",
+        ),
+        case(
+            "a limit define written another way after its bracket",
+            vec![edit(
+                LIMIT_DEFINE,
+                Some("define limit: lim(x → a) f(x) = L means".to_string()),
+                "define limit: lim(x → a) f(x) is L means".to_string(),
+            )],
+            "define limit: a phrase binding a letter is written as `lim(x → a) f(x) = L`, a word, a bracket, the letter, `→` and a slot or ∞ closing the bracket, then a slot applied to the letter, `=` and a slot, and 'lim(x → a) f(x) is L' is not",
+        ),
+        // A use writes one letter in both places the phrase binds it.
+        case(
+            "a limit binding one letter and applying its function to another",
+            vec![edit(
+                LIMIT_FILE,
+                Some("assume lim(t → c) g(t) = M".to_string()),
+                "assume lim(t → c) g(x) = M".to_string(),
+            )],
+            "`lim(_ → _) _(_) = _` writes t and x where it names one letter twice",
+        ),
+        // What follows the bracket is a slot applied to the bound letter
+        // and nothing else, and the whole sentence is the statement: the
+        // limit alone is no term.
+        case(
+            "a limit of a term that is no function's letter",
+            vec![edit(
+                LIMIT_FILE,
+                Some("assume lim(x → c) g(x) ≠ M".to_string()),
+                "assume lim(x → 2) (x² + 3x) ≠ 10".to_string(),
+            )],
+            "'lim(x → 2) (x² + 3x) ≠ 10' ends early",
+        ),
+        case(
+            "a limit standing as a term",
+            vec![edit(
+                LIMIT_FILE,
+                Some("  then lim(s → c) g(s) = M".to_string()),
+                "  then lim(s → c) g(s) < M".to_string(),
+            )],
+            "stdlib/limits/limit does not fit at '<' in 'lim(s → c) g(s) < M'",
+        ),
+        // After `lim(n → ∞)` a use writes any formula in the letter, which is
+        // read as the sequence it gives; a function standing alone is no
+        // formula in it, and the limit is no term either.
+        case(
+            "a sequence's limit of a function and not of its value",
+            vec![edit(
+                SEQUENCE_LIMIT_FILE,
+                Some("assume lim(n → ∞) y(n) ≠ M".to_string()),
+                "assume lim(n → ∞) y ≠ M".to_string(),
+            )],
+            "takes the value of a function at n, as in y(n)",
+        ),
+        case(
+            "a sequence's limit standing as a term",
+            vec![edit(
+                SEQUENCE_LIMIT_FILE,
+                Some("  then lim(k → ∞) y(k) = M".to_string()),
+                "  then lim(k → ∞) y(k) < M".to_string(),
+            )],
+            "'lim(k → ∞) y(k) < M' ends early",
+        ),
+        // The formula's conditions are asked at every n ∈ ℕ.
+        case(
+            "a sequence's limit of a formula with no value at some n",
+            vec![edit(
+                SEQUENCE_LIMIT_FILE,
+                Some("assume lim(n → ∞) 1/n = 0".to_string()),
+                "assume lim(n → ∞) 1/(n − 3) = 0".to_string(),
+            )],
+            "n − 3 ≠ 0",
+        ),
         // A step citing a theorem of its own file reads the defines that
         // theorem is stated over, those above it, and no other: D2 is
         // written below `above`, so `below` claims R(k) = k + 1 of a theorem
         // that says nothing of R, and does not cite D2.
+        // A define naming a value gives its slots' conditions in the order
+        // its phrase writes the slots.
+        case(
+            "a noun-phrase define whose for part is out of order",
+            vec![edit(
+                "tests/elaborator/noun-phrase-defines.proof",
+                Some("is (a + b)/2, for a ∈ ℝ, b ∈ ℝ    (D1)".to_string()),
+                "is (a + b)/2, for b ∈ ℝ, a ∈ ℝ    (D1)".to_string(),
+            )],
+            "define D1: 'b ∈ ℝ' in its `for` part does not put a in a set or inside one, as its place there asks: `a ∈ <set>` or `a ⊆ <set>`",
+        ),
+        // A noun phrase's slots stand apart, a word between any two, as a
+        // statement phrase's do.
+        case(
+            "a noun phrase with two slots side by side",
+            vec![edit(
+                "tests/elaborator/noun-phrase-defines.proof",
+                Some("define average: the average of a and b is".to_string()),
+                "define average: the average of a b is".to_string(),
+            )],
+            "define average: two slots stand side by side in 'the average of a b', and a word goes between them",
+        ),
+        // `let m be the …` names the value a phrase in scope gives; a file
+        // that neither defines nor imports the phrase cannot write it.
+        case(
+            "name the value of a phrase the file does not define or import",
+            vec![edit(
+                "tests/elaborator/no-average.proof",
+                None,
+                "theorem a-phrase-out-of-scope\n  let x ∈ ℝ    (H1)\n  let y ∈ ℝ    (H2)\n  let m be the average of x and y    (D1)\n         reads the midpoint\n  then m = m\n\n1.  m = m\n    restate D1\n".to_string(),
+            )],
+            "'the average of x and y' does not read past 'average', a word no notation in scope writes",
+        ),
+        // A bound standing where a quantifier's set would reads only where a
+        // range line says the set: in a define, its `where` part.
+        case(
+            "a define writing a bound with no range in its where part",
+            vec![edit(
+                "tests/elaborator/define-ranges.proof",
+                Some(", where ε ranges over ℝ    (D1)".to_string()),
+                "    (D1)".to_string(),
+            )],
+            "nothing says what set ε belongs to: write `ε ∈` a set before the bound, or say what ε ranges over in the theorem's statement or the define's `where` part",
+        ),
+        // A range is of letters the meaning binds; a slot is bound by no
+        // quantifier of it.
+        case(
+            "a define's where part giving a slot a range",
+            vec![edit(
+                "tests/elaborator/define-ranges.proof",
+                Some(", where ε ranges over ℝ    (D1)".to_string()),
+                ", where ε, x range over ℝ    (D1)".to_string(),
+            )],
+            "define arbitrarily-near: its `where` part says x ranges over a set, and x is a slot of its phrase, which a `for all` does not bind",
+        ),
+        // A `for` condition that is a formula puts its slot in a set, which
+        // its tree says.
+        case(
+            "a for condition that is no membership",
+            vec![edit(
+                "tests/elaborator/noun-phrase-defines.proof",
+                Some("is (a + b)/2, for a ∈ ℝ, b ∈ ℝ    (D1)".to_string()),
+                "is (a + b)/2, for a ∈ ℝ, b ≤ 3    (D1)".to_string(),
+            )],
+            "define D1: 'b ≤ 3' in its `for` part does not put b in a set or inside one, as its place there asks: `b ∈ <set>` or `b ⊆ <set>`",
+        ),
+        // A symbol given by recursion has one value at each index, read
+        // from the trees of its heads.
+        case(
+            "a symbol recursion with no rule at 0",
+            vec![edit(
+                "tests/elaborator/symbol-recursion.proof",
+                Some("define repeated-shift: f♯⁽⁰⁾ = f,".to_string()),
+                "define repeated-shift: f♯⁽¹⁾ = f,".to_string(),
+            )],
+            "define D1: f♯⁽ᵏ⁾ has no value at 0",
+        ),
+        // Each call of the symbol in a rule is below its head.
+        case(
+            "a symbol recursion calling its own head",
+            vec![edit(
+                "tests/elaborator/symbol-recursion.proof",
+                Some("g(x) = f♯⁽ᵏ⁾(x + 1),".to_string()),
+                "g(x) = f♯⁽ᵏ⁺¹⁾(x + 1),".to_string(),
+            )],
+            "define D1: f♯⁽ᵏ⁺¹⁾ calls the symbol at an index not below its head's",
+        ),
+        // The index runs over ℕ₀ or ℕ, which its condition's tree says.
+        case(
+            "a symbol recursion over the integers",
+            vec![edit(
+                "tests/elaborator/symbol-recursion.proof",
+                Some("reals to reals, k ∈ ℕ₀    (D1)".to_string()),
+                "reals to reals, k ∈ ℤ    (D1)".to_string(),
+            )],
+            "define D1: its index k runs over ℕ₀ or ℕ, which its `for` part says",
+        ),
+        // A symbol a define gives is read as that define, so citing another
+        // define for it is refused.
+        case(
+            "a symbol cited by a define that does not give it",
+            vec![edit(
+                "tests/elaborator/symbol-defines.proof",
+                Some("1.  f† = (the function g on ℝ with g(x) = f(x + 1) − f(x))\n    D1".to_string()),
+                "1.  f† = (the function g on ℝ with g(x) = f(x + 1) − f(x))\n    D2".to_string(),
+            )],
+            "step 1 claims something that def:shift does not conclude",
+        ),
+        // A symbol's mark is a token of its own: two defines writing one
+        // mark are refused, since the symbols would read two ways.
+        case(
+            "two symbols with one mark",
+            vec![edit(
+                "tests/elaborator/symbol-defines.proof",
+                Some("define shift: f‡⁽ʰ⁾ is".to_string()),
+                "define shift: f†⁽ʰ⁾ is".to_string(),
+            )],
+            "define D2: its mark † is a token of notation tests/elaborator/symbol-defines/difference, `_†`, so `f†⁽ʰ⁾` would read two ways",
+        ),
+        // A symbol a define gives a map, applied at a point, is the map's
+        // rule there only where a line puts the point in the map's domain.
+        case(
+            "a define's map read at a point no cited line puts in its domain",
+            vec![edit(
+                "tests/elaborator/a-symbol-define-read-at-a-point.proof",
+                Some("2.  f♭(c) = f(c)/2\n    D1, from 1".to_string()),
+                "2.  f♭(c) = f(c)/2\n    D1".to_string(),
+            )],
+            "step 2 reads the map def:halved gives at a point, and nothing it cites says c ∈ {x ∈ ℝ : x > 0}",
+        ),
+        // A symbol a define gives may not take a symbol an imported define
+        // already gives a meaning: a define never overrides another.
+        case(
+            "a symbol define writing the library's derivative",
+            vec![edit(
+                "tests/elaborator/a-derivative-typed.proof",
+                Some("theorem a-derivative-typed\n".to_string()),
+                "define difference: f′ is the function g on ℝ with g(x) = f(x + 1) − f(x),\n       for f a function from reals to reals    (D1)\n       reads the forward difference of f\n\ntheorem a-derivative-typed\n".to_string(),
+            )],
+            "define D1: its phrase is written `_′` as notation stdlib/derivatives/derivative is",
+        ),
+        // A use of a phrase naming a value has its `for` conditions said.
+        case(
+            "a noun phrase used where a for condition is not said",
+            vec![edit(
+                "tests/elaborator/noun-phrase-defines.proof",
+                Some("  note        A value named in words is the value its define gives.\n  let x ∈ ℝ    (H1)".to_string()),
+                "  note        A value named in words is the value its define gives.\n  let x ∈ ℂ    (H1)".to_string(),
+            )],
+            "nothing says x ∈ ℝ, which step 2 puts where its notation asks one",
+        ),
         case(
             "read a define written below the theorem of the file a step cites",
             vec![edit(
@@ -34,11 +326,11 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "unfold a definition with no metamath-proof into what it does not say",
             vec![edit(
-                "proofs/wiedijk/intermediate-value.proof",
-                Some("10. For all s ∈ S, s ≤ c.".to_string()),
-                "10. For all s ∈ S, s < c.".to_string(),
+                "proofs/wiedijk/reals-uncountable.proof",
+                Some("14. For all y ∈ S, y ≤ c.".to_string()),
+                "14. For all y ∈ S, y < c.".to_string(),
             )],
-            "step 10 claims something that def:upper-bound does not conclude",
+            "step 14 claims something that def:upper-bound does not conclude",
         ),
         // Continuity unfolds into what its definition says: with δ where ε
         // belongs, or with δ ≥ 0 where the definition says δ > 0, it is not
@@ -61,17 +353,40 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 15 claims something that def:continuous-on does not conclude",
         ),
-        // g(a) is the rule at a only where a is in g's domain [a, b]. That
-        // is no number system, so no introducing line says it once, and
-        // line 2, which does, is not named.
+        // b(i) is the rule at i only where i is in b's domain {1, …, N}.
+        // That is no number system, so no introducing line says it once,
+        // and line 4.3.1, which does, is not named.
         case(
             "read a defined function at a value nothing puts in its domain",
             vec![edit(
-                "proofs/wiedijk/mean-value.proof",
-                Some("    D2, from 2\n".to_string()),
-                "    D2\n".to_string(),
+                "proofs/wiedijk/erdos-szekeres.proof",
+                Some("D3, from 4.3.1\n".to_string()),
+                "D3\n".to_string(),
             )],
-            "step 18 cites D2 at a, so it needs a ∈ [a, b], and nothing it cites or requires says it",
+            "step 4.3.3 cites D3 at i, so it needs i ∈ {1, …, N}, and nothing it cites or requires says it",
+        ),
+        // A define naming a value gives it only where its `for` part holds:
+        // half of a is for a ∈ ℝ, and z is in ℂ.
+        case(
+            "read a define naming a value where its for part is unsaid",
+            vec![edit(
+                "proofs/zz/half-of-a-complex-number.proof",
+                None,
+                "define half: the half of a is a/2, for a ∈ ℝ                          (D1)\n       reads half of a number\n\ntheorem half-of-a-complex-number\n  let z ∈ ℂ                                                           (H1)\n  then the half of z = z/2\n\n1.  the half of z = z/2\n    D1\n".to_string(),
+            )],
+            "step 1 cites def:half, which asks for z ∈ ℝ, and what it cites does not supply it",
+        ),
+        // So of a condition speaking of the slots before it: the Taylor
+        // polynomial of f of degree n at c is for c in the domain of f⁽ⁿ⁾,
+        // and nothing puts c there.
+        case(
+            "read a define naming a value where a condition on two slots is unsaid",
+            vec![edit(
+                "proofs/zz/taylor-where-undefined.proof",
+                None,
+                "import definition         stdlib/derivatives/nth-derivative\nimport definition         stdlib/taylor/taylor-polynomial\n\ntheorem taylor-where-undefined\n  let f : ℝ → ℝ                                                       (H1)\n  let n ∈ ℕ₀                                                          (H2)\n  let c ∈ ℝ                                                           (H3)\n  then the Taylor polynomial of f of degree n at c = the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ\n\n1.  the Taylor polynomial of f of degree n at c = the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ\n    def:taylor-polynomial\n".to_string(),
+            )],
+            "step 1 cites def:taylor-polynomial, which asks for c ∈ the domain of f^(n), and what it cites does not supply it",
         ),
         // A cited line read through a define is the define's rule at the
         // argument the line writes, and holds only where that argument is in
@@ -134,17 +449,17 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "proofs/zz/let-stated-over.proof:21  the reason under let D2 cites thm:above, whose statement applies the define D1 at k − 1 and is written out, so it needs k − 1 ∈ ℕ₀, and nothing it cites or requires says it",
         ),
-        // a ∈ S because S is the points of [a, b] where f is below zero; the
-        // item speaks of a set written by its condition, and without the
-        // define S is only a name.
+        // L(k) ∈ S because S is the numbers of the form N(j)/10ʲ; the item
+        // speaks of a set written by its condition, and without the define
+        // S is only a name.
         case(
             "membership in a defined set without citing its define",
             vec![edit(
-                "proofs/wiedijk/intermediate-value.proof",
-                Some("u := a, from D1, H6, 1".to_string()),
-                "u := a, from H6, 1".to_string(),
+                "proofs/wiedijk/reals-uncountable.proof",
+                Some("def:set-builder u := L(k), from D4, 8.1".to_string()),
+                "def:set-builder u := L(k), from 8.1".to_string(),
             )],
-            "step 2 claims something that def:set-builder does not conclude",
+            "step 8.2 claims something that def:set-builder does not conclude",
         ),
         // Outside the theorems no `let` introduces a letter, so a define
         // there writes only its arguments and what is given above it.
@@ -163,8 +478,8 @@ pub(super) fn cases() -> Vec<Case> {
             "unfold continuity without the line saying f is continuous",
             vec![edit(
                 "proofs/wiedijk/intermediate-value.proof",
-                Some("    def:continuous-on, from H5".to_string()),
-                "    def:continuous-on".to_string(),
+                Some("    def:continuous-on D := [a, b], from H5".to_string()),
+                "    def:continuous-on D := [a, b]".to_string(),
             )],
             "step 15 claims something that def:continuous-on does not conclude",
         ),
@@ -250,7 +565,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "say what kind of number a let in a theorem's statement names",
             vec![
-                edit("proofs/wiedijk/birthday.proof", Some("  let S = the functions from {1, …, 23} to {1, …, 365}                (D1)\n".to_string()), "  let S = |{1, …, 23}|, a natural number                              (D1)\n    mun:range-size a := 1, b := 23\n".to_string()),
+                edit("proofs/wiedijk/birthday.proof", Some("  let S be the functions from {1, …, 23} to {1, …, 365}               (D1)\n".to_string()), "  let S = |{1, …, 23}|, a natural number                              (D1)\n    mun:range-size a := 1, b := 23\n".to_string()),
             ],
             "a let in a theorem's statement says no kind of number",
         ),
@@ -266,7 +581,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "say what kind of number a function's values are at its define",
             vec![
-                edit("proofs/wiedijk/wilson.proof", Some("    let f(a) = (a^(p − 2)) mod p, for a ∈ {2, …, p − 2}               (D1)\n          requires".to_string()), "    let f(a) = (a^(p − 2)) mod p, an integer, for a ∈ {2, …, p − 2}   (D1)\n          membership\n          requires".to_string()),
+                edit("proofs/wiedijk/wilson.proof", Some("    let f(a) = (aᵖ⁻²) mod p, for a ∈ {2, …, p − 2}                    (D1)\n          requires".to_string()), "    let f(a) = (a^(p − 2)) mod p, an integer, for a ∈ {2, …, p − 2}   (D1)\n          membership\n          requires".to_string()),
             ],
             "let D1 says a kind of number of a function; a function's define says none",
         ),
@@ -394,6 +709,26 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 1 writes D1 at n, so it needs n ∈ ℕ, and nothing it cites or requires says it",
         ),
+        // A term built of a letter the line binds is asked too: the binder
+        // says where j lies, and nothing of K − j.
+        case(
+            "a step writing a define at a term of a letter it binds, outside its domain",
+            vec![edit(
+                "proofs/zz/writes-at-bound.proof",
+                None,
+                "theorem writes-at-bound\n  let K ∈ ℕ                                                           (H1)\n  then K = K\n\nlet g(k) = k + 1, for k ∈ ℕ                                          (D1)\n       reads one more than k\n\n1.  For all j ∈ ℕ₀, g(K − j) = g(K − j).\n    algebra\n\n2.  K = K\n    algebra\n".to_string(),
+            )],
+            "step 1 writes D1 at K − j, whose letter the line binds, so it needs K − j ∈ ℕ, and neither the binder nor a line in scope says it",
+        ),
+        case(
+            "the line saying where a define is read at a bound letter's term, left out",
+            vec![edit(
+                "tests/elaborator/a-define-at-a-letter-the-claim-binds.proof",
+                Some("    requires for all j ∈ ℕ₀, K + j ∈ ℕ: mun:nat-plus-nat0\n".to_string()),
+                String::new(),
+            )],
+            "step 1 writes D1 at K + j, whose letter the line binds, so it needs K + j ∈ ℕ, and neither the binder nor a line in scope says it",
+        ),
         // A substitute's rows are read as steps: a row writing g(n) asks
         // n of g's domain as a claim does.
         case(
@@ -404,17 +739,6 @@ pub(super) fn cases() -> Vec<Case> {
                 "theorem writes-in-a-row\n  let n ∈ ℤ                                                           (H1)\n  then n + 1 = n + 1\n\nlet g(k) = k + 1, for k ∈ ℕ                                          (D1)\n       reads one more than k\n\n1.  n + 1 = n + 1\n    algebra\n\n2.  n + 1 = n + 1\n    substitute\n      n + 1 = n + 1                      1\n      n + 1 = g(n) − g(n) + n + 1        algebra\n      n + 1 = n + 1                      algebra\n".to_string(),
             )],
             "step 2 writes D1 at n, so it needs n ∈ ℕ, and nothing it cites or requires says it",
-        ),
-        // g is a map on [a, b], and step 16's claim writes g(a) without
-        // citing the define: a ∈ [a, b] is still asked.
-        case(
-            "a step writing a map's define at a value, without citing it",
-            vec![edit(
-                "proofs/wiedijk/liouville.proof",
-                Some("    requires a ∈ [a, b]: from 14\n".to_string()),
-                String::new(),
-            )],
-            "step 16 reads a map at a value, which asks for a ∈ [a, b], and nothing the step names says it",
         ),
         case(
             "a let's requires line no condition of its rule asks for",
@@ -733,6 +1057,31 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "its phrase is written `_ is a point` as notation is-a-point is",
         ),
+        // A phrase two notations write is told apart by what its define says
+        // its slots are, so the define says it of each, and two defines of
+        // numbers may not share one.
+        case(
+            "write a phrase another notation writes, not saying what its slots are",
+            vec![
+                edit("tests/elaborator/a-phrase-with-and.proof", Some("d is a common divisor of a and b means".to_string()), "d is between a and b means".to_string()),
+            ],
+            "its phrase is written `_ is between _ and _` as notation between is, and its `where` part does not say what d, a and b are",
+        ),
+        case(
+            "write a phrase of numbers another define writes of numbers",
+            vec![
+                edit("tests/elaborator/a-phrase-with-and.proof", Some("d is a common divisor of a and b means".to_string()), "d is between a and b means".to_string()),
+                edit("tests/elaborator/a-phrase-with-and.proof", Some("d divides b                           (D1)".to_string()), "d divides b, where d, a and b are numbers   (D1)".to_string()),
+            ],
+            "its phrase is written `_ is between _ and _` as notation stdlib/calculus/between-numbers is, and no slot's sort tells the two apart",
+        ),
+        case(
+            "leave the where part off the library's between of numbers",
+            vec![
+                edit("corpus/stdlib/calculus.proof", Some("(x < ξ and ξ < c),\n       where ξ, c and x are numbers ".to_string()), "(x < ξ and ξ < c) ".to_string()),
+            ],
+            "define D4: its phrase is written `_ is between _ and _` as notation between is, and its `where` part does not say what ξ, c and x are",
+        ),
         // A phrase's `where` part says a slot is a set or a function, a kind
         // and no fact, for a slot its meaning leaves open.
         case(
@@ -763,6 +1112,54 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "its `where` part names W twice",
         ),
+        // Letters side by side are a word unless `«…»` marks them as slots,
+        // so the where part then names letters the phrase does not have.
+        case(
+            "write slots side by side without marking them",
+            vec![
+                edit("tests/elaborator/a-phrase-with-slots-side-by-side.proof", Some("from «AB» means".to_string()), "from AB means".to_string()),
+            ],
+            "define equidistant: its `where` part names A, which is no slot of its phrase",
+        ),
+        case(
+            "mark one letter as slots side by side",
+            vec![
+                edit("tests/elaborator/a-phrase-with-slots-side-by-side.proof", Some("from «AB» means".to_string()), "from «A» means".to_string()),
+            ],
+            "define equidistant: '«A»' in its phrase is neither a word",
+        ),
+        case(
+            "name one slot twice in a list of points",
+            vec![
+                edit("tests/elaborator/a-phrase-with-slots-side-by-side.proof", Some("where M, A and B are points".to_string()), "where M, A and M are points".to_string()),
+            ],
+            "define equidistant: its `where` part names M twice",
+        ),
+        // A `commutes` line is held to its meaning: |AM| = 2·|MB| with A and
+        // B swapped says something else.
+        case(
+            "say two slots commute where the meaning swapped differs",
+            vec![
+                edit("tests/elaborator/a-phrase-whose-slots-commute.proof", Some("means |AM| = |BM|,".to_string()), "means |AM| = 2·|BM|,".to_string()),
+            ],
+            "define D2: its `commutes` line says A and B stand in no order, and its meaning with them swapped says something else",
+        ),
+        case(
+            "name a letter that is no slot in a commutes line",
+            vec![
+                edit("tests/elaborator/a-phrase-whose-slots-commute.proof", Some("       reads M is as far from A as from B\n       commutes A and B".to_string()), "       reads M is as far from A as from B\n       commutes A and C".to_string()),
+            ],
+            "define D2: its `commutes` line says `A and C`, where it names two different slots of its phrase",
+        ),
+        // |AM| is a distance only of points, and the meaning says nothing
+        // else of A and M.
+        case(
+            "leave out the where part saying the slots are points",
+            vec![
+                edit("tests/elaborator/a-phrase-with-slots-side-by-side.proof", Some("= |MB|,\n       where M, A and B are points".to_string()), "= |MB|".to_string()),
+            ],
+            "Nothing says what M, A and B are; a `where` part may say it",
+        ),
         case(
             "say in a where part what the meaning already says",
             vec![
@@ -775,25 +1172,16 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "give the type of a define the citation does not bind",
             vec![
-                edit("proofs/wiedijk/mean-value.proof", Some("requires g : [a, b] → ℝ: from 8".to_string()), "requires F : [a, b] → ℝ: from 10".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("    mun:sum-real a := 0, b := m\n    requires t : {0, …, m} → ℝ: from 2\n".to_string()), "    mun:sum-real a := 0, b := m\n    requires p : {0, …, m + 1} → ℝ: from 4\n".to_string()),
             ],
-            "cites thm:continuous-linear, which asks for g : [a, b] → ℝ, and nothing it cites or requires says it",
+            "cites mun:sum-real, which asks for t : {0, …, m} → ℝ, and nothing it cites or requires says it",
         ),
         case(
             "give a bound define a type other than the item asks",
             vec![
-                edit("proofs/wiedijk/mean-value.proof", Some("requires g : [a, b] → ℝ: from 8".to_string()), "requires g : ℕ → ℝ: from 8".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("    mun:sum-real a := 0, b := m\n    requires t : {0, …, m} → ℝ: from 2\n".to_string()), "    mun:sum-real a := 0, b := m\n    requires t : ℕ → ℝ: from 2\n".to_string()),
             ],
-            "from 8 does not reach g : ℕ → ℝ, which this line claims it supplies",
-        ),
-        // A define naming a map gives a function on the map's domain, and a
-        // line saying its values gives its type there only beside it.
-        case(
-            "give a map's type by its values without its define",
-            vec![
-                edit("proofs/wiedijk/liouville.proof", Some("obtain c: thm:mean-value f := g, from H6, 4, 6, 12".to_string()), "obtain c: thm:mean-value f := g, from H6, 4, 5, 12".to_string()),
-            ],
-            "a line saying the values gives it only with D1, which makes g a function on [a, b], cited too",
+            "from 2 does not reach t : ℕ → ℝ, which this line claims it supplies",
         ),
         // A define used for what it is has its argument in its domain: c(j, y)
         // is defined for y ∈ V, which no line introduces y in.
@@ -804,6 +1192,15 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "step 1.1.2 cites D1 at y, so it needs y ∈ V, and nothing it cites or requires says it",
         ),
+        // So has one a calculation applies between its ends alone: q(r² − t²)
+        // of `= q(r² − t²)  D2`, for q on [0, r²].
+        case(
+            "evaluate q at a chain's middle term without saying r² − t² ∈ [0, r²]",
+            vec![
+                edit("proofs/wiedijk/circle-area.proof", Some("          requires r² − t² ∈ [0, r²]: lem:under-the-root, from K6\n".to_string()), "".to_string()),
+            ],
+            "step 21.2 cites D3 at r² − t², so it needs r² − t² ∈ [0, r²], and nothing it cites or requires says it",
+        ),
         // A recursion's domain is its index: N((n − 1) + 1) asks n − 1.
         case(
             "unfold N((n − 1) + 1) without saying n − 1 ∈ ℕ₀",
@@ -813,34 +1210,34 @@ pub(super) fn cases() -> Vec<Case> {
             "step 16.2 cites D3 at n − 1 + 1, so it needs n − 1 ∈ ℕ₀, and nothing it cites or requires says it",
         ),
         // A define's name is not a letter introduced in a number system:
-        // that x₁ is real rests on min-real, and abs-difference-lt asks it.
+        // that d is real rests on real-closure, and multiply-le asks it.
         case(
             "leave out a define's membership where an item asks it",
             vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("    let x₁ = min(b, c + δ/2), a real number                            (D2)\n           mun:min-real x := b, y := c + δ/2\n".to_string()), "    let x₁ = min(b, c + δ/2)                                           (D2)\n".to_string()),
+                edit("proofs/setmm/limit-lemmas.proof", Some("let d = |C| + 1, a real number                                        (D1)\n    mun:real-closure x := |C|, y := 1\n".to_string()), "let d = |C| + 1                                                       (D1)\n".to_string()),
             ],
-            "step 16.19 cites mun:abs-difference-lt, which asks for",
+            "step 6 cites mun:multiply-le, which asks for",
         ),
         // A step citing a define is the define at its values: one equation,
         // or that its name is a function on a set.
         case(
             "a step citing a define for another function on a set",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("    9.1.  t(k) = C(m, k)·x^(m − k)·y^k\n          D1, from J".to_string()), "    9.1.  p is a function on {0, …, m}\n          D1, from J".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("    9.1.  t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ\n          D1, from J".to_string()), "    9.1.  p is a function on {0, …, m}\n          D1, from J".to_string()),
             ],
             "and claims that something other than t is a function on a set",
         ),
         case(
             "a step citing a define for no equation",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("    9.1.  t(k) = C(m, k)·x^(m − k)·y^k\n          D1, from J".to_string()), "    9.1.  t(k) ≠ C(m, k)·x^(m − k)·y^k\n          D1, from J".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("    9.1.  t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ\n          D1, from J".to_string()), "    9.1.  t(k) ≠ C(m, k)·x^(m − k)·y^k\n          D1, from J".to_string()),
             ],
             "step 9.1 cites D1 and claims no one equation",
         ),
         case(
             "a define with no reads line",
             vec![
-                edit("proofs/wiedijk/geometric-series.proof", Some("       reads the geometric series: the powers of a, from a^0 up to a^n\n".to_string()), String::new()),
+                edit("proofs/wiedijk/geometric-series.proof", Some("       reads the geometric series: the powers of a, from a⁰ up to aⁿ\n".to_string()), String::new()),
             ],
             "carries no `reads` line",
         ),
@@ -873,17 +1270,17 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "the reason under let D1 does not show 2·x ∈ ℕ",
         ),
-        // g(x) is real because of what g is, and a step that uses what a
-        // define says cites it (`SYNTAX.md`). Without the define g stays a
-        // name, and nothing the step cites says g(x) is real.
+        // b(i) is real because of what b is, and a step that uses what a
+        // define says cites it (`SYNTAX.md`). Without the define b stays a
+        // name, and nothing the step cites says b(i) is real.
         case(
             "membership of a defined function's value without citing its define",
             vec![edit(
-                "proofs/wiedijk/mean-value.proof",
-                Some("    membership, from D2\n".to_string()),
-                "    membership\n".to_string(),
+                "proofs/wiedijk/erdos-szekeres.proof",
+                Some("    membership, from D3\n    requires a(i) ∈ ℝ: from H4\n".to_string()),
+                "    membership\n    requires a(i) ∈ ℝ: from H4\n".to_string(),
             )],
-            "is not built from what step 7 cites",
+            "is not built from what step 2 cites",
         ),
         // The statement is read before the proof, so a name only the proof
         // defines is no name there.
@@ -941,16 +1338,16 @@ pub(super) fn cases() -> Vec<Case> {
             "a requires line says it, as for all k ∈ {1, …, 1}, F(k) ∈ ℝ, from a line saying the values on a set holding {1, …, 1}",
         ),
         // On the define's own domain, a line saying the values gives the
-        // type only with the define that makes f a function there: line 2
-        // says f(x) ∈ ℝ on ℝ, and D1 that f has no input outside ℝ.
+        // type only with the define that makes b a function there: line 2
+        // says b(i) ∈ ℝ on {1, …, N}, and D3 that b has no input outside it.
         case(
             "a defined function's type from its values without its define",
             vec![edit(
-                "proofs/wiedijk/liouville.proof",
-                Some("x := t, from 3, 4, 9".to_string()),
-                "x := t, from 2, 4, 9".to_string(),
+                "proofs/wiedijk/erdos-szekeres.proof",
+                Some("obtain M: lem:longest-runs c := b, r := s, from 3, 4".to_string()),
+                "obtain M: lem:longest-runs c := b, r := s, from 2, 4".to_string(),
             )],
-            "step 12 cites mun:derivative-real-on, which asks for f : ℝ → ℝ; a line saying the values gives it only with D1, which makes f a function on ℝ, cited too",
+            "step 6 cites lem:longest-runs, which asks for b : {1, …, N} → ℝ; a line saying the values gives it only with D3, which makes b a function on {1, …, N}, cited too",
         ),
         // A cited recursion is the citing proof's only with the same names in
         // the same order: the state is a pair in that order, and another
@@ -1171,6 +1568,113 @@ pub(super) fn cases() -> Vec<Case> {
                 "requires 3n − 1 > 0: inequalities".to_string(),
             )],
             "the requires line 3n − 1 > 0 of hypothesis H2, read as a step citing what it cites: 3n − 1 > 0 does not follow from what hypothesis H2 cites",
+        ),
+        // A define of the file cited beside a line reads the names in it,
+        // and what is claimed is still compared with the line.
+        case(
+            "a restate citing a file's define and claiming what no line says",
+            vec![edit(
+                SERIES_FILE,
+                Some("1.  lim(n → ∞) Σ(k = 1 to n) 1/k = K\n    restate D0, H2".to_string()),
+                "1.  lim(n → ∞) Σ(k = 1 to n) 1/k = K + 1\n    restate D0, H2".to_string(),
+            )],
+            "restates D0, H2 and claims lim(n → ∞) Σ(k = 1 to n) 1 / k = K + 1, which no line it restates says",
+        ),
+        // r is the sum from 1 whatever set it is defined on.
+        case(
+            "a limit restated with a sum the file's define does not give",
+            vec![edit(
+                SERIES_FILE,
+                Some("1.  lim(n → ∞) Σ(k = 1 to n) 1/k = K\n    restate D1, H2".to_string()),
+                "1.  lim(n → ∞) Σ(k = 2 to n) 1/k = K\n    restate D1, H2".to_string(),
+            )],
+            "restates D1, H2 and claims lim(n → ∞) Σ(k = 2 to n) 1 / k = K, which no line it restates says",
+        ),
+        case(
+            "a series restated from another start",
+            vec![edit(
+                SERIES_FILE,
+                Some("1.  Σ(j = 1 to ∞) 1/j = 2\n    restate H1".to_string()),
+                "1.  Σ(j = 2 to ∞) 1/j = 2\n    restate H1".to_string(),
+            )],
+            "restates H1 and claims",
+        ),
+        // The series from 0 is no series from 1 of the same terms.
+        case(
+            "a series from 1 given the value of the sums from 0",
+            vec![edit(
+                SERIES_FILE,
+                Some("1.  Σ(k = 0 to ∞) t(k) = L\n    thm:series-value-from-zero, from H3".to_string()),
+                "1.  Σ(k = 0 to ∞) t(k) = L\n    thm:series-value, from H3".to_string(),
+            )],
+            "thm:series-value",
+        ),
+        case(
+            "a series' value with nothing saying its terms are real",
+            vec![edit(
+                SERIES_FILE,
+                Some("\n    requires (k ∈ ℕ₀ ↦ 1/2ᵏ) : ℕ₀ → ℝ: mun:function-into, from H3".to_string()),
+                String::new(),
+            )],
+            "asks for (the map sending k ∈ ℕ₀ to 1 / 2^k) : ℕ₀ → ℝ",
+        ),
+        case(
+            "a series whose define does not apply its terms to the letter it binds",
+            vec![edit(
+                "corpus/stdlib/sequences.proof",
+                Some("define series: Σ(k = m to ∞) t(k) is".to_string()),
+                "define series: Σ(k = m to ∞) t(j) is".to_string(),
+            )],
+            "define series",
+        ),
+        // An integrand's conditions are asked for every t between the ends.
+        case(
+            "an integral of 1/t with nothing saying t is not 0",
+            vec![edit(
+                INTEGRAL_FILE,
+                Some("\n    D1\n    requires for all t ∈ [a, b], t ≠ 0: from H3".to_string()),
+                "\n    D1".to_string(),
+            )],
+            "which asks",
+        ),
+        case(
+            "a map put for a function at a point outside its domain",
+            vec![edit(
+                "tests/elaborator/a-function-put-inside-its-domain.proof",
+                Some("  let x ∈ ℝ ∖ {0}  ".to_string()),
+                "  let x ∈ ℝ        ".to_string(),
+            )],
+            "puts another function for f at x, so it needs x ∈ ℝ ∖ {0}, and nothing it cites or requires says it",
+        ),
+        // Nothing says f has a value at every t from a to b.
+        case(
+            "an integral of a function whose domain may not hold the interval",
+            vec![edit(
+                "tests/elaborator/riemann-integral.proof",
+                Some(
+                    "  assume for all ε > 0, there exists δ > 0 such that [a, b] ⊆ the domain of f and for all n".to_string(),
+                ),
+                "  assume for all ε > 0, there exists δ > 0 such that for all n".to_string(),
+            )],
+            "def:has-integral",
+        ),
+        case(
+            "an integral restated with another end",
+            vec![edit(
+                INTEGRAL_FILE,
+                Some("1.  G(c) = ∫(a to c) f(t) dt".to_string()),
+                "1.  G(c) = ∫(c to a) f(t) dt".to_string(),
+            )],
+            "step 1",
+        ),
+        case(
+            "an integral whose define closes on another letter",
+            vec![edit(
+                "corpus/stdlib/integrals.proof",
+                Some("define integral: ∫(a to b) f(t) dt is".to_string()),
+                "define integral: ∫(a to b) f(t) ds is".to_string(),
+            )],
+            "define integral: the symbol of an integral is written as",
         ),
     ]
 }

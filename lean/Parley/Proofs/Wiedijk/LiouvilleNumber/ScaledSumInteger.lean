@@ -74,7 +74,7 @@ lemma scaled_sum_integer :
     have s6 : (2 ^ LeanBridges.Counting.factorial (n + 1) : ℤ) = (2 ^ LeanBridges.Counting.factorial n) ^ n.toNat * 2 ^ LeanBridges.Counting.factorial n := by
       calc (2 ^ LeanBridges.Counting.factorial (n + 1) : ℤ) = 2 ^ ((LeanBridges.Counting.factorial n : ℤ) * (n + 1)).toNat := by
             have e_nat : LeanBridges.Counting.factorial (n + 1) = ((LeanBridges.Counting.factorial n : ℤ) * (n + 1)).toNat := by (have h := s5; omega)
-            (have h := congrArg (fun t : ℕ => 2 ^ t) e_nat; push_cast at h ⊢; exact_mod_cast h)
+            (have h := congrArg (fun t : ℕ => ((2 ^ t) : ℤ)) e_nat; push_cast at h ⊢; exact_mod_cast h)
         _ = (2 ^ LeanBridges.Counting.factorial n) ^ (n + 1).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_of_power (a := (2 : ℤ)) (m := (LeanBridges.Counting.factorial n : ℤ)) (Nat.cast_nonneg _) (n := n + 1) (add_nonneg (le_of_lt (lt_of_lt_of_le zero_lt_one hK)) (by norm_num)))
         _ = (2 ^ LeanBridges.Counting.factorial n) ^ n.toNat * 2 ^ LeanBridges.Counting.factorial n := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (2 ^ LeanBridges.Counting.factorial n : ℤ)) (m := n) (le_of_lt (lt_of_lt_of_le zero_lt_one hK)))
     -- 7. algebra, from 4
@@ -90,7 +90,7 @@ lemma scaled_sum_integer :
     have s9 : ∃ m : ℤ, (m : ℚ) = (2 ^ LeanBridges.Counting.factorial n) ^ n.toNat * (2 ^ LeanBridges.Counting.factorial n * (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) + 1 := by
       have whole1 : ∃ m : ℤ, (m : ℚ) = 2 ^ LeanBridges.Counting.factorial n * (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) := by obtain ⟨m, hm⟩ := hIH; exact ⟨m, by exact_mod_cast hm⟩
       exact ⟨((2 ^ LeanBridges.Counting.factorial n) ^ n.toNat * (Classical.choose whole1 : ℤ) + 1), by (push_cast; simp only [Classical.choose_spec whole1])⟩
-    -- 10. substitute (2^(n!))^n·(2^(n!)·s(n)) + 1 = 2^((n + 1)!)·s(n + 1) (line 8) into line 9
+    -- 10. substitute (2^(n!))ⁿ·(2^(n!)·s(n)) + 1 = 2^((n + 1)!)·s(n + 1) (line 8) into line 9
     exact Eq.subst (motive := (fun t : ℚ => ∃ m : ℤ, (m : ℚ) = t)) s8.symm s9
 
 end Parley.Proofs.Wiedijk.LiouvilleNumber.ScaledSumInteger

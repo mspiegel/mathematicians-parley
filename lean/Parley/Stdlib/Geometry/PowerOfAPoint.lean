@@ -62,9 +62,9 @@ theorem power_of_a_point (A : ℂ) (B : ℂ) (P : ℂ) (O : ℂ) (hH5 : Sbtw ℝ
   have s1 : A ≠ B := by exact (Parley.Items.Stdlib.Geometry.mun_between_ends_apart (R := P) (S := A) (T := B) hH5)
   -- 2. obtain M: mun:midpoint-exists, from 1
   obtain ⟨M, s2a, s2b⟩ := (Parley.Items.Stdlib.Geometry.mun_midpoint_exists (A := A) (B := B) s1)
-  -- 3. def:midpoint, from 2
-  have s3a : Sbtw ℝ A M B := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := B) (M := M))).mp s2b).1
-  have s3b : dist A M = dist M B := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := B) (M := M))).mp s2b).2
+  -- 3. D3, from 2
+  have s3a : Sbtw ℝ A M B := s2b.1
+  have s3b : dist A M = dist M B := s2b.2
   -- 4. mun:between-apart R := M, S := A, T := B, from 3
   have s4a : A ≠ M := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := M) (S := A) (T := B) s3a)
   have s4b : B ≠ M := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_2 (R := M) (S := A) (T := B) s3a)
@@ -117,28 +117,28 @@ theorem power_of_a_point (A : ℂ) (B : ℂ) (P : ℂ) (O : ℂ) (hH5 : Sbtw ℝ
         · skip
           -- 8.12.4. mun:between-collinear R := M, S := A, T := B, from 3
           have s8_12_4 : Collinear ℝ {B, M, A} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := M) (S := A) (T := B) s3a)
-          -- 8.12.5. def:on-line P := M, from 1, 8.12.4
-          have s8_12_5 : M ∈ LeanBridges.Geometry.line A B := ((Parley.Items.Stdlib.Geometry.def_on_line (A := A) (B := B) (P := M) s1)).mpr (by (have h := s8_12_4; rw [LeanBridges.Geometry.collinear_rot_312 B M A] at h; exact h) : Collinear ℝ {A, B, M})
+          -- 8.12.5. D4 P := M, from 8.12.4
+          have s8_12_5 : Collinear ℝ {A, B, M} := (by (have h := s8_12_4; rw [LeanBridges.Geometry.collinear_rot_312 B M A] at h; exact h) : Collinear ℝ {A, B, M})
           -- 8.12.6. mun:between-collinear R := P, S := A, T := B, from H5
           have s8_12_6 : Collinear ℝ {B, P, A} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := P) (S := A) (T := B) hH5)
-          -- 8.12.7. def:on-line, from 1, 8.12.6
-          have s8_12_7 : P ∈ LeanBridges.Geometry.line A B := ((Parley.Items.Stdlib.Geometry.def_on_line (A := A) (B := B) (P := P) s1)).mpr (by (have h := s8_12_6; rw [LeanBridges.Geometry.collinear_rot_312 B P A] at h; exact h) : Collinear ℝ {A, B, P})
+          -- 8.12.7. D4, from 8.12.6
+          have s8_12_7 : Collinear ℝ {A, B, P} := (by (have h := s8_12_6; rw [LeanBridges.Geometry.collinear_rot_312 B P A] at h; exact h) : Collinear ℝ {A, B, P})
           -- 8.12.8. mun:on-line-ends, from 1
-          have s8_12_8a : A ∈ LeanBridges.Geometry.line A B := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := A) (B := B) s1)
-          have s8_12_8b : B ∈ LeanBridges.Geometry.line A B := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := A) (B := B) s1)
+          have s8_12_8a : Collinear ℝ {A, B, A} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := A) (B := B) s1)
+          have s8_12_8b : Collinear ℝ {A, B, B} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := A) (B := B) s1)
           -- 8.12.9. mun:on-line-other X := M, Y := B, Z := P, from 1, 4, 8.12.5, 8.12.7, 8.12.8
-          have s8_12_9 : P ∈ LeanBridges.Geometry.line M B := by exact (Parley.Stdlib.Geometry.OnLineOther.on_line_other (A := A) (B := B) (X := M) (Y := B) (Z := P) s1 (Ne.symm s4b) s8_12_5 s8_12_8b s8_12_7)
+          have s8_12_9 : Collinear ℝ {M, B, P} := by exact (Parley.Stdlib.Geometry.OnLineOther.on_line_other (A := A) (B := B) (X := M) (Y := B) (Z := P) s1 (Ne.symm s4b) s8_12_5 s8_12_8b s8_12_7)
           -- 8.12.10. mun:right-angle-triangle P := O, Q := M, R := B, from C2, 4, 8.4, 8.5
           have s8_12_10 : LeanBridges.Geometry.Triangle O M B := by exact (Parley.Items.Stdlib.Geometry.mun_right_angle_triangle (P := O) (Q := M) (R := B) hC2 s4b s8_5 (Ne.symm s8_4))
           -- 8.12.11. mun:triangle-not-on-line P := O, Q := M, R := B, from 8.12.10
-          have s8_12_11 : ¬ O ∈ LeanBridges.Geometry.line M B := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := O) (Q := M) (R := B) s8_12_10)
-          -- 8.12.12. mun:on-off-apart A := M, X := P, Y := O, from 8.12.9, 8.12.11
-          have s8_12_12 : P ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := M) (B := B) (X := P) (Y := O) s8_12_9 s8_12_11)
+          have s8_12_11 : ¬ Collinear ℝ {M, B, O} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := O) (Q := M) (R := B) s8_12_10)
+          -- 8.12.12. mun:on-off-apart A := M, X := P, Y := O, from 4, 8.12.9, 8.12.11
+          have s8_12_12 : P ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := M) (B := B) (X := P) (Y := O) (Ne.symm s4b) s8_12_9 s8_12_11)
           -- 8.12.13. mun:off-line-along A := M, X := P, P := O, from C4, 4, 8.12.9, 8.12.11
-          have s8_12_13 : ¬ O ∈ LeanBridges.Geometry.line M P := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := M) (B := B) (X := P) (P := O) (Ne.symm s4b) s8_12_9 hC4 s8_12_11)
+          have s8_12_13 : ¬ Collinear ℝ {M, P, O} := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := M) (B := B) (X := P) (P := O) (Ne.symm s4b) s8_12_9 hC4 s8_12_11)
           -- 8.12.14. mun:right-angle-along P := O, H := M, S := B, T := P, from 4, 8.4, 8.5, 8.12.9
-          have r2176_1 : LeanBridges.Geometry.Triangle O M P := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := O) (Q := M) (R := P) (Ne.symm hC4) s8_12_13)
-          have s8_12_14 : EuclideanGeometry.angle O M P = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Stdlib.Geometry.RightAngleAlong.right_angle_along (P := O) (H := M) (S := B) (T := P) r2176_1.1 s4b s8_5 s8_12_9 (Ne.symm r2176_1.2.1) (Ne.symm s8_4) r2176_1)
+          have r2198_1 : LeanBridges.Geometry.Triangle O M P := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := O) (Q := M) (R := P) (Ne.symm hC4) s8_12_13)
+          have s8_12_14 : EuclideanGeometry.angle O M P = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Stdlib.Geometry.RightAngleAlong.right_angle_along (P := O) (H := M) (S := B) (T := P) r2198_1.1 s4b s8_5 s8_12_9 (Ne.symm r2198_1.2.1) (Ne.symm s8_4) r2198_1)
           -- 8.12.15. mun:right-angle-triangle P := O, Q := M, R := P, from C2, C4, 8.12.12, 8.12.14
           have s8_12_15 : LeanBridges.Geometry.Triangle O M P := by exact (Parley.Items.Stdlib.Geometry.mun_right_angle_triangle (P := O) (Q := M) (R := P) hC2 hC4 s8_12_14 (Ne.symm s8_12_12))
           -- 8.12.16. thm:pythagoras A := O, B := P, C := M, from 8.12.14, 8.12.15

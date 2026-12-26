@@ -1,4 +1,4 @@
-import definition         stdlib/calculus/tends-to
+import definition         stdlib/sequences/sequence-limit
 import mundane theorem    stdlib/numbers/abs-nonneg
 import mundane theorem    stdlib/numbers/abs-real
 import mundane theorem    stdlib/numbers/abs-product
@@ -14,8 +14,8 @@ theorem constant-multiple-limit
   let a : ℕ → ℝ                                                       (H1)
   let c ∈ ℝ                                                           (H2)
   let L ∈ ℝ                                                           (H3)
-  assume a(n) → L as n → ∞                                            (H4)
-  then c·a(n) → c·L as n → ∞
+  assume lim(n → ∞) a(n) = L                                          (H4)
+  then lim(n → ∞) c·a(n) = c·L
 
 1.  |c| ≥ 0
     mun:abs-nonneg x := c
@@ -36,71 +36,67 @@ theorem constant-multiple-limit
     4.1.  ε/(|c| + 1) > 0
           mun:quotient-positive x := ε, y := |c| + 1, from A1, 2
 
-    4.2.  ε/(|c| + 1) ∈ ℝ
-          membership
-          requires |c| + 1 ≠ 0: from 3
+    4.2.  For all ε > 0, there exists N ∈ ℕ such that |a(n) − L| < ε for all n ≥ N.
+          def:sequence-limit, from H4
 
-    4.3.  For all ε > 0, there exists N ∈ ℕ such that |a(n) − L| < ε for all n ≥ N.
-          def:tends-to, from H4
-
-    4.4.  There exists N ∈ ℕ such that |a(n) − L| < ε/(|c| + 1) for all n ≥ N.
-          instantiate ε := ε/(|c| + 1) in line 4.3, from 4.1, 4.2
+    4.3.  There exists N ∈ ℕ such that |a(n) − L| < ε/(|c| + 1) for all n ≥ N.
+          instantiate ε := ε/(|c| + 1) in line 4.2, from 4.1
           requires |c| + 1 > 0: from 2
 
-    4.5.  N ∈ ℕ. |a(n) − L| < ε/(|c| + 1) for all n ≥ N.
-          obtain N from line 4.4
+    4.4.  N ∈ ℕ. |a(n) − L| < ε/(|c| + 1) for all n ≥ N.
+          obtain N from line 4.3
 
-    4.6.  For all n ≥ N, |c·a(n) − c·L| < ε.
+    4.5.  For all n ≥ N, |c·a(n) − c·L| < ε.
           proof
           let n ∈ ℕ                                                   (K2)
           assume n ≥ N                                                (A2)
 
-          4.6.1.  a(n) − L ∈ ℝ
+          4.5.1.  a(n) − L ∈ ℝ
                   membership, from H1
 
-          4.6.2.  |a(n) − L| ∈ ℝ
-                  mun:abs-real x := a(n) − L, from 4.6.1
+          4.5.2.  |a(n) − L| ∈ ℝ
+                  mun:abs-real x := a(n) − L, from 4.5.1
 
-          4.6.3.  |a(n) − L| < ε/(|c| + 1)
-                  instantiate n := n in line 4.5, from A2
+          4.5.3.  |a(n) − L| < ε/(|c| + 1)
+                  instantiate n := n in line 4.4, from A2
                   requires |c| + 1 > 0: from 2
 
-          4.6.4.  |a(n) − L| ≥ 0
-                  mun:abs-nonneg x := a(n) − L, from 4.6.1
+          4.5.4.  |a(n) − L| ≥ 0
+                  mun:abs-nonneg x := a(n) − L, from 4.5.1
 
-          4.6.5.  (|c| + 1)·|a(n) − L| < (|c| + 1)·(ε/(|c| + 1))
-                  mun:less-scaled x := |a(n) − L|, y := ε/(|c| + 1), c := |c| + 1, from 2, 4.6.2, 4.6.3
+          4.5.5.  (|c| + 1)·|a(n) − L| < (|c| + 1)·(ε/(|c| + 1))
+                  mun:less-scaled x := |a(n) − L|, y := ε/(|c| + 1), c := |c| + 1, from 2, 4.5.2, 4.5.3
 
-          4.6.6.  (|c| + 1)·(ε/(|c| + 1)) = ε
+          4.5.6.  (|c| + 1)·(ε/(|c| + 1)) = ε
                   algebra
                   requires |c| + 1 ≠ 0: from 3
 
-          4.6.7.  (|c| + 1)·|a(n) − L| = |c|·|a(n) − L| + |a(n) − L|
-                  algebra, from 4.6.2
+          4.5.7.  (|c| + 1)·|a(n) − L| = |c|·|a(n) − L| + |a(n) − L|
+                  algebra, from 4.5.2
 
-          4.6.8.  |c·(a(n) − L)| = |c|·|a(n) − L|
-                  mun:abs-product x := c, y := a(n) − L, from 4.6.1
+          4.5.8.  |c·(a(n) − L)| = |c|·|a(n) − L|
+                  mun:abs-product x := c, y := a(n) − L, from 4.5.1
 
-          4.6.9.  |c·a(n) − c·L| = |c|·|a(n) − L|
+          4.5.9.  |c·a(n) − c·L| = |c|·|a(n) − L|
                   substitute
-                    |c·(a(n) − L)| = |c|·|a(n) − L|      4.6.8
+                    |c·(a(n) − L)| = |c|·|a(n) − L|      4.5.8
                     |c·a(n) − c·L| = |c|·|a(n) − L|      algebra
                   requires a(n) ∈ ℝ: from H1
 
-          4.6.10. |c|·|a(n) − L| ≤ |c|·|a(n) − L| + |a(n) − L|
+          4.5.10. |c|·|a(n) − L| ≤ |c|·|a(n) − L| + |a(n) − L|
                   inequalities
-                    |a(n) − L| ≥ 0                                  4.6.4
+                    |a(n) − L| ≥ 0                                  4.5.4
                     |c|·|a(n) − L| + |a(n) − L| ≥ |c|·|a(n) − L|    adding |c|·|a(n) − L|
                     |c|·|a(n) − L| ≤ |c|·|a(n) − L| + |a(n) − L|    restate
-                  requires |a(n) − L| ∈ ℝ: from 4.6.2
+                  requires |a(n) − L| ∈ ℝ: from 4.5.2
 
-          4.6.11. |c·a(n) − c·L| < ε
-                  transitivity, from 4.6.9, 4.6.10, 4.6.7, 4.6.5, 4.6.6
-                  requires |a(n) − L| ∈ ℝ: from 4.6.2
+          4.5.11. |c·a(n) − c·L| < ε
+                  transitivity, from 4.5.9, 4.5.10, 4.5.7, 4.5.5, 4.5.6
+                  requires |a(n) − L| ∈ ℝ: from 4.5.2
                   requires |c| + 1 ≠ 0: from 3
 
-    4.7.  There exists N ∈ ℕ such that |c·a(n) − c·L| < ε for all n ≥ N.
-          exhibit, from 4.6
+    4.6.  There exists N ∈ ℕ such that |c·a(n) − c·L| < ε for all n ≥ N.
+          exhibit, from 4.5
 
-5.  c·a(n) → c·L as n → ∞
-    def:tends-to L := c·L, from 4
+5.  lim(n → ∞) c·a(n) = c·L
+    def:sequence-limit x := (n ∈ ℕ ↦ c·a(n)), L := c·L, from 4

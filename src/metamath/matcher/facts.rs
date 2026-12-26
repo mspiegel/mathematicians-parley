@@ -989,7 +989,7 @@ impl<'a> Elaborator<'a> {
     /// `rules::RANGE_WITHIN`). A letter bound over a number system with
     /// points taken out, x ∈ ℝ ∖ {0}, is in that system. None where the
     /// scope is no such frame.
-    fn index_in_system(
+    pub(in crate::metamath) fn index_in_system(
         &mut self,
         wanted: &Term,
         scope: &Rpn,
@@ -1037,49 +1037,6 @@ impl<'a> Elaborator<'a> {
             return Ok(self
                 .carried_within(&x_rpn, inside, &system_rpn, within, scope)?
                 .built());
-        }
-        // The integers from M on, the index of a series: from 1 they are ℕ
-        // (`elnnuz`), from 0 ℕ₀ (`elnn0uz`), and otherwise integers
-        // (`eluzelz`).
-        if let PhrasingKey { set: Some(f), at } = self.applied_key(range) {
-            if f == "cuz" {
-                let within = |inside: &str| t!(&x_rpn, inside, "wcel");
-                let at_range = t!(&x_rpn, &range_rpn, "wcel");
-                let (inside, made) = match at.as_deref() {
-                    Some(start @ ("c1" | "cc0")) => {
-                        let (inside, lemma) = match start {
-                            "c1" => ("cn", "elnnuz"),
-                            _ => ("cn0", "elnn0uz"),
-                        };
-                        let law = self.b.ap(lemma, &binds! {"N" => &x_rpn}, &[]);
-                        let made = self.b.ap(
-                            "sylibr",
-                            &binds! {"ph" => scope, "ps" => &at_range, "ch" => within(inside)},
-                            &[&held, &law],
-                        );
-                        (inside, made)
-                    }
-                    _ => {
-                        let start = self.rpn(&range.children()[0]);
-                        let start = match start.alone() {
-                            Some("cuz") => self.rpn(&range.children()[1]),
-                            _ => start,
-                        };
-                        let law = self.b.ap(
-                            "eluzelz",
-                            &binds! {"N" => &x_rpn, "M" => &start},
-                            &[],
-                        );
-                        (
-                            "cz",
-                            pf!(self.b; scope, at_range, within("cz"), held, law, "syl"),
-                        )
-                    }
-                };
-                return Ok(self
-                    .carried_within(&x_rpn, inside, &system_rpn, made, scope)?
-                    .built());
-            }
         }
         let Some(&rules::RangeWithin {
             system: inside,
@@ -1170,7 +1127,10 @@ impl<'a> Elaborator<'a> {
         }
         // A map is a function on the domain it writes, said once
         // (`SYNTAX.md`, a map), where each value its rule gives is a set
-        // (`mptfng`), as a define's function is (`define_on`).
+        // (`mptfng`), as a define's function is (`define_on`). A domain
+        // written with its bound letters chosen otherwise, the map's own
+        // letter kept apart from the domain's (`bound_apart`), is the same
+        // set by renaming (`letters_renamed`).
         if label == Some("wfn") && kids.len() == 2 && kids[0].label() == Some("cmpt") {
             let map = &kids[0];
             let (letter, over, rule) = (
@@ -1178,21 +1138,38 @@ impl<'a> Elaborator<'a> {
                 self.rpn(&map.children()[1]),
                 self.rpn(&map.children()[2]),
             );
-            if over == self.rpn(&kids[1]) {
+            let set = self.rpn(&kids[1]);
+            let renamed = match over == set {
+                true => None,
+                false => self.letters_renamed(&map.children()[1], &kids[1])?.built(),
+            };
+            if over == set || renamed.is_some() {
                 let every = t!(t!(rule, "cvv", "wcel"), letter, over, "wral");
                 let sets =
                     take!(self.settle(&self.to_term(&every), scope, facts, depth)?);
                 let map_rpn = self.rpn(map);
+                let on_over = t!(map_rpn, over, "wfn");
                 let on = self.b.ap(
                     "mptfng",
                     &binds! {"F" => &map_rpn, "x" => &letter, "A" => &over, "B" => &rule},
                     &[&self.b.ap("eqid", &binds! {"A" => &map_rpn}, &[])],
                 );
-                return Ok(Built(self.b.ap(
+                let held = self.b.ap(
                     "sylib",
-                    &binds! {"ph" => scope, "ps" => &every, "ch" => &rpn},
+                    &binds! {"ph" => scope, "ps" => &every, "ch" => &on_over},
                     &[&sets, &on],
-                )));
+                );
+                let Some(renamed) = renamed else {
+                    return Ok(Built(held));
+                };
+                let across = self.b.ap(
+                    "fneq2i",
+                    &binds! {"F" => &map_rpn, "A" => &over, "B" => &set},
+                    &[&renamed],
+                );
+                return Ok(Built(
+                    pf!(self.b; scope, on_over, rpn, held, pf!(self.b; t!(on_over, rpn, "wb"), scope, across, "a1i"), "mpbid"),
+                ));
             }
         }
         // A define's name is a function on the domain the define gives it,
@@ -1278,6 +1255,11 @@ impl<'a> Elaborator<'a> {
             // function's type, spending none of the depth.
             if lookup(rules::SYSTEMS, sys.alone().unwrap_or_default()).is_some() {
                 if let Some(found) = self.function_value(&s, &sys, scope, facts)? {
+                    return Ok(Built(found));
+                }
+                // An entry of a matrix a function gives, X(m)(i, j), as a
+                // define's rule at a letter of its own (`map_type`).
+                if let Some(found) = self.entry_of_value(&s, &sys, scope, facts)? {
                     return Ok(Built(found));
                 }
                 // A finite sum is a number because its terms are, spending

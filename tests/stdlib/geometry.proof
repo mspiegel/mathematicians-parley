@@ -278,7 +278,7 @@ theorem on-line
   then A, B, P are collinear
 
 1.  A, B, P are collinear
-    def:geometry-on-line, from H4, H5
+    def:geometry-on-line, from H4
 
 theorem perpendicular-by-right-angle
   let P be a point                                                    (H1)
@@ -878,10 +878,11 @@ theorem line
 theorem line-turned
   let A be a point                                                    (H1)
   let B be a point                                                    (H2)
+  assume A ≠ B                                                        (H3)
   then line AB = line BA
 
 1.  line AB = line BA
-    mun:geometry-line-turned
+    mun:geometry-line-turned, from H3
 
 theorem line-uniqueness
   let A be a point                                                    (H1)
@@ -1300,25 +1301,28 @@ theorem on-off-apart
   let B be a point                                                    (H2)
   let X be a point                                                    (H3)
   let Y be a point                                                    (H4)
-  assume X is on line AB                                              (H5)
-  assume Y is not on line AB                                          (H6)
+  assume A ≠ B                                                        (H5)
+  assume X is on line AB                                              (H6)
+  assume Y is not on line AB                                          (H7)
   then X ≠ Y
 
 1.  X ≠ Y
-    mun:geometry-on-off-apart, from H5, H6
+    mun:geometry-on-off-apart, from H5, H6, H7
 
 theorem off-line-through
   let R be a point                                                    (H1)
   let P be a point                                                    (H2)
   let S be a point                                                    (H3)
   let X be a point                                                    (H4)
-  assume S is not on line RP                                          (H5)
-  assume X is on line RS                                              (H6)
-  assume X ≠ R                                                        (H7)
+  assume R ≠ P                                                        (H5)
+  assume R ≠ S                                                        (H6)
+  assume S is not on line RP                                          (H7)
+  assume X is on line RS                                              (H8)
+  assume X ≠ R                                                        (H9)
   then X is not on line RP
 
 1.  X is not on line RP
-    mun:geometry-off-line-through, from H5, H6, H7
+    mun:geometry-off-line-through, from H5, H6, H7, H8, H9
 
 theorem line-crossing-between
   let R be a point                                                    (H1)
@@ -1364,11 +1368,12 @@ theorem off-line-swap
   let P be a point                                                    (H2)
   let Q be a point                                                    (H3)
   assume R ≠ P                                                        (H4)
-  assume Q is not on line RP                                          (H5)
+  assume R ≠ Q                                                        (H5)
+  assume Q is not on line RP                                          (H6)
   then P is not on line RQ
 
 1.  P is not on line RQ
-    mun:geometry-off-line-swap, from H4, H5
+    mun:geometry-off-line-swap, from H4, H5, H6
 
 theorem parallel-along
   let A be a point                                                    (H1)

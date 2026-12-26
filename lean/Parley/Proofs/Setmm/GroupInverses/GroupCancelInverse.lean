@@ -34,7 +34,7 @@ theorem group_cancel_inverse {G : Type*} [Group G] (a : G) (hH2 : a ∈ (Set.uni
   -- 2. axi:group-inverse, from H2
   have s2 : a * a⁻¹ = (1 : G) := by exact (Parley.Items.Stdlib.Groups.axi_group_inverse (G := G) (a := a) (Set.mem_univ _))
   -- 3. calculation
-  calc a * (a⁻¹ * b) = a * a⁻¹ * b := (Parley.Items.Stdlib.Groups.axi_group_associative (G := G) (a := a) (b := a⁻¹) (c := b) (Set.mem_univ _) (Set.mem_univ _) (Set.mem_univ _)).symm
+  calc a * (a⁻¹ * b) = a * a⁻¹ * b := by exact (Parley.Items.Stdlib.Groups.axi_group_associative (G := G) (a := a) (b := a⁻¹) (c := b) (Set.mem_univ _) (Set.mem_univ _) (Set.mem_univ _)).symm
     _ = (1 : G) * b := congrArg (fun t : G => t * b) s2
     _ = b := by exact (Parley.Proofs.Setmm.GroupInverses.GroupLeftIdentity.group_left_identity (G := G) (a := b) (Set.mem_univ _))
 

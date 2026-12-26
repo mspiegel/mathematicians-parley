@@ -14,7 +14,8 @@ use crate::formula::symbol::Symbol;
 use crate::matching;
 use crate::matching::{Binding, Meeting};
 use crate::notations::{
-    FOR_ALL, FUNCTION_TYPE, LOGICAL_NOT, MEMBERSHIP, POWERSET, THERE_IS, THERE_IS_SOME,
+    EMPTY_SET, FOR_ALL, FUNCTION_TYPE, LOGICAL_NOT, MEMBERSHIP, POWERSET, THERE_IS,
+    THERE_IS_SOME,
 };
 use crate::sorts::introduction::{Form, Introduction};
 
@@ -70,7 +71,7 @@ impl<'a> Proof<'a> {
             self.named.insert(n.clone(), names.clone());
             // Lean states each part as it takes it from the item, not as the
             // writer writes the page's claim: a part's statement is kept
-            // below, where it is the item's (`lean_body_parts`).
+            // below, where it is the item's (`stated_body`).
             let said = Self::claim_sentences(&claimed, &names)
                 .into_iter()
                 .map(|s| LineSentence { says: None, ..s })
@@ -185,29 +186,49 @@ impl<'a> Proof<'a> {
         // with that statement: what a step citing the line reads.
         let mut as_stated: Vec<(String, Printed)> = Vec::new();
         if !body.is_empty() {
-            if body.len() > conjunct_count(said, &self.writer) {
+            let said = matching::substitute_apart_by(
+                said,
+                &renamed,
+                &self.sources.grammar.binders(),
+            );
+            // Counted at the citation's values, as the page writes the
+            // sentences obtained: an "and" a phrase's meaning writes is
+            // known by the page's own sentence (`Writer::page_and_sides`).
+            let at_page = self.at_values(&said, &source.binding);
+            if body.len() > conjunct_count(&at_page, &self.writer) {
                 return Route::no(
                     "an obtain whose sentences are not the parts of its \"there is\"",
                 );
             }
-            let said = matching::substitute_apart_by(
-                said,
-                &renamed,
-                &self.sources.checked.grammar.binders(),
-            );
             // The parts as Lean states them, from the item's statement of
             // the "there is" (`Obtained::lean`), where it takes apart into
             // as many parts as the page's.
-            let stated: Vec<Printed> = source
+            let stated = source
                 .lean
                 .as_ref()
-                .map(|s| lean_body_parts(s, &step.just.obtained))
-                .filter(|p| p.len() == conjunct_count(&said, &self.writer))
-                .unwrap_or_default();
+                .and_then(|s| {
+                    stated_body(s, &step.just.obtained, &at_page, &self.writer)
+                })
+                .filter(|b| b.parts.len() == conjunct_count(&at_page, &self.writer));
             let values = self.set_values();
-            let mut lean_names = Vec::new();
+            // The names in the order Lean's pattern takes the parts, each by
+            // the place in the "there is" the checker found its sentence at
+            // (`ObtainedPart::owed`): "F(L) = 0. F is a polynomial." of an
+            // item that says them the other way round.
+            let mut lean_names: Vec<(usize, String)> = Vec::new();
             for (index, name) in body.iter().enumerate() {
                 let at = claimed.iter().zip(&names).find(|(_, n)| *n == name);
+                let owed_at = at
+                    .and_then(|((place, _, _), _)| {
+                        self.rec
+                            .obtained_parts
+                            .get(&step.just.line)?
+                            .iter()
+                            .filter(|p| p.sentence == *place)
+                            .map(|p| p.owed)
+                            .min()
+                    })
+                    .unwrap_or(index);
                 let page = at.map(|((_, _, p), _)| p.clone());
                 // The part of the "there is" the checker found the sentence
                 // to be (`ObtainedPart::owed`), as Lean states it.
@@ -221,7 +242,9 @@ impl<'a> Proof<'a> {
                         .filter(|p| p.sentence == *place)
                         .collect();
                     match found.as_slice() {
-                        [one] if one.part == 0 => self.stated_part(&stated, one),
+                        [one] if one.part == 0 => {
+                            self.stated_part(stated.as_ref()?, one)
+                        }
                         _ => None,
                     }
                 });
@@ -263,7 +286,7 @@ impl<'a> Proof<'a> {
                 let lean = match &owed {
                     Some(stated) => Some(stated.clone()),
                     None => self
-                        .recorded_part(step, index)
+                        .recorded_part(step, owed_at)
                         .and_then(|read| self.writer.formula(&read).built()),
                 };
                 let differs = match (&page, &lean, met) {
@@ -278,7 +301,7 @@ impl<'a> Proof<'a> {
                 match (differs, page, lean) {
                     (true, Some(says), Some(lean)) => {
                         let as_obtained = format!("{name}_obtained");
-                        lean_names.push(as_obtained.clone());
+                        lean_names.push((owed_at, as_obtained.clone()));
                         restated.push(Restated {
                             name: name.clone(),
                             says,
@@ -290,13 +313,16 @@ impl<'a> Proof<'a> {
                         });
                     }
                     _ => {
-                        lean_names.push(name.clone());
+                        lean_names.push((owed_at, name.clone()));
                         if let Some(stated) = owed {
                             as_stated.push((name.clone(), stated));
                         }
                     }
                 }
             }
+            lean_names.sort_by_key(|(owed_at, _)| *owed_at);
+            let lean_names: Vec<String> =
+                lean_names.into_iter().map(|(_, name)| name).collect();
             pattern.push(shaped_pattern(&said, &lean_names, &self.writer));
         }
         self.push_at(
@@ -332,13 +358,20 @@ impl<'a> Proof<'a> {
                 }
             }
             // As the record met the two where it met them otherwise than as
-            // written, and as Lean reads them otherwise.
+            // written, and as Lean reads them otherwise: the "there is"'s
+            // part is the second tree (`ObtainedPart::meeting`).
             let recorded = r
                 .met
                 .as_ref()
                 .filter(|m| m.turned || m.permuted || m.drops_identity());
             let direct = match recorded {
-                Some(m) => self.met_proof(from.clone(), &r.lean, &r.says, m),
+                Some(m) => self.met_proof(
+                    from.clone(),
+                    &r.lean,
+                    &r.says,
+                    m,
+                    matching::Tree::Second,
+                ),
                 None => self.proof_meeting(from.clone(), &r.lean, &r.says),
             };
             // A part turned that the two as they stand do not meet by: turned
@@ -435,15 +468,11 @@ impl<'a> Proof<'a> {
         claim: &Node,
         used: &[SaidUsed],
     ) -> Vec<NumberRule> {
-        let parts: Vec<String> = claim
-            .walk()
-            .iter()
-            .map(|n| self.writer.grammar.print(n))
-            .collect();
+        let parts: Vec<Node> = claim.walk();
         // A term standing where the Lean form of its notation reads it at ℝ,
         // the a^(p − 2) of (a^(p − 2)) mod p, is there at ℝ whatever type
         // the line naming its number says it in.
-        let mut real: Vec<(String, Node)> = Vec::new();
+        let mut real: Vec<Node> = Vec::new();
         // A claim Lean states in ℝ holds every term at ℝ, `L = (d·s(r))/d`
         // of a real L: a term computed in a narrower field, d·s(r) in ℚ,
         // whose line names its number there, is restated at ℝ.
@@ -459,7 +488,7 @@ impl<'a> Proof<'a> {
                     .built()
                     .is_some_and(|c| c < super::super::templates::Num::Real);
                 if narrower {
-                    real.push((self.writer.grammar.print(&n), n.clone()));
+                    real.push(n.clone());
                 }
             }
         }
@@ -478,46 +507,81 @@ impl<'a> Proof<'a> {
                 );
             }
             for arg in at_real {
-                real.push((self.writer.grammar.print(arg), arg.clone()));
+                real.push(arg.clone());
             }
         }
         let mut lines: Vec<&Printed> = Vec::new();
         let mut out = Vec::new();
         for u in used {
-            if !parts.contains(&u.term) || lines.contains(&&u.line.proof) {
+            let in_claim = parts.iter().any(|p| p.spelt_alike(&u.value));
+            if !in_claim || lines.contains(&&u.line.proof) {
                 continue;
             }
             lines.push(&u.line.proof);
             let spec = u.line.equation();
-            let at_real = real
-                .iter()
-                .find(|(printed, _)| *printed == u.term)
-                .and_then(|(_, node)| {
-                    let rule = self.spec_at_real(&u.line, spec.clone(), node)?;
-                    let lean = self
-                        .writer
-                        .number_fixed(node, super::super::templates::Num::Real);
-                    Some((rule, lean.built()))
-                });
+            let at_real =
+                real.iter()
+                    .find(|r| r.spelt_alike(&u.value))
+                    .and_then(|node| {
+                        let rule = self.spec_at_real(&u.line, spec.clone(), node)?;
+                        let lean = self
+                            .writer
+                            .number_fixed(node, super::super::templates::Num::Real);
+                        Some((rule, lean.built()))
+                    });
             // The term in its own type, as the line naming it states it.
             let (rule, lean) = match at_real {
                 Some(found) => found,
                 None => {
-                    let own = claim
-                        .walk()
-                        .into_iter()
-                        .find(|n| self.writer.grammar.print(n) == u.term)
-                        .and_then(|n| {
-                            let at = self.writer.carrier(&n).built()?;
-                            self.writer.number(&n, at).built()
-                        });
+                    let own =
+                        parts
+                            .iter()
+                            .find(|n| n.spelt_alike(&u.value))
+                            .and_then(|n| {
+                                let at = self.writer.carrier(n).built()?;
+                                self.writer.number(n, at).built()
+                            });
                     (spec, own)
                 }
             };
             out.push(NumberRule {
-                term: u.term.clone(),
+                term: u.value.clone(),
                 lean,
                 rule: super::super::tactics::backwards(rule),
+            });
+        }
+        out
+    }
+
+    /// `number_rules`, and each number of `used` the claim does not have, at
+    /// the term's own type: the rewrites that put the lines a step cites in
+    /// terms of the numbers its citation was given, c/k of a line `(a/k)² +
+    /// (b/k)² = (c/k)²` cited for a claim of a/k and b/k alone.
+    pub(super) fn line_number_rules(
+        &self,
+        claim: &Node,
+        used: &[SaidUsed],
+    ) -> Vec<NumberRule> {
+        let mut out = self.number_rules(claim, used);
+        let mut lines: Vec<&Printed> = used
+            .iter()
+            .filter(|u| out.iter().any(|r| r.term.spelt_alike(&u.value)))
+            .map(|u| &u.line.proof)
+            .collect();
+        for u in used {
+            if lines.contains(&&u.line.proof) {
+                continue;
+            }
+            lines.push(&u.line.proof);
+            let lean = self
+                .writer
+                .carrier(&u.value)
+                .built()
+                .and_then(|at| self.writer.number(&u.value, at).built());
+            out.push(NumberRule {
+                term: u.value.clone(),
+                lean,
+                rule: super::super::tactics::backwards(u.line.equation()),
             });
         }
         out
@@ -1369,6 +1433,23 @@ impl<'a> Proof<'a> {
         Route::Built(())
     }
 
+    /// What ∅ holds where a step claims something "for all x ∈ ∅", by what
+    /// it says of x (`Writer::held_as_used`); None where it claims no such
+    /// thing, or what it says gives x no type.
+    fn members_claimed(&self, step: &Step) -> Option<super::super::expr::Members> {
+        let sentences = step.claim.sentences();
+        sentences
+            .iter()
+            .filter_map(|s| self.rec.page.get(s))
+            .flat_map(|n| n.walk())
+            .find_map(|n| match (n.notation(), n.children()) {
+                (FOR_ALL, [x, set, body]) if set.notation() == EMPTY_SET => {
+                    self.writer.held_as_used(x, &[body])
+                }
+                _ => None,
+            })
+    }
+
     /// Whether an opening line lets the letter of an induction on parts,
     /// `Y ⊆ X`, read as Y ∈ 𝒫X.
     pub(super) fn lets_part_letter(&self, o: &Opener, letter: &str) -> bool {
@@ -1579,12 +1660,18 @@ impl<'a> Proof<'a> {
                                 &mut self.writer,
                                 node,
                             );
-                            self.intro(
-                                depth,
-                                vec![super::super::names::letter(&letter)],
-                                o.line,
-                                &spot,
-                            );
+                            // A "for all" states that its function maps the
+                            // one set into the other, `Set.MapsTo p Set.univ
+                            // Set.univ`, though Lean's types say it
+                            // (`quantified_over_functions`).
+                            let states_it = self
+                                .next_guard()
+                                .is_some_and(|g| maps_to_codomain(&g).is_some());
+                            let mut names = vec![super::super::names::letter(&letter)];
+                            if states_it {
+                                names.push(label.clone());
+                            }
+                            self.intro(depth, names, o.line, &spot);
                             continue;
                         }
                         // `let f : X → Y` between sets: the map and the fact
@@ -1597,6 +1684,12 @@ impl<'a> Proof<'a> {
                                 (f.is_name(), self.writer.function_between(from, to))
                             {
                                 self.writer.letters.insert(f.text().to_string(), ty);
+                                // Its domain is X, where a line speaks of
+                                // the domain of f (`record_domain`).
+                                super::super::statement::record_domain(
+                                    &mut self.writer,
+                                    node,
+                                );
                                 self.store(
                                     o.label.clone(),
                                     vec![LineSentence::only(
@@ -1629,6 +1722,11 @@ impl<'a> Proof<'a> {
                                 (false, _, _) => None,
                                 (true, POWERSET, [whole]) => {
                                     self.writer.set_members(whole).map(LetterType::Set)
+                                }
+                                // ∅, whose members the claim's "for all x ∈
+                                // ∅" says of what it says of x.
+                                (true, EMPTY_SET, _) => {
+                                    self.members_claimed(step).map(|m| m.letter())
                                 }
                                 (true, _, _) => {
                                     self.writer.members_of(set).map(|m| m.letter())
@@ -1907,8 +2005,7 @@ impl<'a> Proof<'a> {
                 | Meets::Ranges
                 | Meets::Entries
                 | Meets::Universe { .. }
-                | Meets::Casts { .. }
-                | Meets::Naturals,
+                | Meets::Casts { .. },
             )
             | None => {
                 return Route::no(format!(

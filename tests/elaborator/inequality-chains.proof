@@ -1,0 +1,28 @@
+theorem inequality-chain
+  note        A chain of inequalities is the inequalities between neighbours
+              joined by "and" from the left (SYNTAX.md), so a line claiming
+              one supplies each, and a claim written as one is the claim of
+              its parts.
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  assume 0 < x ≤ y < 1                                                (H3)
+  then 0 < y. y < 1.
+
+1.  0 < y
+    calculation
+      0 < x       H3
+        ≤ y       H3
+
+2.  0 < y < 1
+    join 1, H3
+
+theorem inequality-chain-going-down
+  note        A chain may go down, `>` and `≥` together, and stands inside
+              an "and" as its conjunction in brackets, which a restate
+              groups as the conjunction written out.
+  let x ∈ ℝ                                                           (H1)
+  assume x ≠ 0 and 2 > x ≥ 1                                          (H2)
+  then x ≠ 0 and 2 > x and x ≥ 1
+
+1.  x ≠ 0 and 2 > x and x ≥ 1
+    restate H2

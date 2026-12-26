@@ -1,206 +1,2664 @@
-import theorem            proofs/wiedijk/mean-value/mean-value
-import theorem            stdlib/calculus/area-function
-import theorem            stdlib/calculus/continuous-difference
-import theorem            stdlib/calculus/derivative-difference
-import mundane theorem    stdlib/calculus/integral-point
-import mundane theorem    stdlib/calculus/integral-real
 import definition         stdlib/calculus/interval
+import definition         stdlib/calculus/least-upper-bound
+import definition         stdlib/calculus/open
+import definition         stdlib/calculus/open-interval
+import definition         stdlib/calculus/upper-bound
+import definition         stdlib/continuity/continuous-on
+import definition         stdlib/derivatives/differentiable-at
+import definition         stdlib/derivatives/differentiable-on
+import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/integrals/division
+import definition         stdlib/integrals/has-integral
+import definition         stdlib/integrals/integral
+import definition         stdlib/numbers/abs
+import definition         stdlib/numbers/min
+import definition         stdlib/sets/intersection
+import definition         stdlib/sets/set-builder
+import definition         stdlib/sets/subset
+import axiom              stdlib/calculus/completeness
+import axiom              stdlib/reasoning/excluded-middle
 import mundane theorem    stdlib/calculus/interval-real
-import mundane theorem    stdlib/calculus/open-within-closed
+import theorem            stdlib/continuity/continuous-on-part
+import theorem            stdlib/continuity/extreme-value
+import theorem            stdlib/continuity/extreme-value-minimum
+import theorem            stdlib/continuity/uniformly-continuous
+import theorem            stdlib/derivatives/derivative-local
+import theorem            stdlib/derivatives/derivative-unique
+import mundane theorem    stdlib/derivatives/interval-member
+import mundane theorem    stdlib/derivatives/interval-shrinks
+import theorem            stdlib/derivatives/mean-value-on-part
+import mundane theorem    stdlib/derivatives/open-interval-open
+import mundane theorem    stdlib/derivatives/open-within-closed
+import mundane theorem    stdlib/functions/function-domain
 import mundane theorem    stdlib/functions/function-into
+import theorem            stdlib/integrals/integral-of-an-equal-function
+import theorem            stdlib/integrals/integral-value
+import mundane theorem    stdlib/numbers/abs-bounds
+import mundane theorem    stdlib/numbers/abs-difference-le
+import mundane theorem    stdlib/numbers/abs-difference-lt
+import mundane theorem    stdlib/numbers/abs-difference-swap
+import mundane theorem    stdlib/numbers/abs-nonneg
+import mundane theorem    stdlib/numbers/abs-positive
+import mundane theorem    stdlib/numbers/abs-product
+import mundane theorem    stdlib/numbers/abs-real
+import mundane theorem    stdlib/numbers/abs-zero
+import mundane theorem    stdlib/numbers/divide-le
+import mundane theorem    stdlib/numbers/le-cases
+import mundane theorem    stdlib/numbers/less-scaled
+import mundane theorem    stdlib/numbers/lt-min
+import mundane theorem    stdlib/numbers/min-le
+import mundane theorem    stdlib/numbers/min-real
+import mundane theorem    stdlib/numbers/multiply-le
+import mundane theorem    stdlib/numbers/multiply-le-nonneg
+import mundane theorem    stdlib/numbers/quotient-positive
+import mundane theorem    stdlib/numbers/unequal-cases
+import theorem            stdlib/reasoning/the-one
 import mundane theorem    stdlib/sets/in-subset
+import mundane theorem    stdlib/sets/set-builder-subset
+import mundane theorem    stdlib/sets/subset-self
+import mundane theorem    stdlib/sets/subset-transitive
+import mundane theorem    stdlib/sums/first-and-last
+import mundane theorem    stdlib/sums/step-ends
+import theorem            stdlib/sums/sum-abs-at-most
+import mundane theorem    stdlib/sums/sum-difference
+import theorem            stdlib/sums/sum-of-steps
+import mundane theorem    stdlib/sums/sum-real
+import mundane theorem    stdlib/sums/sum-scaled
+import mundane theorem    stdlib/sums/sum-termwise
 
-lemma zero-derivative-ends
-  note        A function whose derivative is 0 inside [a, b] takes the same
-              value at both ends: by the mean value theorem, its chord's
-              slope is a derivative, which is 0.
+define grows-under: h grows under f from a to x means
+       h(a) = 0 and for all u, v ∈ ℝ, for all M ∈ ℝ, if a ≤ u and u ≤ v and v ≤ x and for all w ∈ [u, v], f(w) ≤ M then h(v) − h(u) ≤ (v − u)·M,
+       where f is a function from numbers to numbers, h is a function from numbers to numbers    (D1)
+       reads h starts at 0 and rises over each piece by at most the length times any bound on f there
+
+define reached: y is reached at x under f from a to b means
+       there is h : [a, b] → ℝ with h grows under f from a to x and h(x) = y  (D2)
+       reads some function that starts at 0 and grows no faster than f reaches y at x
+
+define rises-with: g rises with f from a to b means
+       for all s, t ∈ [a, b], for all m, M ∈ ℝ,
+       if s ≤ t and for all w ∈ [s, t], m ≤ f(w) ≤ M then (t − s)·m ≤ g(t) − g(s) ≤ (t − s)·M.
+       f is a function from numbers to numbers.
+       g is a function from numbers to numbers.                         (D3)
+       reads over each piece g rises by between the length times a lower bound on f and the length times an upper bound
+
+lemma interval-within
+  note        The interval between two points of [a, b] lies in [a, b].
   let a ∈ ℝ                                                           (H1)
   let b ∈ ℝ                                                           (H2)
-  assume a < b                                                        (H3)
-  let H : [a, b] → ℝ                                                  (H4)
-  assume H is continuous on [a, b]                                    (H5)
-  assume H is differentiable on (a, b)                                (H6)
-  assume for all x ∈ (a, b), H′(x) = 0                                (H7)
-  then H(b) = H(a)
+  let u ∈ [a, b]                                                      (H3)
+  let v ∈ [a, b]                                                      (H4)
+  then [u, v] ⊆ [a, b]
 
-1.  a ∈ [a, b]
-    def:interval x := a
-    requires a ≤ a: inequalities
-    requires a ≤ b: weakening, from H3
+1.  u ∈ ℝ and a ≤ u and u ≤ b
+    def:interval x := u, from H3
 
-2.  b ∈ [a, b]
-    def:interval x := b
-    requires a ≤ b: weakening, from H3
-    requires b ≤ b: inequalities
+2.  v ∈ ℝ and a ≤ v and v ≤ b
+    def:interval x := v, from H4
 
-3.  c ∈ (a, b). H′(c) = (H(b) − H(a))/(b − a).
-    obtain c: thm:mean-value f := H, from H3, H5, H6
-    requires 0 < b − a: adding −a, from H3
+3.  For all x ∈ [u, v], x ∈ [a, b].
+    proof
+    let x ∈ [u, v]                                                    (K1)
 
-4.  (H(b) − H(a))/(b − a) = 0
+    3.1.  x ∈ ℝ and u ≤ x and x ≤ v
+          def:interval a := u, b := v, from K1
+
+    3.2.  a ≤ x
+          transitivity, from 1, 3.1
+
+    3.3.  x ≤ b
+          transitivity, from 2, 3.1
+
+    3.4.  x ∈ [a, b]
+          def:interval, from 3.2, 3.3
+
+4.  [u, v] ⊆ [a, b]
+    def:subset, from 3
+
+lemma change-over-pieces
+  note        The changes of G from each point of a division to the next add
+              up to its change from the first point to the last.
+  let X be a set                                                      (H1)
+  let G : X → ℝ                                                       (H2)
+  let n ∈ ℕ                                                           (H3)
+  let p : {0, …, n} → X                                               (H4)
+  then Σ(k = 1 to n) (G(p(k)) − G(p(k − 1))) = G(p(n)) − G(p(0))
+
+let q(k) = G(p(k)), for k ∈ {0, …, n}                                  (D4)
+    reads the value at the k-th point
+
+1.  For all k ∈ {0, …, n}, q(k) ∈ ℝ.
+    proof
+    let k ∈ {0, …, n}                                                 (K1)
+
+    1.1.  G(p(k)) ∈ ℝ
+          membership, from H2
+          requires p(k) ∈ X: from H4, K1
+
+    1.2.  q(k) ∈ ℝ
+          membership, from D4, K1, 1.1
+
+2.  q : {0, …, n} → ℝ
+    mun:function-into, from 1
+    requires q is a function on {0, …, n}: from D4
+
+3.  For all k ∈ {1, …, n}, G(p(k)) − G(p(k − 1)) = q(k) − q(k − 1).
+    proof
+    let k ∈ {1, …, n}                                                 (K2)
+
+    3.1.  k ∈ {0, …, n}. k − 1 ∈ {0, …, n}.
+          mun:step-ends, from K2
+
+    3.2.  G(p(k)) − G(p(k − 1)) = q(k) − q(k − 1)
+          calculation
+            G(p(k)) − G(p(k − 1)) = q(k) − G(p(k − 1))      D4
+                                  = q(k) − q(k − 1)         D4
+          requires k ∈ {0, …, n}: from 3.1
+          requires k − 1 ∈ {0, …, n}: from 3.1
+
+4.  For all k ∈ {1, …, n}, q(k) − q(k − 1) ∈ ℝ.
+    proof
+    let k ∈ {1, …, n}                                                 (K3)
+
+    4.1.  k ∈ {0, …, n}. k − 1 ∈ {0, …, n}.
+          mun:step-ends, from K3
+
+    4.2.  q(k) − q(k − 1) ∈ ℝ
+          membership, from 2, 4.1
+
+5.  For all k ∈ {1, …, n}, G(p(k)) − G(p(k − 1)) ∈ ℝ.
+    proof
+    let k ∈ {1, …, n}                                                 (K4)
+
+    5.1.  k ∈ {0, …, n}. k − 1 ∈ {0, …, n}.
+          mun:step-ends, from K4
+
+    5.2.  G(p(k)) − G(p(k − 1)) ∈ ℝ
+          membership, from H2
+          requires p(k) ∈ X: from H4, 5.1
+          requires p(k − 1) ∈ X: from H4, 5.1
+
+6.  0 ∈ {0, …, n}. n ∈ {0, …, n}.
+    mun:first-and-last
+
+7.  Σ(k = 1 to n) (G(p(k)) − G(p(k − 1))) = G(p(n)) − G(p(0))
     calculation
-      (H(b) − H(a))/(b − a) = H′(c)                            3
-                            = 0                                instantiate x := c in H7, from 3
-    requires 0 < b − a: adding −a, from H3
+      Σ(k = 1 to n) (G(p(k)) − G(p(k − 1))) = Σ(k = 1 to n) (q(k) − q(k − 1))      mun:sum-termwise a := 1, b := n, from 3, 4, 5
+                                            = q(n) − q(0)                          thm:sum-of-steps u := q, from 2
+                                            = G(p(n)) − q(0)                       D4
+                                            = G(p(n)) − G(p(0))                    D4
+    requires 0 ∈ {0, …, n}: from 6
+    requires n ∈ {0, …, n}: from 6
 
-5.  b − a > 0
-    inequalities
-      a < b                  H3
-      0 < b − a              adding −a
-      b − a > 0              restate
+lemma length-of-the-pieces
+  note        The lengths of the pieces add up to the length of the whole.
+  let X ⊆ ℝ                                                           (H1)
+  let n ∈ ℕ                                                           (H2)
+  let p : {0, …, n} → X                                               (H3)
+  then Σ(k = 1 to n) (p(k) − p(k − 1)) = p(n) − p(0)
 
-6.  H(b) = H(a)
-    algebra, from 4
-    requires b − a ≠ 0: weakening, from 5
-    requires H(a) ∈ ℝ: from H4, 1
-    requires H(b) ∈ ℝ: from H4, 2
+let q(k) = p(k), for k ∈ {0, …, n}                                     (D4)
+    reads the value at the k-th point
 
-theorem fundamental-calculus
-  note        The integral of f from a to b is F(b) − F(a), for F an
-              antiderivative of f. The area function G, the integral from a
-              up to x, has derivative f, as F does; so G − F has derivative 0
-              and takes one value at a and at b, and G(a) = 0.
+1.  For all k ∈ {0, …, n}, q(k) ∈ ℝ.
+    proof
+    let k ∈ {0, …, n}                                                 (K1)
+
+    1.1.  p(k) ∈ ℝ
+          mun:in-subset, from H1
+          requires p(k) ∈ X: from H3, K1
+
+    1.2.  q(k) ∈ ℝ
+          membership, from D4, K1, 1.1
+
+2.  q : {0, …, n} → ℝ
+    mun:function-into, from 1
+    requires q is a function on {0, …, n}: from D4
+
+3.  For all k ∈ {1, …, n}, p(k) − p(k − 1) = q(k) − q(k − 1).
+    proof
+    let k ∈ {1, …, n}                                                 (K2)
+
+    3.1.  k ∈ {0, …, n}. k − 1 ∈ {0, …, n}.
+          mun:step-ends, from K2
+
+    3.2.  p(k) − p(k − 1) = q(k) − q(k − 1)
+          calculation
+            p(k) − p(k − 1) = q(k) − p(k − 1)      D4
+                            = q(k) − q(k − 1)      D4
+          requires k ∈ {0, …, n}: from 3.1
+          requires k − 1 ∈ {0, …, n}: from 3.1
+
+4.  For all k ∈ {1, …, n}, q(k) − q(k − 1) ∈ ℝ.
+    proof
+    let k ∈ {1, …, n}                                                 (K3)
+
+    4.1.  k ∈ {0, …, n}. k − 1 ∈ {0, …, n}.
+          mun:step-ends, from K3
+
+    4.2.  q(k) − q(k − 1) ∈ ℝ
+          membership, from 2, 4.1
+
+5.  For all k ∈ {1, …, n}, p(k) − p(k − 1) ∈ ℝ.
+    proof
+    let k ∈ {1, …, n}                                                 (K4)
+
+    5.1.  k ∈ {0, …, n}. k − 1 ∈ {0, …, n}.
+          mun:step-ends, from K4
+
+    5.2.  p(k) ∈ ℝ
+          mun:in-subset, from H1
+          requires p(k) ∈ X: from H3, 5.1
+
+    5.3.  p(k − 1) ∈ ℝ
+          mun:in-subset, from H1
+          requires p(k − 1) ∈ X: from H3, 5.1
+
+    5.4.  p(k) − p(k − 1) ∈ ℝ
+          membership, from 5.2, 5.3
+
+6.  0 ∈ {0, …, n}. n ∈ {0, …, n}.
+    mun:first-and-last
+
+7.  Σ(k = 1 to n) (p(k) − p(k − 1)) = p(n) − p(0)
+    calculation
+      Σ(k = 1 to n) (p(k) − p(k − 1)) = Σ(k = 1 to n) (q(k) − q(k − 1))      mun:sum-termwise a := 1, b := n, from 3, 4, 5
+                                      = q(n) − q(0)                          thm:sum-of-steps u := q, from 2
+                                      = p(n) − q(0)                          D4
+                                      = p(n) − p(0)                          D4
+    requires 0 ∈ {0, …, n}: from 6
+    requires n ∈ {0, …, n}: from 6
+
+lemma piece-close-to-change
+  note        On a piece [u, v] the change of F is f(ξ)·(v − u) for some ξ
+              inside, by the mean value theorem. s and ξ are less than δ
+              apart, so f(s) is within η of f(ξ).
   let a ∈ ℝ                                                           (H1)
   let b ∈ ℝ                                                           (H2)
-  assume a < b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H3)
+  let F : [a, b] → ℝ                                                  (H4)
+  assume F is continuous on [a, b]                                    (H5)
+  assume for all x ∈ (a, b), F has derivative f(x) at x               (H6)
+  let η ∈ ℝ                                                           (H7)
+  let δ ∈ ℝ                                                           (H8)
+  assume for all x, y ∈ [a, b], if |x − y| < δ then |f(x) − f(y)| < η    (H9)
+  let u ∈ [a, b]                                                      (H10)
+  let v ∈ [a, b]                                                      (H11)
+  let s ∈ [a, b]                                                      (H12)
+  assume u ≤ s                                                        (H13)
+  assume s ≤ v                                                        (H14)
+  assume v − u < δ                                                    (H15)
+  then |f(s)·(v − u) − (F(v) − F(u))| ≤ η·(v − u)
+
+1.  u ∈ ℝ and a ≤ u and u ≤ b
+    def:interval x := u, from H10
+
+2.  v ∈ ℝ and a ≤ v and v ≤ b
+    def:interval x := v, from H11
+
+3.  F(u) ∈ ℝ
+    membership, from H4, H10
+
+4.  F(v) ∈ ℝ
+    membership, from H4, H11
+
+5.  f(s) ∈ ℝ
+    membership, from H3, H12
+
+6.  u ≤ v
+    transitivity, from H13, H14
+
+7.  u < v or u = v
+    mun:le-cases x := u, y := v, from 6
+
+8.  |f(s)·(v − u) − (F(v) − F(u))| ≤ η·(v − u)
+    cases, from 7
+
+    case
+    assume u < v                                                      (C1)
+
+    8.1.  [u, v] ⊆ [a, b]
+          lem:interval-within, from H10, H11
+
+    8.2.  [a, b] ⊆ ℝ
+          mun:interval-real
+
+    8.3.  F is continuous on [u, v]
+          thm:continuous-on-part D := [a, b], E := [u, v], f := F, from H5, 8.1, 8.2
+
+    8.4.  For all x ∈ (u, v), x ∈ (a, b).
+          proof
+          let x ∈ (u, v)                                              (K1)
+
+          8.4.1.  u < x and x < v
+                  def:open-interval a := u, b := v, from K1
+
+          8.4.2.  a < x
+                  transitivity, from 1, 8.4.1
+
+          8.4.3.  x < b
+                  transitivity, from 2, 8.4.1
+
+          8.4.4.  x ∈ (a, b)
+                  def:open-interval, from 8.4.2, 8.4.3
+
+    8.5.  For all x ∈ (u, v), F is differentiable at x.
+          proof
+          let x ∈ (u, v)                                              (K2)
+
+          8.5.1.  x ∈ (a, b)
+                  instantiate x := x in line 8.4, from K2
+
+          8.5.2.  F has derivative f(x) at x
+                  instantiate x := x in H6, from 8.5.1
+
+          8.5.3.  x ∈ [a, b]
+                  mun:in-subset, from 8.5.1
+                  requires (a, b) ⊆ [a, b]: mun:open-within-closed
+
+          8.5.4.  F is differentiable at x
+                  def:differentiable-at f := F, from 8.5.2
+                  requires f(x) ∈ ℝ: from H3, 8.5.3
+
+    8.6.  F is differentiable on (u, v)
+          def:differentiable-on, from 8.5
+
+    8.7.  v − u > 0
+          inequalities
+            u < v          C1
+            0 < v − u      adding −u
+            v − u > 0      restate
+
+    8.8.  v − u ≠ 0
+          inequalities
+            v − u > 0      8.7
+            v − u ≠ 0      weakening
+
+    8.9.  ξ ∈ (u, v). F has derivative (F(v) − F(u))/(v − u) at ξ.
+          obtain ξ: thm:mean-value-on-part D := [a, b], a := u, b := v, f := F, from C1, 8.1, 8.2, 8.3, 8.6
+          requires v − u ≠ 0: from 8.8
+
+    8.10. ξ ∈ (a, b)
+          instantiate x := ξ in line 8.4, from 8.9
+
+    8.11. F has derivative f(ξ) at ξ
+          instantiate x := ξ in H6, from 8.10
+
+    8.12. ξ ∈ [a, b]
+          mun:in-subset, from 8.10
+          requires (a, b) ⊆ [a, b]: mun:open-within-closed
+
+    8.13. f(ξ) ∈ ℝ
+          membership, from H3, 8.12
+
+    8.14. (F(v) − F(u))/(v − u) ∈ ℝ
+          membership, from 3, 4, 8.8
+
+    8.15. (F(v) − F(u))/(v − u) = f(ξ)
+          thm:derivative-unique D := [a, b], f := F, c := ξ, L := (F(v) − F(u))/(v − u), M := f(ξ), from 8.2, 8.9, 8.11, 8.13, 8.14
+          requires v − u ≠ 0: from 8.8
+
+    8.16. F(v) − F(u) = f(ξ)·(v − u)
+          algebra, from 8.8, 8.15
+          requires F(v) ∈ ℝ: from 4
+          requires F(u) ∈ ℝ: from 3
+
+    8.17. u < ξ and ξ < v
+          def:open-interval a := u, b := v, x := ξ, from 8.9
+
+    8.18. v < u + δ
+          inequalities
+            v − u < δ      H15
+            v < u + δ      adding u
+
+    8.19. u + δ < ξ + δ
+          inequalities
+            u < ξ              8.17
+            u + δ < ξ + δ      adding δ
+
+    8.20. s < ξ + δ
+          calculation
+            s ≤ v              H14
+              < u + δ          8.18
+              < ξ + δ          8.19
+
+    8.21. ξ < u + δ
+          transitivity, from 8.17, 8.18
+
+    8.22. ξ − δ < u
+          inequalities
+            ξ < u + δ      8.21
+            ξ − δ < u      adding −δ
+
+    8.23. ξ − δ < s
+          transitivity, from H13, 8.22
+
+    8.24. |s − ξ| < δ
+          mun:abs-difference-lt x := s, c := ξ, from 8.20, 8.23
+
+    8.25. |f(s) − f(ξ)| < η
+          instantiate x := s, y := ξ in H9, from H12, 8.12, 8.24
+
+    8.26. |f(s) − f(ξ)| ∈ ℝ
+          mun:abs-real x := f(s) − f(ξ)
+          requires f(s) − f(ξ) ∈ ℝ: membership, from 5, 8.13
+
+    8.27. |f(s) − f(ξ)| ≤ η
+          inequalities
+            |f(s) − f(ξ)| < η      8.25
+            |f(s) − f(ξ)| ≤ η      weakening
+          requires |f(s) − f(ξ)| ∈ ℝ: from 8.26
+
+    8.28. (v − u)·|f(s) − f(ξ)| ≤ (v − u)·η
+          mun:multiply-le x := |f(s) − f(ξ)|, y := η, c := v − u, from 8.7, 8.27
+          requires |f(s) − f(ξ)| ∈ ℝ: from 8.26
+
+    8.29. |v − u| = v − u
+          def:abs x := v − u
+          requires v − u ≥ 0: weakening, from 8.7
+
+    8.30. f(s)·(v − u) − f(ξ)·(v − u) = (v − u)·(f(s) − f(ξ))
+          algebra
+          requires f(s) ∈ ℝ: from 5
+          requires f(ξ) ∈ ℝ: from 8.13
+
+    8.31. |f(s)·(v − u) − (F(v) − F(u))| ≤ η·(v − u)
+          calculation
+            |f(s)·(v − u) − (F(v) − F(u))| = |f(s)·(v − u) − f(ξ)·(v − u)|      substitute line 8.16
+                                           = |(v − u)·(f(s) − f(ξ))|            substitute line 8.30
+                                           = |v − u|·|f(s) − f(ξ)|              mun:abs-product x := v − u, y := f(s) − f(ξ)
+                                           = (v − u)·|f(s) − f(ξ)|              substitute line 8.29
+                                           ≤ (v − u)·η                          8.28
+                                           = η·(v − u)                          algebra
+          requires f(s) − f(ξ) ∈ ℝ: membership, from 5, 8.13
+
+    case
+    assume u = v                                                      (C2)
+
+    8.32. f(s)·(v − u) − (F(v) − F(u)) = 0
+          calculation
+            f(s)·(v − u) − (F(v) − F(u)) = f(s)·(v − v) − (F(v) − F(v))      substitute C2
+                                         = 0                                 algebra
+          requires f(s) ∈ ℝ: from 5
+          requires F(v) ∈ ℝ: from 4
+
+    8.33. 0 = η·(v − u)
+          algebra, from C2
+
+    8.34. 0 ≤ η·(v − u)
+          inequalities
+            0 = η·(v − u)      8.33
+            0 ≤ η·(v − u)      weakening
+
+    8.35. |f(s)·(v − u) − (F(v) − F(u))| ≤ η·(v − u)
+          calculation
+            |f(s)·(v − u) − (F(v) − F(u))| = |0|              substitute line 8.32
+                                           = 0                mun:abs-zero
+                                           ≤ η·(v − u)        8.34
+
+lemma sum-close-to-change
+  note        Each term of the sum is within η times its piece's length of
+              the change of F on that piece. The changes add up to
+              F(b) − F(a) and the lengths to b − a.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let f : [a, b] → ℝ                                                  (H3)
+  let F : [a, b] → ℝ                                                  (H4)
+  assume F is continuous on [a, b]                                    (H5)
+  assume for all x ∈ (a, b), F has derivative f(x) at x               (H6)
+  let η ∈ ℝ                                                           (H7)
+  let δ ∈ ℝ                                                           (H8)
+  assume for all x, y ∈ [a, b], if |x − y| < δ then |f(x) − f(y)| < η    (H9)
+  let n ∈ ℕ                                                           (H10)
+  let p : {0, …, n} → [a, b]                                          (H11)
+  let t : {1, …, n} → [a, b]                                          (H12)
+  assume p cuts a to b into n pieces shorter than δ                   (H13)
+  assume for all k ∈ {1, …, n}, p(k − 1) ≤ t(k) ≤ p(k)                (H14)
+  let ε ∈ ℝ                                                           (H15)
+  assume η·(b − a) < ε                                                (H16)
+  then |Σ(k = 1 to n) f(t(k))·(p(k) − p(k − 1)) − (F(b) − F(a))| < ε
+
+1.  p(0) = a and p(n) = b and for all k ∈ {1, …, n}, 0 ≤ p(k) − p(k − 1) < δ
+    def:division, from H13
+
+2.  [a, b] ⊆ ℝ
+    mun:interval-real
+
+3.  For all k ∈ {1, …, n}, k ∈ {0, …, n}.
+    proof
+    let k ∈ {1, …, n}                                                 (K1)
+
+    3.1.  k ∈ {0, …, n}
+          mun:step-ends, from K1
+
+4.  For all k ∈ {1, …, n}, k − 1 ∈ {0, …, n}.
+    proof
+    let k ∈ {1, …, n}                                                 (K2)
+
+    4.1.  k − 1 ∈ {0, …, n}
+          mun:step-ends, from K2
+
+5.  For all k ∈ {0, …, n}, p(k) ∈ ℝ.
+    proof
+    let k ∈ {0, …, n}                                                 (K3)
+
+    5.1.  p(k) ∈ ℝ
+          mun:in-subset, from 2
+          requires p(k) ∈ [a, b]: from H11, K3
+
+6.  For all k ∈ {0, …, n}, F(p(k)) ∈ ℝ.
+    proof
+    let k ∈ {0, …, n}                                                 (K4)
+
+    6.1.  F(p(k)) ∈ ℝ
+          membership, from H4
+          requires p(k) ∈ [a, b]: from H11, K4
+
+7.  For all k ∈ {1, …, n}, p(k) − p(k − 1) ∈ ℝ.
+    proof
+    let k ∈ {1, …, n}                                                 (K5)
+
+    7.1.  p(k) ∈ ℝ
+          instantiate k := k in line 5
+          requires k ∈ {0, …, n}: from 3
+
+    7.2.  p(k − 1) ∈ ℝ
+          instantiate k := k − 1 in line 5
+          requires k − 1 ∈ {0, …, n}: from 4
+
+    7.3.  p(k) − p(k − 1) ∈ ℝ
+          membership, from 7.1, 7.2
+
+8.  For all k ∈ {1, …, n}, F(p(k)) − F(p(k − 1)) ∈ ℝ.
+    proof
+    let k ∈ {1, …, n}                                                 (K6)
+
+    8.1.  F(p(k)) ∈ ℝ
+          instantiate k := k in line 6
+          requires k ∈ {0, …, n}: from 3
+
+    8.2.  F(p(k − 1)) ∈ ℝ
+          instantiate k := k − 1 in line 6
+          requires k − 1 ∈ {0, …, n}: from 4
+
+    8.3.  F(p(k)) − F(p(k − 1)) ∈ ℝ
+          membership, from 8.1, 8.2
+
+9.  For all k ∈ {1, …, n}, f(t(k))·(p(k) − p(k − 1)) ∈ ℝ.
+    proof
+    let k ∈ {1, …, n}                                                 (K7)
+
+    9.1.  f(t(k)) ∈ ℝ
+          membership, from H3
+          requires t(k) ∈ [a, b]: from H12, K7
+
+    9.2.  f(t(k))·(p(k) − p(k − 1)) ∈ ℝ
+          membership, from 7, 9.1
+
+10. For all k ∈ {1, …, n}, |f(t(k))·(p(k) − p(k − 1)) − (F(p(k)) − F(p(k − 1)))| ≤ η·(p(k) − p(k − 1)).
+    proof
+    let k ∈ {1, …, n}                                                 (K8)
+
+    10.1. p(k − 1) ≤ t(k) and t(k) ≤ p(k)
+          instantiate k := k in H14, from K8
+
+    10.2. 0 ≤ p(k) − p(k − 1) and p(k) − p(k − 1) < δ
+          instantiate k := k in line 1, from K8
+
+    10.3. |f(t(k))·(p(k) − p(k − 1)) − (F(p(k)) − F(p(k − 1)))| ≤ η·(p(k) − p(k − 1))
+          lem:piece-close-to-change u := p(k − 1), v := p(k), s := t(k), from H5, H6, H9, 10.1, 10.2
+          requires p(k − 1) ∈ [a, b]: from H11, 4
+          requires p(k) ∈ [a, b]: from H11, 3
+          requires t(k) ∈ [a, b]: from H12, K8
+
+11. Σ(k = 1 to n) (p(k) − p(k − 1)) = b − a
+    calculation
+      Σ(k = 1 to n) (p(k) − p(k − 1)) = p(n) − p(0)      lem:length-of-the-pieces X := [a, b], from 2
+                                      = b − p(0)         substitute line 1
+                                      = b − a            substitute line 1
+
+12. Σ(k = 1 to n) (F(p(k)) − F(p(k − 1))) = F(b) − F(a)
+    calculation
+      Σ(k = 1 to n) (F(p(k)) − F(p(k − 1))) = F(p(n)) − F(p(0))      lem:change-over-pieces X := [a, b], G := F
+                                            = F(b) − F(p(0))         substitute line 1
+                                            = F(b) − F(a)            substitute line 1
+
+13. For all k ∈ {1, …, n}, f(t(k))·(p(k) − p(k − 1)) − (F(p(k)) − F(p(k − 1))) ∈ ℝ.
+    proof
+    let k ∈ {1, …, n}                                                 (K9)
+
+    13.1. f(t(k))·(p(k) − p(k − 1)) − (F(p(k)) − F(p(k − 1))) ∈ ℝ
+          membership, from 8, 9
+
+14. For all k ∈ {1, …, n}, η·(p(k) − p(k − 1)) ∈ ℝ.
+    proof
+    let k ∈ {1, …, n}                                                 (K10)
+
+    14.1. η·(p(k) − p(k − 1)) ∈ ℝ
+          membership, from 7
+
+15. |Σ(k = 1 to n) (f(t(k))·(p(k) − p(k − 1)) − (F(p(k)) − F(p(k − 1))))| ≤ Σ(k = 1 to n) η·(p(k) − p(k − 1))
+    thm:sum-abs-at-most a := 1, b := n, from 10, 13, 14
+
+16. Σ(k = 1 to n) (f(t(k))·(p(k) − p(k − 1)) − (F(p(k)) − F(p(k − 1)))) = Σ(k = 1 to n) f(t(k))·(p(k) − p(k − 1)) − Σ(k = 1 to n) (F(p(k)) − F(p(k − 1)))
+    mun:sum-difference a := 1, b := n, from 8, 9
+
+17. |Σ(k = 1 to n) f(t(k))·(p(k) − p(k − 1)) − (F(b) − F(a))| ≤ η·(b − a)
+    substitute
+      |Σ(k = 1 to n) (f(t(k))·(p(k) − p(k − 1)) − (F(p(k)) − F(p(k − 1))))| ≤ Σ(k = 1 to n) η·(p(k) − p(k − 1))                               15
+      |Σ(k = 1 to n) f(t(k))·(p(k) − p(k − 1)) − Σ(k = 1 to n) (F(p(k)) − F(p(k − 1)))| ≤ Σ(k = 1 to n) η·(p(k) − p(k − 1))                   substitute line 16
+      |Σ(k = 1 to n) f(t(k))·(p(k) − p(k − 1)) − (F(b) − F(a))| ≤ Σ(k = 1 to n) η·(p(k) − p(k − 1))                                          substitute line 12
+      |Σ(k = 1 to n) f(t(k))·(p(k) − p(k − 1)) − (F(b) − F(a))| ≤ η·(Σ(k = 1 to n) (p(k) − p(k − 1)))                                        mun:sum-scaled a := 1, b := n, c := η, from 7
+      |Σ(k = 1 to n) f(t(k))·(p(k) − p(k − 1)) − (F(b) − F(a))| ≤ η·(b − a)                                                                  substitute line 11
+
+18. Σ(k = 1 to n) f(t(k))·(p(k) − p(k − 1)) ∈ ℝ
+    mun:sum-real a := 1, b := n, from 9
+
+19. Σ(k = 1 to n) (F(p(k)) − F(p(k − 1))) ∈ ℝ
+    mun:sum-real a := 1, b := n, from 8
+
+20. F(b) − F(a) ∈ ℝ
+    substitute Σ(k = 1 to n) (F(p(k)) − F(p(k − 1))) = F(b) − F(a) (line 12) into line 19
+
+21. |Σ(k = 1 to n) f(t(k))·(p(k) − p(k − 1)) − (F(b) − F(a))| ∈ ℝ
+    mun:abs-real x := Σ(k = 1 to n) f(t(k))·(p(k) − p(k − 1)) − (F(b) − F(a))
+    requires Σ(k = 1 to n) f(t(k))·(p(k) − p(k − 1)) − (F(b) − F(a)) ∈ ℝ: membership, from 18, 20
+
+22. |Σ(k = 1 to n) f(t(k))·(p(k) − p(k − 1)) − (F(b) − F(a))| < ε
+    transitivity, from H16, 17
+    requires |Σ(k = 1 to n) f(t(k))·(p(k) − p(k − 1)) − (F(b) − F(a))| ∈ ℝ: from 21
+
+lemma integral-from-antiderivative
+  note        The change of F over [a, b] is the sum of its changes over the
+              pieces, and over each piece it is within η times the length of
+              the sum's term, once the pieces are shorter than the δ uniform
+              continuity gives for η. So the whole sum is within η·(b − a) of
+              F(b) − F(a), and η = ε/(b − a + 1) makes that less than ε.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
   let f : [a, b] → ℝ                                                  (H4)
   assume f is continuous on [a, b]                                    (H5)
   let F : [a, b] → ℝ                                                  (H6)
   assume F is continuous on [a, b]                                    (H7)
-  assume F is differentiable on (a, b)                                (H8)
-  assume for all x ∈ (a, b), F′(x) = f(x)                             (H9)
-  then ∫(a to b) f(t) dt = F(b) − F(a)
+  assume for all x ∈ (a, b), F has derivative f(x) at x               (H8)
+  ε, δ range over ℝ
+  then f has integral F(b) − F(a) from a to b
 
-let G(x) = ∫(a to x) f(t) dt, for x ∈ [a, b]                          (D1)
-       reads the integral of f from a up to x
+1.  b − a < b − a + 1
+    inequalities
 
-let H(x) = G(x) − F(x), for x ∈ [a, b]                                (D2)
-       reads the area function less F
+2.  0 ≤ b − a
+    inequalities
+      a ≤ b          H3
+      0 ≤ b − a      adding −a
 
-1.  a ∈ [a, b]
-    def:interval x := a
-    requires a ≤ a: inequalities
-    requires a ≤ b: weakening, from H3
+3.  0 < b − a + 1
+    transitivity, from 1, 2
 
-2.  b ∈ [a, b]
-    def:interval x := b
-    requires a ≤ b: weakening, from H3
-    requires b ≤ b: inequalities
+4.  b − a + 1 ≠ 0
+    inequalities
+      0 < b − a + 1      3
+      b − a + 1 > 0      restate
+      b − a + 1 ≠ 0      weakening
 
-3.  [a, b] ⊆ ℝ
-    mun:interval-real
+5.  the domain of f = [a, b]
+    mun:function-domain
 
-4.  (a, b) ⊆ [a, b]
-    mun:open-within-closed
-
-5.  For all x ∈ [a, b], G(x) = ∫(a to x) f(t) dt.
-    D1
-
-6.  For all x ∈ [a, b], H(x) = G(x) − F(x).
-    D2
-
-7.  For all x ∈ [a, b], G(x) ∈ ℝ.
+6.  For all x ∈ [a, b], x ∈ the domain of f.
     proof
     let x ∈ [a, b]                                                    (K1)
 
-    7.1.  G(x) ∈ ℝ
-          mun:integral-real, from D1, H3, H5, K1
+    6.1.  x ∈ the domain of f
+          substitute the domain of f = [a, b] (line 5) into K1
 
-8.  G : [a, b] → ℝ
+7.  [a, b] ⊆ the domain of f
+    def:subset, from 6
+
+8.  For all ε > 0, there exists δ > 0 such that [a, b] ⊆ the domain of f and for all n ∈ ℕ, for all p : {0, …, n} → [a, b], for all t : {1, …, n} → [a, b], if p cuts a to b into n pieces shorter than δ and for all k ∈ {1, …, n}, p(k − 1) ≤ t(k) ≤ p(k) then |Σ(k = 1 to n) f(t(k))·(p(k) − p(k − 1)) − (F(b) − F(a))| < ε.
+    proof
+    let ε ∈ ℝ                                                         (K2)
+    assume ε > 0                                                      (K3)
+
+    let η = ε/(b − a + 1), a real number                              (D4)
+        membership, from 4
+        reads what f may change by over one piece
+
+    8.1.  η > 0
+          mun:quotient-positive x := ε, y := b − a + 1, from D4, K3, 3
+
+    8.2.  δ ∈ ℝ. δ > 0. For all x, y ∈ [a, b], if |x − y| < δ then |f(x) − f(y)| < η.
+          obtain δ: thm:uniformly-continuous ε := η, from H3, H5, 8.1
+
+    8.3.  For all n ∈ ℕ, for all p : {0, …, n} → [a, b], for all t : {1, …, n} → [a, b], if p cuts a to b into n pieces shorter than δ and for all k ∈ {1, …, n}, p(k − 1) ≤ t(k) ≤ p(k) then |Σ(k = 1 to n) f(t(k))·(p(k) − p(k − 1)) − (F(b) − F(a))| < ε.
+          proof
+          let n ∈ ℕ                                                   (K4)
+          let p : {0, …, n} → [a, b]                                  (K5)
+          let t : {1, …, n} → [a, b]                                  (K6)
+          assume p cuts a to b into n pieces shorter than δ and for all k ∈ {1, …, n}, p(k − 1) ≤ t(k) ≤ p(k)    (K7)
+
+          8.3.1. η·(b − a) < η·(b − a + 1)
+                  mun:less-scaled x := b − a, y := b − a + 1, c := η, from 1, 8.1
+
+          8.3.2. η·(b − a + 1) = ε
+                  algebra, from D4, 4
+
+          8.3.3. η·(b − a) < ε
+                  transitivity, from 8.3.1, 8.3.2
+
+          8.3.4. |Σ(k = 1 to n) f(t(k))·(p(k) − p(k − 1)) − (F(b) − F(a))| < ε
+                  lem:sum-close-to-change, from H7, H8, K7, 8.2, 8.3.3
+
+    8.4.  There exists δ > 0 such that [a, b] ⊆ the domain of f and for all n ∈ ℕ, for all p : {0, …, n} → [a, b], for all t : {1, …, n} → [a, b], if p cuts a to b into n pieces shorter than δ and for all k ∈ {1, …, n}, p(k − 1) ≤ t(k) ≤ p(k) then |Σ(k = 1 to n) f(t(k))·(p(k) − p(k − 1)) − (F(b) − F(a))| < ε.
+          exhibit, from 7, 8.2, 8.3
+
+9.  f has integral F(b) − F(a) from a to b
+    def:has-integral I := F(b) − F(a), from 8
+
+lemma left-part
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let x ∈ [a, b]                                                      (H3)
+  let w ∈ [a, x]                                                      (H4)
+  then w ∈ [a, b]
+
+1.  x ∈ ℝ and a ≤ x and x ≤ b
+    def:interval, from H3
+
+2.  w ∈ ℝ and a ≤ w and w ≤ x
+    def:interval b := x, x := w, from H4
+
+3.  w ≤ b
+    transitivity, from 1, 2
+
+4.  w ∈ [a, b]
+    def:interval x := w, from 2, 3
+
+lemma growth-extended
+  note        Let k follow h up to s, and rise at the steady rate m from
+              there. A piece on one side of s is one that h's condition or
+              m ≤ M covers, and a piece across s is a piece of each kind.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  let h : [a, b] → ℝ                                                  (H5)
+  let s ∈ [a, b]                                                      (H6)
+  let t ∈ [a, b]                                                      (H7)
+  assume s ≤ t                                                        (H8)
+  assume h grows under f from a to s                                  (H9)
+  let m ∈ ℝ                                                           (H10)
+  assume for all w ∈ [s, t], m ≤ f(w)                                 (H11)
+  then there is k : [a, b] → ℝ with k grows under f from a to t and k(t) = h(s) + (t − s)·m
+
+let k(x) = h(x)                 if x ≤ s
+           h(s) + (x − s)·m     otherwise,  for x ∈ [a, b]            (D4)
+    reads h up to s, and a line of slope m after it
+
+1.  h(a) = 0 and for all u, v ∈ ℝ, for all M ∈ ℝ, if a ≤ u and u ≤ v and v ≤ s and for all w ∈ [u, v], f(w) ≤ M then h(v) − h(u) ≤ (v − u)·M
+    D1 x := s, from H9
+
+2.  s ∈ ℝ and a ≤ s and s ≤ b
+    def:interval x := s, from H6
+
+3.  t ∈ ℝ and a ≤ t and t ≤ b
+    def:interval x := t, from H7
+
+4.  a ∈ [a, b]
+    def:interval x := a, from H3
+    requires a ≤ a: inequalities
+
+5.  h(s) ∈ ℝ
+    membership, from H5, H6
+
+6.  For all x ∈ [a, b], k(x) ∈ ℝ.
+    proof
+    let x ∈ [a, b]                                                    (K1)
+
+    6.1.  x ≤ s or not x ≤ s
+          axi:excluded-middle
+
+    6.2.  k(x) ∈ ℝ
+          cases, from 6.1
+
+          case
+          assume x ≤ s                                                (C1)
+
+          6.2.1.  k(x) = h(x)
+                  D4, from C1, K1
+
+          6.2.2.  h(x) ∈ ℝ
+                  membership, from H5, K1
+
+          6.2.3.  k(x) ∈ ℝ
+                  substitute k(x) = h(x) (line 6.2.1) into line 6.2.2
+
+          case
+          assume not x ≤ s                                            (C2)
+
+          6.2.4.  k(x) = h(s) + (x − s)·m
+                  D4, from C2, K1
+
+          6.2.5.  h(s) + (x − s)·m ∈ ℝ
+                  membership, from 5
+
+          6.2.6.  k(x) ∈ ℝ
+                  substitute k(x) = h(s) + (x − s)·m (line 6.2.4) into line 6.2.5
+
+7.  k : [a, b] → ℝ
+    mun:function-into, from 6
+    requires k is a function on [a, b]: from D4
+
+8.  k(a) = h(a)
+    D4, from 2, 4
+
+9.  k(s) = h(s)
+    D4, from H6
+    requires s ≤ s: inequalities
+
+10. For all x ∈ [a, b], if s ≤ x then k(x) = h(s) + (x − s)·m.
+    proof
+    let x ∈ [a, b]                                                    (K2)
+    assume s ≤ x                                                      (K3)
+
+    10.1. s < x or s = x
+          mun:le-cases x := s, y := x, from K3
+
+    10.2. k(x) = h(s) + (x − s)·m
+          cases, from 10.1
+
+          case
+          assume s < x                                                (C3)
+
+          10.2.1. not x ≤ s
+                  inequalities, from C3
+
+          10.2.2. k(x) = h(s) + (x − s)·m
+                  D4, from K2, 10.2.1
+
+          case
+          assume s = x                                                (C4)
+
+          10.2.3. k(x) = h(s)
+                  substitute s = x (C4) into line 9
+
+          10.2.4. h(s) = h(s) + (x − s)·m
+                  algebra, from C4
+                  requires h(s) ∈ ℝ: from 5
+
+          10.2.5. k(x) = h(s) + (x − s)·m
+                  transitivity, from 10.2.3, 10.2.4
+
+11. For all u, v ∈ ℝ, for all M ∈ ℝ, if a ≤ u and u ≤ v and v ≤ t and for all w ∈ [u, v], f(w) ≤ M then k(v) − k(u) ≤ (v − u)·M.
+    proof
+    let u ∈ ℝ                                                         (K4)
+    let v ∈ ℝ                                                         (K5)
+    let M ∈ ℝ                                                         (K6)
+    assume a ≤ u and u ≤ v and v ≤ t and for all w ∈ [u, v], f(w) ≤ M    (K7)
+
+    11.1. v ≤ b
+          transitivity, from 3, K7
+
+    11.2. a ≤ v
+          calculation
+            a ≤ u      K7
+              ≤ v      K7
+
+    11.3. v ∈ [a, b]
+          def:interval x := v, from 11.1, 11.2
+
+    11.4. u ≤ b
+          transitivity, from K7, 11.1
+
+    11.5. u ∈ [a, b]
+          def:interval x := u, from K7, 11.4
+
+    11.6. v ≤ s or not v ≤ s
+          axi:excluded-middle
+
+    11.7. u ≤ s or not u ≤ s
+          axi:excluded-middle
+
+    11.8. k(v) − k(u) ≤ (v − u)·M
+          cases, from 11.6
+
+          case
+          assume v ≤ s                                                (C5)
+
+          11.8.1. u ≤ s
+                  transitivity, from C5, K7
+
+          11.8.2. h(v) − h(u) ≤ (v − u)·M
+                  instantiate u := u, v := v, M := M in line 1, from C5, K7
+
+          11.8.3. k(u) = h(u)
+                  D4, from 11.5, 11.8.1
+
+          11.8.4. k(v) = h(v)
+                  D4, from C5, 11.3
+
+          11.8.5. k(v) − k(u) ≤ (v − u)·M
+                  calculation
+                    k(v) − k(u) = h(v) − k(u)      substitute line 11.8.4
+                                = h(v) − h(u)      substitute line 11.8.3
+                                ≤ (v − u)·M        11.8.2
+                  requires u ∈ [a, b]: from 11.5
+                  requires v ∈ [a, b]: from 11.3
+
+          case
+          assume not v ≤ s                                            (C6)
+
+          11.8.6. s < v
+                  inequalities, from C6
+
+          11.8.7. s ≤ v
+                  inequalities
+                    s < v      11.8.6
+                    s ≤ v      weakening
+
+          11.8.8. v ∈ [s, t]
+                  def:interval a := s, b := t, x := v, from K7, 11.8.7
+
+          11.8.9. v ∈ [u, v]
+                  def:interval a := u, b := v, x := v, from K7
+                  requires v ≤ v: inequalities
+
+          11.8.10. m ≤ f(v)
+                   instantiate w := v in H11, from 11.8.8
+
+          11.8.11. f(v) ≤ M
+                   instantiate w := v in K7, from 11.8.9
+
+          11.8.12. m ≤ M
+                   transitivity, from 11.8.10, 11.8.11
+                   requires f(v) ∈ ℝ: from H4, 11.3
+
+          11.8.13. k(v) = h(s) + (v − s)·m
+                   instantiate x := v in line 10, from 11.3, 11.8.7
+
+          11.8.14. k(v) − k(u) ≤ (v − u)·M
+                   cases, from 11.7
+
+                   case
+                   assume u ≤ s                                       (C7)
+
+                   11.8.14.1. k(u) = h(u)
+                              D4, from C7, 11.5
+
+                   11.8.14.2. For all w ∈ [u, s], f(w) ≤ M.
+                              proof
+                              let w ∈ [u, s]                          (K8)
+
+                              11.8.14.2.1. u ≤ w and w ≤ s
+                                           def:interval a := u, b := s, x := w, from K8
+
+                              11.8.14.2.2. w ≤ v
+                                           transitivity, from 11.8.7, 11.8.14.2.1
+
+                              11.8.14.2.3. w ∈ [u, v]
+                                           def:interval a := u, b := v, x := w, from 11.8.14.2.1, 11.8.14.2.2
+
+                              11.8.14.2.4. f(w) ≤ M
+                                           instantiate w := w in K7, from 11.8.14.2.3
+
+                   11.8.14.3. h(s) − h(u) ≤ (s − u)·M
+                              instantiate u := u, v := s, M := M in line 1, from C7, K7, 11.8.14.2
+                              requires s ≤ s: inequalities
+
+                   11.8.14.4. v − s > 0
+                              inequalities
+                                s < v          11.8.6
+                                0 < v − s      adding −s
+                                v − s > 0      restate
+
+                   11.8.14.5. (v − s)·m ≤ (v − s)·M
+                              mun:multiply-le x := m, y := M, c := v − s, from 11.8.12
+                              requires v − s > 0: from 11.8.14.4
+
+                   11.8.14.6. h(s) − h(u) + (v − s)·m ≤ (s − u)·M + (v − s)·M
+                              inequalities, from 11.8.14.3, 11.8.14.5
+                              requires h(u) ∈ ℝ: from H5, 11.5
+                              requires h(s) ∈ ℝ: from 5
+
+                   11.8.14.7. k(v) − k(u) ≤ (v − u)·M
+                              calculation
+                                k(v) − k(u) = h(s) + (v − s)·m − k(u)      substitute line 11.8.13
+                                            = h(s) + (v − s)·m − h(u)      substitute line 11.8.14.1
+                                            = h(s) − h(u) + (v − s)·m      algebra
+                                            ≤ (s − u)·M + (v − s)·M        11.8.14.6
+                                            = (v − u)·M                    algebra
+                              requires h(u) ∈ ℝ: from H5, 11.5
+                              requires h(s) ∈ ℝ: from 5
+                              requires u ∈ [a, b]: from 11.5
+                              requires v ∈ [a, b]: from 11.3
+
+                   case
+                   assume not u ≤ s                                   (C8)
+
+                   11.8.14.8. s < u
+                              inequalities, from C8
+
+                   11.8.14.9. s ≤ u
+                              inequalities
+                                s < u      11.8.14.8
+                                s ≤ u      weakening
+
+                   11.8.14.10. k(u) = h(s) + (u − s)·m
+                              instantiate x := u in line 10, from 11.5, 11.8.14.9
+
+                   11.8.14.11. 0 ≤ v − u
+                               inequalities
+                                 u ≤ v          K7
+                                 0 ≤ v − u      adding −u
+
+                   11.8.14.12. m·(v − u) ≤ M·(v − u)
+                               mun:multiply-le-nonneg x := m, y := M, c := v − u, from 11.8.12, 11.8.14.11
+
+                   11.8.14.13. k(v) − k(u) ≤ (v − u)·M
+                               calculation
+                                 k(v) − k(u) = h(s) + (v − s)·m − k(u)                  substitute line 11.8.13
+                                             = h(s) + (v − s)·m − (h(s) + (u − s)·m)    substitute line 11.8.14.10
+                                             = m·(v − u)                                algebra
+                                             ≤ M·(v − u)                                11.8.14.12
+                                             = (v − u)·M                                algebra
+                               requires h(s) ∈ ℝ: from 5
+                               requires u ∈ [a, b]: from 11.5
+                               requires v ∈ [a, b]: from 11.3
+
+12. k(a) = 0
+    transitivity, from 1, 8
+    requires a ∈ [a, b]: from 4
+
+13. k grows under f from a to t
+    D1 h := k, x := t, from 11, 12
+
+14. k(t) = h(s) + (t − s)·m
+    instantiate x := t in line 10, from H7, H8
+
+15. There is k : [a, b] → ℝ with k grows under f from a to t and k(t) = h(s) + (t − s)·m.
+    exhibit, from 7, 13, 14
+
+lemma growth-shortened
+  note        A piece up to s is a piece up to t.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let f : [a, b] → ℝ                                                  (H3)
+  let h : [a, b] → ℝ                                                  (H4)
+  let s ∈ [a, b]                                                      (H5)
+  let t ∈ [a, b]                                                      (H6)
+  assume s ≤ t                                                        (H7)
+  assume h grows under f from a to t                                  (H8)
+  then h grows under f from a to s
+
+1.  h(a) = 0 and for all u, v ∈ ℝ, for all M ∈ ℝ, if a ≤ u and u ≤ v and v ≤ t and for all w ∈ [u, v], f(w) ≤ M then h(v) − h(u) ≤ (v − u)·M
+    D1 x := t, from H8
+
+2.  For all u, v ∈ ℝ, for all M ∈ ℝ, if a ≤ u and u ≤ v and v ≤ s and for all w ∈ [u, v], f(w) ≤ M then h(v) − h(u) ≤ (v − u)·M.
+    proof
+    let u ∈ ℝ                                                         (K1)
+    let v ∈ ℝ                                                         (K2)
+    let M ∈ ℝ                                                         (K3)
+    assume a ≤ u and u ≤ v and v ≤ s and for all w ∈ [u, v], f(w) ≤ M    (K4)
+
+    2.1.  v ≤ t
+          transitivity, from H7, K4
+
+    2.2.  h(v) − h(u) ≤ (v − u)·M
+          instantiate u := u, v := v, M := M in line 1, from K4, 2.1
+
+3.  h grows under f from a to s
+    D1 x := s, from 1, 2
+
+lemma rise-of-the-least-bound
+  note        A growth up to s extends to t at the rate m, so its height at s
+              and (t − s)·m more is a height at t. A growth up to t is one up
+              to s, and rises by at most (t − s)·M from there.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  let s ∈ [a, b]                                                      (H5)
+  let t ∈ [a, b]                                                      (H6)
+  assume s ≤ t                                                        (H7)
+  let m ∈ ℝ                                                           (H8)
+  let M ∈ ℝ                                                           (H9)
+  assume for all w ∈ [s, t], m ≤ f(w)                                 (H10)
+  assume for all w ∈ [s, t], f(w) ≤ M                                 (H11)
+  let c ∈ ℝ                                                           (H12)
+  let d ∈ ℝ                                                           (H13)
+  assume c is a least upper bound of {y ∈ ℝ : y is reached at s under f from a to b}    (H14)
+  assume d is a least upper bound of {y ∈ ℝ : y is reached at t under f from a to b}    (H15)
+  then (t − s)·m ≤ d − c. d − c ≤ (t − s)·M.
+
+let P = {y ∈ ℝ : y is reached at s under f from a to b}    (D4)
+    reads the heights at s
+
+let Q = {y ∈ ℝ : y is reached at t under f from a to b}    (D5)
+    reads the heights at t
+
+1.  c is an upper bound of P. For all u ∈ ℝ, if u is an upper bound of P then c ≤ u.
+    def:least-upper-bound S := P, from D4, H14
+
+2.  d is an upper bound of Q. For all u ∈ ℝ, if u is an upper bound of Q then d ≤ u.
+    def:least-upper-bound S := Q, c := d, from D5, H15
+
+3.  For all y ∈ P, y ≤ c.
+    def:upper-bound S := P, from 1
+
+4.  For all y ∈ Q, y ≤ d.
+    def:upper-bound S := Q, from 2
+
+5.  a ≤ s
+    def:interval x := s, from H5
+
+6.  For all y ∈ P, y ≤ d − (t − s)·m.
+    proof
+    let y ∈ P                                                         (K1)
+
+    6.1.  y ∈ ℝ. y is reached at s under f from a to b.
+          def:set-builder, from D4, K1
+
+    6.2.  There is h : [a, b] → ℝ with h grows under f from a to s and h(s) = y.
+          D2 x := s, from 6.1
+
+    6.3.  h : [a, b] → ℝ. h grows under f from a to s and h(s) = y.
+          obtain h from line 6.2
+
+    6.4.  k : [a, b] → ℝ. k grows under f from a to t and k(t) = h(s) + (t − s)·m.
+          obtain k: lem:growth-extended, from H3, H5, H6, H7, H10, 6.3
+
+    6.5.  k(t) = y + (t − s)·m
+          substitute h(s) = y (line 6.3) into line 6.4
+
+    6.6.  There is h : [a, b] → ℝ with h grows under f from a to t and h(t) = y + (t − s)·m.
+          exhibit, from 6.4, 6.5
+
+    6.7.  y + (t − s)·m is reached at t under f from a to b
+          D2 y := y + (t − s)·m, x := t, from 6.6
+
+    6.8.  y + (t − s)·m ∈ ℝ
+          membership, from 6.1
+
+    6.9.  y + (t − s)·m ∈ Q
+          def:set-builder, from D5, 6.7, 6.8
+
+    6.10. y + (t − s)·m ≤ d
+          instantiate y := y + (t − s)·m in line 4, from 6.9
+
+    6.11. y ≤ d − (t − s)·m
+          inequalities
+            y + (t − s)·m ≤ d      6.10
+            y ≤ d − (t − s)·m      adding −(t − s)·m
+          requires y ∈ ℝ: from 6.1
+
+7.  d − (t − s)·m is an upper bound of P
+    def:upper-bound S := P, from 6
+
+8.  c ≤ d − (t − s)·m
+    instantiate u := d − (t − s)·m in line 1, from 7
+
+9.  (t − s)·m ≤ d − c
+    inequalities
+      c ≤ d − (t − s)·m          8
+      (t − s)·m ≤ d − c          adding (t − s)·m − c
+
+10. For all y ∈ Q, y ≤ c + (t − s)·M.
+    proof
+    let y ∈ Q                                                         (K2)
+
+    10.1. y ∈ ℝ. y is reached at t under f from a to b.
+          def:set-builder, from D5, K2
+
+    10.2. There is h : [a, b] → ℝ with h grows under f from a to t and h(t) = y.
+          D2 x := t, from 10.1
+
+    10.3. h : [a, b] → ℝ. h grows under f from a to t and h(t) = y.
+          obtain h from line 10.2
+
+    10.4. h grows under f from a to s
+          lem:growth-shortened, from H5, H6, H7, 10.3
+
+    10.5. h(s) ∈ ℝ
+          membership, from H5, 10.3
+
+    10.6. There is g : [a, b] → ℝ with g grows under f from a to s and g(s) = h(s).
+          exhibit, from 10.3, 10.4
+
+    10.7. h(s) is reached at s under f from a to b
+          D2 y := h(s), x := s, from 10.6
+
+    10.8. h(s) ∈ P
+          def:set-builder, from D4, 10.5, 10.7
+
+    10.9. h(s) ≤ c
+          instantiate y := h(s) in line 3, from 10.8
+
+    10.10. For all u, v ∈ ℝ, for all N ∈ ℝ, if a ≤ u and u ≤ v and v ≤ t and for all w ∈ [u, v], f(w) ≤ N then h(v) − h(u) ≤ (v − u)·N.
+           D1 x := t, from 10.3
+
+    10.11. h(t) − h(s) ≤ (t − s)·M
+           instantiate u := s, v := t, N := M in line 10.10, from H7, H11, 5
+           requires t ≤ t: inequalities
+
+    10.12. y − h(s) ≤ (t − s)·M
+           substitute h(t) = y (line 10.3) into line 10.11
+
+    10.13. y ≤ c + (t − s)·M
+           inequalities, from 10.9, 10.12
+           requires y ∈ ℝ: from 10.1
+           requires h(s) ∈ ℝ: from 10.5
+
+11. c + (t − s)·M is an upper bound of Q
+    def:upper-bound S := Q, from 10
+
+12. d ≤ c + (t − s)·M
+    instantiate u := c + (t − s)·M in line 2, from 11
+
+13. d − c ≤ (t − s)·M
+    inequalities
+      d ≤ c + (t − s)·M      12
+      d − c ≤ (t − s)·M      adding −c
+
+14. (t − s)·m ≤ d − c. d − c ≤ (t − s)·M.
+    join 9, 13
+
+lemma heights-have-a-least-bound
+  note        The function that is 0 at a grows up to a, so extending it at
+              the rate m, the least value of f, reaches some height at x. No
+              height is above (x − a)·M, where M is the greatest value of f.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  let x ∈ [a, b]                                                      (H6)
+  then there is c ∈ ℝ with c is a least upper bound of {y ∈ ℝ : y is reached at x under f from a to b}
+
+let z(t) = 0, for t ∈ [a, b]                                          (D4)
+    reads a function that is 0 throughout
+
+1.  p ∈ [a, b]. For all w ∈ [a, b], f(p) ≤ f(w).
+    obtain p: thm:extreme-value-minimum, from H3, H5
+
+2.  q ∈ [a, b]. For all w ∈ [a, b], f(w) ≤ f(q).
+    obtain q: thm:extreme-value, from H3, H5
+
+3.  f(p) ∈ ℝ
+    membership, from H4, 1
+
+4.  f(q) ∈ ℝ
+    membership, from H4, 2
+
+5.  x ∈ ℝ and a ≤ x and x ≤ b
+    def:interval, from H6
+
+6.  a ∈ [a, b]
+    def:interval x := a, from H3
+    requires a ≤ a: inequalities
+
+7.  For all t ∈ [a, b], z(t) ∈ ℝ.
+    proof
+    let t ∈ [a, b]                                                    (K1)
+
+    7.1.  z(t) = 0
+          D4, from K1
+
+    7.2.  z(t) ∈ ℝ
+          membership, from 7.1
+
+8.  z : [a, b] → ℝ
     mun:function-into, from 7
-    requires G is a function on [a, b]: from D1
+    requires z is a function on [a, b]: from D4
 
-9.  For all x ∈ [a, b], H(x) ∈ ℝ.
-    membership, from D2
-    requires G(x) ∈ ℝ: from 8
-    requires F(x) ∈ ℝ: from H6
+9.  z(a) = 0
+    D4, from 6
 
-10. H : [a, b] → ℝ
-    mun:function-into, from 9
-    requires H is a function on [a, b]: from D2
+10. For all u, v ∈ ℝ, for all N ∈ ℝ, if a ≤ u and u ≤ v and v ≤ a and for all w ∈ [u, v], f(w) ≤ N then z(v) − z(u) ≤ (v − u)·N.
+    proof
+    let u ∈ ℝ                                                         (K2)
+    let v ∈ ℝ                                                         (K3)
+    let N ∈ ℝ                                                         (K4)
+    assume a ≤ u and u ≤ v and v ≤ a and for all w ∈ [u, v], f(w) ≤ N    (K5)
 
-11. G is continuous on [a, b]
-    thm:area-function, from H3, H5, 5
-    requires G : [a, b] → ℝ: from 8
+    10.1. a ≤ u
+          restate K5
 
-12. G is differentiable on (a, b)
-    thm:area-function, from H3, H5, 5
-    requires G : [a, b] → ℝ: from 8
+    10.2. u ≤ v
+          restate K5
 
-13. For all x ∈ (a, b), G′(x) = f(x).
-    thm:area-function, from H3, H5, 5
-    requires G : [a, b] → ℝ: from 8
+    10.3. v ≤ a
+          restate K5
 
-14. H is continuous on [a, b]
-    thm:continuous-difference D := [a, b], F := H, f := G, g := F, from H7, 3, 6, 11
-    requires H : [a, b] → ℝ: from 10
-    requires G : [a, b] → ℝ: from 8
+    10.4. u ≤ a
+          transitivity, from 10.2, 10.3
 
-15. H is differentiable on (a, b)
-    thm:derivative-difference D := [a, b], U := (a, b), F := H, f := G, g := F, from H8, 3, 6, 12
-    requires (a, b) ⊆ [a, b]: from 4
-    requires H : [a, b] → ℝ: from 10
-    requires G : [a, b] → ℝ: from 8
+    10.5. a ≤ v
+          transitivity, from 10.1, 10.2
 
-16. For all x ∈ (a, b), H′(x) = G′(x) − F′(x).
-    thm:derivative-difference D := [a, b], U := (a, b), F := H, f := G, g := F, from H8, 3, 6, 12
-    requires (a, b) ⊆ [a, b]: from 4
-    requires H : [a, b] → ℝ: from 10
-    requires G : [a, b] → ℝ: from 8
+    10.6. u = a
+          antisymmetry, from 10.1, 10.4
 
-17. For all x ∈ (a, b), H′(x) = 0.
+    10.7. v = a
+          antisymmetry, from 10.3, 10.5
+
+    10.8. u ∈ [a, b]
+          substitute u = a (line 10.6) into line 6
+
+    10.9. v ∈ [a, b]
+          substitute v = a (line 10.7) into line 6
+
+    10.10. z(a) − z(a) = (a − a)·N
+          calculation
+            z(a) − z(a) = 0 − 0          substitute line 9
+                        = (a − a)·N      algebra
+          requires a ∈ [a, b]: from 6
+
+    10.11. z(v) − z(a) = (v − a)·N
+          substitute v = a (line 10.7) into line 10.10
+          requires a ∈ [a, b]: from 6
+          requires v ∈ [a, b]: from 10.9
+
+    10.12. z(v) − z(u) = (v − u)·N
+           substitute u = a (line 10.6) into line 10.11
+           requires u ∈ [a, b]: from 10.8
+           requires v ∈ [a, b]: from 10.9
+
+    10.13. z(v) − z(u) ≤ (v − u)·N
+           inequalities
+             z(v) − z(u) = (v − u)·N      10.12
+             z(v) − z(u) ≤ (v − u)·N      weakening
+           requires z(u) ∈ ℝ: from 8, 10.8
+           requires z(v) ∈ ℝ: from 8, 10.9
+           requires u ∈ [a, b]: from 10.8
+           requires v ∈ [a, b]: from 10.9
+
+11. z grows under f from a to a
+    D1 h := z, x := a, from 9, 10
+
+12. For all w ∈ [a, x], f(p) ≤ f(w).
+    proof
+    let w ∈ [a, x]                                                    (K6)
+
+    12.1. w ∈ [a, b]
+          lem:left-part, from H6, K6
+
+    12.2. f(p) ≤ f(w)
+          instantiate w := w in line 1, from 12.1
+
+13. k : [a, b] → ℝ. k grows under f from a to x and k(x) = z(a) + (x − a)·f(p).
+    obtain k: lem:growth-extended, from H3, H6, 3, 5, 6, 8, 11, 12
+
+14. k(x) ∈ ℝ
+    membership, from H6, 13
+
+15. There is h : [a, b] → ℝ with h grows under f from a to x and h(x) = k(x).
+    exhibit, from 13
+
+16. k(x) is reached at x under f from a to b
+    D2 y := k(x), from 15
+
+17. k(x) ∈ {y ∈ ℝ : y is reached at x under f from a to b}
+    def:set-builder, from 14, 16
+
+18. There is v ∈ {y ∈ ℝ : y is reached at x under f from a to b}.
+    exhibit, from 17
+
+19. For all y ∈ {y ∈ ℝ : y is reached at x under f from a to b}, y ≤ (x − a)·f(q).
+    proof
+    let y ∈ {y ∈ ℝ : y is reached at x under f from a to b}    (K7)
+
+    19.1. y ∈ ℝ. y is reached at x under f from a to b.
+          def:set-builder, from K7
+
+    19.2. There is h : [a, b] → ℝ with h grows under f from a to x and h(x) = y.
+          D2, from 19.1
+
+    19.3. h : [a, b] → ℝ. h grows under f from a to x and h(x) = y.
+          obtain h from line 19.2
+
+    19.4. h(a) = 0 and for all u, v ∈ ℝ, for all N ∈ ℝ, if a ≤ u and u ≤ v and v ≤ x and for all w ∈ [u, v], f(w) ≤ N then h(v) − h(u) ≤ (v − u)·N
+          D1, from 19.3
+
+    19.5. For all w ∈ [a, x], f(w) ≤ f(q).
+          proof
+          let w ∈ [a, x]                                              (K8)
+
+          19.5.1. w ∈ [a, b]
+                  lem:left-part, from H6, K8
+
+          19.5.2. f(w) ≤ f(q)
+                  instantiate w := w in line 2, from 19.5.1
+
+    19.6. h(x) − h(a) ≤ (x − a)·f(q)
+          instantiate u := a, v := x, N := f(q) in line 19.4, from 4, 5, 19.5
+          requires a ≤ a: inequalities
+          requires x ≤ x: inequalities
+
+    19.7. y ≤ (x − a)·f(q)
+          calculation
+            y = h(x)             19.3
+              = h(x) − 0         algebra
+              = h(x) − h(a)      substitute line 19.4
+              ≤ (x − a)·f(q)     19.6
+          requires h(x) ∈ ℝ: from H6, 19.3
+
+20. (x − a)·f(q) ∈ ℝ
+    membership, from 4
+
+21. (x − a)·f(q) is an upper bound of {y ∈ ℝ : y is reached at x under f from a to b}
+    def:upper-bound, from 19
+
+22. There is u ∈ ℝ with u is an upper bound of {y ∈ ℝ : y is reached at x under f from a to b}.
+    exhibit, from 20, 21
+
+23. {y ∈ ℝ : y is reached at x under f from a to b} ⊆ ℝ
+    mun:set-builder-subset
+
+24. There is c ∈ ℝ with c is a least upper bound of {y ∈ ℝ : y is reached at x under f from a to b}.
+    axi:completeness, from 18, 22, 23
+
+lemma least-bounds-equal
+  let S ⊆ ℝ                                                           (H1)
+  let c ∈ ℝ                                                           (H2)
+  let d ∈ ℝ                                                           (H3)
+  assume c is a least upper bound of S                                (H4)
+  assume d is a least upper bound of S                                (H5)
+  then d = c
+
+1.  c is an upper bound of S and for all u ∈ ℝ, if u is an upper bound of S then c ≤ u
+    def:least-upper-bound, from H4
+
+2.  d is an upper bound of S and for all u ∈ ℝ, if u is an upper bound of S then d ≤ u
+    def:least-upper-bound, from H5
+
+3.  c ≤ d
+    instantiate u := d in line 1, from 2
+
+4.  d ≤ c
+    instantiate u := c in line 2, from 1
+
+5.  d = c
+    antisymmetry, from 3, 4
+
+lemma rising-function
+  note        G(x) is the least upper bound of the heights at x.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  then there is G : [a, b] → ℝ with G rises with f from a to b
+
+let G(x) = the c ∈ ℝ such that c is a least upper bound of {y ∈ ℝ : y is reached at x under f from a to b}, for x ∈ [a, b]    (D4)
+    reads the least upper bound of the heights at x
+
+1.  For all x ∈ [a, b], G(x) ∈ ℝ and G(x) is a least upper bound of {y ∈ ℝ : y is reached at x under f from a to b}.
+    proof
+    let x ∈ [a, b]                                                    (K1)
+
+    1.1.  There is c ∈ ℝ with c is a least upper bound of {y ∈ ℝ : y is reached at x under f from a to b}.
+          lem:heights-have-a-least-bound, from H3, H5, K1
+
+    1.2.  c ∈ ℝ. c is a least upper bound of {y ∈ ℝ : y is reached at x under f from a to b}.
+          obtain c from line 1.1
+
+    1.3.  {y ∈ ℝ : y is reached at x under f from a to b} ⊆ ℝ
+          mun:set-builder-subset
+
+    1.4.  For all d ∈ ℝ, if d is a least upper bound of {y ∈ ℝ : y is reached at x under f from a to b} then d = c.
+          proof
+          let d ∈ ℝ                                                   (K2)
+          assume d is a least upper bound of {y ∈ ℝ : y is reached at x under f from a to b}    (K3)
+
+          1.4.1. d = c
+                 lem:least-bounds-equal, from K3, 1.2, 1.3
+
+    1.5.  (the c ∈ ℝ such that c is a least upper bound of {y ∈ ℝ : y is reached at x under f from a to b}) = c
+          thm:the-one, from 1.2, 1.4
+
+    1.6.  G(x) = c
+          calculation
+            G(x) = the c ∈ ℝ such that c is a least upper bound of {y ∈ ℝ : y is reached at x under f from a to b}    D4
+                 = c                                                                                                  1.5
+          requires x ∈ [a, b]: from K1
+
+    1.7.  G(x) ∈ ℝ
+          substitute G(x) = c (line 1.6) into line 1.2
+
+    1.8.  G(x) is a least upper bound of {y ∈ ℝ : y is reached at x under f from a to b}
+          substitute G(x) = c (line 1.6) into line 1.2
+
+    1.9.  G(x) ∈ ℝ and G(x) is a least upper bound of {y ∈ ℝ : y is reached at x under f from a to b}
+          join 1.7, 1.8
+
+2.  For all x ∈ [a, b], G(x) ∈ ℝ.
+    proof
+    let x ∈ [a, b]                                                    (K4)
+
+    2.1.  G(x) ∈ ℝ and G(x) is a least upper bound of {y ∈ ℝ : y is reached at x under f from a to b}
+          instantiate x := x in line 1, from K4
+
+    2.2.  G(x) ∈ ℝ
+          restate 2.1
+
+3.  G : [a, b] → ℝ
+    mun:function-into, from 2
+    requires G is a function on [a, b]: from D4
+
+4.  For all s, t ∈ [a, b], for all m, M ∈ ℝ, if s ≤ t and for all w ∈ [s, t], m ≤ f(w) ≤ M then (t − s)·m ≤ G(t) − G(s) ≤ (t − s)·M.
+    proof
+    let s ∈ [a, b]                                                    (K5)
+    let t ∈ [a, b]                                                    (K6)
+    let m ∈ ℝ                                                         (K7)
+    let M ∈ ℝ                                                         (K8)
+    assume s ≤ t and for all w ∈ [s, t], m ≤ f(w) ≤ M                 (K9)
+
+    4.1.  G(s) ∈ ℝ and G(s) is a least upper bound of {y ∈ ℝ : y is reached at s under f from a to b}
+          instantiate x := s in line 1, from K5
+
+    4.2.  G(t) ∈ ℝ and G(t) is a least upper bound of {y ∈ ℝ : y is reached at t under f from a to b}
+          instantiate x := t in line 1, from K6
+
+    4.3.  For all w ∈ [s, t], m ≤ f(w).
+          proof
+          let w ∈ [s, t]                                              (K10)
+
+          4.3.1. m ≤ f(w) ≤ M
+                 instantiate w := w in K9, from K10
+
+          4.3.2. m ≤ f(w)
+                 restate 4.3.1
+
+    4.4.  For all w ∈ [s, t], f(w) ≤ M.
+          proof
+          let w ∈ [s, t]                                              (K11)
+
+          4.4.1. m ≤ f(w) ≤ M
+                 instantiate w := w in K9, from K11
+
+          4.4.2. f(w) ≤ M
+                 restate 4.4.1
+
+    4.5.  (t − s)·m ≤ G(t) − G(s) ≤ (t − s)·M
+          lem:rise-of-the-least-bound c := G(s), d := G(t), from H3, K5, K6, K9, 4.1, 4.2, 4.3, 4.4
+
+5.  G rises with f from a to b
+    D3 g := G, from 4
+
+6.  There is G : [a, b] → ℝ with G rises with f from a to b.
+    exhibit, from 3, 5
+
+lemma rate-near-a-value
+  note        A rise by at least (t − s)·(v − η) and at most (t − s)·(v + η)
+              is a rate within η of v.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let f : [a, b] → ℝ                                                  (H3)
+  let G : [a, b] → ℝ                                                  (H4)
+  assume G rises with f from a to b                                   (H5)
+  let s ∈ [a, b]                                                      (H6)
+  let t ∈ [a, b]                                                      (H7)
+  assume s < t                                                        (H8)
+  let v ∈ ℝ                                                           (H9)
+  let η ∈ ℝ                                                           (H10)
+  assume for all w ∈ [s, t], |f(w) − v| < η                           (H11)
+  then |(G(t) − G(s))/(t − s) − v| ≤ η
+
+1.  s ≤ t
+    inequalities
+      s < t      H8
+      s ≤ t      weakening
+
+2.  t − s > 0
+    inequalities
+      s < t          H8
+      0 < t − s      adding −s
+      t − s > 0      restate
+
+3.  t − s ≠ 0
+    inequalities
+      t − s > 0      2
+      t − s ≠ 0      weakening
+
+4.  G(s) ∈ ℝ
+    membership, from H4, H6
+
+5.  G(t) ∈ ℝ
+    membership, from H4, H7
+
+6.  For all w ∈ [s, t], v − η ≤ f(w) ≤ v + η.
+    proof
+    let w ∈ [s, t]                                                    (K1)
+
+    6.1.  [s, t] ⊆ [a, b]
+          lem:interval-within, from H6, H7
+
+    6.2.  w ∈ [a, b]
+          mun:in-subset, from K1, 6.1
+
+    6.3.  f(w) ∈ ℝ
+          membership, from H3, 6.2
+
+    6.4.  |f(w) − v| < η
+          instantiate w := w in H11, from K1
+
+    6.5.  v − η < f(w) and f(w) < v + η
+          mun:abs-difference-lt, from 6.3, 6.4
+
+    6.6.  v − η ≤ f(w)
+          inequalities
+            v − η < f(w)      6.5
+            v − η ≤ f(w)      weakening
+          requires f(w) ∈ ℝ: from 6.3
+
+    6.7.  f(w) ≤ v + η
+          inequalities
+            f(w) < v + η      6.5
+            f(w) ≤ v + η      weakening
+          requires f(w) ∈ ℝ: from 6.3
+
+    6.8.  v − η ≤ f(w) ≤ v + η
+          join 6.6, 6.7
+
+7.  For all p, q ∈ [a, b], for all m, M ∈ ℝ, if p ≤ q and for all w ∈ [p, q], m ≤ f(w) ≤ M then (q − p)·m ≤ G(q) − G(p) ≤ (q − p)·M.
+    D3 g := G, from H5
+
+8.  (t − s)·(v − η) ≤ G(t) − G(s) ≤ (t − s)·(v + η)
+    instantiate p := s, q := t, m := v − η, M := v + η in line 7, from H6, H7, 1, 6
+
+9.  ((t − s)·(v − η))/(t − s) ≤ (G(t) − G(s))/(t − s)
+    mun:divide-le x := (t − s)·(v − η), y := G(t) − G(s), c := t − s, from 2, 8
+    requires G(t) − G(s) ∈ ℝ: membership, from 4, 5
+
+10. (G(t) − G(s))/(t − s) ≤ ((t − s)·(v + η))/(t − s)
+    mun:divide-le x := G(t) − G(s), y := (t − s)·(v + η), c := t − s, from 2, 8
+    requires G(t) − G(s) ∈ ℝ: membership, from 4, 5
+
+11. ((t − s)·(v − η))/(t − s) = v − η
+    algebra, from 3
+
+12. ((t − s)·(v + η))/(t − s) = v + η
+    algebra, from 3
+
+13. v − η ≤ (G(t) − G(s))/(t − s)
+    substitute ((t − s)·(v − η))/(t − s) = v − η (line 11) into line 9
+    requires t − s ≠ 0: from 3
+
+14. (G(t) − G(s))/(t − s) ≤ v + η
+    substitute ((t − s)·(v + η))/(t − s) = v + η (line 12) into line 10
+    requires t − s ≠ 0: from 3
+
+15. (G(t) − G(s))/(t − s) ∈ ℝ
+    membership, from 3, 4, 5
+
+16. |(G(t) − G(s))/(t − s) − v| ≤ η
+    mun:abs-difference-le, from 13, 14, 15
+    requires t − s ≠ 0: from 3
+
+lemma near-from-the-left
+  let d ∈ ℝ                                                           (H1)
+  let x ∈ ℝ                                                           (H2)
+  let p ∈ ℝ                                                           (H3)
+  assume |d − x| < p                                                  (H4)
+  let w ∈ [d, x]                                                      (H5)
+  then |w − x| < p
+
+1.  x − p < d and d < x + p
+    mun:abs-difference-lt, from H4
+
+2.  w ∈ ℝ and d ≤ w and w ≤ x
+    def:interval, from H5
+
+3.  |d − x| ≥ 0
+    mun:abs-nonneg
+
+4.  0 < p
+    transitivity, from H4, 3
+
+5.  x − p < w
+    transitivity, from 1, 2
+
+6.  x < x + p
+    inequalities
+      0 < p          4
+      x < x + p      adding x
+
+7.  w < x + p
+    transitivity, from 2, 6
+
+8.  |w − x| < p
+    mun:abs-difference-lt, from 5, 7
+
+lemma near-from-the-right
+  let d ∈ ℝ                                                           (H1)
+  let x ∈ ℝ                                                           (H2)
+  let p ∈ ℝ                                                           (H3)
+  assume |d − x| < p                                                  (H4)
+  let w ∈ [x, d]                                                      (H5)
+  then |w − x| < p
+
+1.  x − p < d and d < x + p
+    mun:abs-difference-lt, from H4
+
+2.  w ∈ ℝ and x ≤ w and w ≤ d
+    def:interval, from H5
+
+3.  |d − x| ≥ 0
+    mun:abs-nonneg
+
+4.  0 < p
+    transitivity, from H4, 3
+
+5.  x − p < x
+    inequalities
+      0 < p          4
+      x − p < x      adding x − p
+
+6.  x − p < w
+    transitivity, from 2, 5
+
+7.  w < x + p
+    transitivity, from 1, 2
+
+8.  |w − x| < p
+    mun:abs-difference-lt, from 6, 7
+
+lemma derivative-of-the-rise
+  note        Near x, f is within ε/2 of f(x), so over any piece with an end
+              at x the rate at which G rises is too.
+  ε, δ range over ℝ
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let f : [a, b] → ℝ                                                  (H3)
+  assume f is continuous on [a, b]                                    (H4)
+  let G : [a, b] → ℝ                                                  (H5)
+  assume G rises with f from a to b                                   (H6)
+  let x ∈ (a, b)                                                      (H7)
+  then G has derivative f(x) at x
+
+1.  (a, b) ⊆ [a, b]
+    mun:open-within-closed
+
+2.  x ∈ [a, b]
+    mun:in-subset, from H7, 1
+
+3.  f(x) ∈ ℝ
+    membership, from H3, 2
+
+4.  G(x) ∈ ℝ
+    membership, from H5, 2
+
+5.  For all c ∈ [a, b], for all ε > 0, there exists δ > 0 such that |f(w) − f(c)| < ε for all w ∈ [a, b] with |w − c| < δ.
+    def:continuous-on, from H4
+
+6.  For all ε > 0, there exists δ > 0 such that (x − δ, x + δ) ⊆ the domain of G, and (|(G(d) − G(x))/(d − x) − f(x)| < ε for all d ∈ ℝ with 0 < |d − x| < δ).
+    proof
+    let ε ∈ ℝ                                                         (K1)
+    assume ε > 0                                                      (K2)
+
+    6.1.  ε/2 > 0
+          inequalities
+            ε > 0        K2
+            ε/2 > 0      multiplying by 1/2
+
+    6.2.  There exists δ > 0 such that |f(w) − f(x)| < ε/2 for all w ∈ [a, b] with |w − x| < δ.
+          instantiate c := x, ε := ε/2 in line 5, from 2, 6.1
+
+    6.3.  p ∈ ℝ. p > 0. |f(w) − f(x)| < ε/2 for all w ∈ [a, b] with |w − x| < p.
+          obtain p from line 6.2
+
+    6.4.  (a, b) is open
+          mun:open-interval-open
+
+    6.5.  (a, b) ⊆ ℝ and for all y ∈ (a, b), there exists δ > 0 such that (y − δ, y + δ) ⊆ (a, b)
+          def:open, from 6.4
+
+    6.6.  There exists δ > 0 such that (x − δ, x + δ) ⊆ (a, b).
+          instantiate y := x in line 6.5, from H7
+
+    6.7.  q ∈ ℝ. q > 0. (x − q, x + q) ⊆ (a, b).
+          obtain q from line 6.6
+
+    let m = min(q, p), a real number                                  (D4)
+        mun:min-real x := q, y := p
+        reads how near x a point must be
+
+    6.8.  0 < m
+          mun:lt-min z := 0, x := q, y := p, from D4, 6.3, 6.7
+
+    6.9.  (x − m, x + m) ⊆ (a, b)
+          mun:interval-shrinks a := x, p := q, q := p, from D4, 6.5, 6.7
+
+    6.10. (x − m, x + m) ⊆ [a, b]
+          mun:subset-transitive, from 1, 6.9
+
+    6.11. (x − m, x + m) ⊆ the domain of G
+          substitute
+            (x − m, x + m) ⊆ [a, b]                6.10
+            (x − m, x + m) ⊆ the domain of G       mun:function-domain f := G
+
+    6.12. |(G(d) − G(x))/(d − x) − f(x)| < ε for all d ∈ ℝ with 0 < |d − x| < m
+          proof
+          let d ∈ ℝ                                                   (K3)
+          assume 0 < |d − x| < m                                      (K4)
+
+          6.12.1. d ∈ (x − m, x + m)
+                  mun:interval-member x := d, a := x, δ := m, from K4
+
+          6.12.2. d ∈ [a, b]
+                  mun:in-subset, from 6.10, 6.12.1
+
+          6.12.3. d − x ≠ 0
+                  mun:abs-positive x := d − x, from K4
+
+          6.12.4. G(d) ∈ ℝ
+                  membership, from H5, 6.12.2
+
+          6.12.5. m ≤ p
+                  mun:min-le x := q, y := p, from D4
+
+          6.12.6. |d − x| < p
+                  transitivity, from K4, 6.12.5
+
+          6.12.7. d ≠ x
+                  inequalities
+                    d − x ≠ 0      6.12.3
+                    d ≠ x          adding x
+
+          6.12.8. d < x or x < d
+                  mun:unequal-cases x := d, y := x, from 6.12.7
+
+          6.12.9. |(G(d) − G(x))/(d − x) − f(x)| ≤ ε/2
+                   cases, from 6.12.8
+
+                   case
+                   assume d < x                                       (C1)
+
+                   6.12.9.1. For all w ∈ [d, x], |f(w) − f(x)| < ε/2.
+                              proof
+                              let w ∈ [d, x]                          (K5)
+
+                              6.12.9.1.1. [d, x] ⊆ [a, b]
+                                           lem:interval-within, from 2, 6.12.2
+
+                              6.12.9.1.2. w ∈ [a, b]
+                                           mun:in-subset, from K5, 6.12.9.1.1
+
+                              6.12.9.1.3. |w − x| < p
+                                           lem:near-from-the-left, from K5, 6.12.6
+
+                              6.12.9.1.4. |f(w) − f(x)| < ε/2
+                                           instantiate w := w in line 6.3, from 6.12.9.1.2, 6.12.9.1.3
+
+                   6.12.9.2. x − d ≠ 0
+                              inequalities
+                                d < x          C1
+                                0 < x − d      adding −d
+                                x − d > 0      restate
+                                x − d ≠ 0      weakening
+
+                   6.12.9.3. |(G(x) − G(d))/(x − d) − f(x)| ≤ ε/2
+                              lem:rate-near-a-value, from C1, H6, 2, 3, 6.12.2, 6.12.9.1
+                              requires x − d ≠ 0: from 6.12.9.2
+
+                   6.12.9.4. (G(x) − G(d))/(x − d) = (G(d) − G(x))/(d − x)
+                              algebra, from 6.12.3, 6.12.9.2
+                              requires G(x) ∈ ℝ: from 4
+                              requires G(d) ∈ ℝ: from 6.12.4
+
+                   6.12.9.5. |(G(d) − G(x))/(d − x) − f(x)| ≤ ε/2
+                              substitute (G(x) − G(d))/(x − d) = (G(d) − G(x))/(d − x) (line 6.12.9.4) into line 6.12.9.3
+                              requires d − x ≠ 0: from 6.12.3
+
+                   case
+                   assume x < d                                       (C2)
+
+                   6.12.9.6. For all w ∈ [x, d], |f(w) − f(x)| < ε/2.
+                              proof
+                              let w ∈ [x, d]                          (K6)
+
+                              6.12.9.6.1. [x, d] ⊆ [a, b]
+                                           lem:interval-within, from 2, 6.12.2
+
+                              6.12.9.6.2. w ∈ [a, b]
+                                           mun:in-subset, from K6, 6.12.9.6.1
+
+                              6.12.9.6.3. |w − x| < p
+                                           lem:near-from-the-right, from K6, 6.12.6
+
+                              6.12.9.6.4. |f(w) − f(x)| < ε/2
+                                           instantiate w := w in line 6.3, from 6.12.9.6.2, 6.12.9.6.3
+
+                   6.12.9.7. |(G(d) − G(x))/(d − x) − f(x)| ≤ ε/2
+                              lem:rate-near-a-value, from C2, H6, 2, 3, 6.12.2, 6.12.9.6
+                              requires d − x ≠ 0: from 6.12.3
+
+          6.12.10. ε/2 < ε
+                   inequalities
+                     ε > 0          K2
+                     ε/2 > 0        multiplying by 1/2
+                     ε > ε/2        adding ε/2
+                     ε/2 < ε        restate
+
+          6.12.11. |(G(d) − G(x))/(d − x) − f(x)| ∈ ℝ
+                   mun:abs-real
+                   requires (G(d) − G(x))/(d − x) − f(x) ∈ ℝ: membership, from 3, 4, 6.12.3, 6.12.4
+                   requires d − x ≠ 0: from 6.12.3
+
+          6.12.12. |(G(d) − G(x))/(d − x) − f(x)| < ε
+                   transitivity, from 6.12.9, 6.12.10
+                   requires d − x ≠ 0: from 6.12.3
+                   requires |(G(d) − G(x))/(d − x) − f(x)| ∈ ℝ: from 6.12.3, 6.12.11
+
+    6.13. There exists δ > 0 such that (x − δ, x + δ) ⊆ the domain of G, and (|(G(d) − G(x))/(d − x) − f(x)| < ε for all d ∈ ℝ with 0 < |d − x| < δ).
+          exhibit, from 6.8, 6.11, 6.12
+
+7.  G has derivative f(x) at x
+    def:has-derivative f := G, L := f(x), c := x, from 6
+
+lemma change-at-most
+  note        A rise by at least −(t − s)·K and at most (t − s)·K is a change
+              of at most that.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let f : [a, b] → ℝ                                                  (H3)
+  let G : [a, b] → ℝ                                                  (H4)
+  assume G rises with f from a to b                                   (H5)
+  let K ∈ ℝ                                                           (H6)
+  assume for all w ∈ [a, b], −K ≤ f(w) ≤ K                            (H7)
+  let s ∈ [a, b]                                                      (H8)
+  let t ∈ [a, b]                                                      (H9)
+  assume s ≤ t                                                        (H10)
+  then |G(t) − G(s)| ≤ (t − s)·K
+
+1.  [s, t] ⊆ [a, b]
+    lem:interval-within, from H8, H9
+
+2.  For all w ∈ [s, t], −K ≤ f(w) ≤ K.
+    proof
+    let w ∈ [s, t]                                                    (K1)
+
+    2.1.  w ∈ [a, b]
+          mun:in-subset, from K1, 1
+
+    2.2.  −K ≤ f(w) ≤ K
+          instantiate w := w in H7, from 2.1
+
+3.  For all p, q ∈ [a, b], for all m, M ∈ ℝ, if p ≤ q and for all w ∈ [p, q], m ≤ f(w) ≤ M then (q − p)·m ≤ G(q) − G(p) ≤ (q − p)·M.
+    D3 g := G, from H5
+
+4.  (t − s)·(−K) ≤ G(t) − G(s) ≤ (t − s)·K
+    instantiate p := s, q := t, m := −K, M := K in line 3, from H8, H9, H10, 2
+
+5.  G(s) ∈ ℝ
+    membership, from H4, H8
+
+6.  G(t) ∈ ℝ
+    membership, from H4, H9
+
+7.  G(s) − (t − s)·K ≤ G(t)
+    inequalities
+      (t − s)·(−K) ≤ G(t) − G(s)      4
+      G(s) − (t − s)·K ≤ G(t)         adding G(s)
+    requires G(s) ∈ ℝ: from 5
+    requires G(t) ∈ ℝ: from 6
+
+8.  G(t) ≤ G(s) + (t − s)·K
+    inequalities
+      G(t) − G(s) ≤ (t − s)·K         4
+      G(t) ≤ G(s) + (t − s)·K         adding G(s)
+    requires G(s) ∈ ℝ: from 5
+    requires G(t) ∈ ℝ: from 6
+
+9.  |G(t) − G(s)| ≤ (t − s)·K
+    mun:abs-difference-le, from 5, 6, 7, 8
+
+lemma rise-is-continuous
+  note        With f between −K and K, G changes by at most K times the
+              distance, so by less than ε within ε/K.
+  ε, δ range over ℝ
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  let G : [a, b] → ℝ                                                  (H6)
+  assume G rises with f from a to b                                   (H7)
+  then G is continuous on [a, b]
+
+1.  p ∈ [a, b]. For all w ∈ [a, b], f(p) ≤ f(w).
+    obtain p: thm:extreme-value-minimum, from H3, H5
+
+2.  q ∈ [a, b]. For all w ∈ [a, b], f(w) ≤ f(q).
+    obtain q: thm:extreme-value, from H3, H5
+
+3.  f(p) ∈ ℝ
+    membership, from H4, 1
+
+4.  f(q) ∈ ℝ
+    membership, from H4, 2
+
+let K = |f(p)| + |f(q)| + 1, a real number                            (D4)
+    membership, from 3, 4
+    reads a bound on f on both sides
+
+5.  |f(p)| ≥ 0
+    mun:abs-nonneg, from 3
+
+6.  |f(q)| ≥ 0
+    mun:abs-nonneg, from 4
+
+7.  K > 0
+    inequalities, from D4, 5, 6
+    requires |f(p)| ∈ ℝ: mun:abs-real x := f(p), from 3
+    requires |f(q)| ∈ ℝ: mun:abs-real x := f(q), from 4
+
+8.  −f(p) ≤ |f(p)|
+    mun:abs-bounds, from 3
+
+9.  f(q) ≤ |f(q)|
+    mun:abs-bounds, from 4
+
+10. −f(p) ≤ K
+    inequalities, from D4, 6, 8
+    requires |f(q)| ∈ ℝ: mun:abs-real x := f(q), from 4
+    requires f(p) ∈ ℝ: from 3
+
+11. −K ≤ f(p)
+    inequalities
+      −f(p) ≤ K      10
+      −K ≤ f(p)      adding f(p) − K
+    requires f(p) ∈ ℝ: from 3
+
+12. f(q) ≤ K
+    inequalities, from D4, 5, 9
+    requires |f(p)| ∈ ℝ: mun:abs-real x := f(p), from 3
+    requires f(q) ∈ ℝ: from 4
+
+13. For all w ∈ [a, b], −K ≤ f(w) ≤ K.
+    proof
+    let w ∈ [a, b]                                                    (K1)
+
+    13.1. f(w) ∈ ℝ
+          membership, from H4, K1
+
+    13.2. f(p) ≤ f(w)
+          instantiate w := w in line 1, from K1
+
+    13.3. f(w) ≤ f(q)
+          instantiate w := w in line 2, from K1
+
+    13.4. −K ≤ f(w)
+          transitivity, from 11, 13.2
+          requires f(w) ∈ ℝ: from 13.1
+          requires f(p) ∈ ℝ: from 3
+
+    13.5. f(w) ≤ K
+          transitivity, from 12, 13.3
+          requires f(w) ∈ ℝ: from 13.1
+          requires f(q) ∈ ℝ: from 4
+
+    13.6. −K ≤ f(w) ≤ K
+          join 13.4, 13.5
+
+14. For all c ∈ [a, b], for all ε > 0, there exists δ > 0 such that |G(x) − G(c)| < ε for all x ∈ [a, b] with |x − c| < δ.
+    proof
+    let c ∈ [a, b]                                                    (K2)
+    let ε ∈ ℝ                                                         (K3)
+    assume ε > 0                                                      (K4)
+
+    14.1. K ≠ 0
+          inequalities
+            K > 0      7
+            K ≠ 0      weakening
+
+    let r = ε/K, a real number                                        (D5)
+        membership, from 14.1
+        reads how near c a point must be
+
+    14.2. r > 0
+          mun:quotient-positive x := ε, y := K, from D5, K4, 7
+
+    14.3. |G(x) − G(c)| < ε for all x ∈ [a, b] with |x − c| < r
+          proof
+          let x ∈ [a, b]                                              (K5)
+          assume |x − c| < r                                          (K6)
+
+          14.3.1. K·|x − c| < K·r
+                  mun:less-scaled x := |x − c|, y := r, c := K, from K6, 7
+
+          14.3.2. K·r = ε
+                  algebra, from D5, 14.1
+
+          14.3.3. K·|x − c| < ε
+                  transitivity, from 14.3.1, 14.3.2
+
+          14.3.4. x ≤ c or not x ≤ c
+                  axi:excluded-middle
+
+          14.3.5. |G(x) − G(c)| ≤ K·|x − c|
+                  cases, from 14.3.4
+
+                  case
+                  assume x ≤ c                                        (C1)
+
+                  14.3.5.1. |G(c) − G(x)| ≤ (c − x)·K
+                            lem:change-at-most, from C1, H7, K2, K5, 13
+
+                  14.3.5.2. −(x − c) ≤ |x − c|
+                            mun:abs-bounds x := x − c
+
+                  14.3.5.3. K·(−(x − c)) ≤ K·|x − c|
+                            mun:multiply-le x := −(x − c), y := |x − c|, c := K, from 7, 14.3.5.2
+
+                  14.3.5.4. |G(x) − G(c)| ≤ K·|x − c|
+                            calculation
+                              |G(x) − G(c)| = |G(c) − G(x)|      mun:abs-difference-swap x := G(x), y := G(c)
+                                            ≤ (c − x)·K          14.3.5.1
+                                            = K·(−(x − c))       algebra
+                                            ≤ K·|x − c|          14.3.5.3
+                            requires G(x) ∈ ℝ: from H6, K5
+                            requires G(c) ∈ ℝ: from H6, K2
+
+                  case
+                  assume not x ≤ c                                    (C2)
+
+                  14.3.5.5. c < x
+                            inequalities, from C2
+
+                  14.3.5.6. c ≤ x
+                            inequalities
+                              c < x      14.3.5.5
+                              c ≤ x      weakening
+
+                  14.3.5.7. |G(x) − G(c)| ≤ (x − c)·K
+                            lem:change-at-most, from H7, K2, K5, 13, 14.3.5.6
+
+                  14.3.5.8. x − c ≤ |x − c|
+                            mun:abs-bounds x := x − c
+
+                  14.3.5.9. K·(x − c) ≤ K·|x − c|
+                            mun:multiply-le x := x − c, y := |x − c|, c := K, from 7, 14.3.5.8
+
+                  14.3.5.10. |G(x) − G(c)| ≤ K·|x − c|
+                             calculation
+                               |G(x) − G(c)| ≤ (x − c)·K        14.3.5.7
+                                             = K·(x − c)        algebra
+                                             ≤ K·|x − c|        14.3.5.9
+
+          14.3.6. G(x) − G(c) ∈ ℝ
+                  membership, from H6, K2, K5
+
+          14.3.7. |G(x) − G(c)| < ε
+                  transitivity, from 14.3.3, 14.3.5
+                  requires |G(x) − G(c)| ∈ ℝ: mun:abs-real x := G(x) − G(c), from 14.3.6
+
+    14.4. There exists δ > 0 such that |G(x) − G(c)| < ε for all x ∈ [a, b] with |x − c| < δ.
+          exhibit, from 14.2, 14.3
+
+15. [a, b] ⊆ [a, b]
+    mun:subset-self
+
+16. [a, b] ⊆ the domain of G
+    substitute
+      [a, b] ⊆ [a, b]               15
+      [a, b] ⊆ the domain of G      mun:function-domain f := G
+
+17. G is continuous on [a, b]
+    def:continuous-on f := G, D := [a, b], from 14, 16
+
+lemma continuous-when-equal
+  note        Continuity on S reads a function on S alone.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let S ⊆ ℝ                                                           (H3)
+  assume S ⊆ D                                                        (H4)
+  assume S ⊆ E                                                        (H5)
+  let f : D → ℝ                                                       (H6)
+  let g : E → ℝ                                                       (H7)
+  assume for all u ∈ S, f(u) = g(u)                                   (H8)
+  assume f is continuous on S                                         (H9)
+  then g is continuous on S
+
+1.  For all c ∈ S, for all ε > 0, there exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ S with |x − c| < δ.
+    def:continuous-on D := S, from H9
+
+2.  the domain of g = E
+    mun:function-domain
+
+3.  S ⊆ the domain of g
+    substitute the domain of g = E (line 2) into H5
+
+4.  For all c ∈ S, for all ε > 0, there exists δ > 0 such that |g(x) − g(c)| < ε for all x ∈ S with |x − c| < δ.
+    proof
+    let c ∈ S                                                         (K1)
+    let ε ∈ ℝ                                                         (K2)
+    assume ε > 0                                                      (K3)
+
+    4.1.  There exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ S with |x − c| < δ.
+          instantiate c := c, ε := ε in line 1, from K1, K3
+
+    4.2.  δ ∈ ℝ. δ > 0. |f(x) − f(c)| < ε for all x ∈ S with |x − c| < δ.
+          obtain δ from line 4.1
+
+    4.3.  f(c) = g(c)
+          instantiate u := c in H8, from K1
+
+    4.4.  |g(x) − g(c)| < ε for all x ∈ S with |x − c| < δ
+          proof
+          let x ∈ S                                                   (K4)
+          assume |x − c| < δ                                          (K5)
+
+          4.4.1. |f(x) − f(c)| < ε
+                 instantiate x := x in line 4.2, from K4, K5
+
+          4.4.2. f(x) = g(x)
+                 instantiate u := x in H8, from K4
+
+          4.4.3. |g(x) − f(c)| < ε
+                 substitute f(x) = g(x) (line 4.4.2) into line 4.4.1
+
+          4.4.4. |g(x) − g(c)| < ε
+                 substitute f(c) = g(c) (line 4.3) into line 4.4.3
+
+    4.5.  There exists δ > 0 such that |g(x) − g(c)| < ε for all x ∈ S with |x − c| < δ.
+          exhibit, from 4.2, 4.4
+
+5.  g is continuous on S
+    def:continuous-on f := g, D := S, from 3, 4
+
+lemma integral-within-a-domain
+  note        Part 2 for a function on more than the interval: its values on
+              [a, b], and those of F, make functions on [a, b] alone.
+  δ ranges over ℝ
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let D ⊆ ℝ                                                           (H4)
+  assume [a, b] ⊆ D                                                   (H5)
+  let f : D → ℝ                                                       (H6)
+  assume f is continuous on [a, b]                                    (H7)
+  let F : D → ℝ                                                       (H8)
+  assume F is continuous on [a, b]                                    (H9)
+  assume for all x ∈ (a, b), F has derivative f(x) at x               (H10)
+  then f has integral F(b) − F(a) from a to b
+
+let g(x) = f(x), for x ∈ [a, b]                                       (D4)
+    reads f on [a, b] alone
+
+let G(x) = F(x), for x ∈ [a, b]                                       (D5)
+    reads F on [a, b] alone
+
+1.  [a, b] ⊆ ℝ
+    mun:interval-real
+
+2.  [a, b] ⊆ [a, b]
+    mun:subset-self
+
+3.  For all x ∈ [a, b], g(x) ∈ ℝ.
+    proof
+    let x ∈ [a, b]                                                    (K1)
+
+    3.1.  x ∈ D
+          mun:in-subset, from H5, K1
+
+    3.2.  f(x) ∈ ℝ
+          membership, from H6, 3.1
+
+    3.3.  g(x) = f(x)
+          D4, from K1
+
+    3.4.  g(x) ∈ ℝ
+          substitute g(x) = f(x) (line 3.3) into line 3.2
+
+4.  For all x ∈ [a, b], G(x) ∈ ℝ.
+    proof
+    let x ∈ [a, b]                                                    (K2)
+
+    4.1.  x ∈ D
+          mun:in-subset, from H5, K2
+
+    4.2.  F(x) ∈ ℝ
+          membership, from H8, 4.1
+
+    4.3.  G(x) = F(x)
+          D5, from K2
+
+    4.4.  G(x) ∈ ℝ
+          substitute G(x) = F(x) (line 4.3) into line 4.2
+
+5.  g : [a, b] → ℝ
+    mun:function-into, from 3
+    requires g is a function on [a, b]: from D4
+
+6.  G : [a, b] → ℝ
+    mun:function-into, from 4
+    requires G is a function on [a, b]: from D5
+
+7.  For all u ∈ [a, b], f(u) = g(u).
+    proof
+    let u ∈ [a, b]                                                    (K3)
+
+    7.1.  f(u) = g(u)
+          D4, from K3
+
+8.  For all u ∈ [a, b], F(u) = G(u).
+    proof
+    let u ∈ [a, b]                                                    (K4)
+
+    8.1.  F(u) = G(u)
+          D5, from K4
+
+9.  g is continuous on [a, b]
+    lem:continuous-when-equal, from H4, H5, H7, 1, 2, 5, 7
+
+10. G is continuous on [a, b]
+    lem:continuous-when-equal f := F, g := G, from H4, H5, H9, 1, 2, 6, 8
+
+11. (a, b) ⊆ [a, b]
+    mun:open-within-closed
+
+12. (a, b) is open
+    mun:open-interval-open
+
+13. (a, b) ⊆ ℝ and for all y ∈ (a, b), there exists δ > 0 such that (y − δ, y + δ) ⊆ (a, b)
+    def:open, from 12
+
+14. For all x ∈ (a, b), G has derivative g(x) at x.
+    proof
+    let x ∈ (a, b)                                                    (K5)
+
+    14.1. x ∈ [a, b]
+          mun:in-subset, from K5, 11
+
+    14.2. There exists δ > 0 such that (x − δ, x + δ) ⊆ (a, b).
+          instantiate y := x in line 13, from K5
+
+    14.3. r ∈ ℝ. r > 0. (x − r, x + r) ⊆ (a, b).
+          obtain r from line 14.2
+
+    14.4. (x − r, x + r) ⊆ [a, b]
+          mun:subset-transitive, from 11, 14.3
+
+    14.5. For all y ∈ (x − r, x + r), y ∈ D ∩ [a, b].
+          proof
+          let y ∈ (x − r, x + r)                                      (K6)
+
+          14.5.1. y ∈ [a, b]
+                  mun:in-subset, from K6, 14.4
+
+          14.5.2. y ∈ D
+                  mun:in-subset, from H5, 14.5.1
+
+          14.5.3. y ∈ D ∩ [a, b]
+                  def:intersection, from 14.5.1, 14.5.2
+
+    14.6. (x − r, x + r) ⊆ D ∩ [a, b]
+          def:subset, from 14.5
+
+    14.7. For all y ∈ (x − r, x + r), F(y) = G(y).
+          proof
+          let y ∈ (x − r, x + r)                                      (K7)
+
+          14.7.1. y ∈ [a, b]
+                  mun:in-subset, from K7, 14.4
+
+          14.7.2. F(y) = G(y)
+                  instantiate u := y in line 8, from 14.7.1
+
+    14.8. x ∈ D
+          mun:in-subset, from H5, 14.1
+
+    14.9. f(x) ∈ ℝ
+          membership, from H6, 14.8
+
+    14.10. F has derivative f(x) at x
+           instantiate x := x in H10, from K5
+
+    14.11. G has derivative f(x) at x
+           thm:derivative-local E := [a, b], f := F, g := G, c := x, L := f(x), from H4, 1, 6, 14.3, 14.6, 14.7, 14.9, 14.10
+
+    14.12. f(x) = g(x)
+           instantiate u := x in line 7, from 14.1
+
+    14.13. G has derivative g(x) at x
+           substitute f(x) = g(x) (line 14.12) into line 14.11
+           requires x ∈ [a, b]: from 14.1
+
+15. a ∈ [a, b]
+    def:interval x := a, from H3
+    requires a ≤ a: inequalities
+
+16. b ∈ [a, b]
+    def:interval x := b, from H3
+    requires b ≤ b: inequalities
+
+17. g has integral G(b) − G(a) from a to b
+    lem:integral-from-antiderivative f := g, F := G, from H3, 5, 6, 9, 10, 14
+    requires a ∈ [a, b]: from 15
+    requires b ∈ [a, b]: from 16
+
+18. G(b) − G(a) = F(b) − F(a)
+    calculation
+      G(b) − G(a) = F(b) − G(a)      D5
+                  = F(b) − F(a)      D5
+    requires a ∈ [a, b]: from 15
+    requires b ∈ [a, b]: from 16
+
+19. g has integral F(b) − F(a) from a to b
+    substitute G(b) − G(a) = F(b) − F(a) (line 18) into line 17
+
+20. F(b) − F(a) ∈ ℝ
+    membership, from H8
+    requires a ∈ D: mun:in-subset, from H5, 15
+    requires b ∈ D: mun:in-subset, from H5, 16
+
+21. f has integral F(b) − F(a) from a to b
+    thm:integral-of-an-equal-function E := [a, b], from H4, H5, 1, 2, 5, 7, 19, 20
+
+lemma antiderivative-exists
+  note        The function that rises with f is one.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  then there is G : [a, b] → ℝ with G is continuous on [a, b] and for all x ∈ (a, b), G has derivative f(x) at x
+
+1.  G : [a, b] → ℝ. G rises with f from a to b.
+    obtain G: lem:rising-function, from H3, H5
+
+2.  G is continuous on [a, b]
+    lem:rise-is-continuous, from H3, H5, 1
+
+3.  For all x ∈ (a, b), G has derivative f(x) at x.
     proof
     let x ∈ (a, b)                                                    (K1)
 
-    17.1. H′(x) = f(x) − F′(x)
-          substitute G′(x) = f(x) (line 13) into line 16
+    3.1.  G has derivative f(x) at x
+          lem:derivative-of-the-rise, from H5, K1, 1
 
-    17.2. H′(x) = f(x) − f(x)
-          substitute F′(x) = f(x) (H9) into line 17.1
+4.  There is G : [a, b] → ℝ with G is continuous on [a, b] and for all x ∈ (a, b), G has derivative f(x) at x.
+    exhibit, from 1, 2, 3
 
-    17.3. x ∈ [a, b]
-          mun:in-subset, from K1, 4
+theorem fundamental-calculus
+  note        Take a G that over each piece rises by between the length times
+              a lower bound on f and the length times an upper bound. G is
+              continuous, and its derivative inside is f, so by part 2 the
+              integral of f from a to x is G(x) − G(a): it rises as G does,
+              and its derivative is f too.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  let A(x) = ∫(a to x) f(t) dt, for x ∈ [a, b]                        (D4)
+         reads the integral of f from a up to x
+  then (for all x ∈ [a, b], f has integral A(x) from a to x). A is continuous on [a, b]. (for all x ∈ (a, b), A has derivative f(x) at x). (for all F : [a, b] → ℝ, if F is continuous on [a, b] and for all x ∈ (a, b), F has derivative f(x) at x then ∫(a to b) f(t) dt = F(b) − F(a)).
 
-    17.4. H′(x) = 0
-          algebra, from 17.2
-          requires f(x) ∈ ℝ: from H4, 17.3
+1.  G : [a, b] → ℝ. G rises with f from a to b.
+    obtain G: lem:rising-function, from H3, H5
 
-18. H(a) = G(a) − F(a)
-    D2, from 1
+2.  G is continuous on [a, b]
+    lem:rise-is-continuous, from H3, H5, 1
 
-19. H(b) = G(b) − F(b)
-    D2, from 2
+3.  For all x ∈ (a, b), G has derivative f(x) at x.
+    proof
+    let x ∈ (a, b)                                                    (K1)
 
-20. G(a) = ∫(a to a) f(t) dt
-    D1, from 1
+    3.1.  G has derivative f(x) at x
+          lem:derivative-of-the-rise, from H5, K1, 1
 
-21. G(b) = ∫(a to b) f(t) dt
-    D1, from 2
+4.  [a, b] ⊆ ℝ
+    mun:interval-real
 
-22. G(b) − F(b) = G(a) − F(a)
-    calculation
-      G(b) − F(b) = H(b)                                       19
-                  = H(a)                                       lem:zero-derivative-ends, from H3, 14, 15, 17
-                  = G(a) − F(a)                                18
-    requires H : [a, b] → ℝ: from 10
-    requires b ∈ [a, b]: from 2
-    requires a ∈ [a, b]: from 1
+5.  a ∈ [a, b]
+    def:interval x := a, from H3
+    requires a ≤ a: inequalities
 
-23. G(a) = 0
-    calculation
-      G(a) = ∫(a to a) f(t) dt                                 20
-           = 0                                                 mun:integral-point
-    requires a ∈ [a, b]: from 1
+6.  G(a) ∈ ℝ
+    membership, from 1, 5
 
-24. G(b) − F(b) = 0 − F(a)
-    substitute G(a) = 0 (line 23) into line 22
-    requires b ∈ [a, b]: from 2
+7.  For all x ∈ [a, b], G(x) − G(a) ∈ ℝ and f has integral G(x) − G(a) from a to x and A(x) = G(x) − G(a).
+    proof
+    let x ∈ [a, b]                                                    (K2)
 
-25. ∫(a to b) f(t) dt = F(b) − F(a)
-    calculation
-      ∫(a to b) f(t) dt = G(b)                                 21
-                        = F(b) − F(a)                          algebra, from 24
-    requires G(b) ∈ ℝ: from 2, 8
-    requires F(b) ∈ ℝ: from H6, 2
-    requires F(a) ∈ ℝ: from H6, 1
-    requires b ∈ [a, b]: from 2
+    7.1.  x ∈ ℝ and a ≤ x and x ≤ b
+          def:interval, from K2
+
+    7.2.  [a, x] ⊆ [a, b]
+          lem:interval-within, from K2, 5
+
+    7.3.  f is continuous on [a, x]
+          thm:continuous-on-part, from H5, 4, 7.2
+
+    7.4.  G is continuous on [a, x]
+          thm:continuous-on-part f := G, from 2, 4, 7.2
+
+    7.5.  For all u ∈ (a, x), G has derivative f(u) at u.
+          proof
+          let u ∈ (a, x)                                              (K3)
+
+          7.5.1. u ∈ ℝ and a < u and u < x
+                 def:open-interval, from K3
+
+          7.5.2. u < b
+                 transitivity, from 7.1, 7.5.1
+
+          7.5.3. u ∈ (a, b)
+                 def:open-interval, from 7.5.1, 7.5.2
+
+          7.5.4. G has derivative f(u) at u
+                 instantiate x := u in line 3, from 7.5.3
+
+    7.6.  f has integral G(x) − G(a) from a to x
+          lem:integral-within-a-domain, from 4, 7.1, 7.2, 7.3, 7.4, 7.5
+
+    7.7.  G(x) ∈ ℝ
+          membership, from K2, 1
+
+    7.8.  G(x) − G(a) ∈ ℝ
+          membership, from 6, 7.7
+
+    7.9.  A(x) = G(x) − G(a)
+          calculation
+            A(x) = ∫(a to x) f(t) dt      D4
+                 = G(x) − G(a)            thm:integral-value, from 4, 7.1, 7.2, 7.6, 7.8
+          requires x ∈ [a, b]: from K2
+
+    7.10. G(x) − G(a) ∈ ℝ and f has integral G(x) − G(a) from a to x and A(x) = G(x) − G(a)
+          join 7.8, 7.6, 7.9
+
+8.  For all x ∈ [a, b], A(x) ∈ ℝ.
+    proof
+    let x ∈ [a, b]                                                    (K4)
+
+    8.1.  G(x) − G(a) ∈ ℝ and f has integral G(x) − G(a) from a to x and A(x) = G(x) − G(a)
+          instantiate x := x in line 7, from K4
+
+    8.2.  A(x) ∈ ℝ
+          substitute A(x) = G(x) − G(a) (line 8.1) into line 8.1
+
+9.  A : [a, b] → ℝ
+    mun:function-into, from 8
+    requires A is a function on [a, b]: from D4
+
+10. For all x ∈ [a, b], f has integral A(x) from a to x.
+    proof
+    let x ∈ [a, b]                                                    (K5)
+
+    10.1. G(x) − G(a) ∈ ℝ and f has integral G(x) − G(a) from a to x and A(x) = G(x) − G(a)
+          instantiate x := x in line 7, from K5
+
+    10.2. f has integral A(x) from a to x
+          substitute A(x) = G(x) − G(a) (line 10.1) into line 10.1
+
+11. For all s, t ∈ [a, b], for all m, M ∈ ℝ, if s ≤ t and for all w ∈ [s, t], m ≤ f(w) ≤ M then (t − s)·m ≤ G(t) − G(s) ≤ (t − s)·M.
+    D3 g := G, from 1
+
+12. For all s, t ∈ [a, b], for all m, M ∈ ℝ, if s ≤ t and for all w ∈ [s, t], m ≤ f(w) ≤ M then (t − s)·m ≤ A(t) − A(s) ≤ (t − s)·M.
+    proof
+    let s ∈ [a, b]                                                    (K6)
+    let t ∈ [a, b]                                                    (K7)
+    let m ∈ ℝ                                                         (K8)
+    let M ∈ ℝ                                                         (K9)
+    assume s ≤ t and for all w ∈ [s, t], m ≤ f(w) ≤ M                 (K10)
+
+    12.1. (t − s)·m ≤ G(t) − G(s) ≤ (t − s)·M
+          instantiate s := s, t := t, m := m, M := M in line 11, from K6, K7, K10
+
+    12.2. G(s) − G(a) ∈ ℝ and f has integral G(s) − G(a) from a to s and A(s) = G(s) − G(a)
+          instantiate x := s in line 7, from K6
+
+    12.3. G(t) − G(a) ∈ ℝ and f has integral G(t) − G(a) from a to t and A(t) = G(t) − G(a)
+          instantiate x := t in line 7, from K7
+
+    12.4. A(t) − A(s) = G(t) − G(s)
+          calculation
+            A(t) − A(s) = G(t) − G(a) − A(s)                 substitute line 12.3
+                        = G(t) − G(a) − (G(s) − G(a))        substitute line 12.2
+                        = G(t) − G(s)                        algebra
+          requires G(a) ∈ ℝ: from 6
+          requires G(s) ∈ ℝ: from K6, 1
+          requires G(t) ∈ ℝ: from K7, 1
+
+    12.5. (t − s)·m ≤ A(t) − A(s) ≤ (t − s)·M
+          substitute A(t) − A(s) = G(t) − G(s) (line 12.4) into line 12.1
+
+13. A rises with f from a to b
+    D3 g := A, from 12
+
+14. A is continuous on [a, b]
+    lem:rise-is-continuous G := A, from H3, H5, 9, 13
+
+15. For all x ∈ (a, b), A has derivative f(x) at x.
+    proof
+    let x ∈ (a, b)                                                    (K11)
+
+    15.1. A has derivative f(x) at x
+          lem:derivative-of-the-rise G := A, from H5, K11, 9, 13
+
+16. [a, b] ⊆ [a, b]
+    mun:subset-self
+
+17. For all F : [a, b] → ℝ, if F is continuous on [a, b] and for all x ∈ (a, b), F has derivative f(x) at x then ∫(a to b) f(t) dt = F(b) − F(a).
+    proof
+    let F : [a, b] → ℝ                                                (K12)
+    assume F is continuous on [a, b] and for all x ∈ (a, b), F has derivative f(x) at x    (K13)
+
+    17.1. f has integral F(b) − F(a) from a to b
+          lem:integral-from-antiderivative, from H3, H5, K13
+
+    17.2. b ∈ [a, b]
+          def:interval x := b, from H3
+          requires b ≤ b: inequalities
+
+    17.3. F(b) − F(a) ∈ ℝ
+          membership, from K12, 5, 17.2
+
+    17.4. ∫(a to b) f(t) dt = F(b) − F(a)
+          thm:integral-value, from H3, 4, 16, 17.1, 17.3
+
+18. (for all x ∈ [a, b], f has integral A(x) from a to x). A is continuous on [a, b]. (for all x ∈ (a, b), A has derivative f(x) at x). (for all F : [a, b] → ℝ, if F is continuous on [a, b] and for all x ∈ (a, b), F has derivative f(x) at x then ∫(a to b) f(t) dt = F(b) − F(a)).
+    join 10, 14, 15, 17

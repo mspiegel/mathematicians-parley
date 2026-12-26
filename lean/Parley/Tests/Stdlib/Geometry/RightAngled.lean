@@ -1,7 +1,6 @@
 module
 
 public import Geometry
-public import Mathlib.Algebra.Group.DivInvMonoid
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.Analysis.Complex.Basic
@@ -23,6 +22,7 @@ public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Parley.Items.Stdlib.Geometry
@@ -33,9 +33,9 @@ public section
 
 namespace Parley.Tests.Stdlib.Geometry.RightAngled
 
-theorem right_angled (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : LeanBridges.Geometry.Triangle P Q R ∧ (R = P ∧ EuclideanGeometry.angle Q P R = Real.pi / 2 ∨ R = Q ∧ EuclideanGeometry.angle P Q R = Real.pi / 2 ∨ R = R ∧ EuclideanGeometry.angle P R Q = Real.pi / 2)) :
+theorem right_angled (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : LeanBridges.Geometry.Triangle P Q R ∧ ((R = P ∧ EuclideanGeometry.angle Q P R = (90 : ℝ) * Real.pi / 180 ∨ R = Q ∧ EuclideanGeometry.angle P Q R = (90 : ℝ) * Real.pi / 180) ∨ R = R ∧ EuclideanGeometry.angle P R Q = (90 : ℝ) * Real.pi / 180)) :
     LeanBridges.Geometry.Triangle P Q R := by
   -- 1. def:geometry-right-angled, from H4
-  exact (((Parley.Items.Stdlib.Geometry.def_right_angled (P := P) (Q := Q) (R := R) (V := R))).mp hH4).1
+  exact hH4.1
 
 end Parley.Tests.Stdlib.Geometry.RightAngled

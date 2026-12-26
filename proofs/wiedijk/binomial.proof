@@ -23,15 +23,15 @@ lemma binomial-step
   let x ∈ ℝ                                                           (H1)
   let y ∈ ℝ                                                           (H2)
   let m ∈ ℕ₀                                                          (H3)
-  then (Σ(k = 0 to m) C(m, k)·x^(m − k)·y^k)·(x + y) = Σ(k = 0 to m + 1) C(m + 1, k)·x^((m + 1) − k)·y^k
+  then (Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ)·(x + y) = Σ(k = 0 to m + 1) C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
 
-let t(k) = C(m, k)·x^(m − k)·y^k, for k ∈ {0, …, m}                   (D1)
+let t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ, for k ∈ {0, …, m}                         (D1)
        reads the k-th term of row m
 
-let p(k) = C(m, k)·x^((m + 1) − k)·y^k, for k ∈ {0, …, m + 1}         (D2)
+let p(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ, for k ∈ {0, …, m + 1}                 (D2)
        reads row m's k-th coefficient, with the powers of row m + 1
 
-let q(k) = C(m, k − 1)·x^((m + 1) − k)·y^k, for k ∈ {0, …, m + 1}     (D3)
+let q(k) = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ, for k ∈ {0, …, m + 1}             (D3)
        reads row m's coefficient before the k-th, with the powers of row m + 1
 
 1.  For all k ∈ {0, …, m}, t(k) ∈ ℝ.
@@ -74,7 +74,7 @@ let q(k) = C(m, k − 1)·x^((m + 1) − k)·y^k, for k ∈ {0, …, m + 1}     
     mun:sum-real a := 0, b := m
     requires t : {0, …, m} → ℝ: from 2
 
-8.  For all k ∈ {0, …, m}, C(m, k)·x^((m + 1) − k)·y^k ∈ ℝ.
+8.  For all k ∈ {0, …, m}, C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ ∈ ℝ.
     proof
     requires (m + 1) − k ∈ ℕ: from 8.3
     let k ∈ {0, …, m}                                                 (J)
@@ -90,35 +90,35 @@ let q(k) = C(m, k − 1)·x^((m + 1) − k)·y^k, for k ∈ {0, …, m + 1}     
             (m − k) + 1 ∈ ℕ      8.2
             (m + 1) − k ∈ ℕ      algebra
 
-    8.4.  C(m, k)·x^((m + 1) − k)·y^k ∈ ℝ
+    8.4.  C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ ∈ ℝ
           membership
           requires (m + 1) − k ∈ ℕ₀: from 8.3
 
-9.  For all k ∈ {0, …, m}, x·t(k) = C(m, k)·x^((m + 1) − k)·y^k.
+9.  For all k ∈ {0, …, m}, x·t(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ.
     proof
-    requires for all k ∈ {0, …, m}, C(m, k)·x^((m + 1) − k)·y^k ∈ ℝ: from 8
+    requires for all k ∈ {0, …, m}, C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ ∈ ℝ: from 8
     note times x, each term keeps its k and gains a power of x
     let k ∈ {0, …, m}                                                 (J)
 
-    9.1.  t(k) = C(m, k)·x^(m − k)·y^k
+    9.1.  t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ
           D1, from J
           requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J
 
     9.2.  (m − k) + 1 = (m + 1) − k
           algebra
 
-    9.3.  x^(m − k)·x = x^((m + 1) − k)
+    9.3.  xᵐ⁻ᵏ·x = x⁽ᵐ⁺¹⁾⁻ᵏ
           calculation
-            x^(m − k)·x = x^((m − k) + 1)       mun:exponent-step a := x, m := m − k
-                        = x^((m + 1) − k)       substitute line 9.2
+            xᵐ⁻ᵏ·x = x⁽ᵐ⁻ᵏ⁾⁺¹            mun:exponent-step a := x, m := m − k
+                        = x⁽ᵐ⁺¹⁾⁻ᵏ       substitute line 9.2
           requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J
           requires (m − k) + 1 = (m + 1) − k: from 9.2
 
-    9.4.  x·t(k) = C(m, k)·x^((m + 1) − k)·y^k
+    9.4.  x·t(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
           calculation
-            x·t(k) = x·(C(m, k)·x^(m − k)·y^k)       substitute line 9.1
-                   = C(m, k)·(x^(m − k)·x)·y^k       algebra
-                   = C(m, k)·x^((m + 1) − k)·y^k     substitute line 9.3
+            x·t(k) = x·(C(m, k)·xᵐ⁻ᵏ·yᵏ)             substitute line 9.1
+                   = C(m, k)·(xᵐ⁻ᵏ·x)·yᵏ             algebra
+                   = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ      substitute line 9.3
           requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J
           requires (m − k) + 1 = (m + 1) − k: from 9.2
 
@@ -131,66 +131,66 @@ let q(k) = C(m, k − 1)·x^((m + 1) − k)·y^k, for k ∈ {0, …, m + 1}     
 12. (m + 1) − (m + 1) = 0
     algebra
 
-13. C(m, m + 1)·x^((m + 1) − (m + 1))·y^(m + 1) = 0
+13. C(m, m + 1)·x⁽ᵐ⁺¹⁾⁻⁽ᵐ⁺¹⁾·yᵐ⁺¹ = 0
     calculation
-      C(m, m + 1)·x^((m + 1) − (m + 1))·y^(m + 1) = C(m, m + 1)·x^0·y^(m + 1)    substitute line 12
-                                                  = 0·x^0·y^(m + 1)               substitute line 11
+      C(m, m + 1)·x⁽ᵐ⁺¹⁾⁻⁽ᵐ⁺¹⁾·yᵐ⁺¹ = C(m, m + 1)·x⁰·yᵐ⁺¹               substitute line 12
+                                                  = 0·x⁰·yᵐ⁺¹                     substitute line 11
                                                   = 0                             algebra
     requires (m + 1) − (m + 1) = 0: from 12
 
-14. Σ(k = 0 to m + 1) C(m, k)·x^((m + 1) − k)·y^k = Σ(k = 0 to m) C(m, k)·x^((m + 1) − k)·y^k + C(m, m + 1)·x^((m + 1) − (m + 1))·y^(m + 1)
+14. Σ(k = 0 to m + 1) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ = Σ(k = 0 to m) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ + C(m, m + 1)·x⁽ᵐ⁺¹⁾⁻⁽ᵐ⁺¹⁾·yᵐ⁺¹
     mun:sum-last n := m
     requires (m + 1) − (m + 1) = 0: from 12
-    requires for all k ∈ {0, …, m}, C(m, k)·x^((m + 1) − k)·y^k ∈ ℝ: from 8
+    requires for all k ∈ {0, …, m}, C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ ∈ ℝ: from 8
 
-15. Σ(k = 0 to m + 1) C(m, k)·x^((m + 1) − k)·y^k = Σ(k = 0 to m) C(m, k)·x^((m + 1) − k)·y^k + 0
-    substitute C(m, m + 1)·x^((m + 1) − (m + 1))·y^(m + 1) = 0 (line 13) into line 14
-    requires for all k ∈ {0, …, m}, C(m, k)·x^((m + 1) − k)·y^k ∈ ℝ: from 8
+15. Σ(k = 0 to m + 1) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ = Σ(k = 0 to m) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ + 0
+    substitute C(m, m + 1)·x⁽ᵐ⁺¹⁾⁻⁽ᵐ⁺¹⁾·yᵐ⁺¹ = 0 (line 13) into line 14
+    requires for all k ∈ {0, …, m}, C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ ∈ ℝ: from 8
 
-16. x·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m) C(m, k)·x^((m + 1) − k)·y^k
+16. x·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
     calculation
       x·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m) x·t(k)                          mun:sum-scaled a := 0, b := m, c := x
-                             = Σ(k = 0 to m) C(m, k)·x^((m + 1) − k)·y^k     mun:sum-termwise a := 0, b := m, from 8, 9
+                             = Σ(k = 0 to m) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ      mun:sum-termwise a := 0, b := m, from 8, 9
     requires t : {0, …, m} → ℝ: from 2
 
-17. Σ(k = 0 to m + 1) C(m, k)·x^((m + 1) − k)·y^k = x·(Σ(k = 0 to m) t(k))
-    substitute x·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m) C(m, k)·x^((m + 1) − k)·y^k (line 16) into line 15
+17. Σ(k = 0 to m + 1) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ = x·(Σ(k = 0 to m) t(k))
+    substitute x·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ (line 16) into line 15
     requires Σ(k = 0 to m) t(k) ∈ ℝ: from 7
 
-18. For all k ∈ {0, …, m + 1}, p(k) = C(m, k)·x^((m + 1) − k)·y^k.
+18. For all k ∈ {0, …, m + 1}, p(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ.
     proof
     let k ∈ {0, …, m + 1}                                             (J)
 
-    18.1. p(k) = C(m, k)·x^((m + 1) − k)·y^k
+    18.1. p(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
           D2, from J
           requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J
 
 19. x·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m + 1) p(k)
     calculation
-      x·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m + 1) C(m, k)·x^((m + 1) − k)·y^k  17
+      x·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m + 1) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ   17
                              = Σ(k = 0 to m + 1) p(k)                         mun:sum-termwise a := 0, b := m + 1, t := p, from 18
     requires p : {0, …, m + 1} → ℝ: from 4
 
-20. For all k ∈ {0, …, m}, y·t(k) = C(m, k)·x^(m − k)·y^(k + 1).
+20. For all k ∈ {0, …, m}, y·t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ⁺¹.
     proof
     note times y, each term gains a power of y and moves to k + 1
     let k ∈ {0, …, m}                                                 (J)
 
-    20.1.  t(k) = C(m, k)·x^(m − k)·y^k
+    20.1.  t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ
            D1, from J
            requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J
 
-    20.2.  y^(k + 1) = y^k·y
+    20.2.  yᵏ⁺¹ = yᵏ·y
            mun:exponent-step a := y, m := k
 
-    20.3.  y·t(k) = C(m, k)·x^(m − k)·y^(k + 1)
+    20.3.  y·t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ⁺¹
            calculation
-             y·t(k) = y·(C(m, k)·x^(m − k)·y^k)         substitute line 20.1
-                    = C(m, k)·x^(m − k)·(y^k·y)         algebra
-                    = C(m, k)·x^(m − k)·y^(k + 1)       substitute line 20.2
+             y·t(k) = y·(C(m, k)·xᵐ⁻ᵏ·yᵏ)               substitute line 20.1
+                    = C(m, k)·xᵐ⁻ᵏ·(yᵏ·y)               algebra
+                    = C(m, k)·xᵐ⁻ᵏ·yᵏ⁺¹                 substitute line 20.2
            requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J
 
-21. For all k ∈ {1, …, m + 1}, C(m, k − 1)·x^(m − (k − 1))·y^((k − 1) + 1) ∈ ℝ.
+21. For all k ∈ {1, …, m + 1}, C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ ∈ ℝ.
     proof
     requires m − (k − 1) ∈ ℕ₀: from 21.2
     requires (k − 1) + 1 ∈ ℕ: from 21.4
@@ -210,14 +210,14 @@ let q(k) = C(m, k − 1)·x^((m + 1) − k)·y^k, for k ∈ {0, …, m + 1}     
     21.4. (k − 1) + 1 ∈ ℕ
           membership, from 21.3
 
-    21.5. C(m, k − 1)·x^(m − (k − 1))·y^((k − 1) + 1) ∈ ℝ
+    21.5. C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ ∈ ℝ
           membership
           requires m − (k − 1) ∈ ℕ₀: from 21.2
           requires (k − 1) + 1 = k: from 21.3
 
-22. For all k ∈ {1, …, m + 1}, C(m, k − 1)·x^(m − (k − 1))·y^((k − 1) + 1) = C(m, k − 1)·x^((m + 1) − k)·y^k.
+22. For all k ∈ {1, …, m + 1}, C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ.
     proof
-    requires for all k ∈ {1, …, m + 1}, C(m, k − 1)·x^(m − (k − 1))·y^((k − 1) + 1) ∈ ℝ: from 21
+    requires for all k ∈ {1, …, m + 1}, C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ ∈ ℝ: from 21
     let k ∈ {1, …, m + 1}                                             (J)
 
     22.1.  m − (k − 1) = (m + 1) − k
@@ -226,10 +226,10 @@ let q(k) = C(m, k − 1)·x^((m + 1) − k)·y^k, for k ∈ {0, …, m + 1}     
     22.2.  (k − 1) + 1 = k
            algebra
 
-    22.3.  C(m, k − 1)·x^(m − (k − 1))·y^((k − 1) + 1) = C(m, k − 1)·x^((m + 1) − k)·y^k
+    22.3.  C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
            calculation
-             C(m, k − 1)·x^(m − (k − 1))·y^((k − 1) + 1) = C(m, k − 1)·x^((m + 1) − k)·y^((k − 1) + 1)    substitute line 22.1
-                                                         = C(m, k − 1)·x^((m + 1) − k)·y^k                substitute line 22.2
+             C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·y⁽ᵏ⁻¹⁾⁺¹    substitute line 22.1
+                                                         = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ                 substitute line 22.2
            requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 1, n := m + 1, from J
            requires m − (k − 1) = (m + 1) − k: from 22.1
            requires (k − 1) + 1 = k: from 22.2
@@ -239,95 +239,95 @@ let q(k) = C(m, k − 1)·x^((m + 1) − k)·y^k, for k ∈ {0, …, m + 1}     
       C(m, 0 − 1) = C(m, −1)    arithmetic
                   = 0           def:C n := m
 
-24. C(m, 0 − 1)·x^(m + 1)·y^0 = 0
+24. C(m, 0 − 1)·xᵐ⁺¹·y⁰ = 0
     calculation
-      C(m, 0 − 1)·x^(m + 1)·y^0 = 0·x^(m + 1)·y^0    substitute line 23
+      C(m, 0 − 1)·xᵐ⁺¹·y⁰ = 0·xᵐ⁺¹·y⁰                substitute line 23
                                 = 0                  algebra
 
-25. Σ(k = 0 to m + 1) C(m, k − 1)·x^((m + 1) − k)·y^k = C(m, 0 − 1)·x^(m + 1)·y^0 + Σ(k = 1 to m + 1) C(m, k − 1)·x^((m + 1) − k)·y^k
+25. Σ(k = 0 to m + 1) C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ = C(m, 0 − 1)·xᵐ⁺¹·y⁰ + Σ(k = 1 to m + 1) C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
     mun:sum-first n := m + 1
 
-26. Σ(k = 0 to m + 1) C(m, k − 1)·x^((m + 1) − k)·y^k = Σ(k = 1 to m + 1) C(m, k − 1)·x^((m + 1) − k)·y^k
-    substitute C(m, 0 − 1)·x^(m + 1)·y^0 = 0 (line 24) into line 25
+26. Σ(k = 0 to m + 1) C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ = Σ(k = 1 to m + 1) C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+    substitute C(m, 0 − 1)·xᵐ⁺¹·y⁰ = 0 (line 24) into line 25
 
-27. For all k ∈ {0, …, m + 1}, q(k) = C(m, k − 1)·x^((m + 1) − k)·y^k.
+27. For all k ∈ {0, …, m + 1}, q(k) = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ.
     proof
     let k ∈ {0, …, m + 1}                                             (J)
 
-    27.1. q(k) = C(m, k − 1)·x^((m + 1) − k)·y^k
+    27.1. q(k) = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
           D3, from J
           requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J
 
 28. y·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m + 1) q(k)
     calculation
       y·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m) y·t(k)                                                 mun:sum-scaled a := 0, b := m, c := y
-                             = Σ(k = 0 to m) C(m, k)·x^(m − k)·y^(k + 1)                            mun:sum-termwise a := 0, b := m, from 20
-                             = Σ(k = 1 to m + 1) C(m, k − 1)·x^(m − (k − 1))·y^((k − 1) + 1)        mun:sum-shift a := 0, b := m, c := 1
-                             = Σ(k = 1 to m + 1) C(m, k − 1)·x^((m + 1) − k)·y^k                    mun:sum-termwise a := 1, b := m + 1, from 22
-                             = Σ(k = 0 to m + 1) C(m, k − 1)·x^((m + 1) − k)·y^k                    26
+                             = Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ⁺¹                                      mun:sum-termwise a := 0, b := m, from 20
+                             = Σ(k = 1 to m + 1) C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹        mun:sum-shift a := 0, b := m, c := 1
+                             = Σ(k = 1 to m + 1) C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ                     mun:sum-termwise a := 1, b := m + 1, from 22
+                             = Σ(k = 0 to m + 1) C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ                     26
                              = Σ(k = 0 to m + 1) q(k)                                               mun:sum-termwise a := 0, b := m + 1, t := q, from 27
     requires t : {0, …, m} → ℝ: from 2
     requires q : {0, …, m + 1} → ℝ: from 6
-    requires for all k ∈ {1, …, m + 1}, C(m, k − 1)·x^(m − (k − 1))·y^((k − 1) + 1) ∈ ℝ: from 21
+    requires for all k ∈ {1, …, m + 1}, C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ ∈ ℝ: from 21
 
-29. For all k ∈ {0, …, m + 1}, p(k) + q(k) = C(m + 1, k)·x^((m + 1) − k)·y^k.
+29. For all k ∈ {0, …, m + 1}, p(k) + q(k) = C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ.
     proof
     note then the two sums add term by term, and Pascal's rule joins the coefficients
     let k ∈ {0, …, m + 1}                                             (J)
 
-    29.1.  p(k) = C(m, k)·x^((m + 1) − k)·y^k
+    29.1.  p(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
            D2, from J
            requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J
 
-    29.2.  q(k) = C(m, k − 1)·x^((m + 1) − k)·y^k
+    29.2.  q(k) = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
            D3, from J
            requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J
 
     29.3.  C(m, k) + C(m, k − 1) = C(m + 1, k)
            thm:pascal n := m
 
-    29.4.  p(k) + q(k) = C(m + 1, k)·x^((m + 1) − k)·y^k
+    29.4.  p(k) + q(k) = C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
            calculation
-             p(k) + q(k) = C(m, k)·x^((m + 1) − k)·y^k + q(k)                                       substitute line 29.1
-                         = C(m, k)·x^((m + 1) − k)·y^k + C(m, k − 1)·x^((m + 1) − k)·y^k            substitute line 29.2
-                         = (C(m, k) + C(m, k − 1))·x^((m + 1) − k)·y^k                              algebra
-                         = C(m + 1, k)·x^((m + 1) − k)·y^k                                          substitute line 29.3
+             p(k) + q(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ + q(k)                                        substitute line 29.1
+                         = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ + C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ              substitute line 29.2
+                         = (C(m, k) + C(m, k − 1))·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ                               algebra
+                         = C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ                                           substitute line 29.3
            requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J
 
-30. For all k ∈ {0, …, m}, t(k) = C(m, k)·x^(m − k)·y^k.
+30. For all k ∈ {0, …, m}, t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ.
     proof
     let k ∈ {0, …, m}                                                 (J)
 
-    30.1. t(k) = C(m, k)·x^(m − k)·y^k
+    30.1. t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ
           D1, from J
           requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J
 
-31. Σ(k = 0 to m) t(k) = Σ(k = 0 to m) C(m, k)·x^(m − k)·y^k
+31. Σ(k = 0 to m) t(k) = Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ
     mun:sum-termwise a := 0, b := m, from 30
     requires t : {0, …, m} → ℝ: from 2
 
-32. (Σ(k = 0 to m) C(m, k)·x^(m − k)·y^k)·(x + y) = Σ(k = 0 to m + 1) C(m + 1, k)·x^((m + 1) − k)·y^k
+32. (Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ)·(x + y) = Σ(k = 0 to m + 1) C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
     calculation
-      (Σ(k = 0 to m) C(m, k)·x^(m − k)·y^k)·(x + y) = (Σ(k = 0 to m) t(k))·(x + y)                           substitute line 31
+      (Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ)·(x + y) = (Σ(k = 0 to m) t(k))·(x + y)                                 substitute line 31
                                                     = x·(Σ(k = 0 to m) t(k)) + y·(Σ(k = 0 to m) t(k))         algebra
                                                     = Σ(k = 0 to m + 1) p(k) + y·(Σ(k = 0 to m) t(k))         substitute line 19
                                                     = Σ(k = 0 to m + 1) p(k) + Σ(k = 0 to m + 1) q(k)         substitute line 28
                                                     = Σ(k = 0 to m + 1) (p(k) + q(k))                         mun:sum-add a := 0, b := m + 1, t := p, u := q
-                                                    = Σ(k = 0 to m + 1) C(m + 1, k)·x^((m + 1) − k)·y^k       mun:sum-termwise a := 0, b := m + 1, from 29
+                                                    = Σ(k = 0 to m + 1) C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ        mun:sum-termwise a := 0, b := m + 1, from 29
     requires Σ(k = 0 to m) t(k) ∈ ℝ: from 7
     requires p : {0, …, m + 1} → ℝ: from 4
     requires q : {0, …, m + 1} → ℝ: from 6
 
 
 theorem binomial
-  note        By induction on the power: (x + y)^0 = 1 is the one term of row
-              0, and (x + y)^(m + 1) is (x + y)^m·(x + y), which binomial-step
+  note        By induction on the power: (x + y)⁰ = 1 is the one term of row
+              0, and (x + y)ᵐ⁺¹ is (x + y)ᵐ·(x + y), which binomial-step
               turns into row m + 1.
   let x ∈ ℝ                                                           (H1)
   let y ∈ ℝ                                                           (H2)
   let n ∈ ℕ₀                                                          (H3)
-  then        (x + y)^n = Σ(k = 0 to n) C(n, k)·x^(n − k)·y^k
-  suffices    for all m ∈ ℕ₀, (x + y)^m = Σ(k = 0 to m) C(m, k)·x^(m − k)·y^k   (G)
+  then        (x + y)ⁿ = Σ(k = 0 to n) C(n, k)·xⁿ⁻ᵏ·yᵏ
+  suffices    for all m ∈ ℕ₀, (x + y)ᵐ = Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ          (G)
               instantiate m := n in G
   by          induction on m starting at 0
 
@@ -335,19 +335,19 @@ base
 1.  C(0, 0) = 1
     mun:binomial-zero-index n := 0
 
-2.  (x + y)^0 = Σ(k = 0 to 0) C(0, k)·x^(0 − k)·y^k
+2.  (x + y)⁰ = Σ(k = 0 to 0) C(0, k)·x⁰⁻ᵏ·yᵏ
     calculation
-      (x + y)^0 = 1                                        algebra
-                = x^0·y^0                                  algebra
-                = C(0, 0)·x^0·y^0                          substitute line 1
-                = Σ(k = 0 to 0) C(0, k)·x^(0 − k)·y^k      mun:sum-single a := 0
+      (x + y)⁰ = 1                                         algebra
+                = x⁰·y⁰                                    algebra
+                = C(0, 0)·x⁰·y⁰                            substitute line 1
+                = Σ(k = 0 to 0) C(0, k)·x⁰⁻ᵏ·yᵏ            mun:sum-single a := 0
 
 step
 let m ∈ ℕ₀                                                            (K)
 assume G is true for m, the induction hypothesis                      (IH)
 
-3.  (x + y)^(m + 1) = Σ(k = 0 to m + 1) C(m + 1, k)·x^((m + 1) − k)·y^k
+3.  (x + y)ᵐ⁺¹ = Σ(k = 0 to m + 1) C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
     calculation
-      (x + y)^(m + 1) = (x + y)^m·(x + y)                                          mun:exponent-step a := x + y
-                      = (Σ(k = 0 to m) C(m, k)·x^(m − k)·y^k)·(x + y)              substitute IH
-                      = Σ(k = 0 to m + 1) C(m + 1, k)·x^((m + 1) − k)·y^k          lem:binomial-step
+      (x + y)ᵐ⁺¹ = (x + y)ᵐ·(x + y)                                                mun:exponent-step a := x + y
+                      = (Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ)·(x + y)                    substitute IH
+                      = Σ(k = 0 to m + 1) C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ           lem:binomial-step

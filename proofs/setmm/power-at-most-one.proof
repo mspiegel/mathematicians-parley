@@ -3,41 +3,41 @@ import mundane theorem    stdlib/numbers/multiply-le
 import axiom              stdlib/numbers/trichotomy
 
 theorem power-at-most-one
-  note        A power of a number between 0 and 1 is at most 1: a^0 is 1,
-              and a^(m + 1) is a·a^m, which is at most a·1 when a^m ≤ 1, and
+  note        A power of a number between 0 and 1 is at most 1: a⁰ is 1,
+              and aᵐ⁺¹ is a·aᵐ, which is at most a·1 when aᵐ ≤ 1, and
               a ≤ 1. When a is 0 every positive power is 0.
   let a ∈ ℝ                                                           (H1)
   let n ∈ ℕ₀                                                          (H2)
   assume 0 ≤ a                                                        (H3)
   assume a ≤ 1                                                        (H4)
-  then        a^n ≤ 1
-  suffices    for all m ∈ ℕ₀, a^m ≤ 1                                 (G)
+  then        aⁿ ≤ 1
+  suffices    for all m ∈ ℕ₀, aᵐ ≤ 1                                  (G)
               instantiate m := n in G
   by          induction on m starting at 0
 
 base
-1.  a^0 = 1
+1.  a⁰ = 1
     algebra
 
-2.  a^0 ≤ 1
+2.  a⁰ ≤ 1
     inequalities
-      a^0 = 1          1
-      a^0 ≤ 1          weakening
+      a⁰ = 1           1
+      a⁰ ≤ 1           weakening
 
 step
 let m ∈ ℕ₀                                                            (K)
 assume G is true for m, the induction hypothesis                      (IH)
 
-3.  a^(m + 1) = a^m·a
+3.  aᵐ⁺¹ = aᵐ·a
     mun:exponent-step
 
-4.  a^m·a = a·a^m
+4.  aᵐ·a = a·aᵐ
     algebra
 
 5.  a < 0 or a = 0 or 0 < a
     axi:trichotomy x := a
 
-6.  a^(m + 1) ≤ 1
+6.  aᵐ⁺¹ ≤ 1
     cases, from 5
 
     case
@@ -49,25 +49,25 @@ assume G is true for m, the induction hypothesis                      (IH)
     case
     assume a = 0                                                      (C2)
 
-    6.2.  a·a^m = 0
+    6.2.  a·aᵐ = 0
           algebra, from C2
 
     6.3.  0 ≤ 1
           arithmetic
 
-    6.4.  a^(m + 1) ≤ 1
+    6.4.  aᵐ⁺¹ ≤ 1
           transitivity, from 3, 4, 6.2, 6.3
 
     case
     assume 0 < a                                                      (C3)
 
-    6.5.  a·a^m ≤ a·1
-          mun:multiply-le x := a^m, y := 1, c := a, from C3, IH
+    6.5.  a·aᵐ ≤ a·1
+          mun:multiply-le x := aᵐ, y := 1, c := a, from C3, IH
 
-    6.6.  a·a^m ≤ a
+    6.6.  a·aᵐ ≤ a
           inequalities
-            a·a^m ≤ a·1      6.5
-            a·a^m ≤ a        algebra
+            a·aᵐ ≤ a·1       6.5
+            a·aᵐ ≤ a         algebra
 
-    6.7.  a^(m + 1) ≤ 1
+    6.7.  aᵐ⁺¹ ≤ 1
           transitivity, from 3, 4, 6.6, H4

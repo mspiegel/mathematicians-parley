@@ -3,6 +3,7 @@ import theorem            stdlib/geometry/alternate-angles
 import theorem            stdlib/geometry/angles-on-a-line
 import mundane theorem    stdlib/geometry/opposite-sides-off-line
 import mundane theorem    stdlib/geometry/triangle-off-line
+import definition         stdlib/geometry/on-line
 
 theorem angle-sum
   note        Draw through B the line parallel to AC. The angles it makes with

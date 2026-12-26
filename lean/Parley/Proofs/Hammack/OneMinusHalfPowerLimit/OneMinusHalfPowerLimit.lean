@@ -14,7 +14,6 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.Cast.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
-public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.Data.Nat.Cast.Defs
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Rat.Cast.CharZero
@@ -24,8 +23,6 @@ public import Mathlib.Data.Rat.Cast.Order
 public import Mathlib.Data.Rat.Init
 public import Mathlib.Order.Basic
 public import Mathlib.Order.Defs.PartialOrder
-public import Mathlib.Order.Filter.AtTopBot.Defs
-public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -42,11 +39,8 @@ public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
-public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Numbers
+public import Parley.Items.Stdlib.Sequences
 
 /-! Written from proofs/hammack/one-minus-half-power-limit.proof by parley build lean. -/
 
@@ -55,7 +49,7 @@ public section
 namespace Parley.Proofs.Hammack.OneMinusHalfPowerLimit.OneMinusHalfPowerLimit
 
 theorem one_minus_half_power_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → a n = 1 - 1 / 2 ^ n.toNat) :
-    Filter.Tendsto (fun n : ℤ => (a n : ℝ)) Filter.atTop (nhds 1) := by
+    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - 1) < ε))) := by
   -- 1. induction on k starting at 1
   have s1 : ∀ k : ℤ, 0 < k → k ≤ 2 ^ k.toNat := by
     intro k h_k
@@ -90,7 +84,7 @@ theorem one_minus_half_power_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n �
       have s2_2_1 : n > 0 := by linarith only [hK2]
       -- 2.2.2. mun:power-positive a := 2, m := n
       have s2_2_2 : (2 ^ n.toNat : ℤ) > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (2 : ℚ)) (m := n) (by norm_num)); simp only [parley_zpow_toNat (n := n) (h := le_of_lt (lt_of_le_of_lt (by norm_num) s2_2_1))] at h ⊢; exact_mod_cast h)
-      -- 2.2.3. mun:reciprocal-order x := n, y := 2^n, from 1
+      -- 2.2.3. mun:reciprocal-order x := n, y := 2ⁿ, from 1
       have r66_1 : n > 0 := by exact s2_2_1
       have r66_2 : (2 ^ n.toNat : ℤ) > 0 := by exact s2_2_2
       have s2_2_3 : 1 / 2 ^ n.toNat ≤ 1 / (n : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (n : ℚ)) (by exact_mod_cast r66_1) (y := (2 ^ n.toNat : ℚ)) (by exact_mod_cast r66_2))).mp (by exact_mod_cast (s1 n hK2))
@@ -104,7 +98,7 @@ theorem one_minus_half_power_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n �
       have s2_2_6 : 1 - ε < 1 - 1 / 2 ^ n.toNat := by linarith only [s2_2_5]
       -- 2.2.7. transitivity, from 2.2.6, H2
       have s2_2_7 : 1 - ε < a n := by exact LT.lt.trans_eq s2_2_6 (hH2 n hK2).symm
-      -- 2.2.8. mun:reciprocal-positive x := 2^n, from 2.2.2
+      -- 2.2.8. mun:reciprocal-positive x := 2ⁿ, from 2.2.2
       have s2_2_8 : (1 / 2 ^ n.toNat : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (2 ^ n.toNat : ℚ)) (by exact_mod_cast s2_2_2))
       -- 2.2.9. inequalities
       have s2_2_9 : (1 - 1 / 2 ^ n.toNat : ℚ) < 1 := by linarith only [s2_2_8]
@@ -118,7 +112,7 @@ theorem one_minus_half_power_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n �
       exact ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := a n) (c := (1 : ℝ)) (δ := ε))).mpr ⟨s2_2_12.1, s2_2_12.2⟩
     -- 2.3. exhibit, from 2.2
     exact ⟨N, s2_1a, s2_2⟩
-  -- 3. def:tends-to L := 1, from 2
-  exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := a) (L := (1 : ℝ)))).mpr s2
+  -- 3. def:sequence-limit L := 1, from 2
+  exact s2
 
 end Parley.Proofs.Hammack.OneMinusHalfPowerLimit.OneMinusHalfPowerLimit

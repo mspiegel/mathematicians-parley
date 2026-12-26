@@ -16,21 +16,21 @@ use indexmap::IndexMap;
 
 use super::doc::LeanType;
 use super::templates::{Num, Scalars, Slot, Template, Templates};
+use crate::checker::record::{CommutingMeaning, SymbolRecursion};
 use crate::checker::shapes::Shapes;
 use crate::citing::bounds::{self, PartBounds, SaidBounds};
 use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node};
-use crate::matching::{self, Binding, Context};
+use crate::matching::{self, Binding, Context, FxIndexSet};
 use crate::methods::membership;
 use crate::methods::terms::Targets;
 use crate::notations::{
     CARDINALITY, EMPTY_SET, EQUALITY, EQUALS, FOR_ALL, INTEGER_RANGE, LOGICAL_NOT,
-    MEMBERSHIP, NAME, NUMBER_SYSTEMS, NUMERAL, ORDER, PRODUCT_OVER, SERIES, SUM_OVER,
-    THERE_IS,
+    MEMBERSHIP, NAME, NUMBER_SYSTEMS, NUMERAL, ORDER, PRODUCT_OVER, SUM_OVER, THERE_IS,
 };
 use crate::outcome::Route;
 
-use crate::citing::finite::FiniteSets;
+use crate::citing::finite::{is_finite, FiniteSets};
 use crate::citing::number_sets::Between;
 use crate::citing::things::{ThingTypes, Things};
 use crate::citing::Introduced;
@@ -43,6 +43,7 @@ use crate::{citing, rules};
 pub use formulas::{pair_coordinates, pair_type};
 use indexmap::IndexSet;
 pub use matrices::{entries_of, letter_type_of, transposed, EntrywiseMap, SizeRead};
+pub use pointwise::Pointwise;
 
 mod arguments;
 mod formulas;
@@ -50,6 +51,7 @@ mod graphs;
 mod matrices;
 mod operators;
 mod permutations;
+mod pointwise;
 
 /// What a letter is in Lean.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -116,10 +118,11 @@ pub enum Members {
     Numbers(Num),
     /// The elements of the group of this page name, of Lean type G.
     Elements(String),
-    /// Functions on the set `on` itself, `↥X → β`, the members of the
-    /// functions from X to Y: a page's function has values on X alone, and
-    /// a Lean function on X's whole type has others besides. `from` is
-    /// what X holds, `to` what Y does.
+    /// Functions on the set `on`, the members of the functions from X to
+    /// Y: a page's function has values on X alone, and these are the Lean
+    /// functions on X's whole type with one value everywhere off X
+    /// (`Functions.functions_from`), so that they are the page's one for
+    /// one. `from` is what X holds, `to` what Y does.
     Maps {
         on: Box<super::doc::Term>,
         from: Box<Members>,
@@ -143,10 +146,6 @@ pub const THINGS: &str = "α";
 /// The degree of the polynomial that gives a function, set.mm's deg
 /// (`corpus/lean-bridges/Polynomials.lean`).
 pub const DEGREE: &str = "LeanBridges.Polynomials.degree";
-
-/// The functions a polynomial with integer coefficients gives, set.mm's
-/// Poly ℤ (`corpus/lean-bridges/Polynomials.lean`).
-pub const INTEGER_POLYNOMIALS: &str = "LeanBridges.Polynomials.integerPolynomials";
 
 /// That a function from edges to their ends is an undirected multigraph on
 /// its vertices and edges, set.mm's UMGraph (`corpus/lean-bridges/
@@ -200,8 +199,8 @@ impl Members {
             Members::Sets(m) => LeanType::Set(Box::new(m.member_type())),
             Members::Numbers(n) => LeanType::Num(*n),
             Members::Elements(g) => LeanType::Elements(g.clone()),
-            Members::Maps { on, to, .. } => LeanType::Fun {
-                from: Box::new(LeanType::Within(on.clone())),
+            Members::Maps { from, to, .. } => LeanType::Fun {
+                from: Box::new(from.member_type()),
                 to: Box::new(to.member_type()),
             },
             Members::Pairs { first, second } => LeanType::Prod(
@@ -441,6 +440,12 @@ pub struct Writer<'a> {
     /// question of whether a tree is an "and" asks (`is_and`).
     pub ctx: &'a Context,
     pub targets: &'a Targets,
+    /// How each phrase define with a `commutes` line meets itself swapped,
+    /// as the checker recorded it (`LibraryReading::commuting`).
+    pub commuting: &'a IndexMap<String, CommutingMeaning>,
+    /// Each symbol a define gives by recursion, by its notation's name, as
+    /// the checker read it (`LibraryReading::symbol_recursions`).
+    pub symbols: &'a IndexMap<String, SymbolRecursion>,
     pub letters: Letters,
     /// The letters the page puts in ℕ or ℕ₀, each a Lean integer with its
     /// fact 0 < n or 0 ≤ n beside it, as set.mm's n ∈ ℕ is a fact about a
@@ -456,17 +461,17 @@ pub struct Writer<'a> {
     /// The set each map letter is a map from, by the letter: the A of `f :
     /// A → B`, within which a preimage is taken and an inverse is found.
     pub domains: IndexMap<String, Printed>,
-    /// Terms the theorem puts in a hole of type ℝ, A/B of ⌊A/B⌋, as the
-    /// page prints them: each is computed in ℝ wherever it is written.
-    pub reals: Vec<String>,
-    /// The sets the checker records finite, as the page prints them
+    /// Terms the theorem puts in a hole of type ℝ, A/B of ⌊A/B⌋: each is
+    /// computed in ℝ wherever a term spelt alike is written.
+    pub reals: Vec<Node>,
+    /// The sets the checker records finite, by their trees
     /// (`CheckedTheorem::said_finite`): a count of one, or of a set made
     /// from them as `citing::finite::is_finite` says, is a natural number,
     /// `A.ncard`, and of any other set in ℕ∞ (`sets::count_term`). Each
     /// with why it is finite (`citing::finite::FiniteBy`).
     pub finite: FiniteSets,
     /// For each hypothesis that makes a set finite and may not vouch for
-    /// itself, as printed, the sets only it does (`Writer::without_line`).
+    /// itself, by its tree, the sets only it does (`Writer::without_line`).
     pub finite_only_by: IndexMap<ByShape, IndexSet<ByShape>>,
     /// Of each "if P then Q", the sets P makes finite within Q, by the
     /// sentence as a tree, as the checker records them
@@ -480,11 +485,11 @@ pub struct Writer<'a> {
     /// square root of a term at least 0 is Mathlib's real one
     /// (`Writer::principal_is_real`).
     pub bounds: SaidBounds,
-    /// What the theorem's hypotheses say terms are at least
-    /// (`CheckedTheorem::statement_bounds`), which hold in every step: what
-    /// says an exponent is a whole number (`said_whole`), so that a term is
-    /// spelt one way throughout the theorem. A fact a later line proves is
-    /// bridged at the step that uses it, and changes no spelling.
+    /// What any line of the theorem says terms of the header's letters
+    /// alone are at least (`theorem::header_bounds`), which hold in every
+    /// step: what says an exponent is a whole number (`said_whole`), so
+    /// that a term is spelt one way throughout the theorem, before the line
+    /// that shows it as after.
     pub whole_bounds: SaidBounds,
     /// What any line of the theorem says terms are at least
     /// (`CheckedTheorem::page_bounds`): a square root or real power of a
@@ -492,12 +497,12 @@ pub struct Writer<'a> {
     /// every line, so that it is written one way throughout the theorem. It
     /// chooses the form alone; a step proves nothing from it.
     pub page_bounds: Rc<SaidBounds>,
-    /// Each real power or square root written so far in a theorem, by the
-    /// page's print of it, with the forms it was written in: Mathlib's real
+    /// Each real power or square root written so far in a theorem, by its
+    /// tree, with the forms it was written in: Mathlib's real
     /// one, the principal one in ℂ, or both, which the theorem's writer
     /// reports (`Writer::roots_written_both_ways`). Shared by every writer
     /// made from this one.
-    pub root_forms: Rc<RefCell<IndexMap<String, RootForms>>>,
+    pub root_forms: Rc<RefCell<IndexMap<ByShape, RootForms>>>,
     /// Each size of a set of matrices a membership the record says a
     /// reason reads without an identity element, with the size as read
     /// (`CheckedTheorem::identities_dropped`): n + 0 of `A ∈ the (n + 0) × n
@@ -523,15 +528,22 @@ pub struct Writer<'a> {
     /// asked, what it asked: parts or a binder the checker read nowhere.
     /// Shared by every writer made from this one.
     pub part_misses: Rc<RefCell<Vec<String>>>,
-    /// Where this writer writes a substitution's motive, the line put into
-    /// with a letter at the places the equation's side stands: the letter
-    /// and that side. The motive is written in the forms the line is, so
-    /// what its parts bound is looked up as the line's (`read_back`).
+    /// Each "and" the record's page holds that the page did not write, a
+    /// phrase's meaning written out where the page wrote the phrase
+    /// (`CheckedTheorem::page_as_read`): a sentence's parts are the page's,
+    /// and it is not taken apart at one of these (`Nest::of`).
+    pub meaning_ands: Rc<FxIndexSet<ByShape>>,
+    /// Where this writer writes a sentence with a letter standing for one
+    /// of its terms, the letter and that term: a substitution's motive, the
+    /// line put into with a letter at the places the equation's side
+    /// stands, or a sentence said of the whole number a term is, with its
+    /// witness (`slot_witness`). The sentence is written in the forms the line
+    /// is, so what its parts bound is looked up as the line's (`read_back`).
     pub motive: Option<Rc<Motive>>,
 }
 
-/// A substitution's motive letter and the side of the equation it stands
-/// for at the places (`Writer::motive`).
+/// A letter and the term it stands for in a sentence the writer writes
+/// (`Writer::motive`).
 #[derive(Clone, Debug)]
 pub struct Motive {
     pub letter: String,
@@ -547,7 +559,7 @@ impl bounds::BoundsAsk for Writer<'_> {
     }
 
     fn same(&self, a: &Node, b: &Node) -> bool {
-        self.grammar.print(a) == self.grammar.print(b)
+        a.spelt_alike(b)
     }
 
     fn natural_letter(&self, letter: &str) -> bool {
@@ -613,12 +625,12 @@ pub enum NaturalForm {
     Integer,
 }
 
-/// A term a line says is an integer or a rational: the term as the page
-/// prints it, the line's Lean name, `∃ m : ℤ, (m : ℝ) = f a`, and the type
-/// it says the term is in.
+/// A term a line says is an integer or a rational: the term as the page's
+/// tree, the line's Lean name, `∃ m : ℤ, (m : ℝ) = f a`, and the type it
+/// says the term is in.
 #[derive(Clone, Debug)]
 pub struct SaidInteger {
-    pub term: String,
+    pub term: Node,
     pub proof: Printed,
     pub ty: Num,
     /// The whole number written out, where a step names it so, 2 ^ ((p :
@@ -760,6 +772,16 @@ impl<'a> Writer<'a> {
         }
     }
 
+    /// The two sides of `node` where it is an "and" the page writes
+    /// (`and_sides`); None of an "and" a phrase's meaning writes
+    /// (`meaning_ands`), which is one part of what the page says.
+    pub fn page_and_sides<'n>(&self, node: &'n Node) -> Option<AndSides<&'n Node>> {
+        if self.meaning_ands.contains(&ByShape(node.clone())) {
+            return None;
+        }
+        self.and_sides(node)
+    }
+
     /// A writer with the same grammar and notations, and these letters.
     /// A writer with no letters yet.
     pub fn new(
@@ -767,12 +789,16 @@ impl<'a> Writer<'a> {
         templates: &'a Templates,
         ctx: &'a Context,
         targets: &'a Targets,
+        commuting: &'a IndexMap<String, CommutingMeaning>,
+        symbols: &'a IndexMap<String, SymbolRecursion>,
     ) -> Writer<'a> {
         Writer {
             grammar,
             templates,
             ctx,
             targets,
+            commuting,
+            symbols,
             letters: IndexMap::new(),
             wholes: IndexMap::new(),
             general: None,
@@ -793,6 +819,7 @@ impl<'a> Writer<'a> {
             recorded_systems: Default::default(),
             part_bounds: Default::default(),
             part_misses: Default::default(),
+            meaning_ands: Default::default(),
             motive: None,
         }
     }
@@ -803,6 +830,8 @@ impl<'a> Writer<'a> {
             templates: self.templates,
             ctx: self.ctx,
             targets: self.targets,
+            commuting: self.commuting,
+            symbols: self.symbols,
             letters,
             wholes: self.wholes.clone(),
             general: self.general,
@@ -823,6 +852,7 @@ impl<'a> Writer<'a> {
             recorded_systems: self.recorded_systems.clone(),
             part_bounds: self.part_bounds.clone(),
             part_misses: self.part_misses.clone(),
+            meaning_ands: self.meaning_ands.clone(),
             motive: self.motive.clone(),
         }
     }
@@ -873,7 +903,14 @@ impl<'a> Writer<'a> {
             })
             .collect();
         for (name, system) in self.recorded_systems.iter() {
-            systems.insert(name.clone(), *system);
+            // An integer a later line says is a natural number, `j ∈ ℕ` of
+            // `let j = p − 1, an integer`.
+            let system = match (system, self.wholes.get(name)) {
+                (S::Z, Some(System::Positive)) => S::N,
+                (S::Z, Some(System::NonNegative)) => S::N0,
+                (s, _) => *s,
+            };
+            systems.insert(name.clone(), system);
         }
         systems
     }
@@ -886,10 +923,11 @@ impl<'a> Writer<'a> {
         let letters = self.page_systems();
         let given = self.said_once_given();
         let nonzero = |d: &Node| membership::nonzero(d, &given);
-        // An integer by its letters and its build that a hypothesis of the
-        // theorem says is at least 0, `p − 1` beside `p ≥ 1`, as the check
-        // read the hypotheses (`whole_bounds`), is a whole number as surely
-        // as one its build makes so, in every step alike.
+        // An integer by its letters and its build that a line of the
+        // theorem says is at least 0, `p − 1` beside the hypothesis `p ≥ 1`
+        // or the step `n − 1 ∈ ℕ₀`, as the check read the lines
+        // (`whole_bounds`), is a whole number as surely as one its build
+        // makes so, in every step alike.
         let integer = |t: &Node| membership::holds(t, rules::System::Z, &given);
         let bounded = |t: &Node, s: rules::System| {
             let least = match s {
@@ -902,9 +940,15 @@ impl<'a> Writer<'a> {
                     b.least >= least && bounds::BoundsAsk::same(self, &b.term, t)
                 })
         };
+        // The count of a set known finite is a natural number.
+        let counted = |t: &Node, s: rules::System| {
+            rules::System::N0.within(s)
+                && matches!((t.notation(), t.children()),
+                    (CARDINALITY, [set]) if is_finite(&self.finite, set))
+        };
         // What the one rule says over no lines, or what such a bound says.
         let said = |t: &Node, s: rules::System| {
-            membership::holds(t, s, &given) || bounded(t, s)
+            membership::holds(t, s, &given) || bounded(t, s) || counted(t, s)
         };
         citing::within(node, rules::System::N0, &letters, &nonzero, &said)
     }
@@ -957,32 +1001,10 @@ impl<'a> Writer<'a> {
     }
 
     fn said_integer(&self, node: &Node) -> Option<&SaidInteger> {
-        if node.notation() == NUMERAL {
+        if node.notation() == NUMERAL || self.integers.is_empty() {
             return None;
         }
-        let printed = self.grammar.print(node);
-        self.integers.iter().find(|s| s.term == printed)
-    }
-
-    /// This writer where these lines hold as well: what they bound added to
-    /// its own.
-    /// The writer inside a quantifier over a number system, "for all x ∈
-    /// ℝ" or "there is x ∈ ℕ": its letter introduced and bounded by the
-    /// set, as `quantified` writes the body. None for a quantifier over
-    /// anything else.
-    pub fn inside_number_quantifier(
-        &self,
-        letter: &Node,
-        set: &Node,
-    ) -> Option<Writer<'a>> {
-        if set.notation() != NUMBER_SYSTEMS || !letter.is_name() {
-            return None;
-        }
-        let system = system_of(set)?;
-        let mut inner = self.with_letters(self.letters.clone());
-        inner.introduce(&letter.text(), system);
-        inner.bounds = self.inside_binder(letter, set);
-        Some(inner)
+        self.integers.iter().find(|s| s.term.spelt_alike(node))
     }
 
     /// This writer with `letter` bounded by the set it runs over, as a
@@ -1034,6 +1056,11 @@ impl<'a> Writer<'a> {
         let Some(m) = &self.motive else {
             return node.clone();
         };
+        // A part the letter is not in is the line's own, its bound letters as
+        // the line writes them.
+        if !node.names().contains(m.letter.as_str()) {
+            return node.clone();
+        }
         let put = Binding::from([(Symbol::of(&m.letter), m.stands_for.clone())]);
         matching::substitute_apart_by(node, &put, &self.grammar.binders())
     }
@@ -1103,7 +1130,7 @@ impl<'a> Writer<'a> {
         }
         let real = self.principal_is_real(node);
         let mut forms = self.root_forms.borrow_mut();
-        let seen = forms.entry(self.grammar.print(node)).or_default();
+        let seen = forms.entry(node.by_shape()).or_default();
         match real {
             true => seen.real = true,
             false => seen.complex = true,
@@ -1120,7 +1147,7 @@ impl<'a> Writer<'a> {
             .borrow()
             .iter()
             .find(|(_, forms)| forms.real && forms.complex)
-            .map(|(term, _)| term.clone())
+            .map(|(term, _)| self.grammar.print(&term.0))
     }
 }
 
@@ -1395,6 +1422,17 @@ pub fn function_systems(from: &Node, to: &Node) -> Option<FunctionTypes> {
     })
 }
 
+/// A symbol a define gives by recursion as a term writes it, `f♯⁽ᵏ⁾`
+/// (`Writer::symbol_applied`).
+pub struct SymbolApplied<'n, 's> {
+    /// The function in its slot, f.
+    pub slot: &'n Node,
+    /// Its index, k.
+    pub index: &'n Node,
+    /// The symbol as the checker read it.
+    pub symbol: &'s SymbolRecursion,
+}
+
 /// The Lean types of a function, `A → B` of `f : A → B`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FunctionTypes {
@@ -1413,20 +1451,17 @@ pub struct MapTypes {
     pub to: Members,
 }
 
-/// The system the index of a sum, product or series in `node` is in, where one runs
+/// The system the index of a sum or product in `node` is in, where one runs
 /// over the letter `letter`: ℕ from 1, ℕ₀ from 0 (`citing::index_system`),
 /// ℤ from any other start. None where no sum in it has that index.
 pub fn index_letter_system(node: &Node, letter: &str) -> Option<System> {
     node.walk().iter().find_map(|n| {
-        let series = n.notation() == SERIES;
-        if !is_big_operator(n) && !series {
+        if !is_big_operator(n) {
             return None;
         }
         let (index, from) = match (over_range(n), n.children()) {
             (Some([index, from, _, _]), _) => (index.clone(), from.clone()),
             (None, [index, from, _, _]) => (index.clone(), from.clone()),
-            // Σ(k = a to ∞) t: its index and start.
-            (None, [index, from, _]) if series => (index.clone(), from.clone()),
             _ => return None,
         };
         if !index.is_name() || &*index.text() != letter {

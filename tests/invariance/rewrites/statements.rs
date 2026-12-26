@@ -46,7 +46,7 @@ pub(super) fn citations_of(
                 Some(Ok(c)) => c.lines.into_iter().filter_map(|l| l.reason).collect(),
                 _ => Vec::new(),
             };
-            let rows = match substitute_rows(&s.just, &thm.path) {
+            let rows = match substitute_rows(&s.just, &thm.path, &RowsMet::default()) {
                 Some(Ok(r)) => r.into_iter().filter_map(|r| r.reason).collect(),
                 _ => Vec::new(),
             };
@@ -172,6 +172,29 @@ pub fn statements_renamed(
                 };
                 // The citer's letters are renamed too where it is cited
                 // itself: `n := p` is `b := b` with n and p both renamed b.
+                // A letter the citation leaves to the lines it cites, which
+                // no record of the match says (an obtain's), can be given
+                // under its new name only where it is the citer's own.
+                let bound = citation
+                    .step
+                    .and_then(|l| ctx.facts.bound.get(&(path.clone(), l)));
+                let named: BTreeSet<&str> = citation.values.names().collect();
+                let written = letters_used(ctx, lines, &layout(thm, lines, end))
+                    .unwrap_or_default();
+                let unknown = map.keys().find(|old| {
+                    !named.contains(old.as_str())
+                        && !bound.is_some_and(|b| b.contains_key(*old))
+                        && !written.contains(*old)
+                });
+                if let Some(letter) = unknown {
+                    let why = format!(
+                        "{} leaves {letter} to what it cites, and nothing here says what that makes it",
+                        thm.qualified()
+                    );
+                    renamings.remove(&full);
+                    declined.push(Declined { theorem: full, why });
+                    continue;
+                }
                 let own = renamings.get(&thm.qualified());
                 let itself = citation.values.pairs().any(|(name, value)| {
                     let value = value.text().trim();
@@ -228,7 +251,7 @@ pub fn statements_renamed(
                 // names agree again and the citation still leaves it.
                 let bound = citation
                     .step
-                    .and_then(|l| ctx.bound.get(&(path.clone(), l)));
+                    .and_then(|l| ctx.facts.bound.get(&(path.clone(), l)));
                 let left: Vec<String> = map
                     .iter()
                     .filter(|(old, _)| !named.contains(*old))
@@ -371,11 +394,12 @@ pub fn parts_named(ctx: &Context, path: &str, text: &str) -> Rewritten {
                 continue;
             }
         };
-        let scope = &ctx.corpus.scopes[thm.scope];
+        let scope = &ctx.facts.corpus.scopes[thm.scope];
         let mut number = 1 + thm
             .defines
             .iter()
             .chain(&scope.defines)
+            .chain(&scope.phrases)
             .filter_map(|d| d.label.strip_prefix('D')?.parse::<usize>().ok())
             .max()
             .unwrap_or(0);
@@ -512,7 +536,7 @@ pub(super) fn parts_of(ctx: &Context, thm: &Theorem) -> Result<Vec<Part>, String
         thm,
         Env {
             g: &ctx.g,
-            scopes: &ctx.corpus.scopes,
+            scopes: &ctx.facts.corpus.scopes,
         },
     );
     let binders = ctx.g.binders();
@@ -663,7 +687,7 @@ pub(super) fn naming_follows(
             step,
             Env {
                 g: &ctx.g,
-                scopes: &ctx.corpus.scopes,
+                scopes: &ctx.facts.corpus.scopes,
             },
         );
         let says_part =
@@ -674,6 +698,12 @@ pub(super) fn naming_follows(
             || links.iter().any(writes);
         if !writes_part && !cites_part {
             continue;
+        }
+        // A requires line saying something of every member of a set the part
+        // runs over, "for all p ∈ {…}, p ≠ 0" beside Σ(p ∈ {…}) 1/p, is a
+        // condition the part asks, which a define above has no line to show.
+        if writes_part && step.requires.iter().any(|r| ranges_with(ctx, thm, r, part)) {
+            return None;
         }
         // A requires line cites no define here, so one resting on a line that
         // will write the name could not say what the name is.
@@ -718,6 +748,18 @@ pub(super) fn naming_follows(
                         match chain_cited(&lines[l]) {
                             Some(r) => {
                                 if writes(&l) != says_part(&r) {
+                                    return None;
+                                }
+                                // A link citing a define, the theorem's or the
+                                // file's, reads the term above it through that
+                                // define alone.
+                                let above = i.checked_sub(1).map(|k| links[k]);
+                                let parts =
+                                    writes(&l) || above.is_some_and(|a| writes(&a));
+                                let file = &ctx.facts.corpus.scopes[thm.scope];
+                                let mut defines =
+                                    thm.defines.iter().chain(&file.defines);
+                                if parts && defines.any(|d| d.label == r) {
                                     return None;
                                 }
                             }
@@ -782,6 +824,38 @@ pub(super) fn naming_follows(
     Some(cite)
 }
 
+/// Whether the fact of the requires line `r` binds a letter over a
+/// set `part` writes: "for all p ∈ {k ∈ {1, …, n} : k is prime}, p ≠ 0".
+fn ranges_with(ctx: &Context, thm: &Theorem, r: &Requires, part: &Part) -> bool {
+    let sorts = sorts_in_scope(
+        thm,
+        Env {
+            g: &ctx.g,
+            scopes: &ctx.facts.corpus.scopes,
+        },
+    );
+    let binders = ctx.g.binders();
+    r.fact.sentences().iter().any(|said| {
+        let text = said.text();
+        let Ok(tree) = read_one(text, &ctx.g, &sorts) else {
+            return false;
+        };
+        tree.walk().iter().any(|n| {
+            let Some(binds) = binders.get(&n.notation()) else {
+                return false;
+            };
+            let (held, body) = (binds.held_of(n), binds.body_of(n));
+            n.children().iter().enumerate().any(|(i, child)| {
+                !held.contains(&i)
+                    && !body.contains(&i)
+                    && child
+                        .written(text)
+                        .is_some_and(|w| part.text.contains(w.trim()))
+            })
+        })
+    })
+}
+
 /// Whether the equation `step` of `thm` writes to substitute puts 0 or 1 for
 /// a term that `line`, what a line it cites says, writes beside `part`, as
 /// the other side of an operation: C(m + 1, −1) of `C(m + 1, −1) + Σ …`.
@@ -799,7 +873,7 @@ fn puts_identity_beside(
         thm,
         Env {
             g: &ctx.g,
-            scopes: &ctx.corpus.scopes,
+            scopes: &ctx.facts.corpus.scopes,
         },
     );
     let read = equation

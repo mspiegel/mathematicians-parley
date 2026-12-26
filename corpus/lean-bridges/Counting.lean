@@ -255,59 +255,52 @@ theorem partition_count {α : Type*} (A : Set α) (K : Set (Set α)) (m : ℤ) (
     ← hK.cast_ncard_eq, Set.ncard_eq_toFinset_card K hK]
 
 open LeanBridges.Functions in
-/-- The functions from X to Y are the functions from ↥X to ↥Y, each followed
-by Y's inclusion in its type. -/
-theorem functions_from_eq_range {α β : Type*} (X : Set α) (Y : Set β) :
-    functions_from X Y = Set.range (fun g : ↥X → ↥Y => Subtype.val ∘ g) := by
-  ext g
-  constructor
-  · intro hg
-    exact ⟨fun x => ⟨g x, hg x⟩, rfl⟩
-  · rintro ⟨h, rfl⟩ x
-    exact (h x).2
-
-open LeanBridges.Functions in
 /-- `thm:stdlib/counting/count-functions`: as many as the functions from ↥X
 to ↥Y, |Y|^|X| (`Nat.card_fun`). -/
-theorem count_functions {α β : Type*} (X : Set α) (Y : Set β) (h1 : X.Finite) (h2 : Y.Finite) :
+theorem count_functions {α β : Type*} [Nonempty β] (X : Set α) (Y : Set β) (h1 : X.Finite) (h2 : Y.Finite) :
     ∃ m : ℕ, (functions_from X Y).encard = (m : ℕ∞) ∧ (m : ℤ) = (Y.ncard : ℤ) ^ X.ncard := by
   have := h1.to_subtype
   have := h2.to_subtype
-  have hinj : Function.Injective (fun g : ↥X → ↥Y => Subtype.val ∘ g) :=
-    fun g h e => funext fun x => Subtype.ext (congrFun e x)
   refine ⟨Y.ncard ^ X.ncard, ?_, by push_cast; rfl⟩
-  rw [functions_from_eq_range, hinj.encard_range, ENat.card_eq_coe_natCard, Nat.card_fun,
+  rw [functions_from_eq_range, ofSub_injective.encard_range, ENat.card_eq_coe_natCard, Nat.card_fun,
     Nat.card_coe_set_eq, Nat.card_coe_set_eq]
 
 open LeanBridges.Functions in
-/-- The one-to-one functions from X to Y are the embeddings of ↥X in ↥Y,
-each followed by Y's inclusion in its type. -/
-theorem one_to_one_eq_range {α β : Type*} (X : Set α) (Y : Set β) :
-    {f ∈ functions_from X Y | Set.MapsTo f Set.univ Y ∧ Set.InjOn f Set.univ}
-      = Set.range (fun e : ↥X ↪ ↥Y => Subtype.val ∘ e) := by
+/-- The one-to-one functions from X to Y are the embeddings of ↥X in ↥Y. -/
+theorem one_to_one_eq_range {α β : Type*} [Nonempty β] (X : Set α) (Y : Set β) :
+    {f ∈ functions_from X Y | Set.MapsTo f X Y ∧ Set.InjOn f X}
+      = Set.range (fun e : ↥X ↪ ↥Y => ofSub e) := by
   ext g
+  rw [functions_from_eq_range]
   constructor
-  · rintro ⟨hg, -, hinj⟩
-    exact ⟨⟨fun x => ⟨g x, hg x⟩, fun a b e =>
-      hinj (Set.mem_univ _) (Set.mem_univ _) (congrArg Subtype.val e)⟩, rfl⟩
+  · rintro ⟨⟨h, rfl⟩, -, hinj⟩
+    refine ⟨⟨h, fun a b e => Subtype.ext (hinj a.2 b.2 ?_)⟩, rfl⟩
+    change ofSub h a = ofSub h b
+    rw [ofSub_apply h a.2, ofSub_apply h b.2]
+    exact congrArg Subtype.val e
   · rintro ⟨e, rfl⟩
-    exact ⟨fun x => (e x).2, fun x _ => (e x).2,
-      fun a _ b _ h => e.injective (Subtype.ext h)⟩
+    refine ⟨⟨e, rfl⟩, fun x hx => ?_, fun a ha b hb h => ?_⟩
+    · change ofSub e x ∈ Y
+      rw [ofSub_apply _ hx]
+      exact (e ⟨x, hx⟩).2
+    · change ofSub e a = ofSub e b at h
+      rw [ofSub_apply _ ha, ofSub_apply _ hb] at h
+      exact congrArg Subtype.val (e.injective (Subtype.ext h))
 
 open LeanBridges.Functions in
 /-- `thm:stdlib/counting/count-one-to-one`: as many as the embeddings of ↥X
 in ↥Y, |Y|·(|Y| − 1)·…·(|Y| − |X| + 1) (`Fintype.card_embedding_eq`), each
 factor whole as |X| ≤ |Y|. -/
-theorem count_one_to_one {α β : Type*} (X : Set α) (Y : Set β) (h1 : X.Finite) (h2 : Y.Finite)
+theorem count_one_to_one {α β : Type*} [Nonempty β] (X : Set α) (Y : Set β) (h1 : X.Finite) (h2 : Y.Finite)
     (h3 : (X.ncard : ℤ) ≤ (Y.ncard : ℤ)) :
-    ∃ m : ℕ, {f ∈ functions_from X Y | Set.MapsTo f Set.univ Y ∧ Set.InjOn f Set.univ}.encard
+    ∃ m : ℕ, {f ∈ functions_from X Y | Set.MapsTo f X Y ∧ Set.InjOn f X}.encard
       = (m : ℕ∞) ∧ (m : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) ((X.ncard : ℤ) - 1), ((Y.ncard : ℤ) - k : ℤ)) := by
   classical
   have := h1.fintype
   have := h2.fintype
   refine ⟨Y.ncard.descFactorial X.ncard, ?_, ?_⟩
-  · have hinj : Function.Injective (fun e : ↥X ↪ ↥Y => Subtype.val ∘ e) :=
-      fun e e' h => Function.Embedding.ext fun x => Subtype.ext (congrFun h x)
+  · have hinj : Function.Injective (fun e : ↥X ↪ ↥Y => ofSub e) :=
+      fun e e' h => DFunLike.coe_injective (ofSub_injective h)
     rw [one_to_one_eq_range, hinj.encard_range, ENat.card_eq_coe_fintype_card,
       Fintype.card_embedding_eq, ← Nat.card_eq_fintype_card,
       ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, Nat.card_coe_set_eq]

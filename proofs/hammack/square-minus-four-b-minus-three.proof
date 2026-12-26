@@ -1,5 +1,7 @@
 import definition         stdlib/divisibility/even
+import mundane theorem    stdlib/divisibility/even-form
 import definition         stdlib/divisibility/odd
+import mundane theorem    stdlib/divisibility/odd-form
 import mundane theorem    stdlib/divisibility/even-or-odd
 import mundane theorem    stdlib/divisibility/not-both
 
@@ -26,7 +28,7 @@ suppose a² − 4b − 3 = 0                                               (S)
     assume a is even                                                  (C1)
 
     3.1.  k ∈ ℤ. a = 2k.
-          obtain k: def:even n := a, from C1
+          obtain k: mun:even-form n := a, from C1
 
     3.2.  4k² = 4b + 3
           calculation
@@ -38,13 +40,13 @@ suppose a² − 4b − 3 = 0                                               (S)
           algebra, from 3.2
 
     3.4.  1 is even
-          def:even n := 1, from 3.3
+          mun:even-form n := 1, from 3.3
 
     case
     assume a is odd                                                   (C2)
 
     3.5.  k ∈ ℤ. a = 2k + 1.
-          obtain k: def:odd n := a, from C2
+          obtain k: mun:odd-form n := a, from C2
 
     3.6.  4k² + 4k + 1 = 4b + 3
           calculation
@@ -56,7 +58,7 @@ suppose a² − 4b − 3 = 0                                               (S)
           algebra, from 3.6
 
     3.8.  1 is even
-          def:even n := 1, from 3.7
+          mun:even-form n := 1, from 3.7
 
 4.  1 is not odd
     mun:not-both n := 1, from 3

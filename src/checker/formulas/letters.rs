@@ -749,27 +749,6 @@ pub(super) fn opposes(
     })
 }
 
-/// Whether a step contradicts a line only with all it cites: with the lines
-/// `without` in their place it no longer opposes the line (`opposes`).
-pub(super) fn reads_contradicted(
-    step: &Step,
-    without: &[String],
-    library: &Library,
-    known: &Known,
-) -> bool {
-    let Some(other) = &step.just.contradicting else {
-        return false;
-    };
-    let Some(said) = known.scope(step).get(other).cloned() else {
-        return false;
-    };
-    let wrappers = wrappers(library.env);
-    let mut lighter = step.clone();
-    lighter.just.refs = without.to_vec();
-    opposes(step, &said, &wrappers, known)
-        && !opposes(&lighter, &said, &wrappers, known)
-}
-
 /// A step written `contradicting N`: its claim and line N are a formula and
 /// that formula negated, and the step is the last of a contradiction block,
 /// which it closes, or of a case, which it shows cannot occur.

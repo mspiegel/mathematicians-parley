@@ -1,0 +1,29 @@
+import mundane theorem    stdlib/numbers/floor-below
+import theorem            stdlib/divisibility/count-of-multiples
+
+define R(n) := Σ(p ∈ {k ∈ {1, …, n} : k is prime}) 1/p, for n ∈ ℕ     (D1)
+       reads the sum of 1/p over the primes p up to n
+
+theorem a-sum-over-a-set-taken-to-the-reals
+  note        The bound is of rational numbers, and q takes the sum of them
+              to the reals.
+  let n ∈ ℕ                                                           (H1)
+  let q ∈ ℝ                                                           (H2)
+  assume q > 0                                                        (H3)
+  assume R(n) ≤ 2                                                     (H4)
+  assume R(n) ∈ ℚ                                                     (H5)
+  then R(n) < 2 + q
+
+1.  R(n) < 2 + q
+    inequalities, from H3, H4, H5
+
+theorem a-count-of-integers-in-a-real-bound
+  note        The count is a whole part, and the row bounds it by a quotient.
+  let x ∈ ℕ                                                           (H1)
+  let d ∈ ℕ                                                           (H2)
+  then |{m ∈ {1, …, x} : d divides m}| ≤ x/d
+
+1.  |{m ∈ {1, …, x} : d divides m}| ≤ x/d
+    calculation
+      |{m ∈ {1, …, x} : d divides m}| = ⌊x/d⌋      thm:count-of-multiples
+                                      ≤ x/d        mun:floor-below

@@ -134,7 +134,7 @@ theorem the-zero-vector
   note        The zero vector of n numbers has every entry 0.
   let n ∈ ℕ                                                           (H1)
   let x be a vector of n real numbers                                 (H2)
-  let z = the zero vector of n numbers                                (D1)
+  let z be the zero vector of n numbers                               (D1)
          reads the zero vector
   assume x = z                                                        (H3)
   then z = x

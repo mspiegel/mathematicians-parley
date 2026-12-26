@@ -1,0 +1,320 @@
+import theorem            stdlib/sequences/limit-by-a-bound
+import definition         stdlib/sequences/sequence-limit
+import definition         stdlib/sequences/series
+import theorem            stdlib/sequences/convergent-abs-bounded
+import theorem            stdlib/sequences/series-value-from-zero
+import theorem            stdlib/sequences/monotone-limit
+import theorem            stdlib/sequences/limit-at-most
+import theorem            stdlib/sequences/limit-at-least
+import theorem            stdlib/sequences/limit-constant
+import theorem            stdlib/sequences/limit-sum
+import theorem            stdlib/sequences/limit-difference
+import theorem            stdlib/sequences/limit-multiple
+import theorem            stdlib/sequences/limit-product
+import theorem            stdlib/sequences/limit-squeeze
+import mundane theorem    stdlib/sequences/bounded-times-small
+import mundane theorem    stdlib/functions/function-into
+import theorem            stdlib/sequences/limit-one-over-n
+import theorem            stdlib/sequences/limit-later-start
+import theorem            stdlib/sequences/limit-subsequence
+import theorem            stdlib/sequences/limit-power-over-factorial
+import mundane theorem    stdlib/sequences/factorial-outgrows-power
+import theorem            stdlib/sequences/limit-of-equal-terms
+import theorem            stdlib/sequences/series-multiple
+import theorem            stdlib/sequences/series-sum
+import theorem            stdlib/sequences/nonnegative-series-converges
+import mundane theorem    stdlib/sequences/terms-from-a-start
+import theorem            stdlib/sequences/series-value-from
+import theorem            stdlib/sequences/series-without-first-terms
+import theorem            stdlib/sequences/series-tails-vanish
+
+theorem a-convergent-bounded-on-both-sides
+  let y : ℕ → ℝ                                                       (H1)
+  let M ∈ ℝ                                                           (H2)
+  assume lim(n → ∞) y(n) = M                                          (H3)
+  then there exists B ∈ ℝ such that for all m ∈ ℕ, |y(m)| ≤ B
+
+1.  there exists B ∈ ℝ such that for all m ∈ ℕ, |y(m)| ≤ B
+    thm:convergent-abs-bounded x := y, L := M, from H3
+
+theorem a-series-from-its-zeroth-term
+  let s : ℕ₀ → ℝ                                                      (H1)
+  assume lim(m → ∞) Σ(j = 0 to m) s(j) = 3                            (H2)
+  then Σ(j = 0 to ∞) s(j) = 3
+
+1.  Σ(j = 0 to ∞) s(j) = 3
+    thm:series-value-from-zero t := s, L := 3, from H2
+
+theorem an-increasing-bounded-sequence-converges
+  let y : ℕ → ℝ                                                       (H1)
+  assume for all m ∈ ℕ, y(m) ≤ y(m + 1)                               (H2)
+  let C ∈ ℝ                                                           (H3)
+  assume for all m ∈ ℕ, y(m) ≤ C                                      (H4)
+  then there is M ∈ ℝ with lim(n → ∞) y(n) = M
+
+1.  There is M ∈ ℝ with lim(n → ∞) y(n) = M.
+    thm:monotone-limit x := y, B := C, from H2, H4
+
+theorem a-limit-below-a-late-bound
+  let y : ℕ → ℝ                                                       (H1)
+  let M ∈ ℝ                                                           (H2)
+  n ranges over ℕ
+  assume lim(n → ∞) y(n) = M                                          (H3)
+  let C ∈ ℝ                                                           (H4)
+  let K ∈ ℕ                                                           (H5)
+  assume y(n) ≤ C for all n ≥ K                                       (H6)
+  then M ≤ C
+
+1.  M ≤ C
+    thm:limit-at-most x := y, L := M, B := C, N := K, from H3, H6
+
+theorem a-limit-above-a-late-bound
+  let y : ℕ → ℝ                                                       (H1)
+  let M ∈ ℝ                                                           (H2)
+  n ranges over ℕ
+  assume lim(n → ∞) y(n) = M                                          (H3)
+  let C ∈ ℝ                                                           (H4)
+  let K ∈ ℕ                                                           (H5)
+  assume C ≤ y(n) for all n ≥ K                                       (H6)
+  then C ≤ M
+
+1.  C ≤ M
+    thm:limit-at-least x := y, L := M, B := C, N := K, from H3, H6
+
+theorem the-limit-of-seven
+  then lim(m → ∞) 7 = 7
+
+1.  lim(m → ∞) 7 = 7
+    thm:limit-constant c := 7
+
+theorem a-sum-with-a-constant
+  let u : ℕ → ℝ                                                       (H1)
+  let P ∈ ℝ                                                           (H2)
+  assume lim(m → ∞) u(m) = P                                          (H3)
+  then lim(m → ∞) (u(m) + 7) = P + 7
+
+1.  lim(m → ∞) 7 = 7
+    thm:limit-constant c := 7
+
+2.  For all m ∈ ℕ, 7 ∈ ℝ.
+    proof
+    let m ∈ ℕ                                                         (K1)
+
+    2.1.  7 ∈ ℝ
+          membership
+
+3.  lim(m → ∞) (u(m) + 7) = P + 7
+    thm:limit-sum a := u, b := (m ∈ ℕ ↦ 7), L := P, M := 7, from H3, 1
+    requires (m ∈ ℕ ↦ 7) : ℕ → ℝ: mun:function-into, from 2
+
+theorem a-difference-of-limits
+  let u : ℕ → ℝ                                                       (H1)
+  let v : ℕ → ℝ                                                       (H2)
+  let P ∈ ℝ                                                           (H3)
+  assume lim(m → ∞) u(m) = P                                          (H4)
+  assume lim(k → ∞) v(k) = 2                                          (H5)
+  then lim(m → ∞) (u(m) − v(m)) = P − 2
+
+1.  lim(m → ∞) (u(m) − v(m)) = P − 2
+    thm:limit-difference a := u, b := v, L := P, M := 2, from H4, H5
+
+theorem three-times-a-square
+  let u : ℕ → ℝ                                                       (H1)
+  let P ∈ ℝ                                                           (H2)
+  assume lim(m → ∞) u(m)² = P                                         (H3)
+  then lim(m → ∞) 3·u(m)² = 3·P
+
+1.  For all m ∈ ℕ, u(m)² ∈ ℝ.
+    proof
+    let m ∈ ℕ                                                         (K1)
+
+    1.1.  u(m)² ∈ ℝ
+          membership, from H1
+
+2.  lim(m → ∞) 3·u(m)² = 3·P
+    thm:limit-multiple a := (m ∈ ℕ ↦ u(m)²), c := 3, L := P, from H3
+    requires (m ∈ ℕ ↦ u(m)²) : ℕ → ℝ: mun:function-into, from 1
+
+theorem a-product-of-limits
+  let u : ℕ → ℝ                                                       (H1)
+  let v : ℕ → ℝ                                                       (H2)
+  let P ∈ ℝ                                                           (H3)
+  let Q ∈ ℝ                                                           (H4)
+  assume lim(m → ∞) u(m) = P                                          (H5)
+  assume lim(m → ∞) v(m) = Q                                          (H6)
+  then lim(m → ∞) u(m)·v(m) = P·Q
+
+1.  lim(m → ∞) u(m)·v(m) = P·Q
+    thm:limit-product a := u, b := v, L := P, M := Q, from H5, H6
+
+theorem squeezed-from-the-fifth-term
+  let u : ℕ → ℝ                                                       (H1)
+  let v : ℕ → ℝ                                                       (H2)
+  m ranges over ℕ
+  assume 0 ≤ u(m) for all m ≥ 5                                       (H3)
+  assume u(m) ≤ v(m) for all m ≥ 5                                    (H4)
+  assume lim(m → ∞) v(m) = 0                                          (H5)
+  then lim(m → ∞) u(m) = 0
+
+1.  lim(m → ∞) 0 = 0
+    thm:limit-constant c := 0
+
+2.  For all m ∈ ℕ, 0 ∈ ℝ.
+    proof
+    let m ∈ ℕ                                                         (K1)
+
+    2.1.  0 ∈ ℝ
+          membership
+
+3.  lim(m → ∞) u(m) = 0
+    thm:limit-squeeze a := (m ∈ ℕ ↦ 0), b := u, c := v, L := 0, K := 5, from H3, H4, H5, 1
+    requires (m ∈ ℕ ↦ 0) : ℕ → ℝ: mun:function-into, from 2
+
+theorem a-small-multiple
+  let y ∈ ℝ                                                           (H1)
+  let r ∈ ℝ                                                           (H2)
+  assume |r| < 3                                                      (H3)
+  assume |y| < 1/3                                                    (H4)
+  then |r·y| < 3·(1/3)
+
+1.  |r·y| < 3·(1/3)
+    mun:bounded-times-small C := r, u := y, K := 3, d := 1/3, from H3, H4
+
+theorem four-over-m
+  then lim(m → ∞) 4·(1/m) = 0
+
+1.  lim(m → ∞) 1/m = 0
+    thm:limit-one-over-n
+
+2.  For all m ∈ ℕ, 1/m ∈ ℝ.
+    proof
+    let m ∈ ℕ                                                         (K1)
+
+    2.1.  1/m ∈ ℝ
+          membership
+
+3.  lim(m → ∞) 4·(1/m) = 4·0
+    thm:limit-multiple a := (m ∈ ℕ ↦ 1/m), c := 4, L := 0, from 1
+    requires (m ∈ ℕ ↦ 1/m) : ℕ → ℝ: mun:function-into, from 2
+
+4.  lim(m → ∞) 4·(1/m) = 0
+    substitute
+      lim(m → ∞) 4·(1/m) = 4·0      3
+      lim(m → ∞) 4·(1/m) = 0        arithmetic
+
+theorem from-the-third-term
+  let u : ℕ → ℝ                                                       (H1)
+  assume lim(m → ∞) u(m + 2) = 5                                      (H2)
+  then lim(m → ∞) u(m) = 5
+
+1.  lim(m → ∞) u(m) = 5
+    thm:limit-later-start x := u, L := 5, K := 2, from H2
+
+theorem along-a-subsequence
+  let u : ℕ → ℝ                                                       (H1)
+  let P ∈ ℝ                                                           (H2)
+  let t : ℕ → ℕ                                                       (H3)
+  assume for all k ∈ ℕ, k ≤ t(k)                                      (H4)
+  assume lim(m → ∞) u(m) = P                                          (H5)
+  then lim(k → ∞) u(t(k)) = P
+
+1.  lim(k → ∞) u(t(k)) = P
+    thm:limit-subsequence x := u, s := t, L := P, from H4, H5
+
+theorem powers-of-minus-three-over-factorials
+  then lim(m → ∞) (−3)ᵐ/m! = 0
+
+1.  lim(m → ∞) (−3)ᵐ/m! = 0
+    thm:limit-power-over-factorial x := −3
+
+theorem powers-of-two-from-the-third
+  then for all i ∈ ℕ₀, 2^(3 + i)/(3 + i)! ≤ 2³/3!
+
+1.  For all i ∈ ℕ₀, 2^(3 + i)/(3 + i)! ≤ 2³/3!.
+    mun:factorial-outgrows-power y := 2, K := 3
+
+theorem equal-from-the-fourth-term
+  let u : ℕ → ℝ                                                       (H1)
+  let v : ℕ → ℝ                                                       (H2)
+  m ranges over ℕ
+  assume u(m) = v(m) for all m ≥ 4                                    (H3)
+  assume lim(m → ∞) u(m) = 9                                          (H4)
+  then lim(m → ∞) v(m) = 9
+
+1.  lim(m → ∞) v(m) = 9
+    thm:limit-of-equal-terms a := u, b := v, L := 9, K := 4, from H3, H4
+
+theorem twice-a-series-and-another
+  let p : ℕ₀ → ℝ                                                      (H1)
+  let q : ℕ₀ → ℝ                                                      (H2)
+  let P ∈ ℝ                                                           (H3)
+  let Q ∈ ℝ                                                           (H4)
+  assume lim(m → ∞) Σ(j = 0 to m) p(j) = P                            (H5)
+  assume lim(m → ∞) Σ(i = 0 to m) q(i) = Q                            (H6)
+  then Σ(j = 0 to ∞) 2·p(j) = 2·P and Σ(j = 0 to ∞) (p(j) + q(j)) = P + Q
+
+1.  Σ(j = 0 to ∞) 2·p(j) = 2·P
+    thm:series-multiple t := p, c := 2, L := P, from H5
+
+2.  Σ(j = 0 to ∞) (p(j) + q(j)) = P + Q
+    thm:series-sum t := p, u := q, L := P, M := Q, from H5, H6
+
+3.  Σ(j = 0 to ∞) 2·p(j) = 2·P and Σ(j = 0 to ∞) (p(j) + q(j)) = P + Q
+    join 1, 2
+
+theorem a-bounded-series-of-squares
+  let p : ℕ → ℝ                                                       (H1)
+  assume for all j ∈ ℕ, p(j)² ≥ 0                                     (H2)
+  assume for all m ∈ ℕ, Σ(j = 1 to m) p(j)² ≤ 6                       (H3)
+  then there is Q ∈ ℝ with lim(m → ∞) Σ(j = 1 to m) p(j)² = Q
+
+1.  For all j ∈ ℕ, p(j)² ∈ ℝ.
+    proof
+    let j ∈ ℕ                                                         (K1)
+
+    1.1.  p(j)² ∈ ℝ
+          membership, from H1
+
+2.  There is Q ∈ ℝ with lim(m → ∞) Σ(j = 1 to m) p(j)² = Q.
+    thm:nonnegative-series-converges t := (j ∈ ℕ ↦ p(j)²), B := 6, from H2, H3
+    requires (j ∈ ℕ ↦ p(j)²) : ℕ → ℝ: mun:function-into, from 1
+
+theorem a-series-from-its-second-term
+  let p : ℕ₀ → ℝ                                                      (H1)
+  assume lim(m → ∞) Σ(j = 2 to m) p(j) = 8                            (H2)
+  then Σ(j = 2 to ∞) p(j) = 8
+
+1.  Σ(j = 2 to ∞) p(j) = 8
+    thm:series-value-from t := p, m := 2, L := 8, from H2
+
+theorem the-rest-of-a-series
+  let p : ℕ₀ → ℝ                                                      (H1)
+  let P ∈ ℝ                                                           (H2)
+  assume lim(m → ∞) Σ(j = 0 to m) p(j) = P                            (H3)
+  then Σ(j = 3 to ∞) p(j) = P − Σ(j = 0 to 3 − 1) p(j) and lim(M → ∞) Σ(j = M to ∞) p(j) = 0
+
+1.  Σ(j = 3 to ∞) p(j) = P − Σ(j = 0 to 3 − 1) p(j)
+    thm:series-without-first-terms t := p, L := P, N := 3, from H3
+
+2.  lim(M → ∞) Σ(j = M to ∞) p(j) = 0
+    thm:series-tails-vanish t := p, L := P, from H3
+
+3.  Σ(j = 3 to ∞) p(j) = P − Σ(j = 0 to 3 − 1) p(j) and lim(M → ∞) Σ(j = M to ∞) p(j) = 0
+    join 1, 2
+
+theorem values-from-the-sixth
+  let p : ℕ₀ → ℝ                                                      (H1)
+  then for all i ∈ {6, …, 9}, p(i) ∈ ℝ
+
+1.  For all i ∈ {6, …, 9}, p(i) ∈ ℝ.
+    mun:terms-from-a-start t := p, m := 6, n := 9
+
+theorem a-sequence-near-its-limit
+  let p : ℕ → ℝ                                                       (H1)
+  let d : ℕ → ℝ                                                       (H2)
+  assume for all m ∈ ℕ, |p(m) − 4| ≤ d(m)                             (H3)
+  assume lim(m → ∞) d(m) = 0                                          (H4)
+  then lim(m → ∞) p(m) = 4
+
+1.  lim(m → ∞) p(m) = 4
+    thm:limit-by-a-bound a := p, e := d, L := 4, from H3, H4

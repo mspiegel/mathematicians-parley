@@ -36,7 +36,7 @@ namespace Parley.Tests.Stdlib.Counting.FunctionsCounted
 theorem functions_counted {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B : Set β) (hH3 : A.Finite) (hH4 : B.Finite) :
     ((LeanBridges.Functions.functions_from A B).ncard : ℤ) = (B.ncard : ℤ) ^ A.ncard := by
   -- 1. thm:count-functions X := A, Y := B, from H3, H4
-  have r116_1 : 0 ≤ (A.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := A) hH3)
+  have r117_1 : 0 ≤ (A.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := A) hH3)
   exact (Parley.Items.Stdlib.Counting.thm_count_functions (X := A) (Y := B) hH3 hH4)
 
 end Parley.Tests.Stdlib.Counting.FunctionsCounted

@@ -309,16 +309,6 @@ $d x T $.  $d y T $.
     ACBHZDBIJZCBIJZKJZLMZUFNOPZQZDBHZUEUDKJZLMZUKNOPZQZABRMZCRMZDRMZUIUNSEFGBCDTUAAUOUQUPUNUISEGFBDCTUAUB $.
   $}
 
-  ${
-    gmidcomd.1 $e |- ( ph -> M e. CC ) $.
-    gmidcomd.2 $e |- ( ph -> A e. CC ) $.
-    gmidcomd.3 $e |- ( ph -> B e. CC ) $.
-  gmidcomd $p |- ( ph -> ( ( ( A =/= M /\ ( ( B - M ) / ( A - M ) ) e. RR /\ ( ( B - M ) / ( A - M ) ) < 0 ) /\ ( abs ` ( A - M ) ) = ( abs ` ( M - B ) ) ) <-> ( ( B =/= M /\ ( ( A - M ) / ( B - M ) ) e. RR /\ ( ( A - M ) / ( B - M ) ) < 0 ) /\ ( abs ` ( B - M ) ) = ( abs ` ( M - A ) ) ) ) ) $=
-    ( wne cmin co cdiv cr wcel cc0 clt wbr w3a cabs cfv wceq gbetcomd eqcom
-    abssubd eqeq12d bitrid anbi12d )
-    ABDHCDIJZBDIJZKJZLMUINOPQCDHUHUGKJZLMUJNOPQUHRSZDCIJZRSZTZUGRSZDBIJZRSZTZADBCEFGUAUNUMUKTAURUKUMUBAUMUOUKUQADCEGUCABDFEUCUDUEUF $.
-  $}
-
   gmulcomall $p |- ( A x. B ) = ( B x. A ) $=
     ( cc wcel wa cmul co wceq mulcom cxp axmulf fdmi ndmovcom pm2.61i )
     ACDBCDEABFGBAFGHABIABCFCCJCFKLMN $.
@@ -2372,49 +2362,6 @@ $d x C $.  $d y C $.
 $}
 
 ${
-$( Series: the limit of a sequence as the page defines it, and the value
-   of a series as the limit of its partial sums. $)
-$d j k n $.
-$d A j n x $.
-$d B j x $.
-$d ph j k n x $.
-
-  ${
-    climnnre.1 $e |- ( ( ph /\ n e. NN ) -> B e. RR ) $.
-    climnnre.2 $e |- ( ph -> A e. RR ) $.
-  climnnre $p |- ( ph -> ( ( n e. NN |-> B ) ~~> A <-> A. x e. RR ( 0 < x -> E. j e. NN A. n e. NN ( j <_ n -> ( abs ` ( B - A ) ) < x ) ) ) ) $=
-    ( cn cmpt cli wbr cc0 cv clt cle cmin co cabs cfv wi wral cr wrex crp
-    crli c1 nnuz cz wcel 1z a1i cc wa recnd eqid fmptd rlimclim ralrimiva wss
-    nnssre rlim2 bitr3d ralrp bitrdi cuz wb rexuzre ax-mp uznnssnn ralss syl
-    nnz anim12i eluz imbi1d ralbidva bitrd rexbiia bitr3i imbi2i ralbii )
-    AFIDJZCKLZMBNZOLZENZFNZPLZDCQRZSTZWEOLZUAZFIUBZEUCUDZUAZBUCUBZWFWNEIUDZUAZBUCUBAWDWOBUEUBZWQAWCCUFLWDWTACWCUGIUHUGUIUJZAUKULAFIDUMWCAWHIUJZUNZDGUOZWCUPUQURABEFIDCADUMUJFIXDUSIUCUTAVAULACHUOVBVCWOBVDVEWPWSBUCWOWRWFWOWLFWGVFTZUBZEIUDZWRXAXGWOVGUKWLEFUGIUHVHVIXFWNEIWGIUJZXFWHXEUJZWLUAZFIUBZWNXHXEIUTXFXKVGWGVJWLFXEIVKVLXHXJWMFIXHXBUNZXIWIWLXLWGUIUJZWHUIUJZUNXIWIVGXHXMXBXNWGVMWHVMVNWGWHVOVLVPVQVRVSVTWAWBVE $.
-  $}
-
-  ${
-    sersumlim.1 $e |- ( ( ph /\ k e. NN ) -> A e. RR ) $.
-    sersumlim.2 $e |- ( ph -> ( n e. NN |-> sum_ k e. ( 1 ... n ) A ) ~~> B ) $.
-  sersumlim $p |- ( ph -> sum_ k e. ( ZZ>= ` 1 ) A = B ) $=
-    ( c1 cuz cfv csu cn cv cfz co cmpt cli wbr wa wceq vj eqid cz wcel 1z a1i
-    cdm climrel releldmi syl cr cc simpl simpr nnuz eleqtrrdi jca recn cvv
-    oveq2 sumeq1 sumex fvmptd3 isumclim3 climuni eqcomd )
-    ACHIJZBDKZAELHEMZNOZBDKZPZCQRZVLVHQRZSCVHTAVMVNGABUADVLHVGVGUBHUCUDAUEUFAVMVLQUGUDGVLCQUHUIUJADMZVGUDZSZBUKUDZBULUDVQAVOLUDZSVRVQAVSAVPUMVQVOVGLAVPUNUOUPUQFUJBURUJAUAMZVGUDZSZEVTVKHVTNOZBDKZLVLUSVLUBVIVTTVJWCTVKWDTVIVTHNUTVJWCBDVAUJWBVTVGLAWAUNUOUPWDUSUDWBWCBDVBUFVCVDUQCVHVLVEUJVF $.
-  $}
-
-  ${
-    sersumlim0.1 $e |- ( ( ph /\ k e. NN0 ) -> A e. RR ) $.
-    sersumlim0.2 $e |- ( ph -> ( n e. NN |-> sum_ k e. ( 0 ... n ) A ) ~~> B ) $.
-  sersumlim0 $p |- ( ph -> sum_ k e. ( ZZ>= ` 0 ) A = B ) $=
-    ( cc0 cuz cfv csu cn0 cv cfz co cmpt cli wbr wa wceq c1 cres cn nnuz
-    reseq2i wss nnssnn0 resmpt ax-mp eqtr3i breq1i sylibr cz wcel cvv wb 1z
-    nn0ex mptex climres mp2an sylib vj eqid 0z a1i cdm climrel releldmi syl
-    cr simpl simpr nn0uz eleqtrrdi jca recnd oveq2 sumeq1 sumex fvmptd3
-    isumclim3 climuni eqcomd )
-    ACHIJZBDKZAELHEMZNOZBDKZPZCQRZWJWFQRZSCWFTAWKWLAWJUAIJZUBZCQRZWKAEUCWIPZCQRZWOGWNWPCQWJUCUBZWNWPUCWMWJUDUEZUCLUFZWRWPTZUGELUCWIUHZUIZUJZUKZULZUAUMUNZWJUOUNZWOWKUPZUQELWIURUSZCWJUAUOUTZVAZVBZABVCDWJHWEWEVDHUMUNAVEVFAWKWJQVGUNXMWJCQVHVIVJADMZWEUNZSZBXPAXNLUNZSBVKUNXPAXQAXOVLXPXNWELAXOVMVNVOVPFVJVQAVCMZWEUNZSZEXRWIHXRNOZBDKZLWJUOWJVDWGXRTWHYATWIYBTWGXRHNVRWHYABDVSVJXTXRWELAXSVMVNVOYBUOUNXTYABDVTVFWAWBVPCWFWJWCVJWD $.
-  $}
-
-$}
-
-${
 $( Functions: images, inverses, a bijection from one-to-one and onto,
    and an onto function from a bijection. $)
 $d f x y A $.
@@ -2447,6 +2394,19 @@ $d x y E $.
     ( wceq wf wb feq3 ax-mp ) ABFCADGCBDGHEABCDIJ $.
   $}
 
+  ${
+    gfrecseq3i.1 $e |- F = G $.
+  gfrecseq3i $p |- frecs ( R , A , F ) = frecs ( R , A , G ) $=
+    ( wceq cfrecs eqid frecseq123 mp3an ) BBFAAFCDFABCGABDGFBHAHEAABBCDIJ $.
+  $}
+
+  ${
+    gfrecseq3d.1 $e |- ( ph -> F = G ) $.
+  gfrecseq3d $p |- ( ph -> frecs ( R , A , F ) = frecs ( R , A , G ) ) $=
+    ( wceq cfrecs eqid frecseq123 mp3an12 syl )
+    ADEGZBCDHZBCEHZGZFCCGBBGMPCIBIBBCCDEJKL $.
+  $}
+
   gf1cnvfv1 $p |- ( ( F : A -1-1-> B /\ C e. A ) -> ( `' F ` ( F ` C ) ) = C ) $=
     ( wf1 crn wf1o wcel cfv ccnv wceq f1f1orn f1ocnvfv1 sylan )
     ABDEADFZDGCAHCDIDJICKABDLAOCDMN $.
@@ -2471,6 +2431,13 @@ $d x y E $.
 
   gfmpt $p |- ( A. x e. A C e. B <-> ( x e. A |-> C ) : A --> B ) $=
     ( cmpt eqid fmpt ) ABCDABDEZHFG $.
+
+  gdmmptfv $p |- dom ( x e. A |-> ( E ` x ) ) = A $=
+    ( cv cfv cvv wcel wral cmpt cdm wceq fvex rgenw dmmptg ax-mp )
+    ADZCEZFGZABHABQIJBKRABPCLMABQFNO $.
+
+  gfnmptfv $p |- ( x e. A |-> ( E ` x ) ) Fn A $=
+    ( cv cfv cmpt fvex eqid fnmpti ) ABADZCEZABKFZJCGLHI $.
 
   gfnfvima $p |- ( ( F : A --> B /\ S C_ A /\ D e. S ) -> ( F ` D ) e. ( F " S ) ) $=
     ( wf wfn wss wcel cfv cima ffn fnfvima syl3an1 )
@@ -2576,6 +2543,31 @@ $d g V $.
     ralimia eleq1 ac6sg cvv wb giunex id elmapg syl2anc biimpar adantrr
     simprr wceq fveq1 eleq1d ralbidv exlimdv )
     CEFZAGZHIZACJZKVLCBCBGZLZMGZNZVMVROZVMFZACJZKZMPZVMDGZOZVMFZACJZDVQCQRZSZVLVOTVOVLUAGZVMFZUAVQSZACJZWDVNWMACVMCFZVNWMVNWOWLUAPZWMVNWPUAVMUBUCWOWPKWKVQFZWLKZUAPZWMWOWPWSWOWLWRUAWOWLWRWOWLKZWQWLWTWKVPFZBCSWQXAWLBVMCVPVMWKUDUEBWKCVPUFUGWOWLUHUIUJUKULWLUAVQUMUGUNUJUOVLWNWDWLWAAUACVQMEWKVTVMUPUQULUNVLWDWJVLWCWJMVLWCWJVLWCKVRWIFZWBWJVLVSXBWBVLXBVSVLVQURFVLXBVSUSBCEUTVLVAVQCVRUREVBVCVDVEVLVSWBVFWHWBDVRWIWEVRVGZWGWAACXCWFVTVMVMWEVRVHVIVJUEVCUJVKULVC $.
+
+$}
+
+${
+$( Reasoning: the value a description names. $)
+$d x y $.
+$d x A $.
+$d y A $.
+$d x V $.
+$d y V $.
+$d x ph $.
+$d x th $.
+$d y ps $.
+
+  ${
+    griota.1 $e |- ( ph -> V e. A ) $.
+    griota.2 $e |- ( ph -> ch ) $.
+    griota.3 $e |- ( ph -> A. y e. A ( th -> y = V ) ) $.
+    griota.4 $e |- ( x = V -> ( ps <-> ch ) ) $.
+    griota.5 $e |- ( x = y -> ( ps <-> th ) ) $.
+  griota $p |- ( ph -> ( iota_ x e. A ps ) = V ) $=
+    ( cv wcel wa wceq wi wral eqeq1 imbi12d cbvralvw sylibr rsp syl imp
+    biimprd com12 adantr impbid riota5 )
+    ABEGHIAENZGOZPBULHQZAUMBUNRZAUOEGSZUMUORADFNZHQZRZFGSUPKUOUSEFGULUQQBDUNURMULUQHTUAUBUCUOEGUDUEUFAUNBRZUMACUTJUNCBUNBCLUGUHUEUIUJUK $.
+  $}
 
 $}
 
@@ -2786,9 +2778,14 @@ $( Parity and transcendence: odd as an integer not divisible by 2, and
    transcendental as a complex number not algebraic. $)
 $d n N $.
 
-  godd2np1 $p |- ( N e. ZZ -> ( ( N e. ZZ /\ -. 2 || N ) <-> E. n e. ZZ ( ( 2 x. n ) + 1 ) = N ) ) $=
+  gevenform $p |- ( 2 || N <-> E. n e. ZZ N = ( 2 x. n ) ) $=
+    ( c2 cdvds wbr cv cmul co wceq cz wrex even2n eqcom rexbii bitri )
+    CBDECAFZGHZBIZAJKBQIZAJKABLRSAJQBMNO $.
+
+  goddform $p |- ( N e. ZZ -> ( ( N e. ZZ /\ -. 2 || N ) <-> E. n e. ZZ N = ( ( 2 x. n ) + 1 ) ) ) $=
     ( cz wcel c2 cdvds wbr wn wa cv cmul co c1 caddc wceq wrex ibar odd2np1
-    bitr3d ) BCDZEBFGZHZTUBIEAJKLMNLBOACPTUBQABRS $.
+    bitr3d eqcom rexbii bitrdi )
+    BCDZUCEBFGZHZIZEAJZKLZMNLZBOZACPZBUIOZACPUCUEUFUKUCUEQABRSUJULACUIBTUAUB $.
 
   gevenodd $p |- ( N e. ZZ -> ( 2 || N \/ ( N e. ZZ /\ -. 2 || N ) ) ) $=
     ( cz wcel c2 cdvds wbr wn wo wa zeo3 pm3.2 orim2d mpd )
@@ -2879,642 +2876,14 @@ $( Roots: the real N-th root of a real number, for an odd N, is real, is
 $}
 
 ${
-$( Calculus: continuity and derivatives of a sum and of a line, as the
-   page says them of functions named apart from their values. $)
+$( Calculus: intervals of the real line, as the page says them; and the
+   line below exp. $)
 $d x ph $.
 $d x A $.
 $d x B $.
-$d x D $.
-$d x F $.
-$d x G $.
-$d x H $.
-$d x I $.
-$d x M $.
-$d x U $.
-$d x V $.
-$d x y $.
-$d x z $.
-$d y z $.
-$d y ph $.
-$d z ph $.
-$d y D $.
-$d z D $.
-$d y G $.
-$d z G $.
 $d x C $.
-$d y A $.
-$d y B $.
-$d y C $.
-$d y F $.
-$d t x $.
-$d t y $.
-$d t ph $.
-$d t z $.
-$d t A $.
-$d t B $.
-$d t C $.
-$d t F $.
-$( The bound letters of a limit, x, y and z, apart from the function, the
-   set, the point it is taken at, the limit and the scope. $)
-$d z A $.
-$d z B $.
-$d z C $.
-$d z F $.
-$( The exponent of a power, and the functions a directed integral is taken
-   of, apart from the bound letters. $)
-$d x N $.
-$d t G $.
-$d t H $.
-
-  ${
-    gdvdm.1 $e |- ( ph -> D = ( x e. I |-> E ) ) $.
-    gdvdm.2 $e |- ( ( ph /\ x e. I ) -> E e. V ) $.
-  gdvdm $p |- ( ph -> I C_ dom D ) $=
-    ( cdm cmpt dmeqd wcel wral wceq ralrimiva dmmptg syl eqtrd eqcomd eqimssd
-    ) AECIZAUAEAUABEDJZIZEACUBGKADFLZBEMUCENAUDBEHOBEDFPQRST $.
-  $}
-
-  ${
-    gdvval.1 $e |- ( ph -> D = ( x e. I |-> E ) ) $.
-    gdvval.2 $e |- ( ( ph /\ x e. I ) -> E e. V ) $.
-  gdvval $p |- ( ph -> A. x e. I ( D ` x ) = E ) $=
-    ( cv cfv wceq wcel wa cmpt adantr fveq1d simpr eqid fvmpt2 syl2anc eqtrd
-    ralrimiva )
-    ABIZCJZDKBEAUCELZMZUDUCBEDNZJZDUFUCCUGACUGKUEGOPUFUEDFLUHDKAUEQHBEDFUGUGRSTUAUB $.
-  $}
-
-  ${
-    gdvsub.1 $e |- ( ph -> A e. RR ) $.
-    gdvsub.2 $e |- ( ph -> B e. RR ) $.
-    gdvsub.3 $e |- ( ph -> F : ( A [,] B ) --> CC ) $.
-  gdvsub $p |- ( ph -> dom ( RR _D F ) C_ ( A (,) B ) ) $=
-    ( cr cdv co cdm cicc cioo crn ctg cfv cnt ccnfld ctopn cc wss ax-resscn
-    a1i wcel iccssre syl2anc eqid tgioo2 dvbssntr wceq iccntr sseqtrd )
-    AHDIJKBCLJZMNZOPZQPZPZBCMJZAUMHDUORSPZHTUAAUBUCGABHUDZCHUDZUMHUAEFBCUEUFUSUSUGZUHVBUIAUTVAUQURUJEFBCUKUFUL $.
-  $}
-
-  ${
-    gdvdmicc.1 $e |- ( ph -> A e. RR ) $.
-    gdvdmicc.2 $e |- ( ph -> B e. RR ) $.
-    gdvdmicc.3 $e |- ( ph -> F : ( A [,] B ) --> CC ) $.
-    gdvdmicc.4 $e |- ( ph -> ( A (,) B ) C_ dom ( RR _D F ) ) $.
-  gdvdmicc $p |- ( ph -> dom ( RR _D F ) = ( A (,) B ) ) $=
-    ( cr cdv co cdm cioo gdvsub eqssd ) AIDJKLBCMKABCDEFGNHO $.
-  $}
-
-  ${
-    grolle.1 $e |- ( ph -> A e. RR ) $.
-    grolle.2 $e |- ( ph -> B e. RR ) $.
-    grolle.3 $e |- ( ph -> A < B ) $.
-    grolle.4 $e |- ( ph -> F e. ( ( A [,] B ) -cn-> RR ) ) $.
-    grolle.5 $e |- ( ph -> ( A (,) B ) C_ dom ( RR _D F ) ) $.
-    grolle.6 $e |- ( ph -> ( F ` A ) = ( F ` B ) ) $.
-  grolle $p |- ( ph -> E. x e. ( A (,) B ) ( ( RR _D F ) ` x ) = 0 ) $=
-    ( cicc co cr cc ccncf wcel wf cncff syl wss ax-resscn a1i fssd gdvdmicc
-    rolle ) ABCDEFGHIACDEFGACDLMZNOEAEUGNPMQUGNERIUGNESTNOUAAUBUCUDJUEKUF $.
-  $}
-
-  ${
-    gdvf.1 $e |- ( ph -> A e. RR ) $.
-    gdvf.2 $e |- ( ph -> B e. RR ) $.
-    gdvf.3 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-    gdvf.4 $e |- ( ph -> ( A (,) B ) C_ dom ( RR _D F ) ) $.
-  gdvf $p |- ( ph -> ( RR _D F ) : ( A (,) B ) --> RR ) $=
-    ( cr cdv co cdm wf cioo cicc wss wcel iccssre syl2anc dvfre cc ax-resscn
-    a1i fssd gdvdmicc feq2d mpbid )
-    AIDJKZLZIUHMZBCNKZIUHMABCOKZIDMULIPZUJGABIQCIQUMEFBCRSULDTSAUIUKIUHABCDEFAULIUADGIUAPAUBUCUDHUEUFUG $.
-  $}
-
-  ${
-    gdvre.1 $e |- ( ph -> A e. RR ) $.
-    gdvre.2 $e |- ( ph -> B e. RR ) $.
-    gdvre.3 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-    gdvre.4 $e |- ( ph -> ( A (,) B ) C_ dom ( RR _D F ) ) $.
-    gdvre.5 $e |- ( ph -> C e. ( A (,) B ) ) $.
-  gdvre $p |- ( ph -> ( ( RR _D F ) ` C ) e. RR ) $=
-    ( cioo co cr cdv gdvf ffvelcdmd ) ABCKLMDMENLABCEFGHIOJP $.
-  $}
-
-  ${
-    gdvaddof.1 $e |- ( ph -> D C_ RR ) $.
-    gdvaddof.2 $e |- ( ph -> H : D --> RR ) $.
-    gdvaddof.3 $e |- ( ph -> F : D --> RR ) $.
-    gdvaddof.4 $e |- ( ph -> G : D --> RR ) $.
-    gdvaddof.5 $e |- ( ph -> A. x e. D ( H ` x ) = ( ( F ` x ) + ( G ` x ) ) ) $.
-  gdvaddof $p |- ( ph -> H = ( F oF + G ) ) $=
-    ( cv cfv caddc co cmpt cof wfn wceq cr ffnd dffn5 sylib r19.21bi
-    mpteq2dva eqtrd cvv wcel reex a1i ssexd inidm wa eqidd offval eqtr4d )
-    AFBCBLZDMZUQEMZNOZPZDENQOAFBCUQFMZPZVAAFCRFVCSACTFHUABCFUBUCABCVBUTAVBUTSBCKUDUEUFABCCURUSNCDEUGUGACTDIUAACTEJUAACTUGTUGUHZAUIUJZGUKZVFCULAUQCUHZUMZURUNVHUSUNUOUP $.
-  $}
-
-  ${
-    gdvaddbr.1 $e |- ( ph -> D C_ RR ) $.
-    gdvaddbr.2 $e |- ( ph -> F : D --> RR ) $.
-    gdvaddbr.3 $e |- ( ph -> G : D --> RR ) $.
-    gdvaddbr.4 $e |- ( ph -> C e. dom ( RR _D F ) ) $.
-    gdvaddbr.5 $e |- ( ph -> C e. dom ( RR _D G ) ) $.
-  gdvaddbr $p |- ( ph -> C ( RR _D ( F oF + G ) ) ( ( ( RR _D F ) ` C ) + ( ( RR _D G ) ` C ) ) ) $=
-    ( cr ccnfld ctopn cfv cdv co cc wss ax-resscn a1i fssd cdm wcel wbr wfun
-    wb wf dvf ffun ax-mp funfvbrb sylib eqid dvaddbr )
-    ABKDELMNZBKDOPZNZBKEOPZNZCCACKQDGKQRZASTZUAFACKQEHVAUAFVAABUPUBZUCZBUQUPUDZIUPUEZVCVDUFVBQUPUGVEDUHVBQUPUIUJBUPUKUJULABURUBZUCZBUSURUDZJURUEZVGVHUFVFQURUGVIEUHVFQURUIUJBURUKUJULUOUMUN $.
-  $}
-
-  ${
-    gdvadd.1 $e |- ( ph -> D C_ RR ) $.
-    gdvadd.2 $e |- ( ph -> H : D --> RR ) $.
-    gdvadd.3 $e |- ( ph -> F : D --> RR ) $.
-    gdvadd.4 $e |- ( ph -> G : D --> RR ) $.
-    gdvadd.5 $e |- ( ph -> A. x e. D ( H ` x ) = ( ( F ` x ) + ( G ` x ) ) ) $.
-    gdvadd.6 $e |- ( ph -> U C_ dom ( RR _D F ) ) $.
-    gdvadd.7 $e |- ( ph -> U C_ dom ( RR _D G ) ) $.
-  gdvadd $p |- ( ph -> U C_ dom ( RR _D H ) ) $=
-    ( cr cdv co cdm cv wcel wa wrel cfv caddc wbr reldv a1i cof wss adantr wf
-    simpr sseldd gdvaddbr wceq gdvaddof oveq2d breqd mpbird releldm syl2anc
-    ex ssrdv )
-    ABDOGPQZRZABSZDTZVFVETZAVGUAZVDUBZVFVFOEPQZUCZVFOFPQZUCZUDQZVDUEZVHVJVIOGUFUGVIVPVFVOOEFUDUHZQZPQZUEVIVFCEFACOUIVGHUJACOEUKVGJUJACOFUKVGKUJVIDVKRZVFADVTUIVGMUJAVGULZUMVIDVMRZVFADWBUIVGNUJWAUMUNVIVDVSVFVOVIGVROPAGVRUOVGABCEFGHIJKLUPUJUQURUSVFVOVDUTVAVBVC $.
-  $}
-
-  ${
-    gdvaddv.1 $e |- ( ph -> D C_ RR ) $.
-    gdvaddv.2 $e |- ( ph -> H : D --> RR ) $.
-    gdvaddv.3 $e |- ( ph -> F : D --> RR ) $.
-    gdvaddv.4 $e |- ( ph -> G : D --> RR ) $.
-    gdvaddv.5 $e |- ( ph -> A. x e. D ( H ` x ) = ( ( F ` x ) + ( G ` x ) ) ) $.
-    gdvaddv.6 $e |- ( ph -> U C_ dom ( RR _D F ) ) $.
-    gdvaddv.7 $e |- ( ph -> U C_ dom ( RR _D G ) ) $.
-  gdvaddv $p |- ( ph -> A. x e. U ( ( RR _D H ) ` x ) = ( ( ( RR _D F ) ` x ) + ( ( RR _D G ) ` x ) ) ) $=
-    ( cv cr cdv co cfv caddc wceq wcel wa wfun wbr cdm cc wf dvf ffun ax-mp
-    a1i cof wss adantr simpr sseldd gdvaddbr gdvaddof oveq2d breqd mpbird
-    funbrfv imp syl2anc ralrimiva )
-    ABOZPGQRZSZVGPEQRZSZVGPFQRZSZTRZUAZBDAVGDUBZUCZVHUDZVGVNVHUEZVOVRVQVHUFZUGVHUHVRGUIVTUGVHUJUKULVQVSVGVNPEFTUMZRZQRZUEVQVGCEFACPUNVPHUOACPEUHVPJUOACPFUHVPKUOVQDVJUFZVGADWDUNVPMUOAVPUPZUQVQDVLUFZVGADWFUNVPNUOWEUQURVQVHWCVGVNVQGWBPQAGWBUAVPABCEFGHIJKLUSUOUTVAVBVRVSVOVGVNVHVCVDVEVF $.
-  $}
-
-  ${
-    gdvlinres.1 $e |- ( ph -> D C_ RR ) $.
-    gdvlinres.2 $e |- ( ph -> U C_ D ) $.
-    gdvlinres.3 $e |- ( ph -> U e. ( topGen ` ran (,) ) ) $.
-    gdvlinres.4 $e |- ( ph -> M e. RR ) $.
-    gdvlinres.5 $e |- ( ph -> G : D --> RR ) $.
-    gdvlinres.6 $e |- ( ph -> A. x e. D ( G ` x ) = ( M x. x ) ) $.
-  gdvlinres $p |- ( ph -> ( ( RR _D G ) |` U ) = ( x e. U |-> M ) ) $=
-    ( cr cdv co cres c1 cmul cmpt cv cioo crn ctg cfv cnt cc wss wf wa wceq
-    ax-resscn a1i fssd jca sstrd ccnfld ctopn eqid tgioo2 dvres syl ctop wcel
-    retop isopn3i syl2anc reseq2d eqtrd eqcomd wfn ffnd dffn5 sylib r19.21bi
-    mpteq2dva reseq1d resmpt oveq2d cpr reelprrecn adantr simpr sseldd recnd
-    ax-1cn dvmptid dvmptres dvmptcmul mulridd )
-    AMENOZDPZBDFQROZSZBDFSAWKMBDFBTZROZSZNOZWMAWKMEDPZNOZWQAWSWKAWSWJDUAUBZUCUDZUEUDZUDZPZWKAMUFUGZCUFEUHZUIZCMUGZDMUGZUIZUIWSXDUJAXGXJAXEXFXEAUKULZACMUFEKXKUMUNAXHXIGADCMHGUOZUNUNCDMXAEUPUQUDZXMURZXMXNUSZUTVAAXCDWJAXAVBVCZDXAVCXCDUJXPAVDULIDXAVEVFVGVHVIAWRWPMNAWRBCWOSZDPZWPAEXQDAEBCWNEUDZSZXQAECVJEXTUJACMEKVKBCEVLVMABCXSWOAXSWOUJBCLVNVOVHVPADCUGXRWPUJHBCDWOVQVAVHVRVHABWNQFMUFDMMUFVSZVCZAVTULZAWNDVCZUIZWNYEDMWNAXIYDXLWAAYDWBWCWDQUFVCZYEWEULABWNQMXAXMUFMDYCAWNMVCZUIZWNAYGWBWDYFYHWEULABMYCWFXLXOXNIWGAFJWDZWHVHABDWLFYEFAFUFVCYDYIWAWIVOVH $.
-  $}
-
-  ${
-    gdvlin.1 $e |- ( ph -> D C_ RR ) $.
-    gdvlin.2 $e |- ( ph -> U C_ D ) $.
-    gdvlin.3 $e |- ( ph -> U e. ( topGen ` ran (,) ) ) $.
-    gdvlin.4 $e |- ( ph -> M e. RR ) $.
-    gdvlin.5 $e |- ( ph -> G : D --> RR ) $.
-    gdvlin.6 $e |- ( ph -> A. x e. D ( G ` x ) = ( M x. x ) ) $.
-  gdvlin $p |- ( ph -> U C_ dom ( RR _D G ) ) $=
-    ( cr cdv co cres cdm gdvlinres wcel cv adantr gdvdm cin wceq dmres a1i
-    wss inss2 eqsstrd sstrd )
-    ADMENOZDPZQZUKQZABULFDMABCDEFGHIJKLRAFMSBTDSJUAUBAUMDUNUCZUNUMUOUDAUKDUEUFUOUNUGADUNUHUFUIUJ $.
-  $}
-
-  ${
-    gdvlinv.1 $e |- ( ph -> D C_ RR ) $.
-    gdvlinv.2 $e |- ( ph -> U C_ D ) $.
-    gdvlinv.3 $e |- ( ph -> U e. ( topGen ` ran (,) ) ) $.
-    gdvlinv.4 $e |- ( ph -> M e. RR ) $.
-    gdvlinv.5 $e |- ( ph -> G : D --> RR ) $.
-    gdvlinv.6 $e |- ( ph -> A. x e. D ( G ` x ) = ( M x. x ) ) $.
-  gdvlinv $p |- ( ph -> A. x e. U ( ( RR _D G ) ` x ) = M ) $=
-    ( cv cr cdv co cfv wceq wcel wa cres simpr fvres syl gdvlinres adantr
-    gdvval r19.21bi eqtr3d ralrimiva )
-    ABMZNEOPZQZFRBDAUKDSZTZUKULDUAZQZUMFUOUNUQUMRAUNUBUKDULUCUDAUQFRBDABUPFDNABCDEFGHIJKLUEAFNSUNJUFUGUHUIUJ $.
-  $}
-
-  ${
-    gdvsqres.1 $e |- ( ph -> D C_ RR ) $.
-    gdvsqres.2 $e |- ( ph -> U C_ D ) $.
-    gdvsqres.3 $e |- ( ph -> U e. ( topGen ` ran (,) ) ) $.
-    gdvsqres.4 $e |- ( ph -> G : D --> RR ) $.
-    gdvsqres.5 $e |- ( ph -> A. x e. D ( G ` x ) = ( x ^ 2 ) ) $.
-  gdvsqres $p |- ( ph -> ( ( RR _D G ) |` U ) = ( x e. U |-> ( 2 x. x ) ) ) $=
-    ( cr cdv co cres c1 cv cmul caddc cmpt c2 cexp cioo crn ctg cfv cnt cc
-    wss wf wa wceq ax-resscn a1i fssd jca sstrd ccnfld ctopn eqid tgioo2
-    dvres syl ctop wcel retop isopn3i syl2anc reseq2d eqtrd eqcomd wfn ffnd
-    dffn5 sylib r19.21bi mpteq2dva reseq1d resmpt oveq2d adantr simpr sseldd
-    recnd sqvald cpr reelprrecn ax-1cn dvmptid dvmptres dvmptmul mullidd
-    oveq12d 2timesd eqtr4d )
-    AKELMZDNZBDOBPZQMZWRRMZSZBDTWQQMZSAWPKBDWQWQQMZSZLMZWTAWPKBDWQTUAMZSZLMZXDAWPKEDNZLMZXGAXIWPAXIWODUBUCZUDUEZUFUEZUEZNZWPAKUGUHZCUGEUIZUJZCKUHZDKUHZUJZUJXIXNUKAXQXTAXOXPXOAULUMZACKUGEIYAUNUOAXRXSFADCKGFUPZUOUOCDKXKEUQURUEZYCUSZYCYDUTZVAVBAXMDWOAXKVCVDZDXKVDXMDUKYFAVEUMHDXKVFVGVHVIVJAXHXFKLAXHBCXESZDNZXFAEYGDAEBCWQEUEZSZYGAECVKEYJUKACKEIVLBCEVMVNABCYIXEAYIXEUKBCJVOVPVIVQADCUHYHXFUKGBCDXEVRVBVIVSVIAXFXCKLABDXEXBAWQDVDZUJZWQYLWQYLDKWQAXSYKYBVTZAYKWAZWBZWCZWDVPVSVIABWQOWQOKUGUGDKKUGWEZVDZAWFUMZYPOUGVDZYLWGUMZABWQOKXKYCUGKDYSAWQKVDZUJZWQAUUBWAZWCZYTUUCWGUMZABKYSWHZYBYEYDHWIZYPUUAUUHWJVIABDWSXAYLWSWQWQRMXAYLWRWQWRWQRYLWQYPWKZUUIWLYLWQYPWMWNVPVI $.
-  $}
-
-  ${
-    gdvsq.1 $e |- ( ph -> D C_ RR ) $.
-    gdvsq.2 $e |- ( ph -> U C_ D ) $.
-    gdvsq.3 $e |- ( ph -> U e. ( topGen ` ran (,) ) ) $.
-    gdvsq.4 $e |- ( ph -> G : D --> RR ) $.
-    gdvsq.5 $e |- ( ph -> A. x e. D ( G ` x ) = ( x ^ 2 ) ) $.
-  gdvsq $p |- ( ph -> U C_ dom ( RR _D G ) ) $=
-    ( cr cdv co cres cdm c2 cv cmul cvv gdvsqres wcel wa ovex a1i gdvdm cin
-    wceq dmres wss inss2 eqsstrd sstrd )
-    ADKELMZDNZOZUMOZABUNPBQZRMZDSABCDEFGHIJTURSUAAUQDUAUBPUQRUCUDUEAUODUPUFZUPUOUSUGAUMDUHUDUSUPUIADUPUJUDUKUL $.
-  $}
-
-  ${
-    gdvsqv.1 $e |- ( ph -> D C_ RR ) $.
-    gdvsqv.2 $e |- ( ph -> U C_ D ) $.
-    gdvsqv.3 $e |- ( ph -> U e. ( topGen ` ran (,) ) ) $.
-    gdvsqv.4 $e |- ( ph -> G : D --> RR ) $.
-    gdvsqv.5 $e |- ( ph -> A. x e. D ( G ` x ) = ( x ^ 2 ) ) $.
-  gdvsqv $p |- ( ph -> A. x e. U ( ( RR _D G ) ` x ) = ( 2 x. x ) ) $=
-    ( cv cr cdv co cfv c2 cmul wceq wcel wa cres simpr fvres syl cvv gdvsqres
-    ovex a1i gdvval r19.21bi eqtr3d ralrimiva )
-    ABKZLEMNZOZPUMQNZRBDAUMDSZTZUMUNDUAZOZUOUPURUQUTUORAUQUBUMDUNUCUDAUTUPRBDABUSUPDUEABCDEFGHIJUFUPUESURPUMQUGUHUIUJUKUL $.
-  $}
-
-  ${
-    gcncflin.1 $e |- ( ph -> D C_ RR ) $.
-    gcncflin.2 $e |- ( ph -> M e. RR ) $.
-    gcncflin.3 $e |- ( ph -> G : D --> RR ) $.
-    gcncflin.4 $e |- ( ph -> A. x e. D ( G ` x ) = ( M x. x ) ) $.
-  gcncflin $p |- ( ph -> G e. ( D -cn-> RR ) ) $=
-    ( cv cmul co cmpt cr ccncf cfv wfn wceq ffnd dffn5 sylib r19.21bi
-    mpteq2dva eqtrd wcel wf feq1d mpbid cc wss wb ax-resscn a1i recnd sstrd
-    ssid cncfmptc syl3anc cncfmptid syl2anc mulcncf cncfcdm mpbird eqeltrd )
-    ADBCEBJZKLZMZCNOLZADBCVEDPZMZVGADCQZDVJRZACNDHSZBCDTZUAZABCVIVFAVIVFRZBCIUBZUCZUDZAVGVHUEZCNVGUFZACNDUFWAHACNDVGVSUGUHANUIUJZVGCUIOLZUEVTWAUKWBAULUMZABEVECAEUIUECUIUJZUIUIUJZBCEMWCUEAEGUNACNUIFWDUOZWFAUIUPZUMZBECUIUQURAWEWFBCVEMWCUEWGWIBCUIUSUTVACUINVGVBUTVCVD $.
-  $}
-
-  ${
-    gcncfsq.1 $e |- ( ph -> D C_ RR ) $.
-    gcncfsq.2 $e |- ( ph -> G : D --> RR ) $.
-    gcncfsq.3 $e |- ( ph -> A. x e. D ( G ` x ) = ( x ^ 2 ) ) $.
-  gcncfsq $p |- ( ph -> G e. ( D -cn-> RR ) ) $=
-    ( cv c2 cexp co cmpt cr ccncf cfv wfn wceq ffnd dffn5 sylib r19.21bi
-    mpteq2dva eqtrd wcel wf feq1d mpbid cc wss wb ax-resscn a1i cmul wa sstrd
-    adantr simpr sseldd sqvald ssid cncfmptid syl2anc mulcncf eqeltrd cncfcdm
-    mpbird )
-    ADBCBHZIJKZLZCMNKZADBCVGDOZLZVIADCPZDVLQZACMDFRZBCDSZTZABCVKVHAVKVHQZBCGUAZUBZUCZAVIVJUDZCMVIUEZACMDUEWCFACMDVIWAUFUGAMUHUIZVICUHNKZUDWBWCUJWDAUKULZAVIBCVGVGUMKZLWEABCVHWGAVGCUDZUNZVGWICUHVGACUHUIZWHACMUHEWFUOZUPAWHUQURUSUBABVGVGCAWJUHUHUIZBCVGLZWEUDZWKWLAUHUTZULZBCUHVAZVBZWRVCVDCUHMVIVEVBVFVD $.
-  $}
-
-  ${
-    gcncfadd.1 $e |- ( ph -> D C_ RR ) $.
-    gcncfadd.2 $e |- ( ph -> H : D --> RR ) $.
-    gcncfadd.3 $e |- ( ph -> F : D --> RR ) $.
-    gcncfadd.4 $e |- ( ph -> G : D --> RR ) $.
-    gcncfadd.5 $e |- ( ph -> A. x e. D ( H ` x ) = ( ( F ` x ) + ( G ` x ) ) ) $.
-    gcncfadd.6 $e |- ( ph -> F e. ( D -cn-> RR ) ) $.
-    gcncfadd.7 $e |- ( ph -> G e. ( D -cn-> RR ) ) $.
-  gcncfadd $p |- ( ph -> H e. ( D -cn-> RR ) ) $=
-    ( cv cfv caddc co cmpt cr ccncf wfn wceq ffnd dffn5 sylib r19.21bi
-    mpteq2dva eqtrd wcel wf feq1d mpbid cc wss wb ax-resscn a1i ssid cncfss
-    mp2an sseldd eqeltrrd addcncf cncfcdm syl2anc mpbird eqeltrd )
-    AFBCBNZDOZVHEOZPQZRZCSTQZAFBCVHFOZRZVLAFCUAZFVOUBZACSFHUCZBCFUDZUEZABCVNVKAVNVKUBZBCKUFZUGZUHZAVLVMUIZCSVLUJZACSFUJWFHACSFVLWDUKULASUMUNZVLCUMTQZUIWEWFUOWGAUPUQABVIVJCADBCVIRZWHADCUADWIUBACSDIUCBCDUDUEAVMWHDVMWHUNZAWGUMUMUNZWJUPUMURZCSUMUSZUTZUQZLVAVBAEBCVJRZWHAECUAEWPUBACSEJUCBCEUDUEAVMWHEWOMVAVBVCCUMSVLVDVEVFVG $.
-  $}
-
-  ${
-    gcncfsub.1 $e |- ( ph -> D C_ RR ) $.
-    gcncfsub.2 $e |- ( ph -> H : D --> RR ) $.
-    gcncfsub.3 $e |- ( ph -> F : D --> RR ) $.
-    gcncfsub.4 $e |- ( ph -> G : D --> RR ) $.
-    gcncfsub.5 $e |- ( ph -> A. x e. D ( H ` x ) = ( ( F ` x ) - ( G ` x ) ) ) $.
-    gcncfsub.6 $e |- ( ph -> F e. ( D -cn-> RR ) ) $.
-    gcncfsub.7 $e |- ( ph -> G e. ( D -cn-> RR ) ) $.
-  gcncfsub $p |- ( ph -> H e. ( D -cn-> RR ) ) $=
-    ( cv cfv cmin co cmpt cr ccncf wfn wceq ffnd dffn5 sylib r19.21bi
-    mpteq2dva eqtrd wcel wf feq1d mpbid cc wss wb ax-resscn a1i ssid cncfss
-    mp2an sseldd eqeltrrd subcncf cncfcdm syl2anc mpbird eqeltrd )
-    AFBCBNZDOZVHEOZPQZRZCSTQZAFBCVHFOZRZVLAFCUAZFVOUBZACSFHUCZBCFUDZUEZABCVNVKAVNVKUBZBCKUFZUGZUHZAVLVMUIZCSVLUJZACSFUJWFHACSFVLWDUKULASUMUNZVLCUMTQZUIWEWFUOWGAUPUQABVIVJCADBCVIRZWHADCUADWIUBACSDIUCBCDUDUEAVMWHDVMWHUNZAWGUMUMUNZWJUPUMURZCSUMUSZUTZUQZLVAVBAEBCVJRZWHAECUAEWPUBACSEJUCBCEUDUEAVMWHEWOMVAVBVCCUMSVLVDVEVFVG $.
-  $}
-
-  ${
-    gdvdifof.1 $e |- ( ph -> D C_ RR ) $.
-    gdvdifof.2 $e |- ( ph -> H : D --> RR ) $.
-    gdvdifof.3 $e |- ( ph -> F : D --> RR ) $.
-    gdvdifof.4 $e |- ( ph -> G : D --> RR ) $.
-    gdvdifof.5 $e |- ( ph -> A. x e. D ( H ` x ) = ( ( F ` x ) - ( G ` x ) ) ) $.
-  gdvdifof $p |- ( ph -> H = ( F oF - G ) ) $=
-    ( cv cfv cmin co cmpt cof wfn wceq cr ffnd dffn5 sylib r19.21bi mpteq2dva
-    eqtrd cvv wcel reex a1i ssexd inidm wa eqidd offval eqtr4d )
-    AFBCBLZDMZUQEMZNOZPZDENQOAFBCUQFMZPZVAAFCRFVCSACTFHUABCFUBUCABCVBUTAVBUTSBCKUDUEUFABCCURUSNCDEUGUGACTDIUAACTEJUAACTUGTUGUHZAUIUJZGUKZVFCULAUQCUHZUMZURUNVHUSUNUOUP $.
-  $}
-
-  ${
-    gdvdifbr.1 $e |- ( ph -> D C_ RR ) $.
-    gdvdifbr.2 $e |- ( ph -> F : D --> RR ) $.
-    gdvdifbr.3 $e |- ( ph -> G : D --> RR ) $.
-    gdvdifbr.4 $e |- ( ph -> C e. dom ( RR _D F ) ) $.
-    gdvdifbr.5 $e |- ( ph -> C e. dom ( RR _D G ) ) $.
-  gdvdifbr $p |- ( ph -> C ( RR _D ( F oF - G ) ) ( ( ( RR _D F ) ` C ) - ( ( RR _D G ) ` C ) ) ) $=
-    ( cr cdv co cfv cc0 cmul c1 cneg csn cxp caddc cmin cof wbr ccnfld ctopn
-    cc wss ax-resscn a1i fssd vy vz cvv cv wcel wa mulcl adantl wf neg1cn
-    fconst6g ax-mp reex ssexd inidm off cdm wfun wb dvf ffun funfvbrb sylib
-    crest cnt cin eqid dvbssntr sseldd dvbsss sselid elind cres wceq xpssres
-    syl oveq2d jca ssid dvres cmpt fconstmpt oveq2i cpr reelprrecn dvmptc
-    eqtrid eqtr4di reseq1d eqtrd eqtr3d dmeqd dmres 0cn fdm ineq2i eqtri
-    eqtrdi eleqtrrd fveq1d fvres fvconst2g mpan breqtrd dvmulbr dvaddbr
-    ofnegsub syl3anc breqd mpbid dvbss ffvelcdmd mul02d 1cnd mulneg2d mulridd
-    negeqd oveq12d negcld addlidd negsubd )
-    ABBKDLMZNZOBENZPMZBKELMZNZBCQRZSZTZNZPMZUAMZUAMZYNYRUBMZKDEUBUCZMZLMZABUUEKDUUAEPUCZMZUAUCZMZLMZUDBUUEUUIUDABKDUUKUEUFNZYNUUDCCACKUGDGKUGUHZAUIUJZUKZFAULUMCCCPUGUGUGUUAEUNUNULUOZUGUPUMUOZUGUPUQUUSUUTPMUGUPAUUSUUTURUSCUGUUAUTZAYSUGUPZUVAVACYSUGVBZVCZUJZACKUGEHUUQUKZACKUNKUNUPZAVDUJZFVEZUVICVFVGFUUQABYMVHZUPZBYNYMUDZIYMVIZUVKUVLVJUVJUGYMUTZUVMDVKZUVJUGYMVLVCBYMVMVCVNABKUUAEUUOOYRCCUVEFUVFFUUQABBKUUALMZNZOUVPABUVPVHZUPZBUVQUVPUDZABCUUOKVOMZVPNZNZKVQZUVRAUWCKBAYQVHZUWCBACKEUWAUUOUUQUVFFUWAVRZUUOVRZVSZJVTZAUWEKBKEWAZJWBZWCAUVRKOSZTZUWCWDZVHZUWDAUVPUWNAKKYTTZCWDZLMZUVPUWNAUWQUUAKLACKUHZUWQUUAWEZFKYTCWFZWGZWHZAUWRKUWPLMZUWCWDZUWNAUUPKUGUWPUTZUQZKKUHZUWSUQZUQZUWRUXEWEZAUXGUXIAUUPUXFUUQUXFAUVBUXFVAKYSUGVBZVCZUJZWIZAUXHUWSUXHAKWJZUJZFWIZWIZKCKUWAUWPUUOUWGUWFWKZWGZAUXDUWMUWCAUXDULKOWLZUWMAUXDKULKYSWLZLMZUYBUWPUYCKLULKYSWMZWNZAULYSKKKUGWOZUPZAWPUJZUVBAVAUJZWQZWRZULKOWMZWSZWTZXAZXBZXCUWOUWCUWMVHZVQUWDUWMUWCXDUYRKUWCKUGUWMUTZUYRKWEOUGUPZUYSXEKOUGVBVCKUGUWMXFVCXGXHXIXJUVPVIZUVSUVTVJUVRUGUVPUTVUAUUAVKUVRUGUVPVLVCBUVPVMVCVNAUVQBUWNNZOABUVPUWNUYQXKAVUBBUWMNZOABUWCUPVUBVUCWEUWIBUWCUWMXLWGABKUPZVUCOWEZUWKUYTVUDVUEXEKOBUGXMXNWGXAXAXOABUWEUPZBYRYQUDZJYQVIZVUFVUGVJUWEUGYQUTZVUHEVKZUWEUGYQVLVCBYQVMVCVNUWGXPUWGXQAUUNUUIBUUEAUUMUUHKLACUNUPCUGDUTCUGEUTUUMUUHWEUVIUURUVFCDEUNXRXSWHXTYAAUUEYNYRRZUAMUUFAUUDVUKYNUAAUUDOVUKUAMVUKAYPOUUCVUKUAAYOACUGBEUVFAUWECBACKEUUQUVFFYBZJVTZYCYDAUUCYRYSPMZVUKAUUBYSYRPABCUPZUUBYSWEZVUMUVBVUOVUPVACYSBUGXMXNWGWHAVUNYRQPMZRVUKAYRQAUWEUGBYQVUIAVUJUJZJYCZAYEYFAVUQYRAYRVUSYGYHXAXAYIAVUKAYRVUSYJYKXAWHAYNYRAUVJUGBYMUVNAUVOUJIYCVUSYLXAXO $.
-  $}
-
-  ${
-    gdvdif.1 $e |- ( ph -> D C_ RR ) $.
-    gdvdif.2 $e |- ( ph -> H : D --> RR ) $.
-    gdvdif.3 $e |- ( ph -> F : D --> RR ) $.
-    gdvdif.4 $e |- ( ph -> G : D --> RR ) $.
-    gdvdif.5 $e |- ( ph -> A. x e. D ( H ` x ) = ( ( F ` x ) - ( G ` x ) ) ) $.
-    gdvdif.6 $e |- ( ph -> U C_ dom ( RR _D F ) ) $.
-    gdvdif.7 $e |- ( ph -> U C_ dom ( RR _D G ) ) $.
-  gdvdif $p |- ( ph -> U C_ dom ( RR _D H ) ) $=
-    ( cr cdv co cdm cv wcel wa wrel cfv cmin wbr reldv a1i cof wss adantr wf
-    simpr sseldd gdvdifbr wceq gdvdifof oveq2d breqd mpbird releldm syl2anc
-    ex ssrdv )
-    ABDOGPQZRZABSZDTZVFVETZAVGUAZVDUBZVFVFOEPQZUCZVFOFPQZUCZUDQZVDUEZVHVJVIOGUFUGVIVPVFVOOEFUDUHZQZPQZUEVIVFCEFACOUIVGHUJACOEUKVGJUJACOFUKVGKUJVIDVKRZVFADVTUIVGMUJAVGULZUMVIDVMRZVFADWBUIVGNUJWAUMUNVIVDVSVFVOVIGVROPAGVRUOVGABCEFGHIJKLUPUJUQURUSVFVOVDUTVAVBVC $.
-  $}
-
-  ${
-    gdvdifv.1 $e |- ( ph -> D C_ RR ) $.
-    gdvdifv.2 $e |- ( ph -> H : D --> RR ) $.
-    gdvdifv.3 $e |- ( ph -> F : D --> RR ) $.
-    gdvdifv.4 $e |- ( ph -> G : D --> RR ) $.
-    gdvdifv.5 $e |- ( ph -> A. x e. D ( H ` x ) = ( ( F ` x ) - ( G ` x ) ) ) $.
-    gdvdifv.6 $e |- ( ph -> U C_ dom ( RR _D F ) ) $.
-    gdvdifv.7 $e |- ( ph -> U C_ dom ( RR _D G ) ) $.
-  gdvdifv $p |- ( ph -> A. x e. U ( ( RR _D H ) ` x ) = ( ( ( RR _D F ) ` x ) - ( ( RR _D G ) ` x ) ) ) $=
-    ( cv cr cdv co cfv cmin wceq wcel wa wfun wbr cdm cc wf dvf ffun ax-mp
-    a1i cof wss adantr simpr sseldd gdvdifbr gdvdifof oveq2d breqd mpbird
-    funbrfv imp syl2anc ralrimiva )
-    ABOZPGQRZSZVGPEQRZSZVGPFQRZSZTRZUAZBDAVGDUBZUCZVHUDZVGVNVHUEZVOVRVQVHUFZUGVHUHVRGUIVTUGVHUJUKULVQVSVGVNPEFTUMZRZQRZUEVQVGCEFACPUNVPHUOACPEUHVPJUOACPFUHVPKUOVQDVJUFZVGADWDUNVPMUOAVPUPZUQVQDVLUFZVGADWFUNVPNUOWEUQURVQVHWCVGVNVQGWBPQAGWBUAVPABCEFGHIJKLUSUOUTVAVBVRVSVOVGVNVHVCVDVEVF $.
-  $}
-
-  ${
-    gditgeq1d.1 $e |- ( ph -> A = B ) $.
-  gditgeq1d $p |- ( ph -> S_ [ A -> C ] E _d x = S_ [ B -> C ] E _d x ) $=
-    ( wceq cdit ditgeq1 syl ) ACDHBCEFIBDEFIHGBCDEFJK $.
-  $}
-
-  ${
-    gditgeq2d.1 $e |- ( ph -> A = B ) $.
-  gditgeq2d $p |- ( ph -> S_ [ C -> A ] E _d x = S_ [ C -> B ] E _d x ) $=
-    ( wceq cdit ditgeq2 syl ) ACDHBECFIBEDFIHGBCDEFJK $.
-  $}
-
-  ${
-    gditgeq3d.1 $e |- ( ph -> A <_ B ) $.
-    gditgeq3d.2 $e |- ( ( ph /\ x e. ( A [,] B ) ) -> S = T ) $.
-  gditgeq3d $p |- ( ph -> S_ [ A -> B ] S _d x = S_ [ A -> B ] T _d x ) $=
-    ( cioo co citg cdit cv wcel cicc wceq ioossicc sseli sylan2 itgeq2dv
-    ditgpos 3eqtr4d )
-    ABCDIJZEKBUCFKBCDELBCDFLABUCEFBMZUCNAUDCDOJZNEFPUCUEUDCDQRHSTABCDEGUAABCDFGUAUB $.
-  $}
-
-  ${
-    gftc1br.1 $e |- ( ph -> A e. RR ) $.
-    gftc1br.2 $e |- ( ph -> B e. RR ) $.
-    gftc1br.3 $e |- ( ph -> A < B ) $.
-    gftc1br.4 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-    gftc1br.5 $e |- ( ph -> F e. ( ( A [,] B ) -cn-> RR ) ) $.
-    gftc1br.6 $e |- ( ph -> G : ( A [,] B ) --> RR ) $.
-    gftc1br.7 $e |- ( ph -> A. x e. ( A [,] B ) ( G ` x ) = S_ [ A -> x ] ( F ` t ) _d t ) $.
-    gftc1br.8 $e |- ( ph -> C e. ( A (,) B ) ) $.
-  gftc1br $p |- ( ph -> C ( RR _D G ) ( F ` C ) ) $=
-    ( cfv cr cdv co wbr cicc cv cioo citg cmpt ccnfld ctopn crest eqid ltled
-    wss ioossicc a1i wcel iccssre syl2anc cc ccncf cibl ax-resscn ssid cncfss
-    mp2an sseldd cniccibl syl3anc ccn cuni ccnp wceq sstrd cncfcn eleqtrd
-    ctopon cnfldtopon toponunii restid ax-mp oveq2i eleqtrdi resttopon
-    toponuni syl cncnpi ftc1 wfn ffnd dffn5 sylib wa cdit r19.21bi cle w3a wb
-    elicc2 biimpa simp2d ditgpos eqtrd mpteq2dva oveq2d breqd mpbird )
-    AFFGQZRHSTZUAFXFRBDEUBTZCDBUCZUDTZCUCZGQZUEZUFZSTZUAABCDEFXHGXNUGUHQZRUITZXPXHUITZXPXNUJIJADEIJKUKDEUDTZXHULZADEUMZUNZADRUOZERUOZXHRULZIJDEUPZUQZAYCYDGXHURUSTZUOGUTUOIJAXHRUSTZYHGYIYHULZARURULZURURULZYJVAURVBZXHRURVCZVDZUNZMVEZDEGVFVGPAGXRXPVHTZUOFXRVIZUOGFXRXPVJTQUOAGXRXPURUITZVHTZYRAGYHUUAYQAXHURULZYLYHUUAVKAXHRURYGYKAVAUNZVLZYLAYMUNXHURXPXRYTXPUJZXRUJZYTUJVMUQVNYTXPXRVHXPURVOQZUOZYTXPVKXPUUEVPZXPUUGURURXPUUIVQVRVSVTWAAFXHYSAXSXHFYBPVEAXRXHVOQZUOZXHYSVKAUUHUUBUUKUUHAUUIUNUUDXHXPURWBUQXHXRWCWDVNFGXRXPYSYSUJWEUQXQUJUUFUUEWFAXGXOFXFAHXNRSAHBXHXIHQZUFZXNAHXHWGHUUMVKAXHRHNWHBXHHWIWJABXHUULXMAXIXHUOZWKZUULCDXIXLWLZXMAUULUUPVKBXHOWMUUOCDXIXLUUOXIRUOZDXIWNUAZXIEWNUAZAUUNUUQUURUUSWOZAYCYDUUNUUTWPIJDEXIWQUQWRWSWTXAXBXAXCXDXE $.
-  $}
-
-  ${
-    gftc1c.1 $e |- ( ph -> A e. RR ) $.
-    gftc1c.2 $e |- ( ph -> B e. RR ) $.
-    gftc1c.3 $e |- ( ph -> A < B ) $.
-    gftc1c.4 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-    gftc1c.5 $e |- ( ph -> F e. ( ( A [,] B ) -cn-> RR ) ) $.
-    gftc1c.6 $e |- ( ph -> G : ( A [,] B ) --> RR ) $.
-    gftc1c.7 $e |- ( ph -> A. x e. ( A [,] B ) ( G ` x ) = S_ [ A -> x ] ( F ` t ) _d t ) $.
-  gftc1c $p |- ( ph -> G e. ( ( A [,] B ) -cn-> RR ) ) $=
-    ( cicc co cr ccncf wcel wf cc wss wb ax-resscn a1i cv cioo cfv citg cmpt
-    wfn wceq ffnd dffn5 sylib wa cdit r19.21bi cle wbr w3a elicc2 syl2anc
-    biimpa simp2d ditgpos eqtrd mpteq2dva eqid ltled ioossicc iccssre cibl
-    ssid cncfss mp2an sseldd cniccibl syl3anc fssd ftc1a eqeltrd cncfcdm
-    mpbird )
-    AGDEOPZQRPZSZWEQGTZMAQUAUBZGWEUARPZSWGWHUCWIAUDUEZAGBWECDBUFZUGPZCUFZFUHZUIZUJZWJAGBWEWLGUHZUJZWQAGWEUKGWSULAWEQGMUMBWEGUNUOABWEWRWPAWLWESZUPZWRCDWLWOUQZWPAWRXBULBWENURXACDWLWOXAWLQSZDWLUSUTZWLEUSUTZAWTXCXDXEVAZADQSZEQSZWTXFUCHIDEWLVBVCVDVEVFVGVHVGABCDEWEFWQWQVIHIADEHIJVJDEUGPWEUBADEVKUEAXGXHWEQUBHIDEVLVCAXGXHFWJSFVMSHIAWFWJFWFWJUBZAWIUAUAUBXIUDUAVNWEQUAVOVPUELVQDEFVRVSAWEQUAFKWKVTWAWBWEUAQGWCVCWD $.
-  $}
-
-  ${
-    gditgre.1 $e |- ( ph -> A e. RR ) $.
-    gditgre.2 $e |- ( ph -> B e. RR ) $.
-    gditgre.3 $e |- ( ph -> A < B ) $.
-    gditgre.4 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-    gditgre.5 $e |- ( ph -> F e. ( ( A [,] B ) -cn-> RR ) ) $.
-    gditgre.6 $e |- ( ph -> C e. ( A [,] B ) ) $.
-  gditgre $p |- ( ph -> S_ [ A -> C ] ( F ` t ) _d t e. RR ) $=
-    ( cv cfv cdit cioo co citg cr wcel cle wbr cicc w3a wb elicc2 syl2anc
-    mpbid simp2d ditgpos wa wf adantr cxr wss rexrd simp3d iooss2 ioossicc
-    sstrdi sselda ffvelcdmd cvol cdm ioombl a1i ffvelcdmda cmpt cibl wfn wceq
-    ffnd dffn5 sylib cc ccncf ax-resscn ssid cncfss mp2an sseldd cniccibl
-    syl3anc eqeltrrd iblss itgrecl eqeltrd )
-    ABCEBMZFNZOBCEPQZWIRSABCEWIAESTZCEUAUBZEDUAUBZAECDUCQZTZWKWLWMUDZLACSTZDSTZWOWPUEZGHCDEUFZUGZUHZUIUJABWJWIAWHWJTZUKWNSWHFAWNSFULXCJUMAWJWNWHAWJCDPQZWNADUNTZWMWJXDUOZADHUPZAWKWLWMXBUQZCEDURZUGZCDUSZUTZVAVBABWJWNWISXLWJVCVDTACEVEVFAWNSWHFJVGAFBWNWIVHZVIAFWNVJFXMVKAWNSFJVLBWNFVMVNAWQWRFWNVOVPQZTFVITGHAWNSVPQZXNFXOXNUOZASVOUOVOVOUOXPVQVOVRWNSVOVSVTVFKWACDFWBWCWDWEWFWG $.
-  $}
-
-  ${
-    gftc1.1 $e |- ( ph -> A e. RR ) $.
-    gftc1.2 $e |- ( ph -> B e. RR ) $.
-    gftc1.3 $e |- ( ph -> A < B ) $.
-    gftc1.4 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-    gftc1.5 $e |- ( ph -> F e. ( ( A [,] B ) -cn-> RR ) ) $.
-    gftc1.6 $e |- ( ph -> G : ( A [,] B ) --> RR ) $.
-    gftc1.7 $e |- ( ph -> A. x e. ( A [,] B ) ( G ` x ) = S_ [ A -> x ] ( F ` t ) _d t ) $.
-  gftc1 $p |- ( ph -> ( A (,) B ) C_ dom ( RR _D G ) ) $=
-    ( vy cioo co cr cdv cdm cv wcel wa wrel cfv wbr reldv a1i adantr clt cicc
-    wf ccncf cdit wceq wral simpr gftc1br releldm syl2anc ex ssrdv )
-    AODEPQZRGSQZTZAOUAZVCUBZVFVEUBZAVGUCZVDUDZVFVFFUEZVDUFVHVJVIRGUGUHVIBCDEVFFGADRUBVGHUIAERUBVGIUIADEUJUFVGJUIADEUKQZRFULVGKUIAFVLRUMQUBVGLUIAVLRGULVGMUIABUAZGUECDVMCUAFUEUNUOBVLUPVGNUIAVGUQURVFVKVDUSUTVAVB $.
-  $}
-
-  ${
-    gftc1v.1 $e |- ( ph -> A e. RR ) $.
-    gftc1v.2 $e |- ( ph -> B e. RR ) $.
-    gftc1v.3 $e |- ( ph -> A < B ) $.
-    gftc1v.4 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-    gftc1v.5 $e |- ( ph -> F e. ( ( A [,] B ) -cn-> RR ) ) $.
-    gftc1v.6 $e |- ( ph -> G : ( A [,] B ) --> RR ) $.
-    gftc1v.7 $e |- ( ph -> A. x e. ( A [,] B ) ( G ` x ) = S_ [ A -> x ] ( F ` t ) _d t ) $.
-  gftc1v $p |- ( ph -> A. x e. ( A (,) B ) ( ( RR _D G ) ` x ) = ( F ` x ) ) $=
-    ( vy cv cr cdv co cfv wceq cioo wral wcel wa wfun wbr cdm cc wf dvf ffun
-    ax-mp a1i adantr clt cicc ccncf cdit simpr gftc1br funbrfv imp syl2anc
-    ralrimiva fveq2 eqeq12d cbvralvw sylib )
-    AOPZQGRSZTZVJFTZUAZODEUBSZUCBPZVKTZVPFTZUAZBVOUCAVNOVOAVJVOUDZUEZVKUFZVJVMVKUGZVNWBWAVKUHZUIVKUJWBGUKWDUIVKULUMUNWABCDEVJFGADQUDVTHUOAEQUDVTIUOADEUPUGVTJUOADEUQSZQFUJVTKUOAFWEQURSUDVTLUOAWEQGUJVTMUOAVPGTCDVPCPFTUSUABWEUCVTNUOAVTUTVAWBWCVNVJVMVKVBVCVDVEVNVSOBVOVJVPUAVLVQVMVRVJVPVKVFVJVPFVFVGVHVI $.
-  $}
-
-  ${
-    glimcre.1 $e |- ( ph -> A C_ RR ) $.
-    glimcre.2 $e |- ( ph -> F : A --> RR ) $.
-    glimcre.3 $e |- ( ph -> B e. RR ) $.
-    glimcre.4 $e |- ( ph -> C e. RR ) $.
-  glimcre $p |- ( ph -> ( C e. ( F limCC B ) <-> A. x e. RR ( 0 < x -> E. y e. RR ( 0 < y /\ A. z e. A ( ( z =/= B /\ ( abs ` ( z - B ) ) < y ) -> ( abs ` ( ( F ` z ) - C ) ) < x ) ) ) ) ) $=
-    ( climc co wcel cv wne cmin cabs cfv clt wbr wa wi wral crp wrex cc0 cr
-    cc wss ax-resscn a1i fssd sstrd recnd ellimc3 biantrurd bitr4d rexrp
-    ralbii ralrp bitri bitrdi )
-    AGHFMNZOZDPZFQZVGFRNZSTZCPZUAUBZUCZVGHTZGRNZSTZBPZUAUBZUDZDEUEZCUFUGZBUFUEZUHVQUAUBZUHVKUAUBZVTUCZCUIUGZUDZBUIUEZAVFGUJOZWBUCWBABCDEFGHAEUIUJHJUIUJUKZAULUMZUNAEUIUJIWKUOAFKUPUQAWIWBAGLUPURUSWBWFBUFUEWHWAWFBUFVTCUTVAWFBVBVCVD $.
-  $}
-
-  ${
-    gcncfres.1 $e |- ( ph -> F : A --> RR ) $.
-  gcncfres $p |- ( ph -> ( ( F |` A ) e. ( A -cn-> RR ) <-> F e. ( A -cn-> RR ) ) ) $=
-    ( cres cr ccncf co wfn wceq ffnd fnresdm syl eleq1d )
-    ACBEZCBFGHACBIOCJABFCDKBCLMN $.
-  $}
-
-  ${
-    gcncfre.1 $e |- ( ph -> A C_ RR ) $.
-    gcncfre.2 $e |- ( ph -> F : A --> RR ) $.
-  gcncfre $p |- ( ph -> ( ( F |` A ) e. ( A -cn-> RR ) <-> A. x e. A A. y e. RR ( 0 < y -> E. z e. RR ( 0 < z /\ A. t e. A ( ( abs ` ( t - x ) ) < z -> ( abs ` ( ( F ` t ) - ( F ` x ) ) ) < y ) ) ) ) ) $=
-    ( cres cr ccncf co wcel cv cmin cabs cfv clt wbr wi wral crp wrex cc0 wa
-    wf gcncfres cc wss wb ax-resscn a1i sstrd elcncf2 syl2anc bitrd biantrurd
-    bitr4d rexrp ralbii ralrp bitri bitrdi )
-    AGFJZFKLMZNZEOZBOZPMZQRZDOZSTZVHGRZVIGRZPMZQRZCOZSTZUAZEFUBZDUCUDZCUCUBZBFUBZUEVRSTZUEVLSTZWAUFZDKUDZUAZCKUBZBFUBAVGFKGUGZWDUFZWDAVGGVFNZWLAFGIUHAFUIUJKUIUJZWMWLUKAFKUIHWNAULUMZUNWOBCDEFKGUOUPUQAWKWDIURUSWCWJBFWCWHCUCUBWJWBWHCUCWADUTVAWHCVBVCVAVD $.
-  $}
-
-  ${
-    grolleres.1 $e |- ( ph -> A e. RR ) $.
-    grolleres.2 $e |- ( ph -> B e. RR ) $.
-    grolleres.3 $e |- ( ph -> A < B ) $.
-    grolleres.4 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-    grolleres.5 $e |- ( ph -> ( F |` ( A [,] B ) ) e. ( ( A [,] B ) -cn-> RR ) ) $.
-    grolleres.6 $e |- ( ph -> ( A (,) B ) C_ dom ( RR _D F ) ) $.
-    grolleres.7 $e |- ( ph -> ( F ` A ) = ( F ` B ) ) $.
-  grolleres $p |- ( ph -> E. x e. ( A (,) B ) ( ( RR _D F ) ` x ) = 0 ) $=
-    ( cicc co cres cr ccncf wcel gcncfres mpbid grolle )
-    ABCDEFGHAECDMNZOUBPQNZREUCRJAUBEISTKLUA $.
-  $}
-
-  ${
-    gcncfaddres.1 $e |- ( ph -> D C_ RR ) $.
-    gcncfaddres.2 $e |- ( ph -> H : D --> RR ) $.
-    gcncfaddres.3 $e |- ( ph -> F : D --> RR ) $.
-    gcncfaddres.4 $e |- ( ph -> G : D --> RR ) $.
-    gcncfaddres.5 $e |- ( ph -> A. x e. D ( H ` x ) = ( ( F ` x ) + ( G ` x ) ) ) $.
-    gcncfaddres.6 $e |- ( ph -> ( F |` D ) e. ( D -cn-> RR ) ) $.
-    gcncfaddres.7 $e |- ( ph -> ( G |` D ) e. ( D -cn-> RR ) ) $.
-  gcncfaddres $p |- ( ph -> ( H |` D ) e. ( D -cn-> RR ) ) $=
-    ( cres cr ccncf co wcel gcncfres mpbid gcncfadd mpbird )
-    AFCNCOPQZRFUCRABCDEFGHIJKADCNUCRDUCRLACDISTAECNUCREUCRMACEJSTUAACFHSUB $.
-  $}
-
-  ${
-    gcncfsubres.1 $e |- ( ph -> D C_ RR ) $.
-    gcncfsubres.2 $e |- ( ph -> H : D --> RR ) $.
-    gcncfsubres.3 $e |- ( ph -> F : D --> RR ) $.
-    gcncfsubres.4 $e |- ( ph -> G : D --> RR ) $.
-    gcncfsubres.5 $e |- ( ph -> A. x e. D ( H ` x ) = ( ( F ` x ) - ( G ` x ) ) ) $.
-    gcncfsubres.6 $e |- ( ph -> ( F |` D ) e. ( D -cn-> RR ) ) $.
-    gcncfsubres.7 $e |- ( ph -> ( G |` D ) e. ( D -cn-> RR ) ) $.
-  gcncfsubres $p |- ( ph -> ( H |` D ) e. ( D -cn-> RR ) ) $=
-    ( cres cr ccncf co wcel gcncfres mpbid gcncfsub mpbird )
-    AFCNCOPQZRFUCRABCDEFGHIJKADCNUCRDUCRLACDISTAECNUCREUCRMACEJSTUAACFHSUB $.
-  $}
-
-  ${
-    gcncflinres.1 $e |- ( ph -> D C_ RR ) $.
-    gcncflinres.2 $e |- ( ph -> M e. RR ) $.
-    gcncflinres.3 $e |- ( ph -> G : D --> RR ) $.
-    gcncflinres.4 $e |- ( ph -> A. x e. D ( G ` x ) = ( M x. x ) ) $.
-  gcncflinres $p |- ( ph -> ( G |` D ) e. ( D -cn-> RR ) ) $=
-    ( cres cr ccncf co wcel gcncflin gcncfres mpbird )
-    ADCJCKLMZNDRNABCDEFGHIOACDHPQ $.
-  $}
-
-  ${
-    gcncfsqres.1 $e |- ( ph -> D C_ RR ) $.
-    gcncfsqres.2 $e |- ( ph -> G : D --> RR ) $.
-    gcncfsqres.3 $e |- ( ph -> A. x e. D ( G ` x ) = ( x ^ 2 ) ) $.
-  gcncfsqres $p |- ( ph -> ( G |` D ) e. ( D -cn-> RR ) ) $=
-    ( cres cr ccncf co wcel gcncfsq gcncfres mpbird )
-    ADCHCIJKZLDPLABCDEFGMACDFNO $.
-  $}
-
-  ${
-    gcncfpart.1 $e |- ( ph -> F : D --> RR ) $.
-    gcncfpart.2 $e |- ( ph -> S C_ D ) $.
-    gcncfpart.3 $e |- ( ph -> ( F |` D ) e. ( D -cn-> RR ) ) $.
-  gcncfpart $p |- ( ph -> ( F |` S ) e. ( S -cn-> RR ) ) $=
-    ( wss cr ccncf co wcel cres gcncfres mpbid rescncf sylc )
-    ACBHDBIJKZLZDCMCIJKLFADBMRLSGABDENOBICDPQ $.
-  $}
-
-  ${
-    gcncfmappart.1 $e |- ( ph -> F : D --> RR ) $.
-    gcncfmappart.2 $e |- ( ph -> U C_ D ) $.
-    gcncfmappart.3 $e |- ( ph -> ( F |` U ) e. ( U -cn-> RR ) ) $.
-  gcncfmappart $p |- ( ph -> ( ( x e. U |-> ( F ` x ) ) |` U ) e. ( U -cn-> RR ) ) $=
-    ( cv cfv cmpt cres cr ccncf co wceq wss ssid resmpt ax-mp a1i wcel
-    feqmptd reseq1d syl eqtrd eleq1d mpbid eqeltrd )
-    ABDBIZEJZKZDLZULDMNOZUMULPZADDQUODRBDDUKSTUAAEDLZUNUBULUNUBHAUPULUNAUPBCUKKZDLZULAEUQDABCMEFUCUDADCQURULPGBCDUKSUEUFUGUHUI $.
-  $}
-
-  ${
-    gcncfbdd.1 $e |- ( ph -> A e. RR ) $.
-    gcncfbdd.2 $e |- ( ph -> B e. RR ) $.
-    gcncfbdd.3 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-    gcncfbdd.4 $e |- ( ph -> ( F |` ( A [,] B ) ) e. ( ( A [,] B ) -cn-> RR ) ) $.
-  gcncfbdd $p |- ( ph -> E. x e. RR A. y e. ( A [,] B ) ( abs ` ( F ` y ) ) <_ x ) $=
-    ( cr wcel cicc co cc ccncf cv cfv cabs cle wbr wral wrex cres gcncfres
-    mpbid wss ax-resscn ssid cncfss mp2an sseli syl cniccbdd syl3anc )
-    ADKLEKLFDEMNZOPNZLZCQFRSRBQTUACUPUBBKUCGHAFUPKPNZLZURAFUPUDUSLUTJAUPFIUEUFUSUQFKOUGOOUGUSUQUGUHOUIUPKOUJUKULUMBCDEFUNUO $.
-  $}
-
-  ${
-    gftc1cres.1 $e |- ( ph -> A e. RR ) $.
-    gftc1cres.2 $e |- ( ph -> B e. RR ) $.
-    gftc1cres.3 $e |- ( ph -> A < B ) $.
-    gftc1cres.4 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-    gftc1cres.5 $e |- ( ph -> ( F |` ( A [,] B ) ) e. ( ( A [,] B ) -cn-> RR ) ) $.
-    gftc1cres.6 $e |- ( ph -> G : ( A [,] B ) --> RR ) $.
-    gftc1cres.7 $e |- ( ph -> A. x e. ( A [,] B ) ( G ` x ) = S_ [ A -> x ] ( F ` t ) _d t ) $.
-  gftc1cres $p |- ( ph -> ( G |` ( A [,] B ) ) e. ( ( A [,] B ) -cn-> RR ) ) $=
-    ( cicc co cres cr ccncf wcel gcncfres mpbid gftc1c mpbird )
-    AGDEOPZQUERSPZTGUFTABCDEFGHIJKAFUEQUFTFUFTLAUEFKUAUBMNUCAUEGMUAUD $.
-  $}
-
-  ${
-    gftc1res.1 $e |- ( ph -> A e. RR ) $.
-    gftc1res.2 $e |- ( ph -> B e. RR ) $.
-    gftc1res.3 $e |- ( ph -> A < B ) $.
-    gftc1res.4 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-    gftc1res.5 $e |- ( ph -> ( F |` ( A [,] B ) ) e. ( ( A [,] B ) -cn-> RR ) ) $.
-    gftc1res.6 $e |- ( ph -> G : ( A [,] B ) --> RR ) $.
-    gftc1res.7 $e |- ( ph -> A. x e. ( A [,] B ) ( G ` x ) = S_ [ A -> x ] ( F ` t ) _d t ) $.
-  gftc1res $p |- ( ph -> ( A (,) B ) C_ dom ( RR _D G ) ) $=
-    ( cicc co cres cr ccncf wcel gcncfres mpbid gftc1 )
-    ABCDEFGHIJKAFDEOPZQUDRSPZTFUETLAUDFKUAUBMNUC $.
-  $}
-
-  ${
-    gftc1vres.1 $e |- ( ph -> A e. RR ) $.
-    gftc1vres.2 $e |- ( ph -> B e. RR ) $.
-    gftc1vres.3 $e |- ( ph -> A < B ) $.
-    gftc1vres.4 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-    gftc1vres.5 $e |- ( ph -> ( F |` ( A [,] B ) ) e. ( ( A [,] B ) -cn-> RR ) ) $.
-    gftc1vres.6 $e |- ( ph -> G : ( A [,] B ) --> RR ) $.
-    gftc1vres.7 $e |- ( ph -> A. x e. ( A [,] B ) ( G ` x ) = S_ [ A -> x ] ( F ` t ) _d t ) $.
-  gftc1vres $p |- ( ph -> A. x e. ( A (,) B ) ( ( RR _D G ) ` x ) = ( F ` x ) ) $=
-    ( cicc co cres cr ccncf wcel gcncfres mpbid gftc1v )
-    ABCDEFGHIJKAFDEOPZQUDRSPZTFUETLAUDFKUAUBMNUC $.
-  $}
-
-  ${
-    gditgreres.1 $e |- ( ph -> A e. RR ) $.
-    gditgreres.2 $e |- ( ph -> B e. RR ) $.
-    gditgreres.3 $e |- ( ph -> A < B ) $.
-    gditgreres.4 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-    gditgreres.5 $e |- ( ph -> ( F |` ( A [,] B ) ) e. ( ( A [,] B ) -cn-> RR ) ) $.
-    gditgreres.6 $e |- ( ph -> C e. ( A [,] B ) ) $.
-  gditgreres $p |- ( ph -> S_ [ A -> C ] ( F ` t ) _d t e. RR ) $=
-    ( cicc co cres cr ccncf wcel gcncfres mpbid gditgre )
-    ABCDEFGHIJAFCDMNZOUBPQNZRFUCRKAUBFJSTLUA $.
-  $}
+$d j k m w x z C $.
+$d x y $.
 
   ${
     gelioo2.1 $e |- ( ph -> A e. RR ) $.
@@ -3524,529 +2893,46 @@ $d t H $.
     ABGHCGHDBCIJHDKHBDLMDCLMNOABEPACFPBCDQR $.
   $}
 
-  ${
-    gopndifsn.1 $e |- ( ph -> U C_ RR ) $.
-    gopndifsn.2 $e |- ( ph -> U e. ( topGen ` ran (,) ) ) $.
-    gopndifsn.3 $e |- ( ph -> C e. U ) $.
-  gopndifsn $p |- ( ph -> ( U \ { C } ) e. ( topGen ` ran (,) ) ) $=
-    ( cioo crn ctg cfv wcel csn ccld cdif cicc co cr sseldd icccld syl2anc
-    cxr wceq rexrd iccid syl eleq1d mpbid uniretop difopn )
-    ACGHZIJZKBLZUKMJZKZCULNUKKEABBOPZUMKZUNABQKZUQUPACQBDFRZURBBSTAUOULUMABUAKUOULUBABURUCBUDUEUFUGCULUKQUHUIT $.
-  $}
-
-  ${
-    gdvrepart.1 $e |- ( ph -> D C_ RR ) $.
-    gdvrepart.2 $e |- ( ph -> F : D --> RR ) $.
-    gdvrepart.3 $e |- ( ph -> U C_ dom ( RR _D F ) ) $.
-    gdvrepart.4 $e |- ( ph -> C e. U ) $.
-  gdvrepart $p |- ( ph -> ( ( RR _D F ) ` C ) e. RR ) $=
-    ( cr cdv co cdm wf wss dvfre syl2anc sseldd ffvelcdmd )
-    AJEKLZMZJBTACJENCJOUAJTNGFCEPQADUABHIRS $.
-  $}
-
-  ${
-    gdvlocres.1 $e |- ( ph -> D C_ RR ) $.
-    gdvlocres.2 $e |- ( ph -> E C_ RR ) $.
-    gdvlocres.3 $e |- ( ph -> U C_ D ) $.
-    gdvlocres.4 $e |- ( ph -> U C_ E ) $.
-    gdvlocres.5 $e |- ( ph -> U e. ( topGen ` ran (,) ) ) $.
-    gdvlocres.6 $e |- ( ph -> F : D --> RR ) $.
-    gdvlocres.7 $e |- ( ph -> G : E --> RR ) $.
-    gdvlocres.8 $e |- ( ph -> A. x e. U ( G ` x ) = ( F ` x ) ) $.
-  gdvlocres $p |- ( ph -> ( ( RR _D G ) |` U ) = ( ( RR _D F ) |` U ) ) $=
-    ( cr cres cdv co wceq cv cfv wral wcel wa r19.21bi fvres adantl 3eqtr4d
-    ralrimiva wfn wb wss ffnd fnssres syl2anc eqfnfv mpbird oveq2d cioo crn
-    ctg cnt cc wf ax-resscn a1i fssd sstrd ccnfld ctopn eqid tgioo2 dvres
-    syl22anc ctop retop isopn3i reseq2d eqtrd 3eqtr3d )
-    APGDQZRSZPFDQZRSZPGRSZDQZPFRSZDQZAWBWDPRAWBWDTZBUAZWBUBZWKWDUBZTZBDUCZAWNBDAWKDUDZUEWKGUBZWKFUBZWLWMAWQWRTBDOUFWPWLWQTAWKDGUGUHWPWMWRTAWKDFUGUHUIUJAWBDUKZWDDUKZWJWOULAGEUKDEUMWSAEPGNUNKEDGUOUPAFCUKDCUMWTACPFMUNJCDFUOUPBDWBWDUQUPURUSAWCWFDUTVAZVBUBZVCUBZUBZQZWGAPVDUMZEVDGVEEPUMDPUMZWCXETXFAVFVGZAEPVDGNXHVHIADCPJHVIZEDPXBGVJVKUBZXJVLZXJXKVMZVNVOAXDDWFAXBVPUDZDXBUDZXDDTZXMAVQVGZLDXBVRZUPZVSVTAWEWHXDQZWIAXFCVDFVECPUMXGWEXSTXHACPVDFMXHVHHXICDPXBFXJXKXLVNVOAXDDWHXRVSVTWA $.
-  $}
-
-  ${
-    gdvloc.1 $e |- ( ph -> D C_ RR ) $.
-    gdvloc.2 $e |- ( ph -> E C_ RR ) $.
-    gdvloc.3 $e |- ( ph -> U C_ D ) $.
-    gdvloc.4 $e |- ( ph -> U C_ E ) $.
-    gdvloc.5 $e |- ( ph -> U e. ( topGen ` ran (,) ) ) $.
-    gdvloc.6 $e |- ( ph -> F : D --> RR ) $.
-    gdvloc.7 $e |- ( ph -> G : E --> RR ) $.
-    gdvloc.8 $e |- ( ph -> A. x e. U ( G ` x ) = ( F ` x ) ) $.
-    gdvloc.9 $e |- ( ph -> U C_ dom ( RR _D F ) ) $.
-  gdvloc $p |- ( ph -> U C_ dom ( RR _D G ) ) $=
-    ( cr cdv co cres cdm wceq wss gdvlocres dmeqd ssdmres sylib eqtrd sylibr
-    )
-    AQGRSZDTZUAZDUBDUJUAUCAULQFRSZDTZUAZDAUKUNABCDEFGHIJKLMNOUDUEADUMUAUCUODUBPDUMUFUGUHDUJUFUI $.
-  $}
-
-  ${
-    gdvlocv.1 $e |- ( ph -> D C_ RR ) $.
-    gdvlocv.2 $e |- ( ph -> E C_ RR ) $.
-    gdvlocv.3 $e |- ( ph -> U C_ D ) $.
-    gdvlocv.4 $e |- ( ph -> U C_ E ) $.
-    gdvlocv.5 $e |- ( ph -> U e. ( topGen ` ran (,) ) ) $.
-    gdvlocv.6 $e |- ( ph -> F : D --> RR ) $.
-    gdvlocv.7 $e |- ( ph -> G : E --> RR ) $.
-    gdvlocv.8 $e |- ( ph -> A. x e. U ( G ` x ) = ( F ` x ) ) $.
-  gdvlocv $p |- ( ph -> A. x e. U ( ( RR _D G ) ` x ) = ( ( RR _D F ) ` x ) ) $=
-    ( cv cr cdv co cfv wceq wcel wa cres gdvlocres adantr fveq1d fvres adantl
-    3eqtr3d ralrimiva )
-    ABPZQGRSZTZULQFRSZTZUABDAULDUBZUCZULUMDUDZTZULUODUDZTZUNUPURULUSVAAUSVAUAUQABCDEFGHIJKLMNOUEUFUGUQUTUNUAAULDUMUHUIUQVBUPUAAULDUOUHUIUJUK $.
-  $}
-
-  ${
-    gcncfext.1 $e |- ( ph -> U C_ RR ) $.
-    gcncfext.2 $e |- ( ph -> U e. ( topGen ` ran (,) ) ) $.
-    gcncfext.3 $e |- ( ph -> C e. U ) $.
-    gcncfext.4 $e |- ( ph -> L e. RR ) $.
-    gcncfext.5 $e |- ( ph -> F : ( U \ { C } ) --> RR ) $.
-    gcncfext.6 $e |- ( ph -> G : U --> RR ) $.
-    gcncfext.7 $e |- ( ph -> A. x e. ( U \ { C } ) ( G ` x ) = ( F ` x ) ) $.
-    gcncfext.8 $e |- ( ph -> ( G ` C ) = L ) $.
-    gcncfext.9 $e |- ( ph -> ( U \ { C } ) C_ dom ( RR _D F ) ) $.
-    gcncfext.10 $e |- ( ph -> L e. ( F limCC C ) ) $.
-  gcncfext $p |- ( ph -> ( G |` U ) e. ( U -cn-> RR ) ) $=
-    ( cres cr ccncf co wcel wf cc wss wb ax-resscn a1i cv cfv climc wral fssd
-    csn cdif cun wa ccnfld ctopn crest ccnp cdv cdm adantr difss sstrd ssidd
-    gopndifsn gdvloc simpr sseldd eqid dvcnp2 syl31anc eldifad cnplimc
-    syl2anc mpbid simprd ralrimiva limcdif wceq fvres adantl r19.21bi eqtrd
-    wfn ffnd fnssres eqfnfv mpbird oveq1d eleqtrrd eqeltrd fveq2 oveq2
-    eleq12d ralsng syl jca ralunb sylibr difsnid raleqdv cnlimc mpbir2and
-    cncfcdm gcncfres )
-    AFDRDSTUAZUBFXIUBZAXJDSFUCZMASUDUEZFDUDTUAZUBZXJXKUFXLAUGUHZAXNDUDFUCZBUIZFUJZFXQUKUAZUBZBDULZADSUDFMXOUMZAXTBDCUNZUOZYCUPZULZYAAXTBYDULZXTBYCULZUQYFAYGYHAXTBYDAXQYDUBZUQZXPXTYJFXQURUSUJZDUTUAZYKVAUAZUJZUBZXPXTUQZYJXLXPDSUEZXQSFVBUAZVCZUBYOAXLYIXOVDAXPYIYBVDAYQYIHVDYJYDYSXQAYDYSUEYIABYDYDDEFAYDDSYDDUEZADYCVEZUHZHVFHAYDVGUUBACDHIJVHLMNPVIVDAYIVJZVKDXQSFYLYKYLVLZYKVLZVMVNYJDUDUEZXQDUBYOYPUFAUUFYIADSUDHXOVFZVDYJXQDYCUUCVODXQFYLYKUUEUUDVPVQVRVSVTAYHCFUJZFCUKUAZUBZAUUHGUUIOAGECUKUAZUUIQAUUIFYDRZCUKUAUUKADCFYBWAAUULECUKAUULEWBZXQUULUJZXQEUJZWBZBYDULZAUUPBYDYJUUNXRUUOYIUUNXRWBAXQYDFWCWDAXRUUOWBBYDNWEWFVTAUULYDWGZEYDWGUUMUUQUFAFDWGYTUURADSFMWHUUBDYDFWIVQAYDSELWHBYDUULEWJVQWKWLWFWMWNACDUBZYHUUJUFJXTUUJBCDXQCWBXRUUHXSUUIXQCFWOXQCFUKWPWQWRWSWKWTXTBYDYCXAXBAXTBYEDAUUSYEDWBJDCXCWSXDVRAUUFXNXPYAUQUFUUGBDFXEWSXFDUDSFXGVQWKADFMXHWK $.
-  $}
-
-  ${
-    gdviccres.1 $e |- ( ph -> D C_ RR ) $.
-    gdviccres.2 $e |- ( ph -> A e. RR ) $.
-    gdviccres.3 $e |- ( ph -> B e. RR ) $.
-    gdviccres.4 $e |- ( ph -> F : D --> RR ) $.
-  gdviccres $p |- ( ph -> ( RR _D ( F |` ( A [,] B ) ) ) = ( ( RR _D F ) |` ( A (,) B ) ) ) $=
-    ( cr cicc co cres cdv cioo crn ctg cfv cnt cc wss wf wceq ax-resscn a1i
-    fssd wcel iccssre syl2anc ccnfld ctopn eqid tgioo2 dvres syl22anc iccntr
-    reseq2d eqtrd )
-    AJEBCKLZMZNLZJENLZUSOPZQRZSRZRZMZVBBCOLZMAJTUAZDTEUBDJUAUSJUAZVAVGUCVIAUDUEZADJTEIVKUFFABJUGZCJUGZVJGHBCUHUIDUSJVDEUJUKRZVNULZVNVOUMUNUOAVFVHVBAVLVMVFVHUCGHBCUPUIUQUR $.
-  $}
-
-  ${
-    gdviccdm.1 $e |- ( ph -> D C_ RR ) $.
-    gdviccdm.2 $e |- ( ph -> A e. RR ) $.
-    gdviccdm.3 $e |- ( ph -> B e. RR ) $.
-    gdviccdm.4 $e |- ( ph -> F : D --> RR ) $.
-    gdviccdm.5 $e |- ( ph -> ( A (,) B ) C_ dom ( RR _D F ) ) $.
-  gdviccdm $p |- ( ph -> dom ( RR _D ( F |` ( A [,] B ) ) ) = ( A (,) B ) ) $=
-    ( cr cicc co cres cdv cdm cioo gdviccres dmeqd wss wceq ssdmres sylib
-    eqtrd )
-    AKEBCLMZNZOMZPKEOMZBCQMZNZPZUIAUGUJABCDEFGHIRSAUIUHPTUKUIUAJUIUHUBUCUD $.
-  $}
-
-  ${
-    gdviccv.1 $e |- ( ph -> D C_ RR ) $.
-    gdviccv.2 $e |- ( ph -> A e. RR ) $.
-    gdviccv.3 $e |- ( ph -> B e. RR ) $.
-    gdviccv.4 $e |- ( ph -> F : D --> RR ) $.
-  gdviccv $p |- ( ( ph /\ x e. ( A (,) B ) ) -> ( ( RR _D ( F |` ( A [,] B ) ) ) ` x ) = ( ( RR _D F ) ` x ) ) $=
-    ( cv cioo co wcel wa cr cicc cres cdv cfv wceq gdviccres adantr fveq1d
-    fvres adantl eqtrd )
-    ABKZCDLMZNZOZUHPFCDQMZRZSMZTUHPFSMZUIRZTZUHUOTZUKUHUNUPAUNUPUAUJACDEFGHIJUBUCUDUJUQURUAAUHUIUOUEUFUG $.
-  $}
-
-  ${
-    gfvicc.1 $e |- ( ph -> A e. RR ) $.
-    gfvicc.2 $e |- ( ph -> B e. RR ) $.
-    gfvicc.3 $e |- ( ph -> A < B ) $.
-  gfvicc $p |- ( ph -> ( ( ( F |` ( A [,] B ) ) ` A ) = ( F ` A ) /\ ( ( F |` ( A [,] B ) ) ` B ) = ( F ` B ) ) ) $=
-    ( cicc co cres cfv wceq cxr wcel cle wbr rexrd ltled lbicc2 syl3anc
-    fvresd ubicc2 jca )
-    ABDBCHIZJZKBDKLCUEKCDKLABUDDABMNZCMNZBCOPZBUDNABEQZACFQZABCEFGRZBCSTUAACUDDAUFUGUHCUDNUIUJUKBCUBTUAUC $.
-  $}
-
-  ${
-    grollepart.1 $e |- ( ph -> D C_ RR ) $.
-    grollepart.2 $e |- ( ph -> A e. RR ) $.
-    grollepart.3 $e |- ( ph -> B e. RR ) $.
-    grollepart.4 $e |- ( ph -> A < B ) $.
-    grollepart.5 $e |- ( ph -> ( A [,] B ) C_ D ) $.
-    grollepart.6 $e |- ( ph -> F : D --> RR ) $.
-    grollepart.7 $e |- ( ph -> ( F |` ( A [,] B ) ) e. ( ( A [,] B ) -cn-> RR ) ) $.
-    grollepart.8 $e |- ( ph -> ( A (,) B ) C_ dom ( RR _D F ) ) $.
-    grollepart.9 $e |- ( ph -> ( F ` A ) = ( F ` B ) ) $.
-  grollepart $p |- ( ph -> E. x e. ( A (,) B ) ( ( RR _D F ) ` x ) = 0 ) $=
-    ( cv cr cicc co cres cdv cfv cc0 wceq cioo wrex gdviccdm gfvicc simpld
-    simprd 3eqtr4d rolle wcel wa gdviccv eqeq1d rexbidva mpbid )
-    ABPZQFCDRSZTZUASZUBZUCUDZBCDUESZUFUSQFUASZUBZUCUDZBVEUFABCDVAHIJMACDEFGHILNUGACFUBZDFUBZCVAUBZDVAUBZOAVKVIUDZVLVJUDZACDFHIJUHZUIAVMVNVOUJUKULAVDVHBVEAUSVEUMUNVCVGUCABCDEFGHILUOUPUQUR $.
-  $}
-
   geliccre $p |- ( ( A e. RR /\ B e. RR /\ C e. ( A [,] B ) ) -> C e. RR ) $=
     ( cr wcel cicc co w3a cle wbr elicc2 biimp3a simp1d )
     ADEZBDEZCABFGZEZHCDEZACIJZCBIJZNOQRSTHABCKLM $.
 
-  ${
-    gcncfconst.1 $e |- ( ph -> D C_ RR ) $.
-    gcncfconst.2 $e |- ( ph -> C e. RR ) $.
-    gcncfconst.3 $e |- ( ph -> G : D --> RR ) $.
-    gcncfconst.4 $e |- ( ph -> A. x e. D ( G ` x ) = C ) $.
-  gcncfconst $p |- ( ph -> G e. ( D -cn-> RR ) ) $=
-    ( cmpt cr ccncf co cv cfv wfn wceq ffnd dffn5 sylib r19.21bi mpteq2dva
-    eqtrd wcel cc wss ax-resscn a1i sstrd cncfmptc syl3anc eqeltrd )
-    AEBDCJZDKLMZAEBDBNZEOZJZUMAEDPEUQQADKEHRBDESTABDUPCAUPCQBDIUAUBUCACKUDDUEUFKUEUFZUMUNUDGADKUEFURAUGUHZUIUSBCDKUJUKUL $.
-  $}
+  gefge1p $p |- ( A e. RR -> ( 1 + A ) <_ ( exp ` A ) ) $=
+    ( cr wcel c1 caddc co ce cfv cle wbr cc0 clt wa 1red simpl readdcld
+    reefcld crp elrp efgt1p sylbir ltled cneg cmin cdiv simpll renegcld
+    rpefcl syl resubcld simpr ltnegcon1d posdifd mpbid elrpd simplr le0neg1d
+    eflegeo lerec2d 1cnd recnd subnegd cc wceq negcld efneg negnegd fveq2d
+    eqtr3d 3brtr3d 0red leadd2dd 1pneg1e0 breqtrdi efgt0 letrd ltlecasei id )
+    ABCZDAEFZAGHZIJZKAVSKALJZMZVTWAWDDAWDNVSWCOZPWDAWEQWDARCVTWALJASATUAUBVSAKIJZMZWBDUCZAWGWHALJZMZDAUCZUDFZDWKGHZUEFZVTWAIWJWMWLWJWKBCWMRCWJAVSWFWIUFZUGZWKUHUIWJWLWJDWKWJNZWPUJWJWKDLJKWLLJWJDAWQWOWGWIUKZULZWJWKDWPWQUMUNUOWJWKWPWJWFKWKIJVSWFWIUPWJAWOUQUNWSURUSWJDAWJUTWJAWOVAZVBWJWKUCZGHZWNWAWJWKVCCXBWNVDWJAWTVEWKVFUIWJXAAGWJAWTVGVHVIVJWGAWHIJZMZVTKWAXDDAXDNZVSWFXCUFZPXDVKZXDAXFQZXDVTDWHEFKIXDAWHDXFXDDXEUGXEWGXCUKVLVMVNXDKWAXGXHXDVSKWALJXFAVOUIUBVPWGDWGNUGVSWFOVQVSVKVSVRVQ $.
 
-  ${
-    gcncfconstres.1 $e |- ( ph -> D C_ RR ) $.
-    gcncfconstres.2 $e |- ( ph -> C e. RR ) $.
-    gcncfconstres.3 $e |- ( ph -> G : D --> RR ) $.
-    gcncfconstres.4 $e |- ( ph -> A. x e. D ( G ` x ) = C ) $.
-  gcncfconstres $p |- ( ph -> ( G |` D ) e. ( D -cn-> RR ) ) $=
-    ( cres cr ccncf co wcel gcncfconst gcncfres mpbird )
-    AEDJDKLMZNERNABCDEFGHIOADEHPQ $.
-  $}
+  gsinbelow $p |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> ( ( sin ` A ) < A /\ ( A x. ( cos ` A ) ) < ( sin ` A ) ) ) $=
+    ( cc0 cpi c2 cdiv co cioo wcel csin cfv clt wbr ccos cmul crp elioore
+    eliooord simpld elrpd sinltx syl ctan tangtx cc wne wceq recnd
+    sincosq1sgn simprd gt0ne0d tanval syl2anc breqtrd cr wa wb resincld
+    recoscld jca ltmuldiv syl3anc mpbird )
+    ABCDEFZGFZHZAIJZAKLZAAMJZNFZVFKLZVEAOHVGVEAABVCPZVEBAKLAVCKLABVCQRSATUAVEVJAVFVHEFZKLZVEAAUBJZVLKAUCVEAUDHVHBUEVNVLUFVEAVKUGVEVHVEBVFKLZBVHKLZAUHZUIZUJAUKULUMVEAUNHVFUNHVHUNHZVPUOVJVMUPVKVEAVKUQVEVSVPVEAVKURVRUSAVFVHUTVAVBUS $.
 
-  ${
-    gcncfexp.1 $e |- ( ph -> D C_ RR ) $.
-    gcncfexp.2 $e |- ( ph -> N e. NN0 ) $.
-    gcncfexp.3 $e |- ( ph -> G : D --> RR ) $.
-    gcncfexp.4 $e |- ( ph -> A. x e. D ( G ` x ) = ( x ^ N ) ) $.
-  gcncfexp $p |- ( ph -> G e. ( D -cn-> RR ) ) $=
-    ( cv cexp co cmpt cr ccncf cfv wfn wceq ffnd dffn5 sylib r19.21bi
-    mpteq2dva eqtrd wcel wf feq1d mpbid cc wss wb ax-resscn a1i cres sstrd
-    resmpt syl cn0 expcncf rescncf sylc eqeltrrd cncfcdm syl2anc mpbird
-    eqeltrd )
-    ADBCBJZEKLZMZCNOLZADBCVGDPZMZVIADCQZDVLRZACNDHSZBCDTZUAZABCVKVHAVKVHRZBCIUBZUCZUDZAVIVJUEZCNVIUFZACNDUFWCHACNDVIWAUGUHANUIUJZVICUIOLZUEWBWCUKWDAULUMZABUIVHMZCUNZVIWEACUIUJZWHVIRACNUIFWFUOZBUICVHUPUQAWIWGUIUIOLZUEZWHWEUEWJAEURUEWLGBEUSUQUIUICWGUTVAVBCUINVIVCVDVEVF $.
-  $}
+  gdvatanre $p |- ( RR _D ( x e. RR |-> ( arctan ` x ) ) ) = ( x e. RR |-> ( 1 / ( 1 + ( x ^ 2 ) ) ) ) $=
+    ( cr cv catan cfv cmpt cdv co c1 c2 cexp caddc cdiv wceq wtru ccnfld
+    ctopn cvv vy cc cmnf cc0 cioc cdif wcel crab eqid cpr reelprrecn a1i
+    atansopn cin wss ressatans dfss2 mpbi cdm atansssdm sseli atancl syl
+    adantl wa ovex cres ci cneg wf atanf fdmi sseqtri feqresmpt oveq2d dvatan
+    eqtr3d dvmptres3 mptru )
+    BABACZDEZFGHABIIVRJKHZLHZMHZFNOAVSWBBPQEZRISCZJKHZLHZTUAUBUCHZUDZUEZSTUFZBWCUGBBTUHUEOUIUJWJWCUEOSWHWJWHUGZWJUGZUKUJBWJULZBNZOBWJUMWNSWHWJWKWLUNBWJUOUPUJVRWJUEZVSTUEZOWOVRDUQZUEWPWJWQVRSWHWJWKWLURZUSVRUTVAVBWBRUEOWOVCIWAMVDUJOTDWJVEZGHZTAWJVSFZGHAWJWBFZOWSXATGOATVFVGZVFUHZUDZTWJDXETDVHOVIUJWJXEUMOWJWQXEWRXETDVIVJVKUJVLVMWTXBNOASWHWJWKWLVNUJVOVPVQ $.
 
-  ${
-    gcncfexpres.1 $e |- ( ph -> D C_ RR ) $.
-    gcncfexpres.2 $e |- ( ph -> N e. NN0 ) $.
-    gcncfexpres.3 $e |- ( ph -> G : D --> RR ) $.
-    gcncfexpres.4 $e |- ( ph -> A. x e. D ( G ` x ) = ( x ^ N ) ) $.
-  gcncfexpres $p |- ( ph -> ( G |` D ) e. ( D -cn-> RR ) ) $=
-    ( cres cr ccncf co wcel gcncfexp gcncfres mpbird )
-    ADCJCKLMZNDRNABCDEFGHIOACDHPQ $.
-  $}
-
-  ${
-    gcncfmulc.1 $e |- ( ph -> D C_ RR ) $.
-    gcncfmulc.2 $e |- ( ph -> C e. RR ) $.
-    gcncfmulc.3 $e |- ( ph -> H : D --> RR ) $.
-    gcncfmulc.4 $e |- ( ph -> F : D --> RR ) $.
-    gcncfmulc.5 $e |- ( ph -> A. x e. D ( H ` x ) = ( C x. ( F ` x ) ) ) $.
-    gcncfmulc.6 $e |- ( ph -> F e. ( D -cn-> RR ) ) $.
-  gcncfmulc $p |- ( ph -> H e. ( D -cn-> RR ) ) $=
-    ( cv cfv cmul co cmpt cr ccncf wfn wceq ffnd dffn5 sylib r19.21bi
-    mpteq2dva eqtrd wcel wf feq1d mpbid cc wss wb ax-resscn a1i recnd sstrd
-    ssid cncfmptc syl3anc cncfss mp2an sseldd eqeltrrd mulcncf cncfcdm
-    syl2anc mpbird eqeltrd )
-    AFBDCBMZENZOPZQZDRSPZAFBDVKFNZQZVNAFDTZFVQUAZADRFIUBZBDFUCZUDZABDVPVMAVPVMUAZBDKUEZUFZUGZAVNVOUHZDRVNUIZADRFUIWHIADRFVNWFUJUKARULUMZVNDULSPZUHWGWHUNWIAUOUPZABCVLDACULUHDULUMULULUMZBDCQWJUHACHUQADRULGWKURWLAULUSZUPBCDULUTVAAEBDVLQZWJAEDTEWNUAADREJUBBDEUCUDAVOWJEVOWJUMZAWIWLWOUOWMDRULVBVCUPLVDVEVFDULRVNVGVHVIVJ $.
-  $}
-
-  ${
-    gcncfmulcres.1 $e |- ( ph -> D C_ RR ) $.
-    gcncfmulcres.2 $e |- ( ph -> C e. RR ) $.
-    gcncfmulcres.3 $e |- ( ph -> H : D --> RR ) $.
-    gcncfmulcres.4 $e |- ( ph -> F : D --> RR ) $.
-    gcncfmulcres.5 $e |- ( ph -> A. x e. D ( H ` x ) = ( C x. ( F ` x ) ) ) $.
-    gcncfmulcres.6 $e |- ( ph -> ( F |` D ) e. ( D -cn-> RR ) ) $.
-  gcncfmulcres $p |- ( ph -> ( H |` D ) e. ( D -cn-> RR ) ) $=
-    ( cres cr ccncf co wcel gcncfres mpbid gcncfmulc mpbird )
-    AFDMDNOPZQFUBQABCDEFGHIJKAEDMUBQEUBQLADEJRSTADFIRUA $.
-  $}
-
-  ${
-    gcncfdiv.1 $e |- ( ph -> D C_ RR ) $.
-    gcncfdiv.2 $e |- ( ph -> H : D --> RR ) $.
-    gcncfdiv.3 $e |- ( ph -> F : D --> RR ) $.
-    gcncfdiv.4 $e |- ( ph -> G : D --> RR ) $.
-    gcncfdiv.5 $e |- ( ph -> A. x e. D ( G ` x ) =/= 0 ) $.
-    gcncfdiv.6 $e |- ( ph -> A. x e. D ( H ` x ) = ( ( F ` x ) / ( G ` x ) ) ) $.
-    gcncfdiv.7 $e |- ( ph -> F e. ( D -cn-> RR ) ) $.
-    gcncfdiv.8 $e |- ( ph -> G e. ( D -cn-> RR ) ) $.
-  gcncfdiv $p |- ( ph -> H e. ( D -cn-> RR ) ) $=
-    ( cv cfv cdiv co cmpt cr ccncf wfn wceq ffnd dffn5 sylib r19.21bi
-    mpteq2dva eqtrd wcel wf feq1d mpbid cc wss wb ax-resscn a1i ssid cncfss
-    mp2an sseldd eqeltrrd cc0 csn cdif wa ffvelcdmda recnd wne eldifsnd eqid
-    fmptd difss cncfcdm syl2anc mpbird divcncf eqeltrd )
-    AFBCBOZDPZVTEPZQRZSZCTUARZAFBCVTFPZSZWDAFCUBZFWGUCZACTFHUDZBCFUEZUFZABCWFWCAWFWCUCZBCLUGZUHZUIZAWDWEUJZCTWDUKZACTFUKWRHACTFWDWPULUMATUNUOZWDCUNUARZUJWQWRUPWSAUQURABWAWBCADBCWASZWTADCUBDXAUCACTDIUDBCDUEUFAWEWTDWEWTUOZAWSUNUNUOZXBUQUNUSZCTUNUTZVAZURZMVBVCABCWBSZCUNVDVEZVFZUARZUJZCXJXHUKZABCWBXJXHAVTCUJZVGZWBUNVDXOWBACTVTEJVHVIAWBVDVJBCKUGVKXHVLVMAXJUNUOZXHWTUJXLXMUPXPAUNXIVNURAEXHWTAECUBEXHUCACTEJUDBCEUEUFAWEWTEXGNVBVCCUNXJXHVOVPVQVRCUNTWDVOVPVQVS $.
-  $}
-
-  ${
-    gcncfdivres.1 $e |- ( ph -> D C_ RR ) $.
-    gcncfdivres.2 $e |- ( ph -> H : D --> RR ) $.
-    gcncfdivres.3 $e |- ( ph -> F : D --> RR ) $.
-    gcncfdivres.4 $e |- ( ph -> G : D --> RR ) $.
-    gcncfdivres.5 $e |- ( ph -> A. x e. D ( G ` x ) =/= 0 ) $.
-    gcncfdivres.6 $e |- ( ph -> A. x e. D ( H ` x ) = ( ( F ` x ) / ( G ` x ) ) ) $.
-    gcncfdivres.7 $e |- ( ph -> ( F |` D ) e. ( D -cn-> RR ) ) $.
-    gcncfdivres.8 $e |- ( ph -> ( G |` D ) e. ( D -cn-> RR ) ) $.
-  gcncfdivres $p |- ( ph -> ( H |` D ) e. ( D -cn-> RR ) ) $=
-    ( cres cr ccncf co wcel gcncfres mpbid gcncfdiv mpbird )
-    AFCOCPQRZSFUDSABCDEFGHIJKLADCOUDSDUDSMACDITUAAECOUDSEUDSNACEJTUAUBACFHTUC $.
-  $}
-
-  ${
-    gdvexpres.1 $e |- ( ph -> D C_ RR ) $.
-    gdvexpres.2 $e |- ( ph -> U C_ D ) $.
-    gdvexpres.3 $e |- ( ph -> U e. ( topGen ` ran (,) ) ) $.
-    gdvexpres.4 $e |- ( ph -> N e. NN0 ) $.
-    gdvexpres.5 $e |- ( ph -> G : D --> RR ) $.
-    gdvexpres.6 $e |- ( ph -> A. x e. D ( G ` x ) = ( x ^ ( N + 1 ) ) ) $.
-  gdvexpres $p |- ( ph -> ( ( RR _D G ) |` U ) = ( x e. U |-> ( ( N + 1 ) x. ( x ^ N ) ) ) ) $=
-    ( cr cdv co cres c1 caddc cv cmin cexp cmul cmpt cioo crn ctg cfv cnt cc
-    wss wf wa wceq ax-resscn a1i fssd jca sstrd ccnfld ctopn eqid tgioo2
-    dvres syl ctop wcel retop isopn3i syl2anc reseq2d eqtrd eqcomd wfn ffnd
-    dffn5 sylib r19.21bi mpteq2dva reseq1d resmpt oveq2d cvv cpr reelprrecn
-    simpr recnd cn0 peano2nn0 adantr expcld ovex cnopn cin dfss2 mpbi cn
-    nn0p1nn dvexp dvmptres3 dvmptres nn0cnd ax-1cn pncand )
-    AMENOZDPZBDFQROZBSZXFQTOZUAOZUBOZUCZBDXFXGFUAOZUBOZUCAXEMBDXGXFUAOZUCZNOZXKAXEMEDPZNOZXPAXRXEAXRXDDUDUEZUFUGZUHUGZUGZPZXEAMUIUJZCUIEUKZULZCMUJZDMUJZULZULXRYCUMAYFYIAYDYEYDAUNUOZACMUIEKYJUPUQAYGYHGADCMHGURZUQUQCDMXTEUSUTUGZYLVAZYLYMVBZVCVDAYBDXDAXTVEVFZDXTVFYBDUMYOAVGUOIDXTVHVIVJVKVLAXQXOMNAXQBCXNUCZDPZXOAEYPDAEBCXGEUGZUCZYPAECVMEYSUMACMEKVNBCEVOVPABCYRXNAYRXNUMBCLVQVRVKVSADCUJYQXOUMHBCDXNVTVDVKWAVKABXNXJMXTYLWBMDMMUIWCZVFZAWDUOZAXGMVFZULZXGXFUUDXGAUUCWEWFAXFWGVFZUUCAFWGVFZUUEJFWHZVDZWIWJXJWBVFZUUDXFXIUBWKZUOABXNXJMYLWBUIMYMUUBUIYLVFAWLUOMUIWMZMUMZAYDUULUNMUIWNWOUOAXGUIVFZULZXGXFAUUMWEAUUEUUMUUHWIWJUUIUUNUUJUOAXFWPVFZUIBUIXNUCNOBUIXJUCUMAUUFUUOJFWQVDBXFWRVDWSYKYNYMIWTVKABDXJXMAXGDVFZULZXIXLXFUBUUQXHFXGUAUUQFQUUQFAUUFUUPJWIXAQUIVFUUQXBUOXCWAWAVRVK $.
-  $}
-
-  ${
-    gdvexp.1 $e |- ( ph -> D C_ RR ) $.
-    gdvexp.2 $e |- ( ph -> U C_ D ) $.
-    gdvexp.3 $e |- ( ph -> U e. ( topGen ` ran (,) ) ) $.
-    gdvexp.4 $e |- ( ph -> N e. NN0 ) $.
-    gdvexp.5 $e |- ( ph -> G : D --> RR ) $.
-    gdvexp.6 $e |- ( ph -> A. x e. D ( G ` x ) = ( x ^ ( N + 1 ) ) ) $.
-  gdvexp $p |- ( ph -> U C_ dom ( RR _D G ) ) $=
-    ( cr cdv co cres cdm c1 caddc cv cexp cmul cvv gdvexpres wcel wa ovex a1i
-    gdvdm cin wceq dmres wss inss2 eqsstrd sstrd )
-    ADMENOZDPZQZUQQZABURFRSOZBTZFUAOZUBOZDUCABCDEFGHIJKLUDVDUCUEAVBDUEUFVAVCUBUGUHUIAUSDUTUJZUTUSVEUKAUQDULUHVEUTUMADUTUNUHUOUP $.
-  $}
-
-  ${
-    gdvexpv.1 $e |- ( ph -> D C_ RR ) $.
-    gdvexpv.2 $e |- ( ph -> U C_ D ) $.
-    gdvexpv.3 $e |- ( ph -> U e. ( topGen ` ran (,) ) ) $.
-    gdvexpv.4 $e |- ( ph -> N e. NN0 ) $.
-    gdvexpv.5 $e |- ( ph -> G : D --> RR ) $.
-    gdvexpv.6 $e |- ( ph -> A. x e. D ( G ` x ) = ( x ^ ( N + 1 ) ) ) $.
-  gdvexpv $p |- ( ph -> A. x e. U ( ( RR _D G ) ` x ) = ( ( N + 1 ) x. ( x ^ N ) ) ) $=
-    ( cv cr cdv co cfv c1 caddc cexp cmul wceq wcel wa cres simpr fvres syl
-    cvv gdvexpres ovex a1i gdvval r19.21bi eqtr3d ralrimiva )
-    ABMZNEOPZQZFRSPZUQFTPZUAPZUBBDAUQDUCZUDZUQURDUEZQZUSVBVDVCVFUSUBAVCUFUQDURUGUHAVFVBUBBDABVEVBDUIABCDEFGHIJKLUJVBUIUCVDUTVAUAUKULUMUNUOUP $.
-  $}
-
-  ${
-    gdvmulcof.1 $e |- ( ph -> D C_ RR ) $.
-    gdvmulcof.2 $e |- ( ph -> C e. RR ) $.
-    gdvmulcof.3 $e |- ( ph -> H : D --> RR ) $.
-    gdvmulcof.4 $e |- ( ph -> F : D --> RR ) $.
-    gdvmulcof.5 $e |- ( ph -> A. x e. D ( H ` x ) = ( C x. ( F ` x ) ) ) $.
-  gdvmulcof $p |- ( ph -> H = ( ( RR X. { C } ) oF x. F ) ) $=
-    ( cv cfv cmul co cmpt cr csn cxp cof wfn wceq ffnd dffn5 sylib r19.21bi
-    mpteq2dva eqtrd cin cvv wcel fnconstg syl reex a1i ssexd eqid fvconst2g
-    sylan wa eqidd offval wss sseqin2 mpteq1d eqtr4d )
-    AFBDCBLZEMZNOZPZQCRZSZENTZOZAFBDVGFMZPZVJAFDUAFVPUBADQFIUCBDFUDUEABDVOVIAVOVIUBBDKUFUGUHAVNBQDUIZVIPVJABQDCVHNVQVLEUJUJACQUKZVLQUAHQCQULUMADQEJUCQUJUKZAUNUOZADQUJVTGUPVQUQAVRVGQUKVGVLMCUBHQCVGQURUSAVGDUKUTVHVAVBABVQDVIADQVCVQDUBGDQVDUEVEUHVF $.
-  $}
-
-  ${
-    gdvmulcdm.1 $e |- ( ph -> D C_ RR ) $.
-    gdvmulcdm.2 $e |- ( ph -> C e. RR ) $.
-    gdvmulcdm.3 $e |- ( ph -> F : D --> RR ) $.
-    gdvmulcdm.4 $e |- ( ph -> P e. dom ( RR _D F ) ) $.
-  gdvmulcdm $p |- ( ph -> P e. dom ( RR _D ( ( RR X. { C } ) oF x. F ) ) ) $=
-    ( cr csn cxp cdv co cfv cmul caddc cof wbr cdm wcel ccnfld ctopn cc wf
-    recnd fconst6g syl wss ssid a1i ax-resscn fssd vx cc0 cvv cmpt fconstmpt
-    oveq2i cpr reelprrecn dvmptc eqtrid cv wa c0ex gdvdm dvbsss sseli sseldd
-    wfun wb dvf ffun ax-mp funfvbrb sylib eqid dvmulbr wrel reldv releldm
-    mpan )
-    ADDJJBKZLZMNZOZDEOZPNZDJEMNZOZDWEOZPNZQNZJWEEPRZNZMNZSZDWQTZUAZADJWEEUBUCOZWGWKJCABUDUAJUDWEUEABGUFZJBUDUGUHJJUIAJUJUKACJUDEHJUDUIZAULUKZUMFXDADWFTZUAZDWGWFSZAJXEDAUNWFUOJUPAWFJUNJBUQZMNUNJUOUQWEXHJMUNJBURUSAUNBJJJUDUTUAAVAUKXBVBVCUOUPUAAUNVDJUAVEVFUKVGADWJTZUAZDJUAIXIJDJEVHVIUHVJWFVKZXFXGVLXEUDWFUEXKWEVMXEUDWFVNVODWFVPVOVQAXJDWKWJSZIWJVKZXJXLVLXIUDWJUEXMEVMXIUDWJVNVODWJVPVOVQXAVRVSWQVTWRWTJWPWADWNWQWBWCUH $.
-  $}
-
-  ${
-    gdvmulc.1 $e |- ( ph -> D C_ RR ) $.
-    gdvmulc.2 $e |- ( ph -> C e. RR ) $.
-    gdvmulc.3 $e |- ( ph -> H : D --> RR ) $.
-    gdvmulc.4 $e |- ( ph -> F : D --> RR ) $.
-    gdvmulc.5 $e |- ( ph -> A. x e. D ( H ` x ) = ( C x. ( F ` x ) ) ) $.
-    gdvmulc.6 $e |- ( ph -> U C_ dom ( RR _D F ) ) $.
-  gdvmulc $p |- ( ph -> U C_ dom ( RR _D H ) ) $=
-    ( cr cdv co cdm cv wcel wa csn cxp cmul cof wss adantr wf simpr sseldd
-    gdvmulcdm wceq gdvmulcof oveq2d dmeqd eleqtrrd ex ssrdv )
-    ABENGOPZQZABRZESZUTUSSAVATZUTNNCUAZUBZFUCUDZPZOPZQZUSVBCDUTFADNUEVAHUFACNSVAIUFADNFUGVAKUFVBENFOPZQZUTAEVJUEVAMUFAVAUHUIUJAUSVHUKVAAURVGAGVFNOABCDFGHIJKLULUMUNUFUOUPUQ $.
-  $}
-
-  ${
-    gdvmulcv.1 $e |- ( ph -> D C_ RR ) $.
-    gdvmulcv.2 $e |- ( ph -> C e. RR ) $.
-    gdvmulcv.3 $e |- ( ph -> H : D --> RR ) $.
-    gdvmulcv.4 $e |- ( ph -> F : D --> RR ) $.
-    gdvmulcv.5 $e |- ( ph -> A. x e. D ( H ` x ) = ( C x. ( F ` x ) ) ) $.
-    gdvmulcv.6 $e |- ( ph -> U C_ dom ( RR _D F ) ) $.
-  gdvmulcv $p |- ( ph -> A. x e. U ( ( RR _D H ) ` x ) = ( C x. ( ( RR _D F ) ` x ) ) ) $=
-    ( cv cr cdv co cfv cmul wceq wcel wa csn cxp cof gdvmulcof adantr oveq2d
-    fveq1d cc cpr reelprrecn a1i wf wss ax-resscn fssd recnd cdm simpr sseldd
-    dvcmul eqtrd ralrimiva )
-    ABNZOGPQZRZCVEOFPQZRZSQZTBEAVEEUAZUBZVGVEOOCUCZUDZFSUEZQZPQZRVJVLVEVFVQVLGVPOPAGVPTVKABCDFGHIJKLUFUGUHUIVLCVEOFDOOUJUKUAVLULUMVLDOUJFADOFUNVKKUGOUJUOVLUPUMUQVLCACOUAVKIUGURADOUOVKHUGVLEVHUSZVEAEVRUOVKMUGAVKUTVAVBVCVD $.
-  $}
-
-  ${
-    gfvioore.1 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-  gfvioore $p |- ( ( ph /\ t e. ( A (,) B ) ) -> ( F ` t ) e. RR ) $=
-    ( cv cioo co wcel wa cicc cr wf adantr ioossicc sseli adantl ffvelcdmd )
-    ABGZCDHIZJZKCDLIZMTEAUCMENUBFOUBTUCJAUAUCTCDPQRS $.
-  $}
-
-  ${
-    gditgibl.1 $e |- ( ph -> A e. RR ) $.
-    gditgibl.2 $e |- ( ph -> B e. RR ) $.
-    gditgibl.3 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-    gditgibl.4 $e |- ( ph -> F e. ( ( A [,] B ) -cn-> RR ) ) $.
-  gditgibl $p |- ( ph -> ( t e. ( A (,) B ) |-> ( F ` t ) ) e. L^1 ) $=
-    ( cioo co cicc cv cfv cr wss ioossicc a1i cvol cdm wcel ioombl ffvelcdmda
-    cmpt cibl wfn wceq ffnd dffn5 sylib cc ccncf ax-resscn ssid cncfss mp2an
-    sseldd cniccibl syl3anc eqeltrrd iblss )
-    ABCDJKZCDLKZBMZENZOVBVCPACDQRVBSTUAACDUBRAVCOVDEHUCAEBVCVEUDZUEAEVCUFEVFUGAVCOEHUHBVCEUIUJACOUADOUAEVCUKULKZUAEUEUAFGAVCOULKZVGEVHVGPZAOUKPUKUKPVIUMUKUNVCOUKUOUPRIUQCDEURUSUTVA $.
-  $}
-
-  ${
-    gditgsub.1 $e |- ( ph -> A e. RR ) $.
-    gditgsub.2 $e |- ( ph -> B e. RR ) $.
-    gditgsub.3 $e |- ( ph -> A < B ) $.
-    gditgsub.4 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-    gditgsub.5 $e |- ( ph -> G : ( A [,] B ) --> RR ) $.
-    gditgsub.6 $e |- ( ph -> H : ( A [,] B ) --> RR ) $.
-    gditgsub.7 $e |- ( ph -> A. x e. ( A [,] B ) ( H ` x ) = ( ( F ` x ) - ( G ` x ) ) ) $.
-    gditgsub.8 $e |- ( ph -> F e. ( ( A [,] B ) -cn-> RR ) ) $.
-    gditgsub.9 $e |- ( ph -> G e. ( ( A [,] B ) -cn-> RR ) ) $.
-  gditgsub $p |- ( ph -> S_ [ A -> B ] ( H ` t ) _d t = ( S_ [ A -> B ] ( F ` t ) _d t - S_ [ A -> B ] ( G ` t ) _d t ) ) $=
-    ( cv cfv cdit cioo co citg cmin ltled ditgpos wcel wa wceq cicc fveq2
-    oveq12d eqeq12d wral adantr ioossicc sseli adantl rspcdva itgeq2dv cr
-    gfvioore gditgibl itgsub eqtrd eqtr4d )
-    ACDECRZHSZTZCDEUAUBZVGFSZUCZCVJVGGSZUCZUDUBZCDEVKTZCDEVMTZUDUBAVICVJVHUCZVOACDEVHADEIJKUEZUFAVRCVJVKVMUDUBZUCVOACVJVHVTAVGVJUGZUHBRZHSZWBFSZWBGSZUDUBZUIZVHVTUIBDEUJUBZVGWBVGUIZWCVHWFVTWBVGHUKWIWDVKWEVMUDWBVGFUKWBVGGUKULUMAWGBWHUNWAOUOWAVGWHUGAVJWHVGDEUPUQURUSUTACVJVKVMVAACDEFLVBACDEFIJLPVCACDEGMVBACDEGIJMQVCVDVEVEAVPVLVQVNUDACDEVKVSUFACDEVMVSUFULVF $.
-  $}
-
-  ${
-    gditgsubres.1 $e |- ( ph -> A e. RR ) $.
-    gditgsubres.2 $e |- ( ph -> B e. RR ) $.
-    gditgsubres.3 $e |- ( ph -> A < B ) $.
-    gditgsubres.4 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-    gditgsubres.5 $e |- ( ph -> G : ( A [,] B ) --> RR ) $.
-    gditgsubres.6 $e |- ( ph -> H : ( A [,] B ) --> RR ) $.
-    gditgsubres.7 $e |- ( ph -> A. x e. ( A [,] B ) ( H ` x ) = ( ( F ` x ) - ( G ` x ) ) ) $.
-    gditgsubres.8 $e |- ( ph -> ( F |` ( A [,] B ) ) e. ( ( A [,] B ) -cn-> RR ) ) $.
-    gditgsubres.9 $e |- ( ph -> ( G |` ( A [,] B ) ) e. ( ( A [,] B ) -cn-> RR ) ) $.
-  gditgsubres $p |- ( ph -> S_ [ A -> B ] ( H ` t ) _d t = ( S_ [ A -> B ] ( F ` t ) _d t - S_ [ A -> B ] ( G ` t ) _d t ) ) $=
-    ( cicc co cres cr ccncf wcel gcncfres mpbid gditgsub )
-    ABCDEFGHIJKLMNOAFDERSZTUGUAUBSZUCFUHUCPAUGFLUDUEAGUGTUHUCGUHUCQAUGGMUDUEUF $.
-  $}
-
-  ${
-    gditgle.1 $e |- ( ph -> A e. RR ) $.
-    gditgle.2 $e |- ( ph -> B e. RR ) $.
-    gditgle.3 $e |- ( ph -> A < B ) $.
-    gditgle.4 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-    gditgle.5 $e |- ( ph -> G : ( A [,] B ) --> RR ) $.
-    gditgle.6 $e |- ( ph -> A. x e. ( A [,] B ) ( F ` x ) <_ ( G ` x ) ) $.
-    gditgle.7 $e |- ( ph -> F e. ( ( A [,] B ) -cn-> RR ) ) $.
-    gditgle.8 $e |- ( ph -> G e. ( ( A [,] B ) -cn-> RR ) ) $.
-  gditgle $p |- ( ph -> S_ [ A -> B ] ( F ` t ) _d t <_ S_ [ A -> B ] ( G ` t ) _d t ) $=
-    ( cv cfv cdit cle wbr cioo co citg gditgibl gfvioore wcel wa cicc wceq
-    fveq2 breq12d wral adantr ioossicc sseli adantl rspcdva itgle ltled
-    ditgpos mpbird )
-    ACDECPZFQZRZCDEVBGQZRZSTCDEUAUBZVCUCZCVGVEUCZSTACVGVCVEACDEFHIKNUDACDEGHILOUDACDEFKUEACDEGLUEAVBVGUFZUGBPZFQZVKGQZSTZVCVESTBDEUHUBZVBVKVBUIVLVCVMVESVKVBFUJVKVBGUJUKAVNBVOULVJMUMVJVBVOUFAVGVOVBDEUNUOUPUQURAVDVHVFVISACDEVCADEHIJUSZUTACDEVEVPUTUKVA $.
-  $}
-
-  ${
-    gditgleres.1 $e |- ( ph -> A e. RR ) $.
-    gditgleres.2 $e |- ( ph -> B e. RR ) $.
-    gditgleres.3 $e |- ( ph -> A < B ) $.
-    gditgleres.4 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-    gditgleres.5 $e |- ( ph -> G : ( A [,] B ) --> RR ) $.
-    gditgleres.6 $e |- ( ph -> A. x e. ( A [,] B ) ( F ` x ) <_ ( G ` x ) ) $.
-    gditgleres.7 $e |- ( ph -> ( F |` ( A [,] B ) ) e. ( ( A [,] B ) -cn-> RR ) ) $.
-    gditgleres.8 $e |- ( ph -> ( G |` ( A [,] B ) ) e. ( ( A [,] B ) -cn-> RR ) ) $.
-  gditgleres $p |- ( ph -> S_ [ A -> B ] ( F ` t ) _d t <_ S_ [ A -> B ] ( G ` t ) _d t ) $=
-    ( cicc co cres cr ccncf wcel gcncfres mpbid gditgle )
-    ABCDEFGHIJKLMAFDEPQZRUESTQZUAFUFUANAUEFKUBUCAGUERUFUAGUFUAOAUEGLUBUCUD $.
-  $}
-
-  ${
-    gditgge0.1 $e |- ( ph -> A e. RR ) $.
-    gditgge0.2 $e |- ( ph -> B e. RR ) $.
-    gditgge0.3 $e |- ( ph -> A < B ) $.
-    gditgge0.4 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-    gditgge0.5 $e |- ( ph -> A. x e. ( A [,] B ) 0 <_ ( F ` x ) ) $.
-    gditgge0.6 $e |- ( ph -> F e. ( ( A [,] B ) -cn-> RR ) ) $.
-  gditgge0 $p |- ( ph -> 0 <_ S_ [ A -> B ] ( F ` t ) _d t ) $=
-    ( cc0 cv cfv cdit cle wbr cioo co citg gditgibl gfvioore wcel wa cicc
-    wceq fveq2 breq2d wral adantr ioossicc sseli adantl rspcdva itgge0 ltled
-    ditgpos mpbird )
-    AMCDECNZFOZPZQRMCDESTZVAUAZQRACVCVAACDEFGHJLUBACDEFJUCAUTVCUDZUEMBNZFOZQRZMVAQRBDEUFTZUTVFUTUGVGVAMQVFUTFUHUIAVHBVIUJVEKUKVEUTVIUDAVCVIUTDEULUMUNUOUPAVBVDMQACDEVAADEGHIUQURUIUS $.
-  $}
-
-  ${
-    gditgge0res.1 $e |- ( ph -> A e. RR ) $.
-    gditgge0res.2 $e |- ( ph -> B e. RR ) $.
-    gditgge0res.3 $e |- ( ph -> A < B ) $.
-    gditgge0res.4 $e |- ( ph -> F : ( A [,] B ) --> RR ) $.
-    gditgge0res.5 $e |- ( ph -> A. x e. ( A [,] B ) 0 <_ ( F ` x ) ) $.
-    gditgge0res.6 $e |- ( ph -> ( F |` ( A [,] B ) ) e. ( ( A [,] B ) -cn-> RR ) ) $.
-  gditgge0res $p |- ( ph -> 0 <_ S_ [ A -> B ] ( F ` t ) _d t ) $=
-    ( cicc co cres cr ccncf wcel gcncfres mpbid gditgge0 )
-    ABCDEFGHIJKAFDEMNZOUBPQNZRFUCRLAUBFJSTUA $.
-  $}
-
-  ${
-    gcncfatan.1 $e |- ( ph -> D C_ RR ) $.
-    gcncfatan.2 $e |- ( ph -> G : D --> RR ) $.
-    gcncfatan.3 $e |- ( ph -> A. x e. D ( G ` x ) = ( arctan ` x ) ) $.
-  gcncfatan $p |- ( ph -> G e. ( D -cn-> RR ) ) $=
-    ( cv catan cfv cmpt cr ccncf co wfn wceq ffnd dffn5 sylib r19.21bi
-    mpteq2dva eqtrd wcel wf feq1d mpbid cc wss wb ax-resscn a1i cres ci cneg
-    cpr cdif atanf c1 vy c2 cexp caddc cmnf cc0 cioc crab eqid ressatans
-    sstrd cdm atansssdm fdmi sseqtri feqresmpt resabs1 syl atancn wi rescncf
-    mpi eqeltrrd cncfcdm syl2anc mpbird eqeltrd )
-    ADBCBHZIJZKZCLMNZADBCWFDJZKZWHADCOZDWKPZACLDFQZBCDRZSZABCWJWGAWJWGPZBCGTZUAZUBZAWHWIUCZCLWHUDZACLDUDXBFACLDWHWTUEUFALUGUHZWHCUGMNZUCXAXBUIXCAUJUKAICULZWHXDABUGUMUNZUMUOZUPZUGCIXHUGIUDAUQUKACURUSHZUTVANZVBNZUGVCVDVENZUPZUCZUSUGVFZXHACLXOELXOUHZAUSXMXOXMVGZXOVGZVHZUKZVIZXOXHUHAXOIVJXHUSXMXOXQXRVKXHUGIUQVLVMUKVIVNAIXOULZCULZXEXDACXOUHZYCXEPYAICXOVOVPAYBXOUGMNZUCZYCXDUCZUSXMXOXQXRVQAYDYFYGVRYAXOUGCYBVSVPVTWAWACUGLWHWBWCWDWE $.
-  $}
-
-  ${
-    gcncfatanres.1 $e |- ( ph -> D C_ RR ) $.
-    gcncfatanres.2 $e |- ( ph -> G : D --> RR ) $.
-    gcncfatanres.3 $e |- ( ph -> A. x e. D ( G ` x ) = ( arctan ` x ) ) $.
-  gcncfatanres $p |- ( ph -> ( G |` D ) e. ( D -cn-> RR ) ) $=
-    ( cres cr ccncf co wcel gcncfatan gcncfres mpbird )
-    ADCHCIJKZLDPLABCDEFGMACDFNO $.
-  $}
-
-  ${
-    gdvatanres.1 $e |- ( ph -> D C_ RR ) $.
-    gdvatanres.2 $e |- ( ph -> U C_ D ) $.
-    gdvatanres.3 $e |- ( ph -> U e. ( topGen ` ran (,) ) ) $.
-    gdvatanres.4 $e |- ( ph -> G : D --> RR ) $.
-    gdvatanres.5 $e |- ( ph -> A. x e. D ( G ` x ) = ( arctan ` x ) ) $.
-  gdvatanres $p |- ( ph -> ( ( RR _D G ) |` U ) = ( x e. U |-> ( 1 / ( 1 + ( x ^ 2 ) ) ) ) ) $=
-    ( cr cdv co cres cv catan cfv cmpt c1 c2 cexp caddc cdiv cioo crn ctg cnt
-    cc wss wf wa wceq ax-resscn a1i fssd jca sstrd ccnfld ctopn eqid tgioo2
-    dvres syl ctop wcel retop isopn3i syl2anc reseq2d eqtrd eqcomd wfn ffnd
-    dffn5 sylib r19.21bi mpteq2dva reseq1d resmpt oveq2d cvv cpr reelprrecn
-    simpr atanrecl recnd ovex vy cmnf cc0 cioc cdif crab atansopn cin
-    ressatans dfss2 mpbi cdm atansssdm sseli atancl adantl ci cneg atanf fdmi
-    sseqtri feqresmpt dvatan eqtr3d dvmptres3 dvmptres )
-    AKELMZDNZKBDBOZPQZRZLMZBDSSXPTUAMZUBMZUCMZRAXOKEDNZLMZXSAYDXOAYDXNDUDUEZUFQZUGQZQZNZXOAKUHUIZCUHEUJZUKZCKUIZDKUIZUKZUKYDYIULAYLYOAYJYKYJAUMUNZACKUHEIYPUOUPAYMYNFADCKGFUQZUPUPCDKYFEURUSQZYRUTZYRYSVAZVBVCAYHDXNAYFVDVEZDYFVEYHDULUUAAVFUNHDYFVGVHVIVJVKAYCXRKLAYCBCXQRZDNZXRAEUUBDAEBCXPEQZRZUUBAECVLEUUEULACKEIVMBCEVNVOABCUUDXQAUUDXQULBCJVPVQVJVRADCUIUUCXRULGBCDXQVSVCVJVTVJABXQYBKYFYRWAKDKKUHWBZVEZAWCUNZAXPKVEZUKZXQUUJUUIXQKVEAUUIWDXPWEVCWFYBWAVEZUUJSYAUCWGZUNABXQYBKYRWASWHOZTUAMZUBMZUHWIWJWKMZWLZVEZWHUHWMZKYSUUHUUSYRVEAWHUUQUUSUUQUTZUUSUTZWNUNKUUSWOZKULZAKUUSUIUVCWHUUQUUSUUTUVAWPKUUSWQWRUNXPUUSVEZXQUHVEZAUVDXPPWSZVEUVEUUSUVFXPWHUUQUUSUUTUVAWTZXAXPXBVCXCUUKAUVDUKUULUNAUHPUUSNZLMZUHBUUSXQRZLMBUUSYBRZAUVHUVJUHLABUHXDXEZXDWBZWLZUHUUSPUVNUHPUJAXFUNUUSUVNUIAUUSUVFUVNUVGUVNUHPXFXGXHUNXIVTUVIUVKULABWHUUQUUSUUTUVAXJUNXKXLYQYTYSHXMVJ $.
-  $}
-
-  ${
-    gdvatan.1 $e |- ( ph -> D C_ RR ) $.
-    gdvatan.2 $e |- ( ph -> U C_ D ) $.
-    gdvatan.3 $e |- ( ph -> U e. ( topGen ` ran (,) ) ) $.
-    gdvatan.4 $e |- ( ph -> G : D --> RR ) $.
-    gdvatan.5 $e |- ( ph -> A. x e. D ( G ` x ) = ( arctan ` x ) ) $.
-  gdvatan $p |- ( ph -> U C_ dom ( RR _D G ) ) $=
-    ( cr cdv co cres cdm c1 cv c2 cexp caddc cdiv cvv gdvatanres wcel wa ovex
-    a1i gdvdm cin wceq dmres wss inss2 eqsstrd sstrd )
-    ADKELMZDNZOZUPOZABUQPPBQZRSMZTMZUAMZDUBABCDEFGHIJUCVCUBUDAUTDUDUEPVBUAUFUGUHAURDUSUIZUSURVDUJAUPDUKUGVDUSULADUSUMUGUNUO $.
-  $}
-
-  ${
-    gdvatanv.1 $e |- ( ph -> D C_ RR ) $.
-    gdvatanv.2 $e |- ( ph -> U C_ D ) $.
-    gdvatanv.3 $e |- ( ph -> U e. ( topGen ` ran (,) ) ) $.
-    gdvatanv.4 $e |- ( ph -> G : D --> RR ) $.
-    gdvatanv.5 $e |- ( ph -> A. x e. D ( G ` x ) = ( arctan ` x ) ) $.
-  gdvatanv $p |- ( ph -> A. x e. U ( ( RR _D G ) ` x ) = ( 1 / ( 1 + ( x ^ 2 ) ) ) ) $=
-    ( cv cr cdv co cfv c1 c2 cexp caddc cdiv wceq wcel wa cres simpr fvres
-    syl cvv gdvatanres ovex a1i gdvval r19.21bi eqtr3d ralrimiva )
-    ABKZLEMNZOZPPUPQRNZSNZTNZUABDAUPDUBZUCZUPUQDUDZOZURVAVCVBVEURUAAVBUEUPDUQUFUGAVEVAUABDABVDVADUHABCDEFGHIJUIVAUHUBVCPUTTUJUKULUMUNUO $.
-  $}
+  gderivatan $p |- ( C e. RR -> A. k e. RR ( 0 < k -> E. m e. RR ( ( 0 < m /\ ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) ) ) $=
+    ( cr wcel cv cmin co caddc cioo catan cfv cmpt cdm wss cc0 cabs clt wbr
+    wa cdiv c1 c2 cexp wi wral crp wrex vw wne vz csn cdif cc climc crn ctg
+    cnt cdv wceq oveq1 oveq2d fveq2 cbvmptv oveq2i gdvatanre eqtri ovex fvmpt
+    wfun wb wf dvf ffun ax-mp id dmmpti eleqtrrdi funbrfvb sylancr mpbid
+    ccnfld ctopn tgioo4 eqid ax-resscn a1i atanrecl adantl fmpttd fssd ssidd
+    eldv simprd adantr eldifi ffvelcdmd subcld recnd eldifsni subne0d divcld
+    ssdifssd ellimc3 simplr simplll simprl absgt0 syl mpbird subne0ad eldifsn
+    sylanbrc oveq1d oveq12d fvoveq1d simprr jca neeq1 fvoveq1 breq1d anbi12d
+    imbi12d simpllr rspcdva mpd eqbrtrrd ex ralrimiva ioossre fvex sseqtrri
+    jctil reximdv ralimdv rexrp anass rexbii bitr4i ralbii ralrp bitri sylib
+    )
+    BFGZBEHZIJZBUUGKJZLJZCFCHZMNZOZPZQZRAHZBIJZSNZTUAZUURUUGTUAZUBZUUPUUMNZBUUMNZIJZUUQUCJZUDUDBUEUFJZKJZUCJZIJZSNZDHZTUAZUGZAFUHZUBZEUIUJZDUIUHZRUVKTUAZRUUGTUAZUUOUBZUVNUBZEFUJZUGZDFUHZUUFUKHZBULZUWEBIJZSNZUUGTUAZUBZUWEUMFBUNZUOZUMHZUUMNZUVCIJZUWMBIJZUCJZOZNZUVHIJZSNZUVKTUAZUGZUKUWLUHZEUIUJZDUIUHZUVQUUFUVHUPGZUXFUUFUVHUWRBUQJZGZUXGUXFUBUUFBFLURZUSNZUTNZNZGZUXIUUFBUVHFUUMVAJZUAZUXNUXIUBUUFBUXONZUVHVBZUXPABUDUDUUPUEUFJZKJZUCJZUVHFUXOUUPBVBZUXTUVGUDUCUYBUXSUVFUDKUUPBUEUFVCVDVDUXOFAFUUPMNZOZVAJZAFUYAOZUUMUYDFVACAFUULUYCUUKUUPMVEZVFZVGZAVHZVIZUDUVGUCVJVKUUFUXOVLZBUXOPZGUXRUXPVMUYMUPUXOVNUYLUUMVOUYMUPUXOVPVQUUFBFUYMUUFVRZAFUYAUXOUDUXTUCVJUYKVSVTBUVHUXOWAWBWCUUFUMFBUVHFUXKUUMUWRWDWENZWFUYOWGUWRWGZFUPQZUUFWHWIZUUFFFUPUUMUUFCFUULFUUKFGZUULFGZUUFUUKWJZWKZWLZUYRWMZUUFFWNWOWCWPUUFDEUKUWLBUVHUWRUUFUMUWLUWQUPUUFUWMUWLGZUBZUWOUWPVUFUWNUVCVUFFUPUWMUUMUUFFUPUUMVNZVUEVUDWQZVUEUWMFGZUUFUWMFUWKWRZWKZWSVUFFUPBUUMVUHUUFUUFVUEUYNWQZWSWTVUFUWMBVUFUWMVUKXAZVUFBVULXAZWTVUFUWMBVUMVUNVUEUWMBULUUFUWMFBXBWKXCXDWLUUFFUPUWKUYRXEUUFBUYNXAXFWCWPUUFUXEUVPDUIUUFUXDUVOEUIUUFUXDUVOUUFUXDUBZUVNUUOVUOUVMAFVUOUUPFGZUBZUVAUVLVUQUVAUBZUUPUWRNZUVHIJZSNZUVJUVKTVURVUSUVEUVHSIVURUUPUWLGZVUSUVEVBVURVUPUUPBULZVVBVUOVUPUVAXGZVURUUPBVURUUPVVDXAZVURBUUFUXDVUPUVAXHZXAZVURUUQRULZUUSVUQUUSUUTXIZVURUUQUPGZVVHUUSVMZVURUUPBVVEVVGWTZUUQXJZXKZXLZXMZUUPFBXNZXOZUMUUPUWQUVEUWLUWRUWMUUPVBZUWOUVDUWPUUQUCVVSUWNUVBUVCIUWMUUPUUMVEXPUWMUUPBIVCXQUYPUVDUUQUCVJVKXKXRVURVVCUUTUBZVVAUVKTUAZVURVVCUUTVVPVUQUUSUUTXSXTVURUXCVVTVWAUGUKUWLUUPUWEUUPVBZUWJVVTUXBVWAVWBUWFVVCUWIUUTUWEUUPBYAVWBUWHUURUUGTUWEUUPBSIYBYCYDVWBUXAVVAUVKTVWBUWSVUSUVHSIUWEUUPUWRVEXRYCYEUUFUXDVUPUVAYFVVRYGYHYIYJYKUUJFUUNUUHUUIYLCFUULUUMUUKMYMUUMWGVSYNYOYJYPYQYHUVQUWBDUIUHUWDUVPUWBDUIUVPUVSUVOUBZEFUJUWBUVOEYRUWAVWCEFUVSUUOUVNYSYTUUAUUBUWBDUUCUUDUUE $.
 
 $}
 
@@ -4204,7 +3090,14 @@ $d k K $.  $d k M $.  $d k N $.  $d k B $.  $d k ph $.
 $}
 
 ${
-$( Polynomials: a value of one, and division by x - a. $)
+$( Polynomials: division by x - a, and the coefficients that give one. $)
+$( The number of coefficients n, the coefficients a, the point z and the
+   index k of a page's polynomial, and b, w and j, those set.mm's Poly gives:
+   apart from each other, the coefficients' set, the function, the scope,
+   the point a remainder is taken at and the letter it is said of. $)
+$d a b j k n w z $.  $d a b j k n w z S $.  $d a b j k n w z F $.
+$d a b n z ph $.  $d a k n z q $.  $d a k n z f $.
+$d q ph $.  $d a k n z T $.  $d a k n x z $.  $d q x T $.
 $( The quotient is the witness of a "there is" binding q, and the remainder
    is said of every x; both letters are apart from the polynomial, the point
    and each other. $)
@@ -4229,11 +3122,39 @@ $( The index k of two sums of powers and the point z they are equal at:
    apart from each other, the scope, the degree, the index asked about and
    the coefficients there. $)
 $d k z $.  $d k ph $.  $d k N $.  $d k K $.  $d k D $.  $d k E $.  $d z B $.
-  gplyval $p |- ( F e. ( Poly ` CC ) -> ( A e. CC -> ( F ` A ) e. CC ) ) $=
-    ( cc cply cfv wcel wa wf id adantr plyf syl simpr ffvelcdm syl2anc ex )
-    BCDEZFZACFZABEZCFZRSGZCCBHZSUAUBRUCRRSRIJCBKLRSMCCABNOP $.
+  ${
+    gcoply.1 $e |- ( ph -> F : CC --> CC ) $.
+    gcoply.2 $e |- ( ph -> E. n e. NN0 E. a e. ( S ^m ( 0 ... n ) ) A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) $.
+    gcoply.3 $e |- ( ph -> S C_ CC ) $.
+  gcoply $p |- ( ph -> F e. ( Poly ` S ) ) $=
+    ( cv cfv cc0 cfz co cexp cmul csu wceq cc wral cmap wrex cn0 cply wcel wa
+    cmpt wf ad2antrr feqmptd eqid simpr mpteq12 sylancr eqtrd wss adantr
+    simprl simprr elmapi syl ffvelcdmda elplyd eqeltrd ex rexlimdvva mpd )
+    ABKZFLZMEKZNOZDKZGKZLZVIVMPOZQOZDRZSZBTUAZGCVLUBOZUCEUDUCFCUELZUFZIAVTWCEGUDWAAVKUDUFZVNWAUFZUGZUGZVTWCWGVTUGZFBTVRUHZWBWHFBTVJUHZWIWHBTTFATTFUIWFVTHUJUKWHTTSVTWJWISTULWGVTUMBTVJTVRUNUOUPWGWIWBUFVTWGBVOCDVKACTUQWFJURAWDWEUSWGVLCVMVNWGWEVLCVNUIAWDWEUTVNCVLVAVBVCVDURVEVFVGVH $.
+  $}
 
-  gplyrem $p |- ( F e. ( Poly ` CC ) -> ( A e. CC -> E. q e. ( Poly ` CC ) A. x e. CC ( F ` x ) = ( ( ( x - A ) x. ( q ` x ) ) + ( F ` A ) ) ) ) $=
+  ${
+    gplyco.1 $e |- ( ph -> F e. ( Poly ` S ) ) $.
+    gplyco.2 $e |- ( ph -> 0 e. S ) $.
+  gplyco $p |- ( ph -> E. n e. NN0 E. a e. ( S ^m ( 0 ... n ) ) A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) $=
+    ( vw cc cc0 cv cfz co vj vb cfv cexp cmul csu cmpt wceq csn cun cn0 cmap
+    wrex wral wss cply wcel wa elply sylib simprd cres wf simplr elmapi syl
+    snssd ssequn2 ad3antrrr feq3d mpbid fz0ssnn0 a1i fssresd cvv simpld cnex
+    ssexg sylancl ovexd elmapd mpbird fveq1d oveq1 oveq2d sumeq2sdv eqid
+    sumex fvmpt adantl fveq2 oveq2 oveq12d cbvsumv fvres oveq1d sumeq2i
+    eqtr4i eqtrdi eqtrd ralrimiva fveq1 eqeq2d ralbidv rspcev syl2anc
+    rexlimdva2 reximdva mpd )
+    AFJKLEMZNOZPMZQMZRZJMZXGSOZTOZPUAZUBZUCZQCLUDZUEZUFUGOZUHZEUFUHZBMZFRZXFDMZGMZRZYAYCSOZTOZDUAZUCZBKUIZGCXFUGOZUHZEUFUHACKUJZXTAFCUKRZULZYMXTUMZHJCPEFQUNZUOZUPAXSYLEUFAXEUFULZUMZXOYLQXRYTXHXRULZUMZXOUMZXHXFUQZYKULZYBXFYCUUDRZYFTOZDUAZUCZBKUIZYLUUCUUEXFCUUDURUUCUFCXFXHUUCUFXQXHURZUFCXHURUUCUUAUUKYTUUAXOUSXHXQUFUTVAUUCXQCXHUFAXQCUCZYSUUAXOAXPCUJUULALCIVBXPCVCUOVDVEVFXFUFUJUUCXEVGVHVIUUCCXFUUDVJVJACVJULZYSUUAXOAYMKVJULUUMAYMXTYRVKVLCKVJVMVNVDUUCLXENVOVPVQUUCUUIBKUUCYAKULZUMZYBYAXNRZUUHUUOYAFXNUUBXOUUNUSVRUUOUUPXFXIYAXGSOZTOZPUAZUUHUUNUUPUUSUCUUCJYAXMUUSKXNXJYAUCZXFXLUURPUUTXKUUQXITXJYAXGSVSVTWAXNWBXFUURPWCWDWEUUSXFYCXHRZYFTOZDUAUUHXFUURUVBPDXGYCUCXIUVAUUQYFTXGYCXHWFXGYCYASWGWHWIXFUUGUVBDYCXFULUUFUVAYFTYCXFXHWJWKWLWMWNWOWPYJUUJGUUDYKYDUUDUCZYIUUIBKUVCYHUUHYBUVCXFYGUUGDUVCYEUUFYFTYCYDUUDWQWKWAWRWSWTXAXBXCXD $.
+  $}
+
+  ${
+    gcoplyz.1 $e |- ( ph -> F : CC --> CC ) $.
+    gcoplyz.2 $e |- ( ph -> E. n e. NN0 E. a e. ( ZZ ^m ( 0 ... n ) ) A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) $.
+  gcoplyz $p |- ( ph -> F e. ( Poly ` ZZ ) ) $=
+    ( cz cc wss zsscn a1i gcoply ) ABICDEFGHIJKALMN $.
+  $}
+
+  gplyrema $p |- ( F e. ( Poly ` CC ) -> ( A e. CC -> E. q e. ( Poly ` CC ) A. x e. CC ( F ` x ) = ( ( ( x - A ) x. ( q ` x ) ) + ( F ` A ) ) ) ) $=
     ( cc cply cfv wcel cv cmin co cmul caddc wceq wral wrex wa cidp csn cxp
     cof cquot c0p wne id adantr cdgr c1 ccnv cc0 cima w3a simpr eqid
     plyremlem syl simp1d simp2d ax-1ne0 a1i eqnetrd fveq2 dgr0 eqtrdi necon3i
@@ -4244,82 +3165,36 @@ $d k z $.  $d k ph $.  $d k N $.  $d k K $.  $d k D $.  $d k E $.  $d z B $.
     CEFGZHZBEHZAIZCGZXIBJKZXIDIZGZLKZBCGZMKZNZAEOZDXFPZXGXHQZCREBSZTZJUAZKZUBKZXFHZXJXKXIYEGZLKZXOMKZNZAEOZXSXTXGYDXFHZYDUCUDZYFXGXGXHXGUEZUFZXTYLYDUGGZUHNZYDUIZUJSZUKZYANZXTXHYLYQUUAULZXGXHUMZBYDYDUNZUOZUPZUQZXTYPUJUDZYMXTYPUHUJXTYLYQUUAUUFURZUHUJUDZXTUSUTZVAZYDUCYPUJYDUCNZYPUCUGGZUJYDUCUGVBZVCVDZVEZUPZECYDVFZVGZXTYJAEXTXIEHZQZYIXJUVBXJYHJKZXONZYIXJNZUVBXICYDYELUAZKZYCKZGZUVCXOUVBUVIXJXIUVGGZJKZUVCUVBCEVHZUVGEVHZQEVIHZUVAQZUVIUVKNUVBUVLUVMXTUVLUVAXTEECVJZUVLXTXGUVPYOECVKZUPZEECVLUPUFXTUVMUVAXTEEUVGVJZUVMXTUVGXFHZUVSXTYLYFUVTUUGUUTEYDYEVMVNEUVGVKUPEEUVGVLUPUFVOUVBUVNUVAUVNUVBVPUTZXTUVAUMZVOZEJCUVGVIXIVQVNUVBUVJYHXJJUVBUVJXIYDGZYGLKZYHUVBYDEVHZYEEVHZQUVOUVJUWENUVBUWFUWGXTUWFUVAXTEEYDVJZUWFXTYLUWHUUGEYDVKUPEEYDVLUPUFXTUWGUVAXTEEYEVJZUWGXTYFUWIUUTEYEVKZUPZEEYEVLUPUFVOUWCELYDYEVIXIVQVNUVBUWDXKYGLUVBUWDXIRGZXIYBGZJKZXKUVBREVHZYBEVHZQUVOUWDUWNNUVBUWOUWPXTUWOUVAXTEERVJZUWOXTRXFHZUWQUWRXTEEVRUHEHUWREVSVTEWAWBUTERVKUPEERVLUPUFXTUWPUVAXTXHUWPUUCEBEWCUPUFVOUWCEJRYBVIXIVQVNUVBUWLXIUWMBJUVBUVAUWLXINUWBXIWDUPUVBXHUVAUWMBNXTXHUVAUUCUFZUWBEBXIEWEVNWFWGWHWGWIWGUVBUVIXIEXOSZTZGZXOUVBXIUVHUXAXTUVHUXANUVABUVHECYDUUDUVHUNWJUFWKUVBXOEHZUVAUXBXONXTUXCUVAXTUVPXHUXCUVRUUCEEBCWLZVNZUFZUWBEXOXIEWEVNWGWMUVBXJEHZYHEHZUXCUVDUVEWNUVBUVPUVAUXGXTUVPUVAUVRUFUWBEEXICWLVNUVBXKEHZYGEHZUXHUVBUVAXHUXIUWBUWSXIBWOVNUVBUWIUVAUXJXTUWIUVAUWKUFUWBEEXIYEWLVNXKYGWPVNUXFXJYHXOWQVGWRWSWTXRYKDYEXFXLYENZXQYJAEUXKXPYIXJUXKXNYHXOMUXKXMYGXKLXIXLYEXAWIWHXBXCXDVNXE $.
 
   ${
-    gaalioulem1.1 $e |- ( ph -> F e. ( Poly ` ZZ ) ) $.
-    gaalioulem1.2 $e |- ( ph -> X e. ZZ ) $.
-    gaalioulem1.3 $e |- ( ph -> Y e. NN ) $.
+    gplyrem.1 $e |- ( ph -> F : CC --> CC ) $.
+    gplyrem.2 $e |- ( ph -> E. n e. NN0 E. a e. ( CC ^m ( 0 ... n ) ) A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) $.
+    gplyrem.3 $e |- ( ph -> T e. CC ) $.
+  gplyrem $p |- ( ph -> E. q e. ( CC ^m CC ) ( E. n e. NN0 E. a e. ( CC ^m ( 0 ... n ) ) A. z e. CC ( q ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) /\ A. x e. CC ( F ` x ) = ( ( ( x - T ) x. ( q ` x ) ) + ( F ` T ) ) ) ) $=
+    ( cv cfv cmin co cmul caddc wceq cc wral cply wrex cc0 cfz cexp csu cmap
+    cn0 wa wcel wss ssid a1i gcoply gplyrema sylc wf simpl plyf syl cnex
+    elmap sylibr 0cnd gplyco simpr jca reximi2 )
+    ABMZGNZVJDOPZVJHMZNZQPZDGNZRPZSZBTUAZHTUBNZUCZCMZVMNZUDFMZUEPZEMZIMZNZWBWFUFPZQPZEUGZSZCTUAZITWEUHPZUCZFUIUCZVSUJZHTTUHPZUCAGVTUKDTUKWAACTEFGIJKTTULATUMUNUOLBDGHUPUQVSWQHVTWRVMVTUKZVSUJZVMWRUKZWQWTTTVMURZXAWTWSXBWSVSUSZTVMUTVATTVMVBVBVCVDWTWPVSWTCTEFVMIXCWTVEVFWSVSVGVHVHVIVA $.
+  $}
+
+  ${
+    gaalioulem1.1 $e |- ( ph -> F : CC --> CC ) $.
+    gaalioulem1.2 $e |- ( ph -> E. n e. NN0 E. a e. ( ZZ ^m ( 0 ... n ) ) A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) $.
+    gaalioulem1.3 $e |- ( ph -> X e. ZZ ) $.
+    gaalioulem1.4 $e |- ( ph -> Y e. NN ) $.
   gaalioulem1 $p |- ( ph -> ( ( Y ^ ( deg ` F ) ) x. ( F ` ( X / Y ) ) ) e. ZZ ) $=
-    ( cdiv co cfv cdgr cexp cmul cz cc cply wcel wf plyf syl zcnd nncnd
-    nnne0d divcld ffvelcdmd cn0 dgrcl expcld mulcomd aalioulem1 eqeltrrd )
-    ACDHIZBJZDBKJZLIZMIUOUMMINAUMUOAOOULBABNPJZQZOOBRENBSTACDACFUAADGUBZADGUCUDUEADUNURAUQUNUFQENBUGTUHUIABCDEFGUJUK $.
+    ( cdiv co cfv cdgr cexp cmul cz cc cply wcel wf gcoplyz plyf syl zcnd
+    nncnd nnne0d divcld ffvelcdmd cn0 dgrcl expcld mulcomd aalioulem1
+    eqeltrrd )
+    AFGMNZEOZGEPOZQNZRNVAUSRNSAUSVAATTUREAESUAOZUBZTTEUCABCDEHIJUDZSEUEUFAFGAFKUGAGLUHZAGLUIUJUKAGUTVEAVCUTULUBVDSEUMUFUNUOAEFGVDKLUPUQ $.
   $}
 
   ${
-    gplyzre.1 $e |- ( ph -> F e. ( Poly ` ZZ ) ) $.
-    gplyzre.2 $e |- ( ph -> A e. RR ) $.
+    gplyzre.1 $e |- ( ph -> F : CC --> CC ) $.
+    gplyzre.2 $e |- ( ph -> E. n e. NN0 E. a e. ( ZZ ^m ( 0 ... n ) ) A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) $.
+    gplyzre.3 $e |- ( ph -> A e. RR ) $.
   gplyzre $p |- ( ph -> ( F ` A ) e. RR ) $=
-    ( cr cres cfv wcel wceq fvres syl cply wf cz wss cc zssre ax-resscn plyss
-    mp2an sseli plyreres ffvelcdmd eqeltrrd )
-    ABCFGZHZBCHZFABFIUGUHJEBFCKLAFFBUFACFMHZIZFFUFNACOMHZIUJDUKUICOFPFQPUKUIPRSOFTUAUBLCUCLEUDUE $.
-  $}
-
-  ${
-    gplyreeq.1 $e |- ( ph -> F e. ( Poly ` ZZ ) ) $.
-    gplyreeq.2 $e |- ( ph -> G : RR --> RR ) $.
-    gplyreeq.3 $e |- ( ph -> A. x e. RR ( G ` x ) = ( F ` x ) ) $.
-  gplyreeq $p |- ( ph -> G = ( F |` RR ) ) $=
-    ( cr cres ffnd cc wfn wss cz cply cfv wcel wf plyf syl ax-resscn fnssres
-    sylancl cv wa wceq r19.21bi fvres adantl eqtr4d eqfnfvd )
-    ABHDCHIZAHHDFJACKLHKMULHLAKKCACNOPQKKCRENCSTJUAKHCUBUCABUDZHQZUEUMDPZUMCPZUMULPZAUOUPUFBHGUGUNUQUPUFAUMHCUHUIUJUK $.
-  $}
-
-  ${
-    gplyrecn.1 $e |- ( ph -> F e. ( Poly ` ZZ ) ) $.
-    gplyrecn.2 $e |- ( ph -> G : RR --> RR ) $.
-    gplyrecn.3 $e |- ( ph -> A. x e. RR ( G ` x ) = ( F ` x ) ) $.
-  gplyrecn $p |- ( ph -> ( G |` RR ) e. ( RR -cn-> RR ) ) $=
-    ( cr cres ccncf co wcel wf cc wss wb ax-resscn gplyreeq cz cply cfv plycn
-    syl wi rescncf ax-mp eqeltrd cncfcdm sylancr mpbird gcncfres )
-    ADHIHHJKZLDULLZAUMHHDMZFAHNOZDHNJKZLUMUNPQADCHIZUPABCDEFGRACNNJKZLZUQUPLZACSTUALUSESCUBUCUOUSUTUDQNNHCUEUFUCUGHNHDUHUIUJAHDFUKUJ $.
-  $}
-
-  ${
-    gplyredvres.1 $e |- ( ph -> F e. ( Poly ` ZZ ) ) $.
-    gplyredvres.2 $e |- ( ph -> G : RR --> RR ) $.
-    gplyredvres.3 $e |- ( ph -> A. x e. RR ( G ` x ) = ( F ` x ) ) $.
-  gplyredvres $p |- ( ph -> ( RR _D G ) = ( ( CC _D F ) |` RR ) ) $=
-    ( cr cdv co cres cc gplyreeq oveq2d wf cdm wss wceq cz cply cfv wcel plyf
-    syl ax-resscn a1i dvply2 fdmd sseqtrrd dvcnre syl2anc eqtrd )
-    AHDIJHCHKZIJZLCIJZHKZADUMHIABCDEFGMNALLCOZHUOPZQUNUPRACSTUAZUBZUQESCUCUDAHLURHLQAUEUFALLUOAUOLTUAZUBZLLUOOAUTVBESCUGUDLUOUCUDUHUICUJUKUL $.
-  $}
-
-  ${
-    gplyredvf.1 $e |- ( ph -> F e. ( Poly ` ZZ ) ) $.
-    gplyredvf.2 $e |- ( ph -> G : RR --> RR ) $.
-    gplyredvf.3 $e |- ( ph -> A. x e. RR ( G ` x ) = ( F ` x ) ) $.
-  gplyredvf $p |- ( ph -> ( RR _D G ) : RR --> RR ) $=
-    ( cr cdv co cdm wf wss ssid dvfre sylancl cc cres cply cfv wcel cz dvply2
-    syl plyf ax-resscn fssres gplyredvres feq1d mpbird fdmd feq2d mpbid )
-    AHDIJZKZHUNLZHHUNLAHHDLHHMUPFHNHDOPAUOHHUNAHQUNAHQUNLHQQCIJZHRZLZAQQUQLZHQMUSAUQQSTZUAZUTACUBSTUAVBEUBCUCUDQUQUEUDUFQQHUQUGPAHQUNURABCDEFGUHUIUJUKULUM $.
-  $}
-
-  ${
-    gplyredv.1 $e |- ( ph -> F e. ( Poly ` ZZ ) ) $.
-    gplyredv.2 $e |- ( ph -> G : RR --> RR ) $.
-    gplyredv.3 $e |- ( ph -> A. x e. RR ( G ` x ) = ( F ` x ) ) $.
-  gplyredv $p |- ( ph -> RR C_ dom ( RR _D G ) ) $=
-    ( cr cdv co cdm wceq wss gplyredvf fdmd eqimss2 syl )
-    AHDIJZKZHLHSMAHHRABCDEFGNOHSPQ $.
-  $}
-
-  ${
-    gplyredvcn.1 $e |- ( ph -> F e. ( Poly ` ZZ ) ) $.
-    gplyredvcn.2 $e |- ( ph -> G : RR --> RR ) $.
-    gplyredvcn.3 $e |- ( ph -> A. x e. RR ( G ` x ) = ( F ` x ) ) $.
-  gplyredvcn $p |- ( ph -> ( ( RR _D G ) |` RR ) e. ( RR -cn-> RR ) ) $=
-    ( cr cdv co cres ccncf wcel wf gplyredvf cc wss wb ax-resscn gplyredvres
-    cply cfv cz dvply2 syl plycn wi rescncf ax-mp eqeltrd cncfcdm sylancr
-    mpbird gcncfres )
-    AHDIJZHKHHLJZMUOUPMZAUQHHUONZABCDEFGOZAHPQZUOHPLJZMUQURRSAUOPCIJZHKZVAABCDEFGTAVBPPLJZMZVCVAMZAVBPUAUBZMZVEACUCUAUBMVHEUCCUDUEPVBUFUEUTVEVFUGSPPHVBUHUIUEUJHPHUOUKULUMAHUOUSUNUM $.
+    ( cr cres cfv wcel wceq fvres syl cply wf cz gcoplyz wss cc zssre
+    ax-resscn plyss mp2an sseli plyreres ffvelcdmd eqeltrrd )
+    ACFKLZMZCFMZKACKNUMUNOJCKFPQAKKCULAFKRMZNZKKULSAFTRMZNUPABDEFGHIUAUQUOFTKUBKUCUBUQUOUBUDUETKUFUGUHQFUIQJUJUK $.
   $}
 
   ${
@@ -4340,28 +3215,37 @@ $d k z $.  $d k ph $.  $d k N $.  $d k K $.  $d k D $.  $d k E $.  $d z B $.
   $}
 
   ${
-    grootsiso.1 $e |- ( ph -> F e. ( Poly ` ZZ ) ) $.
-    grootsiso.2 $e |- ( ph -> N e. NN ) $.
-    grootsiso.3 $e |- ( ph -> ( deg ` F ) = N ) $.
-    grootsiso.4 $e |- ( ph -> A e. RR ) $.
+    grootsiso.1 $e |- ( ph -> F : CC --> CC ) $.
+    grootsiso.2 $e |- ( ph -> E. n e. NN0 E. a e. ( ZZ ^m ( 0 ... n ) ) A. z e. CC ( F ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) ) $.
+    grootsiso.3 $e |- ( ph -> N e. NN ) $.
+    grootsiso.4 $e |- ( ph -> ( deg ` F ) = N ) $.
+    grootsiso.5 $e |- ( ph -> A e. RR ) $.
   grootsiso $p |- ( ph -> E. d e. RR ( 0 < d /\ A. r e. RR ( ( ( abs ` ( A - r ) ) <_ d /\ ( F ` r ) = 0 ) -> r = A ) ) ) $=
     ( cc0 cv clt wbr cmin co cabs cfv cle wceq wi ccnv csn cima wral wa cr
-    wrex cfn wcel chash cdgr cz cply c0p wne nnne0d eqnetrd fveq2 dgr0 eqtrdi
-    necon3i syl eqid fta1 syl2anc simpld cdm cc wss cnvimass a1i wf plyf fdmd
-    sseqtrd recnd gfiniso simpr simplr simpllr simprd jca wfn wb ffnd
-    ad3antrrr fniniseg mpbird rsp sylc mpd ex ralrimiva nfra1 r19.21 sylib
-    anim2d reximdv )
-    AKFLZMNZBELZOPZQRZWTSNZXBBTZUAZECUBZKUCZUDZUEZUFZFUGUHXAXEXBCRZKTZUFZXFUAZEUGUEZUFZFUGUHABXJEFAXJUIUJZXJUKRZCULRZSNZACUMUNRZUJZCUOUPZXSYBUFGAYAKUPYEAYADKIADHUQURCUOYAKCUOTYAUOULRKCUOULUSUTVAVBVCXJUMCXJVDVEVFVGAXJCVHZVIXJYFVJACXIVKVLAVIVICAYDVIVICVMZGUMCVNZVCZVOVPABJVQVRAXLXRFUGAXKXQXAAXKXPUAZEUGUEXKXQUAAYJEUGAXBUGUJZUFZXKXPYLXKUFZXOXFYMXOUFZXEXFYNXEXNYMXOVSZVGYNXKXBXJUJZXGYLXKXOVTYNYPXBVIUJZXNUFZYNYQXNYNXBAYKXKXOWAVQYNXEXNYOWBWCYNCVIWDZYPYRWEAYSYKXKXOAVIVICYIWFWGVIKXBCWHVCWIXGEXJWJWKWLWMWMWNXKXPEUGXGEXJWOWPWQWRWSWL $.
+    wrex cfn wcel chash cdgr cz cply c0p wne gcoplyz nnne0d eqnetrd fveq2
+    dgr0 eqtrdi necon3i syl eqid fta1 syl2anc simpld cdm cc wss cnvimass a1i
+    wf plyf fdmd sseqtrd recnd gfiniso simpr simplr simpllr simprd jca wfn wb
+    ffnd ad3antrrr fniniseg mpbird rsp sylc mpd ex ralrimiva nfra1 r19.21
+    sylib anim2d reximdv )
+    APJQZRSZCHQZTUAZUBUCZXFUDSZXHCUEZUFZHFUGZPUHZUIZUJZUKZJULUMXGXKXHFUCZPUEZUKZXLUFZHULUJZUKZJULUMACXPHJAXPUNUOZXPUPUCZFUQUCZUDSZAFURUSUCZUOZFUTVAZYEYHUKABDEFIKLVBZAYGPVAYKAYGGPNAGMVCVDFUTYGPFUTUEYGUTUQUCPFUTUQVEVFVGVHVIXPURFXPVJVKVLVMAXPFVNZVOXPYMVPAFXOVQVRAVOVOFAYJVOVOFVSZYLURFVTZVIZWAWBACOWCWDAXRYDJULAXQYCXGAXQYBUFZHULUJXQYCUFAYQHULAXHULUOZUKZXQYBYSXQUKZYAXLYTYAUKZXKXLUUAXKXTYTYAWEZVMUUAXQXHXPUOZXMYSXQYAWFUUAUUCXHVOUOZXTUKZUUAUUDXTUUAXHAYRXQYAWGWCUUAXKXTUUBWHWIUUAFVOWJZUUCUUEWKAUUFYRXQYAAVOVOFYPWLWMVOPXHFWNVIWOXMHXPWPWQWRWSWSWTXQYBHULXMHXPXAXBXCXDXEWR $.
   $}
 
   ${
-    galgroot.1 $e |- ( ph -> A e. AA ) $.
-  galgroot $p |- ( ph -> E. f e. ( CC ^m CC ) ( ( f e. ( Poly ` ZZ ) /\ ( deg ` f ) e. NN ) /\ ( f ` A ) = 0 ) ) $=
+    galgroota.1 $e |- ( ph -> A e. AA ) $.
+  galgroota $p |- ( ph -> E. f e. ( CC ^m CC ) ( ( f e. ( Poly ` ZZ ) /\ ( deg ` f ) e. NN ) /\ ( f ` A ) = 0 ) ) $=
     ( vg cv cfv cc0 wceq cz cply c0p csn cdif wrex wcel cdgr cn wa cc cmap co
     caa elaa sylib simprd wf simplr eldifi syl plyf cnex elmap sylibr wne
     eldifsni simpld ad2antrr simpr dgrnznn syl22anc jca eleq1 fveq2 eleq1d
     anbi12d fveq1 eqeq1d rspcev syl2anc ex rexlimdva mpd )
     ABEFZGZHIZEJKGZLMZNZOZCFZVQPZWAQGZRPZSZBWAGZHIZSZCTTUAUBZOZABTPZVTABUCPZWKVTSZDBEUDZUEZUFAVPWJEVSAVNVSPZSZVPWJWQVPSZVNWIPZVNVQPZVNQGZRPZSZVPSZWJWRTTVNUGZWSWRWTXEWRWPWTAWPVPUHZVNVQVRUIZUJZJVNUKUJTTVNULULUMUNWRXCVPWRWTXBXHWRWTVNLUOZWKVPXBXHWRWPXIXFVNVQLUPUJAWKWPVPAWKVTWOUQURWQVPUSZBVNJUTVAVBXJVBWHXDCVNWIWAVNIZWEXCWGVPXKWBWTWDXBWAVNVQVCXKWCXARWAVNQVDVEVFXKWFVOHBWAVNVGVHVFVIVJVKVLVM $.
+  $}
+
+  ${
+    galgroot.1 $e |- ( ph -> A e. AA ) $.
+  galgroot $p |- ( ph -> E. f e. ( CC ^m CC ) ( ( E. n e. NN0 E. a e. ( ZZ ^m ( 0 ... n ) ) A. z e. CC ( f ` z ) = sum_ k e. ( 0 ... n ) ( ( a ` k ) x. ( z ^ k ) ) /\ ( deg ` f ) e. NN ) /\ ( f ` A ) = 0 ) ) $=
+    ( cv cz cply cfv wcel cdgr cn wa cc0 wceq cc cmap co wrex cfz cexp cmul
+    csu wral cn0 galgroota id 0z a1i gplyco anim1i reximi syl )
+    ADIZJKLZMZUQNLZOMZPZCUQLZQRZPZDSSTUAZUBBIZUQLZQFIZUCUAZEIZGIZLZVGVKUDUAZUEUAZEUFZRZBSUGZGJVJTUAZUBZFUHUBZVAPZVDPZDVFUBACDHUIVEWCDVFVBWBVDUSWAVAUSBJEFUQGUSUJQJMUSUKULUMUNUNUOUP $.
   $}
 
   ${
@@ -6467,6 +5351,56 @@ $d x y Z $.  $d x y O $.  $d j O $.
     ( cr c1 cfz co cxp cmap wcel crefld cmdat cfv cc0 wne cmat cinvr ccnfld
     wceq wa simpl simpr gminvcre ex )
     ACDBEFZUDGZHFZIZAUDJKFZLZMNZAUDJOFPLLAUDQOFPLLRUGUJSABUGUJTUGUJUAUBUC $.
+
+$}
+
+${
+$( Functions combined at each point: values and domains of oF, of two
+   functions and of a function and a constant. $)
+
+  gofval $p |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) /\ ( C e. A /\ C e. B ) ) -> ( ( F oF R G ) ` C ) = ( ( F ` C ) R ( G ` C ) ) ) $=
+    ( wcel wa cr wf w3a cin cof co cfv wceq simp3 elin sylibr simp2 simpld
+    ffnd simprd simp1 eqid eqidd ofval mpdan )
+    AGIZBHIZJZAKELZBKFLZJZCAIZCBIZJZMZCABNZIZCEFDOPQCEQZCFQZDPRUTUSVBUMUPUSSCABTUAUTABVCVDDVAEFGHCUTAKEUTUNUOUMUPUSUBZUCUDUTBKFUTUNUOVEUEUDUTUKULUMUPUSUFZUCUTUKULVFUEVAUGUTUQJVCUHUTURJVDUHUIUJ $.
+
+  gofdm $p |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) ) -> dom ( F oF R G ) = ( dom F i^i dom G ) ) $=
+    ( wcel wa cr wf cof co cdm cin simpr simpld ffnd simprd simpl eqid offn
+    fndmd fdmd ineq12d eqtr4d )
+    AFHZBGHZIZAJDKZBJEKZIZIZDECLZMZNABOZDNZENZOUMUPUOUMABCUPDEFGUMAJDUMUJUKUIULPZQZRUMBJEUMUJUKUSSZRUMUGUHUIULTZQUMUGUHVBSUPUAUBUCUMUQAURBUMAJDUTUDUMBJEVAUDUEUF $.
+
+  gofcval1 $p |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> ( ( ( dom F X. { D } ) oF R F ) ` C ) = ( D R ( F ` C ) ) ) $=
+    ( wcel cr wf wa cdm csn cxp cof co cfv simpl simprd fdmd xpeq1d oveq1d
+    fveq1d wceq simpr simpld ffnd eqidd ofc1 mpdan eqtrd )
+    AFGZAHEIZJZCHGZBAGZJZJZBEKZCLZMZEDNZOZPBAUSMZEVAOZPZCBEPZDOZUQBVBVDUQUTVCEVAUQURAUSUQAHEUQUKULUMUPQZRZSTUAUBUQUOVEVGUCUQUNUOUMUPUDZRUQACVFDEFHBUQUKULVHUEUQUNUOVJUEUQAHEVIUFUQUOJVFUGUHUIUJ $.
+
+  gofcval2 $p |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> ( ( F oF R ( dom F X. { D } ) ) ` C ) = ( ( F ` C ) R D ) ) $=
+    ( wcel cr wf wa cdm csn cxp cof co cfv simpl simprd fdmd xpeq1d oveq2d
+    fveq1d wceq simpr simpld ffnd eqidd ofc2 mpdan eqtrd )
+    AFGZAHEIZJZCHGZBAGZJZJZBEEKZCLZMZDNZOZPBEAUSMZVAOZPZBEPZCDOZUQBVBVDUQUTVCEVAUQURAUSUQAHEUQUKULUMUPQZRZSTUAUBUQUOVEVGUCUQUNUOUMUPUDZRUQACVFDEFHBUQUKULVHUEUQUNUOVJUEUQAHEVIUFUQUOJVFUGUHUIUJ $.
+
+  gofcdm1 $p |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> dom ( ( dom F X. { D } ) oF R F ) = dom F ) $=
+    ( wcel cr wf w3a cdm csn cxp cof co simp2 fdmd xpeq1d oveq1d dmeqd wfn
+    simp3 fnconstg syl ffnd simp1 inidm offn fndmd eqtrd eqtr4d )
+    AEFZAGDHZBGFZIZDJZBKZLZDCMZNZJZAUOUNUTAUPLZDURNZJAUNUSVBUNUQVADURUNUOAUPUNAGDUKULUMOZPZQRSUNAVBUNAACAVADEEUNUMVAATUKULUMUAABGUBUCUNAGDVCUDUKULUMUEZVEAUFUGUHUIVDUJ $.
+
+  gofcdm2 $p |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> dom ( F oF R ( dom F X. { D } ) ) = dom F ) $=
+    ( wcel cr wf w3a cdm csn cxp cof co simp2 fdmd xpeq1d oveq2d dmeqd ffnd
+    wfn simp3 fnconstg syl simp1 inidm offn fndmd eqtrd eqtr4d )
+    AEFZAGDHZBGFZIZDDJZBKZLZCMZNZJZAUOUNUTDAUPLZURNZJAUNUSVBUNUQVADURUNUOAUPUNAGDUKULUMOZPZQRSUNAVBUNAACADVAEEUNAGDVCTUNUMVAAUAUKULUMUBABGUCUDUKULUMUEZVEAUFUGUHUIVDUJ $.
+
+  gofn $p |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) ) -> ( F oF R G ) Fn ( A i^i B ) ) $=
+    ( wcel wa cr wf cin simpr simpld ffnd simprd simpl eqid offn )
+    AFHZBGHZIZAJDKZBJEKZIZIZABCABLZDEFGUFAJDUFUCUDUBUEMZNOUFBJEUFUCUDUHPOUFTUAUBUEQZNUFTUAUIPUGRS $.
+
+  gofcfn1 $p |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> ( ( dom F X. { D } ) oF R F ) Fn A ) $=
+    ( wcel cr wf w3a cdm csn cxp cof co wfn simp3 fnconstg syl simp2 ffnd
+    simp1 inidm offn fdmd xpeq1d oveq1d fneq1d mpbird )
+    AEFZAGDHZBGFZIZDJZBKZLZDCMZNZAOAUNLZDUPNZAOULAACAURDEEULUKURAOUIUJUKPABGQRULAGDUIUJUKSZTUIUJUKUAZVAAUBUCULAUQUSULUOURDUPULUMAUNULAGDUTUDUEUFUGUH $.
+
+  gofcfn2 $p |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> ( F oF R ( dom F X. { D } ) ) Fn A ) $=
+    ( wcel cr wf w3a cdm csn cxp cof co wfn simp2 ffnd simp3 fnconstg syl
+    simp1 inidm offn fdmd xpeq1d oveq2d fneq1d mpbird )
+    AEFZAGDHZBGFZIZDDJZBKZLZCMZNZAODAUNLZUPNZAOULAACADUREEULAGDUIUJUKPZQULUKURAOUIUJUKRABGSTUIUJUKUAZVAAUBUCULAUQUSULUOURDUPULUMAUNULAGDUTUDUEUFUGUH $.
 
 $}
 

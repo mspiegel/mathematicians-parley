@@ -1,7 +1,6 @@
 module
 
 public import Counting
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.GroupWithZero.Defs
 public import Mathlib.Algebra.Order.GroupWithZero.Basic
 public import Mathlib.Data.Int.Interval
@@ -19,9 +18,9 @@ public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Core
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
@@ -40,7 +39,7 @@ public section
 namespace Parley.Proofs.Hammack.CentralBinomialEven.CentralBinomialEven
 
 theorem central_binomial_even (n : ℤ) (hH1 : 0 < n) :
-    Even (LeanBridges.Counting.choose (2 * n) n : ℤ) := by
+    (2 : ℤ) ∣ (LeanBridges.Counting.choose (2 * n) n : ℤ) := by
   -- 1. mun:nat-minus-one n := 2n
   have s1 : 0 ≤ 2 * n - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := 2 * n) (mul_pos (by norm_num) (hH1)))
   -- 2. inequalities, from H1
@@ -62,7 +61,7 @@ theorem central_binomial_even (n : ℤ) (hH1 : 0 < n) :
   have s8 : (LeanBridges.Counting.choose (2 * n) n : ℤ) * n = 2 * (LeanBridges.Counting.choose (2 * n - 1) (n - 1) : ℤ) * n := by linear_combination s6
   -- 9. mun:multiply-cancel a := C(2n, n), b := 2·C(2n − 1, n − 1), c := n, from H1, 8
   have s9 : (LeanBridges.Counting.choose (2 * n) n : ℤ) = 2 * (LeanBridges.Counting.choose (2 * n - 1) (n - 1) : ℤ) := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_cancel (a := (LeanBridges.Counting.choose (2 * n) n : ℤ)) (b := 2 * (LeanBridges.Counting.choose (2 * n - 1) (n - 1) : ℤ)) (c := n) s8 hH1.ne')
-  -- 10. def:even n := C(2n, n), from 9
-  exact ((Parley.Items.Stdlib.Divisibility.def_even (n := (LeanBridges.Counting.choose (2 * n) n : ℤ)))).mpr ⟨(LeanBridges.Counting.choose (2 * n - 1) (n - 1) : ℤ), s9⟩
+  -- 10. mun:even-form n := C(2n, n), from 9
+  exact ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := (LeanBridges.Counting.choose (2 * n) n : ℤ)))).mpr ⟨(LeanBridges.Counting.choose (2 * n - 1) (n - 1) : ℤ), s9⟩
 
 end Parley.Proofs.Hammack.CentralBinomialEven.CentralBinomialEven

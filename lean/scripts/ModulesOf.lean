@@ -20,7 +20,8 @@ Each line of `<asked>` is a JSON object with a `kind` and a `key`:
   modules of its syntax kinds and of the constants it names, and of a
   term's those it uses once elaborated;
 * `command` and a declaration: the modules of its syntax kinds and of the
-  constants it uses once elaborated.
+  constants it uses once elaborated. An `imported` beside it is the text
+  of the generated modules it imports, elaborated first and not asked of.
 
 Each line of `<answers>` is the same object with the `modules` found, or
 with an `error` where a sample does not parse. Lean's own `Init` and
@@ -88,18 +89,29 @@ def elaborated (env : Environment) (stx : Syntax) : IO NameSet := do
   catch _ =>
     return {}
 
+/-- The environment after commands, elaborated in order, so that each
+theorem's proof is there to read when it is read, not a task still
+running; or the first error they give. -/
+def elaborate (env : Environment) (commands : String) :
+    IO (Except String Environment) := do
+  let opts := ({} : Options).setBool `Elab.async false
+  let (after, log) ← Lean.Elab.process commands env opts
+  if log.hasErrors then
+    let first ← (log.toList.find? (·.severity == .error)).mapM (·.toString)
+    return .error (first.getD "it does not elaborate")
+  return .ok after
+
 /-- The constants a declaration uses, its statement and its proof as Lean
 elaborates them, `simp`'s lemmas and the instances its types take
 included: a record's own proof, which names little of what it uses. -/
 def declared (env : Environment) (command : String) : IO (Except String NameSet) := do
-  -- Elaborated in order, so that each theorem's proof is there to read
-  -- when it is read, not a task still running.
-  let opts := ({} : Options).setBool `Elab.async false
-  let (after, log) ← Lean.Elab.process command env opts
-  if log.hasErrors then
-    let first ← (log.toList.find? (·.severity == .error)).mapM (·.toString)
-    return .error (first.getD "it does not elaborate")
-  let added := after.constants.map₂.foldl (fun (s : NameSet) n _ => s.insert n) {}
+  let after ← match ← elaborate env command with
+    | .ok after => pure after
+    | .error e => return .error e
+  -- Only what the command adds: a generated module it imports, elaborated
+  -- into `env` before it, is asked of where it is a module of its own.
+  let added := after.constants.map₂.foldl
+    (fun (s : NameSet) n _ => if env.contains n then s else s.insert n) {}
   let used := added.foldl (init := ({} : NameSet)) fun s n =>
     match after.find? n with
     | some info =>
@@ -122,12 +134,18 @@ def modulesTaught (env : Environment) (ext : Array Taught) (names : NameSet) : A
   let all := (modulesOf env names ++ teaching).filter (!builtIn ·)
   (all.foldl (fun (s : NameSet) m => s.insert m) {}).toArray.qsort Name.lt
 
-/-- The modules a key names, or why it names none. -/
-def modulesFor (env : Environment) (ext : Array Taught) (kind key : String) :
-    IO (Except String (Array Name)) := do
+/-- The modules a key names, or why it names none; a command's after the
+generated modules it imports, `imported`, are elaborated. -/
+def modulesFor (env : Environment) (ext : Array Taught) (kind key : String)
+    (imported : Option String) : IO (Except String (Array Name)) := do
   if kind == "const" then
     return .ok (modulesTaught env ext (({} : NameSet).insert key.toName))
   if kind == "command" then
+    let env ← match imported with
+      | none => pure env
+      | some text => match ← elaborate env text with
+        | .ok after => pure after
+        | .error e => return .error s!"the modules it imports: {e}"
     let kinds := match Parser.runParserCategory env `command key with
       | .ok stx => getSyntaxNodeKinds stx
       | .error _ => {}
@@ -143,16 +161,21 @@ def modulesFor (env : Environment) (ext : Array Taught) (kind key : String) :
 /-- The answer line for one asked line. -/
 def answer (env : Environment) (ext : Array Taught) (line : String) :
     IO String := do
-  let asked : Except String (String × String) := do
+  let asked : Except String (String × String × Option String) := do
     let j ← Json.parse line
-    return (← j.getObjValAs? String "kind", ← j.getObjValAs? String "key")
+    let imported := (j.getObjValAs? String "imported").toOption
+    return (← j.getObjValAs? String "kind", ← j.getObjValAs? String "key", imported)
   match asked with
   | .error e => return (Json.mkObj [("line", line), ("error", e)]).compress
-  | .ok (kind, key) =>
-    let found := match ← modulesFor env ext kind key with
+  | .ok (kind, key, imported) =>
+    let found := match ← modulesFor env ext kind key imported with
       | .ok ms => ("modules", toJson (ms.map toString))
       | .error e => ("error", toJson e)
-    return (Json.mkObj [("kind", kind), ("key", key), found]).compress
+    let given : List (String × Json) := match imported with
+      | some text => [("imported", toJson text)]
+      | none => []
+    let keyed : List (String × Json) := [("kind", toJson kind), ("key", toJson key)]
+    return (Json.mkObj (keyed ++ given ++ [found])).compress
 
 unsafe def main (args : List String) : IO UInt32 := do
   let [asked, answers] := args

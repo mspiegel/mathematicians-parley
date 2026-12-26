@@ -7,28 +7,31 @@
 //! written, a letter a define written out binds being one the page as read
 //! does not.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::{iter, slice};
 
 use indexmap::IndexMap;
 
 use super::record::{
-    AlgebraMade, CheckedTheorem, IdentityDropped, OrderFact, ReadWithout, ShownBy,
-    SuppliedBy, Unfolded,
+    AlgebraMade, BoundInside, CheckedTheorem, IdentityDropped, OrderFact, ReadWithout,
+    ShownBy, SuppliedBy, Unfolded,
 };
 use super::CheckedCorpus;
 use crate::citing::bounds::PartBounds;
 use crate::citing::finite::{FiniteBy, FiniteSets, Making};
-use crate::citing::{finite, number_sets, Group, Introduced, Want};
+use crate::citing::{finite, library_functions, number_sets, Group, Introduced, Want};
 use crate::corpus::proof::{Hypothesis, Intro};
-use crate::corpus::{Record, RecordKind, Theorem};
+use crate::corpus::{define_parts, DefineParts, Record, RecordKind, Theorem};
 use crate::formula::node::ByShape;
 use crate::formula::notation_id::NotationId;
 use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node};
 use crate::matching::{Binding, Context, Defined, Definitions, SubstitutionPlaces};
-use crate::notations::{BICONDITIONAL, EQUALS};
+use crate::notations::{APPLICATION, BICONDITIONAL, EQUALITY, EQUALS, PROPERTY_OF};
+use crate::outcome::Built;
 use crate::sorts::introduction::{Form, Introduction};
+use crate::sorts::TYPING;
 use crate::{citing, matching};
 
 /// A phrase a define gives, `c is a counting ahead through k`: its slots
@@ -38,8 +41,10 @@ use crate::{citing, matching};
 /// its statement the notion, `=` or `↔`, and what it is: a graph is no
 /// structure a backend can name its notions on (`docs/LEAN.md`, "Graphs").
 pub struct Phrase {
-    slots: Vec<Symbol>,
-    meaning: Node,
+    /// The letters in its slots, in the order its holes stand.
+    pub slots: Vec<Symbol>,
+    /// What it means, its slots free.
+    pub meaning: Node,
     /// The graph the definition's `let` line names, whose letters in the
     /// meaning, the E of deg(x) = |{a ∈ E : x is incident with a}|, are the
     /// page's own graph's where it is written out.
@@ -94,7 +99,9 @@ pub fn record_graphs(records: &[Record]) -> IndexMap<String, GraphLetters> {
 fn supplied_written(by: &mut super::record::SuppliedBy, out: &impl Fn(&Node) -> Node) {
     match by {
         SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => at.write_out(out),
-        SuppliedBy::Through { carrier, member } => {
+        SuppliedBy::Through {
+            carrier, member, ..
+        } => {
             supplied_written(carrier, out);
             supplied_written(member, out);
         }
@@ -177,10 +184,18 @@ pub fn written_out(
         return None;
     }
     let graph = graph_letters(&thm.hypotheses, &thm.path);
-    let out = |n: &Node| {
+    let domains = theorem_domains(thm, rec);
+    let out_apart = |n: &Node, apart: &BTreeSet<String>| {
         let n = matching::expand(n, &rules);
-        phrases_written(&n, &phrases, &checked.grammar, graph.as_ref(), 8)
+        let writing = Writing {
+            phrases: &phrases,
+            grammar: &checked.grammar,
+            graph: graph.as_ref(),
+            domains: &domains,
+        };
+        phrases_written(&n, &writing, apart, 8)
     };
+    let out = |n: &Node| out_apart(n, &BTreeSet::new());
     let binding =
         |b: &Binding| -> Binding { b.iter().map(|(k, v)| (*k, out(v))).collect() };
     let mut written = rec.clone();
@@ -190,6 +205,7 @@ pub fn written_out(
         names.retain(|name| !rules.contains_key(name));
     }
     written.defines_read.retain(|_, names| !names.is_empty());
+    written.page_as_read = Some(rec.page.clone());
     written.page = super::record::PageReading::new(
         rec.page
             .entries()
@@ -342,6 +358,16 @@ pub fn written_out(
     {
         at.write_out(&out);
     }
+    // The line that says a function's argument is in its domain, which is
+    // `the domain of f′` where no line types f′ (`citations::functions_put`).
+    for applied in written.functions_put.values_mut().flatten() {
+        if let super::record::DomainSaid::Line { at, .. }
+        | super::record::DomainSaid::Introduced(at)
+        | super::record::DomainSaid::TakenFrom(at) = &mut applied.said
+        {
+            at.write_out(&out);
+        }
+    }
     for part in written.joined_claim.values_mut().flatten() {
         *part = out(part);
     }
@@ -393,7 +419,12 @@ pub fn written_out(
     // defines out makes the start what the putting makes, s(t) < 10 of
     // `s(t) = (t + 1) mod 10` put into (t + 1) mod 10 < 10, the line is the
     // claim as written out, and there is no place to put at. One whose
-    // places are not found so is left out, as one never recorded.
+    // places are not found so is left out, as one never recorded. The two,
+    // and the equation's sides they are found by, are written out with their
+    // bound letters apart from every name in either and in the equation, so
+    // a phrase's bound letter is the same in all: f′(c) written out is a map
+    // binding L, which what the putting makes writes apart from a letter L
+    // beside it, and the side f′(c) is found there only written so too.
     let substitution_written = |s: &mut super::record::Substituted| -> bool {
         let [left, right] = s.equation.children() else {
             return false;
@@ -403,8 +434,11 @@ pub fn written_out(
             true => left,
         };
         let made = matching::put_at_places(&s.start, &s.put.places, now);
-        let (start, made) = (out(&s.start), out(&made));
-        let (left, right) = (out(left), out(right));
+        let mut apart = s.start.names();
+        apart.extend(made.names());
+        apart.extend(s.equation.names());
+        let (start, made) = (out_apart(&s.start, &apart), out_apart(&made, &apart));
+        let (left, right) = (out_apart(left, &apart), out_apart(right, &apart));
         let put = match matching::substitution_places(&start, &made, &left, &right) {
             Some(put) => put,
             None if matching::alike_top(&start, &made, ctx) => SubstitutionPlaces {
@@ -579,10 +613,19 @@ fn read_without_written(
             let mut shown = was.shown.clone();
             shown.nodes_mut(&mut |n| *n = out(n));
             Some(IdentityDropped {
+                bound: was.bound.clone(),
                 at: d.at,
                 dropped: d.dropped,
                 left: d.left,
                 shown,
+                bound_inside: was
+                    .bound_inside
+                    .iter()
+                    .map(|b| BoundInside {
+                        letter: b.letter.clone(),
+                        fact: out(&b.fact),
+                    })
+                    .collect(),
             })
         })
         .collect();
@@ -629,6 +672,7 @@ fn finite_by_written(why: &FiniteBy, out: &impl Fn(&Node) -> Node) -> FiniteBy {
             Making::Powerset(w) => Making::Powerset(boxed(w)),
             Making::Builder(w) => Making::Builder(boxed(w)),
             Making::Image(w) => Making::Image(boxed(w)),
+            Making::Mapped(w) => Making::Mapped(boxed(w)),
             Making::Coset(w) => Making::Coset(boxed(w)),
             Making::Applied(name) => Making::Applied(name.clone()),
             Making::Functions(a, b) => Making::Functions(boxed(a), boxed(b)),
@@ -654,7 +698,9 @@ pub fn library_phrases(
         };
         let graph = graph_letters(&r.hypotheses, &r.path);
         for read in groups.iter().flat_map(|g| &g.gives) {
-            if let Some((notation, phrase)) = phrase_of(read, graph.clone()) {
+            if let Some((notation, phrase)) =
+                phrase_of(read, graph.clone(), states_one_value(r))
+            {
                 out.insert(notation, phrase);
             }
         }
@@ -664,27 +710,71 @@ pub fn library_phrases(
 
 /// An item's group with each phrase in it written out as its meaning, as a
 /// theorem's page is (`written_out`); `graph` is the graph the item's own
-/// `let` line names.
+/// `let` line names, and `typed` its function-type lines.
 pub fn group_written(
     group: &Group,
     phrases: &IndexMap<NotationId, Phrase>,
     grammar: &Grammar,
     graph: Option<&GraphLetters>,
+    typed: &[Want],
 ) -> Group {
-    let out = |n: &Node| phrases_written(n, phrases, grammar, graph, 8);
-    Group {
-        wants: group
-            .wants
-            .iter()
-            .map(|w| Want {
-                tree: out(&w.tree),
-                ..w.clone()
-            })
-            .collect(),
-        gives: group.gives.iter().map(out).collect(),
-        functions: group.functions.clone(),
-        identities: group.identities.clone(),
+    let mut domains = DomainLetters::new();
+    for t in typed {
+        typed_domain(&t.tree, &mut domains);
     }
+    let writing = Writing {
+        phrases,
+        grammar,
+        graph,
+        domains: &domains,
+    };
+    let out = |n: &Node| phrases_written(n, &writing, &BTreeSet::new(), 8);
+    let wants: Vec<Want> = group
+        .wants
+        .iter()
+        .map(|w| Want {
+            tree: out(&w.tree),
+            ..w.clone()
+        })
+        .collect();
+    let gives: Vec<Node> = group.gives.iter().map(out).collect();
+    // A phrase's meaning may apply a library function the item's own words
+    // do not, the exp of "g has integer moments": it is no more a letter of
+    // the item than one its words apply.
+    let own = group.free_names(&grammar.binders());
+    let mut functions = group.functions.clone();
+    functions.extend(
+        wants
+            .iter()
+            .map(|w| &w.tree)
+            .chain(&gives)
+            .flat_map(|t| library_functions(t, grammar))
+            .filter(|f| !own.contains(f)),
+    );
+    Group {
+        wants,
+        gives,
+        functions,
+        identities: group.identities.clone(),
+        defines: group.defines,
+    }
+}
+
+/// A term with each phrase in it written out as its meaning, as an item's
+/// group is (`group_written`): the value of a rule of a symbol given by
+/// recursion, `(f⁽ᵏ⁾)′` as the map the derivative's define gives.
+pub fn tree_written(
+    node: &Node,
+    phrases: &IndexMap<NotationId, Phrase>,
+    grammar: &Grammar,
+) -> Node {
+    let writing = Writing {
+        phrases,
+        grammar,
+        graph: None,
+        domains: &DomainLetters::new(),
+    };
+    phrases_written(node, &writing, &BTreeSet::new(), 8)
 }
 
 /// What each group of each item says of its terms, its phrases written out
@@ -704,16 +794,16 @@ pub fn item_facts(
             continue;
         };
         let graph = graphs.get(full);
-        let typed: Vec<Node> = function_types
-            .get(full)
-            .into_iter()
-            .flatten()
-            .map(|t| t.tree.clone())
-            .collect();
+        let lines = function_types.get(full).map_or(&[][..], Vec::as_slice);
+        let typed: Vec<Node> = lines.iter().map(|t| t.tree.clone()).collect();
         let facts = read
             .iter()
             .map(|g| {
-                group_facts(&group_written(g, phrases, grammar, graph), &typed, ctx)
+                group_facts(
+                    &group_written(g, phrases, grammar, graph, lines),
+                    &typed,
+                    ctx,
+                )
             })
             .collect();
         out.insert(full.clone(), facts);
@@ -784,6 +874,7 @@ fn phrase_meanings(
         .filter(|r| written_where_used(r))
     {
         let graph = graph_letters(&r.hypotheses, &r.path);
+        let value_phrase = states_one_value(r);
         for written in r.stated() {
             let Ok(sentence) = written.formula() else {
                 continue;
@@ -791,7 +882,9 @@ fn phrase_meanings(
             let Some(Ok(read)) = rec.items.get(&sentence) else {
                 continue;
             };
-            if let Some((notation, phrase)) = phrase_of(read, graph.clone()) {
+            if let Some((notation, phrase)) =
+                phrase_of(read, graph.clone(), value_phrase)
+            {
                 out.insert(notation, phrase);
             }
         }
@@ -799,15 +892,59 @@ fn phrase_meanings(
     out
 }
 
+/// The phrase a define's definition record gives, from its statement as
+/// read, as a theorem's page writes it out (`phrase_meanings`); None for any
+/// other record or statement. Both backends write a phrase out from this.
+pub fn define_phrase(r: &Record, read: &Node) -> Option<(NotationId, Phrase)> {
+    if r.kind != RecordKind::Definition || r.phrase.is_none() {
+        return None;
+    }
+    phrase_of(
+        read,
+        graph_letters(&r.hypotheses, &r.path),
+        states_one_value(r),
+    )
+}
+
+/// Whether a record is a define's phrase whose one statement, where it is
+/// an equation, gives the value the phrase names. A symbol given by
+/// recursion states one equation for each rule, and is no phrase written
+/// out.
+fn states_one_value(r: &Record) -> bool {
+    r.phrase.is_some() && r.conclusions.len() == 1
+}
+
+/// Whether a definition record is a define's phrase naming a value, `the
+/// average of a and b = (a + b)/2`, as the library read its statement
+/// (`library_phrases`): written out where it stands, a claim citing it is
+/// one term on both sides.
+pub fn names_value(r: &Record, groups: &Groups) -> bool {
+    let full = format!("{}/{}", r.module(), r.name);
+    let Some(Some(groups)) = groups.get(&full) else {
+        return false;
+    };
+    states_one_value(r)
+        && groups
+            .iter()
+            .flat_map(|g| &g.gives)
+            .any(|read| read.notation() == EQUALITY)
+}
+
 /// The phrase a definition's statement gives, `P(c, k) ↔ meaning` of a
-/// phrase whose slots are letters, or `deg(x) = term` of a graph's notion,
-/// by its notation; None for any other statement. `graph` is the graph the
-/// definition's `let` line names.
-fn phrase_of(read: &Node, graph: Option<GraphLetters>) -> Option<(NotationId, Phrase)> {
+/// phrase whose slots are letters, `the average of a and b = meaning` of a
+/// define's phrase naming a value (`value_phrase`), or `deg(x) = term` of a
+/// graph's notion, by its notation; None for any other statement. `graph`
+/// is the graph the definition's `let` line names.
+fn phrase_of(
+    read: &Node,
+    graph: Option<GraphLetters>,
+    value_phrase: bool,
+) -> Option<(NotationId, Phrase)> {
     let [phrase, meaning] = read.children() else {
         return None;
     };
     let defines = read.notation() == BICONDITIONAL
+        || (value_phrase && read.notation() == EQUALITY)
         || (graph.is_some() && read.spelling() == EQUALS);
     if !defines || phrase.is_name() || !phrase.children().iter().all(Node::is_name) {
         return None;
@@ -822,17 +959,76 @@ fn phrase_of(read: &Node, graph: Option<GraphLetters>) -> Option<(NotationId, Ph
     ))
 }
 
+/// The letters each function's domain is written with, by the function's
+/// name: a, b and c of `f : (a, b) ∖ {c} → ℝ`.
+type DomainLetters = IndexMap<String, BTreeSet<String>>;
+
+/// What `phrases_written` writes phrases out by.
+struct Writing<'w> {
+    phrases: &'w IndexMap<NotationId, Phrase>,
+    grammar: &'w Grammar,
+    graph: Option<&'w GraphLetters>,
+    domains: &'w DomainLetters,
+}
+
+/// The letters of each function type `said` states, put in `out`.
+fn typed_domain(said: &Node, out: &mut DomainLetters) {
+    for typing in said.walk() {
+        let (true, [function, domain, ..]) =
+            (TYPING.contains(&typing.notation()), typing.children())
+        else {
+            continue;
+        };
+        out.entry(function.text().to_string())
+            .or_default()
+            .extend(domain.names().iter().map(|n| n.to_string()));
+    }
+}
+
+/// The letters the domain of each function of the theorem is written with:
+/// of one a line types, and of one a define gives by its rule.
+fn theorem_domains(thm: &Theorem, rec: &CheckedTheorem) -> DomainLetters {
+    let mut out = DomainLetters::new();
+    for (_, said) in rec.page.entries() {
+        typed_domain(said, &mut out);
+    }
+    for d in &thm.defines {
+        let Built(DefineParts::One(said)) = define_parts(&d.text) else {
+            continue;
+        };
+        for p in &said.params {
+            let written = d.domain(p);
+            for set in written.sentences().iter().filter_map(|s| rec.page.get(s)) {
+                out.entry(said.name.clone())
+                    .or_default()
+                    .extend(set.names().iter().map(|n| n.to_string()));
+            }
+        }
+    }
+    out
+}
+
 /// The tree with each phrase written out as its meaning at what fills its
 /// slots, the meaning's own letters kept apart from what is put in. A
 /// graph's notion is written out only where `graph`, the page's own, is
-/// there for the letters of the definition's graph to be.
+/// there for the letters of the definition's graph to be. The meaning's
+/// bound letters are also kept apart from the names in `apart`
+/// (`matching::substitute_apart_from`), and from the letters the domain of a
+/// function put in is written with (`Writing::domains`): f′ of f on (a, b) ∖
+/// {c} speaks of the domain of f, which a backend writes out as that set, so
+/// the meaning binds no c of its own.
 fn phrases_written(
     node: &Node,
-    phrases: &IndexMap<NotationId, Phrase>,
-    grammar: &Grammar,
-    graph: Option<&GraphLetters>,
+    writing: &Writing,
+    apart: &BTreeSet<String>,
     depth: usize,
 ) -> Node {
+    let Writing {
+        phrases,
+        grammar,
+        graph,
+        domains,
+    } = *writing;
     if depth == 0 {
         return node.clone();
     }
@@ -848,20 +1044,60 @@ fn phrases_written(
             {
                 put.insert(slot, value);
             }
-            let at =
-                matching::substitute_apart_by(&p.meaning, &put, &grammar.binders());
-            return phrases_written(&at, phrases, grammar, graph, depth - 1);
+            let mut kept = apart.clone();
+            for name in node.names() {
+                kept.extend(
+                    domains
+                        .get(&name.to_string())
+                        .into_iter()
+                        .flatten()
+                        .cloned(),
+                );
+            }
+            let at = matching::substitute_apart_from(
+                &p.meaning,
+                &put,
+                &grammar.binders(),
+                &kept,
+            );
+            return phrases_written(&at, writing, apart, depth - 1);
         }
     }
     if node.children().is_empty() {
         return node.clone();
     }
-    node.with_children(
+    let written = node.with_children(
         node.children()
             .iter()
-            .map(|c| phrases_written(c, phrases, grammar, graph, depth))
+            .map(|c| phrases_written(c, writing, apart, depth))
             .collect(),
-    )
+    );
+    rule_applied(&written, grammar, apart).unwrap_or(written)
+}
+
+/// A rule applied to a value, as its body at the value: a phrase's x(n),
+/// with the file's function s put for x by its rule, is s(n) written out,
+/// as `matching::expand` writes the page's own s(n). None for any other
+/// term.
+fn rule_applied(
+    node: &Node,
+    grammar: &Grammar,
+    apart: &BTreeSet<String>,
+) -> Option<Node> {
+    let (APPLICATION, [rule, value]) = (node.notation(), node.children()) else {
+        return None;
+    };
+    let (PROPERTY_OF, [body]) = (rule.notation(), rule.children()) else {
+        return None;
+    };
+    let mut put = Binding::new();
+    put.insert(rule.text(), value.clone());
+    Some(matching::substitute_apart_from(
+        body,
+        &put,
+        &grammar.binders(),
+        apart,
+    ))
 }
 
 /// The definition's graph letters the meaning uses, each put as the page's

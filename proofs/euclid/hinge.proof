@@ -231,7 +231,7 @@ theorem hinge
            mun:between-collinear R := A, S := B, T := B′, from 23.2
 
     23.8.  B′ is on line AB
-           def:on-line P := B′, from H7, 23.7
+           def:on-line P := B′, from 23.7
 
     23.9.  C is not on line AB
            mun:triangle-not-on-line P := C, Q := A, R := B, from H7

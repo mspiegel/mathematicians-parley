@@ -20,9 +20,9 @@ use crate::corpus::Intro;
 use crate::formula::Node;
 use crate::matching;
 use crate::notations::{
-    EMPTY_SET, FUNCTION_TYPE, INTEGER_RANGE, IS_AN_INTEGER_POLYNOMIAL, IS_A_POLYNOMIAL,
-    LISTED_FOUR, LISTED_THREE, LISTED_TWO, LOGICAL_NOT, MEMBERSHIP, NUMBER_SYSTEMS,
-    ONE_TO_ONE, ONE_TO_ONE_ONTO, ONTO, POLYNOMIALS, POWERSET, SINGLETON, SUBGROUP,
+    EMPTY_SET, FUNCTION_TYPE, INTEGER_RANGE, LISTED_FOUR, LISTED_THREE, LISTED_TWO,
+    LOGICAL_NOT, MEMBERSHIP, NUMBER_SYSTEMS, ONE_TO_ONE, ONE_TO_ONE_ONTO, ONTO,
+    POWERSET, SINGLETON, SUBGROUP,
 };
 use crate::outcome::Route;
 use crate::rules;
@@ -236,21 +236,6 @@ pub fn introduces_function(
     Some((f.text().to_string(), ty))
 }
 
-/// The letter a fact `p is a polynomial` introduces, a function from ℂ to
-/// ℂ; None for any other fact. The page's words are read as the membership
-/// p ∈ (the polynomials), or as the notation itself.
-pub fn introduces_polynomial(node: &Node) -> Option<String> {
-    match (node.notation(), node.children()) {
-        (IS_A_POLYNOMIAL | IS_AN_INTEGER_POLYNOMIAL, [p]) if p.is_name() => {
-            Some(p.text().to_string())
-        }
-        (MEMBERSHIP, [p, set]) if p.is_name() && set.notation() == POLYNOMIALS => {
-            Some(p.text().to_string())
-        }
-        _ => None,
-    }
-}
-
 /// The letter a fact `k ∈ {a, …, b}` introduces, an integer between the
 /// range's ends (`citing::introduction`); None for any other fact.
 pub fn range_letter(node: &Node) -> Option<String> {
@@ -305,20 +290,6 @@ fn introduces_in_set(writer: &Writer, node: &Node) -> Option<InSet> {
     };
     if !letter.is_name() || writer.letters.contains_key(letter.text().as_str()) {
         return None;
-    }
-    // p is a polynomial: a function from ℂ to ℂ, and the line that it is
-    // one of set.mm's polynomials (`sets::polynomial_claim`). Ahead of the
-    // memberships below, as the page's words read as p ∈ (the polynomials).
-    if introduces_polynomial(node).is_some() {
-        return Some(InSet {
-            letter: letter.text().to_string(),
-            ty: LetterType::function(
-                super::templates::Num::Complex,
-                super::templates::Num::Complex,
-            ),
-            fact: Fact::Line,
-            domain: None,
-        });
     }
     match (node.notation(), rest) {
         // x ∈ {1, 2} of numbers: a number of the type that holds them all.
@@ -767,7 +738,7 @@ pub fn binders(
                     )));
             if integer {
                 writer.integers.push(super::expr::SaidInteger {
-                    term: writer.grammar.print(term),
+                    term: term.clone(),
                     proof: super::tactics::hyp(&a.name),
                     ty: super::templates::Num::Int,
                     value: None,

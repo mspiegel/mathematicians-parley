@@ -1,7 +1,9 @@
 import definition         stdlib/divisibility/divides
 import definition         stdlib/divisibility/even
+import mundane theorem    stdlib/divisibility/even-form
 import mundane theorem    stdlib/divisibility/even-or-odd
 import definition         stdlib/divisibility/odd
+import mundane theorem    stdlib/divisibility/odd-form
 
 theorem eight-divides-odd-square
   note        Write n = 2k + 1, so n² − 1 = 4k(k + 1). Either k is even, k = 2j,
@@ -11,7 +13,7 @@ theorem eight-divides-odd-square
   then 8 divides n² − 1
 
 1.  k ∈ ℤ. n = 2k + 1.
-    obtain k: def:odd, from H2
+    obtain k: mun:odd-form, from H2
 
 2.  n² − 1 = 4·(k·(k + 1))
     calculation
@@ -28,7 +30,7 @@ theorem eight-divides-odd-square
     assume k is even                                                  (C1)
 
     4.1.  j ∈ ℤ. k = 2j.
-          obtain j: def:even n := k, from C1
+          obtain j: mun:even-form n := k, from C1
 
     4.2.  n² − 1 = 4·(2j·(2j + 1))
           substitute k = 2j (line 4.1) into line 2
@@ -45,7 +47,7 @@ theorem eight-divides-odd-square
     assume k is odd                                                   (C2)
 
     4.5.  j ∈ ℤ. k = 2j + 1.
-          obtain j: def:odd n := k, from C2
+          obtain j: mun:odd-form n := k, from C2
 
     4.6.  n² − 1 = 4·((2j + 1)·((2j + 1) + 1))
           substitute k = 2j + 1 (line 4.5) into line 2

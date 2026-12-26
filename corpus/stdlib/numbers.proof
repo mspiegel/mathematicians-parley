@@ -1,5 +1,8 @@
 import definition         stdlib/numbers/conj
 
+define irrational: x is irrational means x ∈ ℝ and x ∉ ℚ               (D0)
+       reads x is a real number that is not rational
+
 mundane theorem abs-bounds
   note        |x| is x or −x, whichever is not negative, so it is at least
               both.
@@ -90,3 +93,16 @@ mundane theorem sum-with-conjugate-real
 
 5.  z + conj(z) ∈ ℝ
     substitute z + conj(z) = 2a (line 3) into line 4
+
+mundane theorem abs-difference-swap
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  then |x − y| = |y − x|
+
+1.  x − y = −(y − x)
+    algebra
+
+2.  |x − y| = |y − x|
+    calculation
+      |x − y| = |−(y − x)|      substitute line 1
+              = |y − x|         mun:abs-negative x := y − x

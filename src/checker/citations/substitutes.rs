@@ -8,9 +8,11 @@ use crate::checker::record::{FirstAt, Substituted, SubstitutedInto, TakenCase};
 use crate::citing::Implication;
 use crate::citing::{part_at, ExistsLetter};
 use crate::corpus::proof;
+use crate::corpus::proof::RowsMet;
+use crate::corpus::Justification;
 use crate::matching;
 use crate::matching::{Flip, Meeting, SubstitutionPlaces};
-use crate::notations::SUBSET_OF;
+use crate::notations::{FUNCTIONS_FROM, FUNCTION_TYPE, SUBSET_OF};
 
 /// A `substitute` claims the line it puts its equation into with one side
 /// put for the other at some of the places it stands, or with no line to
@@ -32,6 +34,135 @@ pub fn check_substitutes(
             }
         }
     }
+}
+
+/// The two sides of an equation a row's reason says, each a pattern whose
+/// `letters` a citation gives values for: none for a line of the page.
+struct ReasonSides {
+    left: Node,
+    right: Node,
+    letters: BTreeSet<String>,
+}
+
+impl ReasonSides {
+    /// Whether the change `was = now` is this equation, its sides either
+    /// way round.
+    fn meet(&self, change: &page::RowChange, known: &Known) -> bool {
+        let sites = IndexSet::new();
+        let fits = |pattern: &Node, ground: &Node, binding: &Binding| {
+            match_tree(pattern, ground, binding, &self.letters, &sites, known.ctx)
+        };
+        let way = |first: &Node, second: &Node| {
+            fits(first, &change.was, &Binding::new())
+                .and_then(|b| fits(second, &change.now, &b))
+                .is_some()
+        };
+        way(&self.left, &self.right) || way(&self.right, &self.left)
+    }
+}
+
+/// How far out each row of each `substitute` step reads the change it
+/// makes (`RowsMet`): of the one term where the row parts from the row
+/// above and the terms enclosing it (`page::row_changes`), the first whose
+/// sides are the sides of an equation the row's reason says, a line it
+/// substitutes or an item it cites. A row whose reason says no such
+/// equation, a method's, reads the one term, and so does one whose terms
+/// meet none: what is wrong there is the row's reason check's to say.
+pub fn rows_met(thm: &Theorem, known: &Known, library: &Library) -> RowsMet {
+    let mut out = RowsMet::default();
+    let unmet = RowsMet::default();
+    for step in &thm.steps {
+        let Some(Ok(rows)) = proof::substitute_rows(&step.just, &thm.path, &unmet)
+        else {
+            continue;
+        };
+        let read = |w: &Written| known.read_as_written(&w.formula().ok()?);
+        for pair in rows.windows(2) {
+            let (above, row) = (&pair[0], &pair[1]);
+            let Some(reason) = &row.reason else {
+                continue;
+            };
+            let Ok(by) = &reason.by else {
+                continue;
+            };
+            let (Some(start), Some(made)) = (read(&above.formula), read(&row.formula))
+            else {
+                continue;
+            };
+            let ladder = page::row_changes(&start, &made, known.env.g);
+            if ladder.len() < 2 {
+                continue;
+            }
+            let at = reason_as_step(step, reason, by);
+            let sides = reason_sides(&at, by, known, library);
+            let met = ladder
+                .iter()
+                .position(|change| sides.iter().any(|s| s.meet(change, known)));
+            if let Some(up) = met.filter(|&up| up > 0) {
+                out.up.insert(row.line, up);
+            }
+        }
+    }
+    out
+}
+
+/// The equations a row's reason `by`, read as the step `at`, says: the one
+/// it writes, those the line it substitutes says, or those the item it
+/// cites concludes, its letters free. None for any other reason.
+fn reason_sides(
+    at: &Step,
+    by: &Justification,
+    known: &Known,
+    library: &Library,
+) -> Vec<ReasonSides> {
+    let equation = |e: &Node, letters: &BTreeSet<String>| match e.children() {
+        [left, right] if known.ctx.equations.contains(&e.notation()) => {
+            Some(ReasonSides {
+                left: left.clone(),
+                right: right.clone(),
+                letters: letters.clone(),
+            })
+        }
+        _ => None,
+    };
+    let none = BTreeSet::new();
+    if let Some(item) = by.cited_item() {
+        let Some(groups) = library.groups(&by.item(&item)) else {
+            return Vec::new();
+        };
+        return groups
+            .iter()
+            .flat_map(|g| {
+                let letters = g.letters(&g.gives);
+                g.gives
+                    .iter()
+                    .filter_map(|e| equation(e, &letters))
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+    }
+    if !by.head.is(Method::Substitute) {
+        return Vec::new();
+    }
+    if let Some(written) = &by.equation {
+        return known
+            .whole_as_written(written)
+            .and_then(|e| equation(&e, &none))
+            .into_iter()
+            .collect();
+    }
+    let Some(Source::At(place)) = &by.source else {
+        return Vec::new();
+    };
+    let scope = known.scope(at);
+    let Some(stated) = scope.get(place.named()).filter(|st| known.reads(st)) else {
+        return Vec::new();
+    };
+    known
+        .says(stated)
+        .iter()
+        .filter_map(|s| equation(&s.written, &none))
+        .collect()
 }
 
 /// A `substitute` step read against its equation and what it is put into:
@@ -353,7 +484,7 @@ pub fn substitutions(
         // A row or link stands inside its step, whose requires lines say
         // what it rests on as the step's check reads them: a row dropping
         // `− 0` from F(x) − 0 rests on the step's `requires F(x) ∈ ℝ`.
-        let rows = chain_reasons(&step.just, &thm.path)
+        let rows = chain_reasons(&step.just, &thm.path, known.rows_met())
             .into_iter()
             .filter_map(|req| {
                 let by = req.by.as_ref().ok()?;
@@ -583,7 +714,10 @@ pub fn row_substitutions(
 /// makes the aim only as `Known::alike_how` meets the two, an identity
 /// element it leaves dropped, `1·x` written `x`, the aim written turned
 /// round, `c ≡ b` of `b ≡ c`, or a listed set's members in another order:
-/// the side put for at every place it stands. A place the page writes in
+/// the side put for at every place it stands. An equation written turned
+/// round is first tried as `start` is, turned back, so that the side may be
+/// put for at some of its places there too: b = 5 put into `a + b = c + b`
+/// makes `c + 5 = a + b`. A place the page writes in
 /// another order of the parts of a notation that stands in no order, |BA|
 /// for the side |AB|, is a place all the same; a backend turns it first.
 pub(super) fn put_found(
@@ -598,6 +732,17 @@ pub(super) fn put_found(
     };
     matching::substitution_places(start, aim, left, right)
         .map(|put| (put, Meeting::default()))
+        .or_else(|| {
+            let [first, second] = aim.children() else {
+                return None;
+            };
+            if !known.ctx.equations.contains(&aim.notation()) {
+                return None;
+            }
+            let back = aim.with_children(vec![second.clone(), first.clone()]);
+            let put = matching::substitution_places(start, &back, left, right)?;
+            Some((put, known.alike_how(&back, aim)?))
+        })
         .or_else(|| {
             [(left, right, false), (right, left, true)]
                 .into_iter()
@@ -651,7 +796,9 @@ pub(super) fn step_row_substitutions(
     library: &Library,
     known: &Known,
 ) -> Vec<(usize, Substituted)> {
-    let Some(Ok(rows)) = proof::substitute_rows(&step.just, &thm.path) else {
+    let Some(Ok(rows)) =
+        proof::substitute_rows(&step.just, &thm.path, known.rows_met())
+    else {
         return Vec::new();
     };
     let read = |w: &Written| known.read_as_written(&w.formula().ok()?);
@@ -738,8 +885,8 @@ pub fn check_obtained(
 /// item it cites gives there. A definition that unfolds gives the existence
 /// the step claims, which the elaborator reaches from the claim. The claim's
 /// first sentences are the memberships, one for each name: one written
-/// `x ∈ S` is compared with the "there is"'s, and one a notation spells its
-/// own way (`f : X → Y`, `C ⊆ A`) is the elaborator's to read. The sentences
+/// `x ∈ S`, `C ⊆ A` or `f : X → Y` is compared with the "there is"'s, and one
+/// a notation spells another way is the elaborator's to read. The sentences
 /// after them are the body, compared with its parts in any order. Each is
 /// compared as one formula (`Known::alike`).
 pub fn check_obtained_claims(
@@ -1056,8 +1203,9 @@ pub(super) fn obtained_reading(
         return None; // `check_formulas` says it does not read
     };
     // Each membership claimed meets the one the "there is" gives, `X ⊆ A`
-    // the other form of `X ∈ 𝒫A`; one its notation spells otherwise, `f :
-    // X → Y`, is the elaborator's to read.
+    // the other form of `X ∈ 𝒫A` and `f : X → Y` of membership in the
+    // functions from X to Y; one a notation spells otherwise is the
+    // elaborator's to read.
     for (
         ExistsLetter {
             name: letter,
@@ -1069,12 +1217,21 @@ pub(super) fn obtained_reading(
         let member = bound_in(letter, domain, library.env.g);
         let member = substitute_apart(&member, &put, &library.ctx);
         let meeting = meets(claimed, &member);
-        let compared = match claimed.notation() {
-            MEMBERSHIP => true,
-            SUBSET => domain.notation() == POWERSET,
-            _ => false,
+        // The type the "there is" gives a function, in the claim's form.
+        let typed = match (claimed.notation(), domain.notation(), domain.children()) {
+            (FUNCTION_TYPE, FUNCTIONS_FROM, [from, to]) => {
+                let typed = vec![(*letter).clone(), from.clone(), to.clone()];
+                let typed = page::made_by_name(library.env.g, FUNCTION_TYPE, typed);
+                Some(substitute_apart(&typed, &put, &library.ctx))
+            }
+            _ => None,
         };
-        let missed = compared && meeting.is_none();
+        let missed = match (&typed, claimed.notation()) {
+            (Some(typed), _) => meeting.is_none() && meets(claimed, typed).is_none(),
+            (None, MEMBERSHIP) => meeting.is_none(),
+            (None, SUBSET) => domain.notation() == POWERSET && meeting.is_none(),
+            (None, _) => false,
+        };
         reading.memberships.push(meeting);
         if missed {
             // Said as the claim's sentence spells a membership, as `there is
@@ -1085,7 +1242,7 @@ pub(super) fn obtained_reading(
                     let part = page::made(library.env.g, SUBSET_OF, part);
                     substitute_apart(&part, &put, &library.ctx)
                 }
-                _ => member,
+                _ => typed.unwrap_or(member),
             };
             reading.faults.push((
                 step.line,

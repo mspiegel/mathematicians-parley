@@ -107,18 +107,12 @@ theorem am_gm_power (n : ℤ) (hH1 : 0 < n) (a : ℤ → ℝ) (hH3 : ∀ k : ℤ
       -- 1.14. mun:sum-nonneg a := 1, b := j, from 1.8
       have s1_14 : (∑ k ∈ Finset.Icc (1 : ℤ) j, (a k : ℝ)) ≥ 0 := by exact (Parley.Items.Stdlib.Sums.mun_sum_nonneg (t := a) (a := (1 : ℤ)) (b := j) s1_8)
       -- 1.15. mun:quotient-nonneg, from D2, K1, 1.14
-      have s1_15 : A ≥ 0 := by
-        simp only [hD2] at ⊢
-        push_cast at ⊢
-        (have h := (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := ∑ k ∈ Finset.Icc (1 : ℤ) j, (a k : ℝ)) (y := (j : ℝ)) s1_14 (by exact_mod_cast lt_of_lt_of_le zero_lt_one hK1)); push_cast at h; exact h)
+      have s1_15 : A ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := ∑ k ∈ Finset.Icc (1 : ℤ) j, (a k : ℝ)) (y := (j : ℝ)) s1_14 (by exact_mod_cast lt_of_lt_of_le zero_lt_one hK1))
       -- 1.16. mun:sum-nonneg a := 1, b := j + 1, from 1.9
       have s1_16 : (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (a k : ℝ)) ≥ 0 := by exact (Parley.Items.Stdlib.Sums.mun_sum_nonneg (t := a) (a := (1 : ℤ)) (b := j + 1) s1_9)
       -- 1.17. mun:quotient-nonneg, from D3, 1.16
       have r147_2 : 0 < j + 1 := by linarith only [lt_of_lt_of_le zero_lt_one hK1]
-      have s1_17 : B ≥ 0 := by
-        simp only [hD3] at ⊢
-        push_cast at ⊢
-        (have h := (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := ∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (a k : ℝ)) (y := (j : ℝ) + 1) s1_16 (by exact_mod_cast gt_iff_lt.mpr r147_2)); push_cast at h; exact h)
+      have s1_17 : B ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := ∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (a k : ℝ)) (y := (j : ℝ) + 1) s1_16 (by exact_mod_cast gt_iff_lt.mpr r147_2))
       -- 1.18. mun:le-cases, from 1.15
       have s1_18 : 0 < A ∨ 0 = A := by exact ((Parley.Items.Stdlib.Numbers.mun_le_cases (x := (0 : ℝ)) (y := A))).mp s1_15
       -- 1.19. cases, from 1.18
@@ -127,9 +121,7 @@ theorem am_gm_power (n : ℤ) (hH1 : 0 < n) (a : ℤ → ℝ) (hH3 : ∀ k : ℤ
         · skip
           set r : ℝ := B / A with hD4
           -- 1.19.1. mun:quotient-nonneg, from C3, D4, 1.17
-          have s1_19_1 : r ≥ 0 := by
-            simp only [hD4] at ⊢
-            exact (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := B) (y := A) s1_17 hC3)
+          have s1_19_1 : r ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := B) (y := A) s1_17 hC3)
           -- 1.19.2. inequalities, from 1.19.1
           have s1_19_2 : r - 1 ≥ -1 := by linarith only [s1_19_1]
           -- 1.19.3. thm:bernoulli-inequality x := r − 1, n := j + 1, from 1.19.2

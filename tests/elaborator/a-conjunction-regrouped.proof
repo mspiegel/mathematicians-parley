@@ -1,0 +1,22 @@
+theorem a-conjunction-regrouped
+  note        A restate whose claim groups the parts of a conjunction
+              otherwise than the line it cites is put together part by
+              part, as a join is.
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  assume x > 0 and (y > 0 and x < y)                                  (H3)
+  then (x > 0 and y > 0) and x < y
+
+1.  (x > 0 and y > 0) and x < y
+    restate H3
+
+theorem a-chain-beside-a-conjunct-regrouped
+  note        A chain is its conjunction in brackets, so the conjunction
+              written out beside the same conjunct is grouped otherwise.
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  assume y ≠ 0 and 0 < x < 1                                          (H3)
+  then y ≠ 0 and 0 < x and x < 1
+
+1.  y ≠ 0 and 0 < x and x < 1
+    restate H3

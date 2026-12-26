@@ -9,7 +9,7 @@ use crate::checker::record::{Besides, MetTrees, OrSide, StatedAt, SuppliedPart};
 use crate::citing::{Implication, SaidOnceFact};
 use crate::corpus::proof;
 use crate::formula::ByShape;
-use crate::matching::{expand, Definitions, Meeting, Reading, Unfolds};
+use crate::matching::{alike_how, expand, Definitions, Meeting, Reading, Unfolds};
 use crate::notations::{DISJUNCTION, FUNCTIONS_FROM};
 use crate::{citing, matching};
 
@@ -203,13 +203,16 @@ impl<'a> Suppliers<'a> {
         for carrier in facts {
             let sought = subset_member(carrier, fact, known.ctx);
             for member in facts.iter().chain(sought.as_ref()) {
+                // The type is what carries the membership, whichever of the
+                // two the step names first.
                 let pair = [carrier.clone(), member.clone()];
-                let carried = function_values(&pair, known.env, &known.sorts)
-                    .iter()
-                    .any(&alike_fact)
-                    || subset_carries(carrier, member, fact, self.reading())
-                    || for_all_carries(carrier, member, fact, self.reading());
-                if !carried {
+                let carried = types_a_function(carrier)
+                    && function_values(&pair, known.env, &known.sorts)
+                        .iter()
+                        .any(&alike_fact)
+                    || subset_carries(carrier, member, fact, self.reading());
+                let each = for_all_carries(carrier, member, fact, self.reading());
+                if !carried && each.is_none() {
                     continue;
                 }
                 // The member said by a line, or by the claim's own "for all".
@@ -218,6 +221,7 @@ impl<'a> Suppliers<'a> {
                     return Some(SuppliedBy::Through {
                         carrier: Box::new(c),
                         member: Box::new(m),
+                        meeting: each,
                     });
                 }
             }
@@ -295,9 +299,28 @@ impl<'a> Suppliers<'a> {
         })
     }
 
-    /// Where `fact`, in its standard form, stands on a line: one the step
-    /// names, a requires line, a `let` line that says it once, or the
-    /// said-once walk's reason. None where no line says it.
+    /// `Through` where a line's "for all" gives `fact` at a letter a binder
+    /// runs over a set, `members` the memberships the binders give: K + j ∈ ℕ
+    /// of "for all j ∈ ℕ₀, K + j ∈ ℕ", under "for all j ∈ ℕ₀". None where no
+    /// line does.
+    pub(super) fn at_bound_letter(
+        &self,
+        fact: &Node,
+        members: &[Node],
+    ) -> Option<SuppliedBy> {
+        self.parts.facts.iter().find_map(|carrier| {
+            let (member, meeting) = members.iter().find_map(|m| {
+                Some((m, for_all_carries(carrier, m, fact, self.reading())?))
+            })?;
+            let letter = member.children().first()?.text().to_string();
+            Some(SuppliedBy::Through {
+                carrier: Box::new(self.said(carrier)?),
+                member: Box::new(SuppliedBy::Bound { letter }),
+                meeting: Some(meeting),
+            })
+        })
+    }
+
     /// Where a requires line the citation reads says `fact`, placed as a
     /// line the step cites is (`requires_at`): a sentence of it, a part, or
     /// what it implies, `[0, 1] ⊆ ℝ` of `[0, 1] ∈ 𝒫ℝ`. None where none does.
@@ -314,6 +337,9 @@ impl<'a> Suppliers<'a> {
         .map(SuppliedBy::Line)
     }
 
+    /// Where `fact`, in its standard form, stands on a line: one the step
+    /// names, a requires line, a `let` line that says it once, or the
+    /// said-once walk's reason. None where no line says it.
     pub(super) fn said(&self, fact: &Node) -> Option<SuppliedBy> {
         let (known, library) = (self.known, self.library);
         let unfolds = Some(&self.unfolds);
@@ -413,30 +439,30 @@ pub(super) fn read_at_member(step: &Step, known: &Known, library: &Library) -> b
     claims.is_some_and(|claims| citing::at_a_member(step, &claims, library).is_some())
 }
 
-/// Whether `carrier`, a "for all x ∈ A, P(x)", and `member`, `t ∈ A`, give
-/// `fact`, `P(t)`.
+/// How `fact` meets the P(t) that `carrier`, a "for all x ∈ A, P(x)", says at
+/// `member`, `t ∈ A`, `fact` the first tree. None where they do not give it.
 pub(super) fn for_all_carries(
     carrier: &Node,
     member: &Node,
     fact: &Node,
     reading: Reading<'_>,
-) -> bool {
+) -> Option<Meeting> {
     let none = IndexMap::new();
     let ctx = reading.ctx;
-    let same = |a: &Node, b: &Node| alike(a, b, reading, &none, &none);
     let ([x, domain, body], [t, within]) = (carrier.children(), member.children())
     else {
-        return false;
+        return None;
     };
     if carrier.notation() != FOR_ALL
         || member.notation() != MEMBERSHIP
-        || !same(domain, within)
+        || !alike(domain, within, reading, &none, &none)
     {
-        return false;
+        return None;
     }
     let mut at = Binding::new();
     at.insert(Symbol::of(&x.text()), t.clone());
-    same(&substitute_apart(body, &at, ctx), fact)
+    let said = substitute_apart(body, &at, ctx);
+    alike_how(fact, &said, reading, &none, &none)
 }
 
 /// The membership `subset`, `A ⊆ B` in either form (`library::part_pair`),
@@ -558,10 +584,13 @@ pub(super) fn missing_hypotheses(
         for (name, value) in &alone.binding {
             fixed.insert(*name, value.clone());
         }
+        // Each is asked of the facts at that same binding: a letter left free
+        // would let `c ∈ D` at c := t, D := A meet any membership, 1 ∈ ℕ,
+        // and `r > 0` at r := 1 meet no fact though 1 > 0 is said once.
         let group = &groups[alone.group];
         let unmet: Vec<String> = group
             .asked()
-            .filter(|tree| !supplied_alone(tree, group, parts, &alone.binding, library))
+            .filter(|tree| !supplied_alone(tree, group, parts, &fixed, library))
             .map(|tree| library.env.g.print(&filled(tree, &fixed, &library.ctx)))
             .collect();
         if !unmet.is_empty() {
@@ -685,6 +714,7 @@ pub(super) fn concluded_alone(
             gives: g.gives.clone(),
             functions: g.functions.clone(),
             identities: g.identities.clone(),
+            defines: g.defines,
         })
         .collect();
     taken(
@@ -721,103 +751,6 @@ pub(super) fn supplied_alone(
     .is_some()
 }
 
-/// Every way the step's facts supply the hypotheses of the item it cites, as
-/// the facts each way uses; None where that cannot be said, because the step
-/// cites nothing that has hypotheses to supply.
-///
-/// This is `unsupplied` searched to the end rather than to the first way, by
-/// both of its routes: the claim taking a group of the item, and a search
-/// with nothing fixed. A way is the facts it took, each once, though a fact
-/// the binding has pinned may supply two hypotheses.
-pub(super) fn ways_supplied(
-    step: &Step,
-    known: &Known,
-    library: &Library,
-) -> Option<Vec<Vec<Node>>> {
-    let item = step.just.cited_item()?;
-    let groups = library.groups(&step.just.item(&item))?;
-    let parts = known.parts(step, library);
-    let mut out: Vec<Vec<Node>> = Vec::new();
-    let took = |path: &[usize]| -> Vec<Node> {
-        let distinct: BTreeSet<usize> = path.iter().copied().collect();
-        distinct
-            .into_iter()
-            .map(|i| parts.facts[i].clone())
-            .collect()
-    };
-    // A step whose claim the item concludes is supplied by the ways that
-    // conclude it: the item's letters are what matching its conclusion
-    // against the claim fixes, and its hypotheses are supplied under that.
-    // Its hypotheses searched alone would bind the letters to anything the
-    // facts hold, which is not what the step does and, with few pairs
-    // written, is a search over every arrangement of the facts. An `obtain`
-    // claims the body of what the item concludes, not the conclusion, and
-    // is supplied by its hypotheses alone.
-    if !parts.claims.is_empty() && !step.just.head.is(Method::Obtain) {
-        taken_ways(
-            &groups,
-            &parts.claims,
-            &parts.facts,
-            &parts.seed,
-            &parts.cite(library),
-            &mut |path| out.push(took(path)),
-        );
-        return Some(out);
-    }
-    for group in groups.iter() {
-        if group.wants.is_empty() {
-            return None;
-        }
-        let trees: Vec<Node> = group.asked().cloned().collect();
-        let variables = group.letters(&trees);
-        let mut sites = Sites::new();
-        for t in &trees {
-            binding_sites(t, &library.ctx, &[], &mut sites);
-        }
-        let mut record = |path: &[usize], _: &Binding| out.push(took(path));
-        let mut ways = Ways {
-            path: Vec::new(),
-            found: &mut record,
-        };
-        let mut used = vec![false; parts.facts.len()];
-        let _ = search(
-            &trees,
-            &parts.facts,
-            &mut used,
-            &parts.seed,
-            &variables,
-            &parts.cite(library),
-            &sites,
-            false,
-            false,
-            Some(&mut ways),
-        );
-    }
-    Some(out)
-}
-
-/// The two lists say the same things in the same order, facts being the
-/// same when they are spelt the same.
-pub(super) fn lists_spelt_alike(one: &[Node], other: &[Node]) -> bool {
-    one.len() == other.len() && one.iter().zip(other).all(|(a, b)| a.spelt_alike(b))
-}
-
-/// Every fact of `some` is among `all`, as many times as it is in `some`,
-/// facts being the same when they are spelt the same.
-pub(super) fn within(some: &[Node], all: &[Node]) -> bool {
-    let mut left: FxIndexMap<ByShape, usize> = FxIndexMap::default();
-    for f in all {
-        *left.entry(f.by_shape()).or_default() += 1;
-    }
-    some.iter().all(|f| match left.get_mut(&f.by_shape()) {
-        Some(n) if *n > 0 => {
-            *n -= 1;
-            true
-        }
-        _ => false,
-    })
-}
-
 /// A citation supplies the hypotheses of what it cites.
 ///
 /// They come from the lines named in `from` and from the `requires` lines,
@@ -848,16 +781,25 @@ pub fn check_hypotheses(
                 ),
             );
         }
+        // A restate carries no requires line (`SYNTAX.md`, `restate`), so it
+        // reads a map at a value only where the line it names, or the page
+        // once, says the value is in the domain; a step that needs a line
+        // saying so is an algebra step.
+        let restates = step.just.head.is(Method::Restate);
         for asked in map_domains_unsaid(step, known, library) {
-            report.say(
-                &thm.path,
-                step.just.line,
-                format!(
+            let said = match restates {
+                true => format!(
+                    "{} reads a map at a value, which asks for {}, and nothing the step names says it; a restate carries no requires line, so it is an algebra step, with a requires line saying it",
+                    step.called(),
+                    known.print(&asked)
+                ),
+                false => format!(
                     "{} reads a map at a value, which asks for {}, and nothing the step names says it; a requires line says it",
                     step.called(),
                     known.print(&asked)
                 ),
-            );
+            };
+            report.say(&thm.path, step.just.line, said);
         }
         for asked in map_types_unsaid(step, known, library) {
             report.say(
@@ -871,6 +813,24 @@ pub fn check_hypotheses(
                 ),
             );
         }
+        // A requires line's citation asks a map's type as a step's does.
+        for req in &step.requires {
+            let Some(as_step) = requires_read_as_step(step, req) else {
+                continue;
+            };
+            for asked in map_types_unsaid(&as_step, known, library) {
+                report.say(
+                    &thm.path,
+                    req.line,
+                    format!(
+                        "the requires line of {} cites {}, which asks for {}, and nothing it names says it; name the line saying it",
+                        step.called(),
+                        as_step.just.cited_item().unwrap_or_default(),
+                        known.print(&asked)
+                    ),
+                );
+            }
+        }
     }
 }
 
@@ -880,11 +840,7 @@ pub fn check_hypotheses(
 /// a binder around it binds is said of every member, and asks nothing of
 /// one. Each membership asked and not among the step's facts, those the
 /// page says once included.
-pub(super) fn map_domains_unsaid(
-    step: &Step,
-    known: &Known,
-    library: &Library,
-) -> Vec<Node> {
+pub fn map_domains_unsaid(step: &Step, known: &Known, library: &Library) -> Vec<Node> {
     let MapsAsked { member, asked } = maps_asked(step, known, library);
     if asked.is_empty() {
         return Vec::new();
@@ -1024,7 +980,16 @@ pub(super) fn map_types_unsaid(
         return Vec::new();
     }
     let parts = known.parts(step, library);
-    let stands = citing::stood_for(&parts, &name, library);
+    // An obtain takes its item's letters by the "there is" it reads, not by a
+    // conclusion it claims.
+    let mut stands = parts.seed.clone();
+    if let Some(Built(taken)) =
+        searched(step, search_of(step), known, library).as_deref()
+    {
+        for (letter, value) in &taken.binding {
+            stands.entry(*letter).or_insert_with(|| value.clone());
+        }
+    }
     // A map, or a derivative f′ or f^(n): a function with no type of its
     // own in scope. A rule a binder's letter fills is read otherwise.
     let typeless = |v: &Node| {
@@ -1095,6 +1060,16 @@ pub fn check_conclusion(
                     &parts.cite(library),
                 )
             };
+            // A claim a define's map gives at a point no line it cites puts
+            // in the map's domain is told which membership.
+            let points = || {
+                points_unplaced(
+                    &groups,
+                    &parts.claims,
+                    &parts.seed,
+                    &parts.cite(library),
+                )
+            };
             let said = match unsaid.first() {
                 Some(left) => format!(
                     "{} drops an identity element from what {head} concludes, and nothing says {} is a number; a requires line says it",
@@ -1107,10 +1082,17 @@ pub fn check_conclusion(
                         step.called(),
                         known.print(member)
                     ),
-                    None => format!(
-                        "{} claims something that {head} does not conclude",
-                        step.called()
-                    ),
+                    None => match points().first() {
+                        Some(member) => format!(
+                            "{} reads the map {head} gives at a point, and nothing it cites says {}",
+                            step.called(),
+                            known.print(member)
+                        ),
+                        None => format!(
+                            "{} claims something that {head} does not conclude",
+                            step.called()
+                        ),
+                    },
                 },
             };
             report.say(&thm.path, just.line, said);
@@ -1137,13 +1119,15 @@ pub(super) fn stands_first(
 /// page says once there (`SYNTAX.md`, a membership is said once): the
 /// letter's in the set its line names, or in a number system holding that
 /// one, the system a range puts it in among them. A bound or another fact a
-/// `let` implies, 1 ≤ k of `let k ∈ ℕ`, is not, and is cited.
+/// `let` implies, 1 ≤ k of `let k ∈ ℕ`, is not, and is cited; nor is Y ∈
+/// 𝒫A of a line that says Y ⊆ A, which writes no membership.
 fn said_once_membership(fact: &Node, at: &FirstAt) -> bool {
-    fact.notation() == MEMBERSHIP
-        && matches!(
-            at.implied,
-            None | Some(Implication::WiderSystem | Implication::RangeSystem { .. })
-        )
+    let said = match at.implied {
+        None => at.written.notation() == MEMBERSHIP,
+        Some(Implication::WiderSystem | Implication::RangeSystem { .. }) => true,
+        Some(_) => false,
+    };
+    fact.notation() == MEMBERSHIP && said
 }
 
 /// Whether the line `a` places a fact on stands above the line `b` does, on

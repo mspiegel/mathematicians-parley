@@ -1,0 +1,39 @@
+import mundane theorem    stdlib/sums/product-real
+
+theorem a-product-from-a-define
+  note        The define writes its product over a letter of its own.
+  let n ∈ ℕ                                                           (H1)
+  let p ∈ ℕ                                                           (H2)
+  let S ∈ ℤ                                                           (H3)
+  then ∏(i = 1 to n) (0 − i)^p + p·S − ∏(i = 1 to n) (0 − i)^p = p·S
+
+let h(x) = ∏(i = 1 to n) (x + 0 − i)^p, for x ∈ ℝ                     (D1)
+    reads the product of the powers
+
+let A = h(0) + p·S                                                    (D2)
+    reads the value
+
+1.  A − ∏(i = 1 to n) (0 − i)^p = p·S
+    algebra, from D1, D2
+    requires ∏(i = 1 to n) (0 + 0 − i)^p ∈ ℝ: mun:product-real a := 1, b := n
+
+2.  ∏(i = 1 to n) (0 − i)^p + p·S − ∏(i = 1 to n) (0 − i)^p = p·S
+    restate D1, D2, 1
+
+
+theorem a-product-bounded-by-its-define
+  note        h read out at ξ writes ξ + 0, and the line writes ξ.
+  let n ∈ ℕ                                                           (H1)
+  let ξ ∈ ℝ                                                           (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume |∏(i = 1 to n) (ξ − i)| ≤ c                                  (H4)
+  then |∏(i = 1 to n) (ξ + 0 − i)| ≤ c
+
+let h(x) = ∏(i = 1 to n) (x + 0 − i), for x ∈ ℝ                       (D1)
+    reads the product of the factors
+
+1.  |h(ξ)| ≤ c
+    restate D1, H4
+
+2.  |∏(i = 1 to n) (ξ + 0 − i)| ≤ c
+    restate D1, 1

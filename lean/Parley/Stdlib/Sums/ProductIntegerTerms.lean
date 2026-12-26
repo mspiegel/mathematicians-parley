@@ -35,7 +35,7 @@ namespace Parley.Stdlib.Sums.ProductIntegerTerms
 theorem product_integer_terms {α : Type*} [Nonempty α] (X : Set α) (hH2 : X.Finite) (t : α → ℤ) (hH3 : Set.MapsTo t X (Set.univ : Set ℤ)) :
     (∀ Y ∈ 𝒫 X, True) := by
   -- 1. induction on Y starting at ∅
-  have r36_1 : X.Finite := by exact hH2
+  have r39_1 : X.Finite := by exact hH2
   refine LeanBridges.Sets.subset_induction hH2 ?_ ?_
   · skip
     -- 1.1. mun:product-empty
@@ -50,7 +50,7 @@ theorem product_integer_terms {α : Type*} [Nonempty α] (X : Set α) (hH2 : X.F
     have s1_4 : Y.Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := X) (Y := Y) hH2 hK)
     -- 1.5. mun:product-add-one, from K, 1.3, 1.4
     have s1_5 : (∏ᶠ x ∈ (Y ∪ ({a} : Set α)), (t x : ℤ)) = (∏ᶠ x ∈ Y, (t x : ℤ)) * t a := by exact (Parley.Items.Stdlib.Sums.mun_product_add_one (t := t) (X := X) (Y := Y) (a := a) hK s1_4 s1_3.1 s1_3.2)
-    -- 1.6. mun:function-value f := t, D := X, E := ℤ, x := a, from H3, 1.3
+    -- 1.6. mun:function-value f := t, D := X, E := ℤ, x := a, from 1.3
     -- 1.7. membership, from IH, 1.5, 1.6
     exact trivial
 

@@ -1,0 +1,3063 @@
+import axiom              stdlib/reasoning/excluded-middle
+import definition         stdlib/calculus/open-interval
+import definition         stdlib/continuity/continuous-on
+import definition         stdlib/counting/factorial
+import definition         stdlib/derivatives/derivative
+import definition         stdlib/derivatives/differentiable-at
+import definition         stdlib/derivatives/differentiable-on
+import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/divisibility/divides
+import definition         stdlib/divisibility/prime
+import definition         stdlib/logarithms/exp
+import definition         stdlib/numbers/abs
+import definition         stdlib/numbers/nat0
+import definition         stdlib/polynomials/integer-polynomial
+import definition         stdlib/polynomials/transcendental
+import definition         stdlib/sequences/sequence-limit
+import definition         stdlib/sums/range-between
+import mundane theorem    stdlib/calculus/interval-real
+import mundane theorem    stdlib/calculus/open-interval-real
+import mundane theorem    stdlib/counting/factorial-nat
+import mundane theorem    stdlib/counting/factorial-nonzero
+import mundane theorem    stdlib/derivatives/derivative-combination
+import mundane theorem    stdlib/derivatives/differentiable-on-part
+import mundane theorem    stdlib/divisibility/below-not-divisible
+import mundane theorem    stdlib/divisibility/divides-difference
+import mundane theorem    stdlib/divisibility/divides-multiple
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/functions/function-value
+import mundane theorem    stdlib/logarithms/exp-positive
+import mundane theorem    stdlib/logarithms/exp-sum
+import mundane theorem    stdlib/numbers/abs-difference-le
+import mundane theorem    stdlib/numbers/abs-integer
+import mundane theorem    stdlib/numbers/abs-negative
+import mundane theorem    stdlib/numbers/abs-nonneg
+import mundane theorem    stdlib/numbers/abs-one
+import mundane theorem    stdlib/numbers/abs-power
+import mundane theorem    stdlib/numbers/abs-product
+import mundane theorem    stdlib/numbers/abs-real
+import mundane theorem    stdlib/numbers/abs-zero
+import mundane theorem    stdlib/numbers/divide-le
+import mundane theorem    stdlib/numbers/exponent-step
+import mundane theorem    stdlib/numbers/integer-step
+import mundane theorem    stdlib/numbers/le-cases
+import mundane theorem    stdlib/numbers/less-scaled
+import mundane theorem    stdlib/numbers/multiply-le-nonneg
+import mundane theorem    stdlib/numbers/nat-closure
+import mundane theorem    stdlib/numbers/nat-minus-one
+import mundane theorem    stdlib/numbers/nat-plus-nat0
+import mundane theorem    stdlib/numbers/nat0-successor
+import mundane theorem    stdlib/numbers/nonzero-integer-abs
+import mundane theorem    stdlib/numbers/pos-int-nat
+import mundane theorem    stdlib/numbers/power-less
+import mundane theorem    stdlib/numbers/power-nat
+import mundane theorem    stdlib/numbers/power-nonneg
+import mundane theorem    stdlib/numbers/power-of-power
+import mundane theorem    stdlib/numbers/power-of-product
+import mundane theorem    stdlib/numbers/product-nonneg
+import mundane theorem    stdlib/numbers/quotient-nonneg
+import mundane theorem    stdlib/numbers/reciprocal-positive
+import mundane theorem    stdlib/numbers/zero-power
+import mundane theorem    stdlib/numbers/zero-product
+import mundane theorem    stdlib/reasoning/disjunctive-syllogism-left
+import mundane theorem    stdlib/reasoning/modus-ponens
+import mundane theorem    stdlib/sets/subset-self
+import mundane theorem    stdlib/sums/product-empty-range
+import mundane theorem    stdlib/sums/product-extended
+import mundane theorem    stdlib/sums/product-real
+import mundane theorem    stdlib/sums/range-bounds
+import mundane theorem    stdlib/sums/range-extended
+import mundane theorem    stdlib/sums/sum-constant
+import mundane theorem    stdlib/sums/sum-first
+import mundane theorem    stdlib/sums/sum-last
+import mundane theorem    stdlib/sums/sum-nonneg
+import mundane theorem    stdlib/sums/sum-real
+import mundane theorem    stdlib/sums/sum-scaled
+import mundane theorem    stdlib/sums/sum-shift
+import mundane theorem    stdlib/sums/sum-single
+import mundane theorem    stdlib/sums/sum-termwise
+import theorem            proofs/wiedijk/infinitely-many-primes/prime-above
+import theorem            stdlib/continuity/continuous-on-part
+import theorem            stdlib/derivatives/cauchy-mean-value
+import theorem            stdlib/derivatives/derivative-identity
+import theorem            stdlib/derivatives/derivative-power
+import theorem            stdlib/derivatives/derivative-product-by-rule
+import theorem            stdlib/derivatives/derivative-shift
+import theorem            stdlib/derivatives/derivative-value
+import theorem            stdlib/derivatives/differentiable-on-continuous
+import theorem            stdlib/divisibility/prime-divides-power
+import theorem            stdlib/divisibility/prime-divides-product
+import theorem            stdlib/exponential/derivative-exp-multiple
+import theorem            stdlib/exponential/exp-increasing
+import theorem            stdlib/logarithms/one-plus-at-most-exp
+import theorem            stdlib/numbers/triangle-inequality
+import theorem            stdlib/polynomials/algebraic-root
+import theorem            stdlib/polynomials/roots-isolated
+import theorem            stdlib/sequences/limit-by-a-bound
+import theorem            stdlib/sequences/limit-constant
+import theorem            stdlib/sequences/limit-difference
+import theorem            stdlib/sequences/limit-multiple
+import theorem            stdlib/sequences/limit-of-equal-terms
+import theorem            stdlib/sequences/limit-one-over-n
+import theorem            stdlib/sequences/limit-power-over-factorial
+import theorem            stdlib/sequences/limit-subsequence
+import theorem            stdlib/sequences/sequence-limit-unique
+
+define weighted-integral: f has weighted integral M means
+       M ∈ ℝ and there is u : ℝ → ℝ with u(0) = M and (for all x ∈ ℝ, u has derivative −(f(x)·exp(−x)) at x) and (lim(n → ∞) u(n) = 0),
+       where f is a function from numbers to numbers                  (D1)
+       reads the integral of f(x)·exp(−x) over all x ≥ 0 is M, u(x) being its part from x on
+
+define integer-moments: g has integer moments means
+       g(0) ∈ ℤ and for all q ∈ ℕ₀, for all p : ℝ → ℝ, if for all x ∈ ℝ, p(x) = x^q·g(x) then there is N ∈ ℤ with p has weighted integral q!·g(0) + (q + 1)!·N,
+       where g is a function from numbers to numbers                  (D2)
+       reads x^q·g(x) has weighted integral q!·g(0), up to a multiple of (q + 1)!, as a polynomial with integer coefficients does
+
+lemma exp-power
+  let x ∈ ℝ                                                           (H1)
+  then for all m ∈ ℕ₀, exp(x)^m = exp(m·x)
+  by          induction on m starting at 0
+
+base
+1.  exp(x)^0 = exp(0·x)
+    calculation
+      exp(x)^0 = 1             algebra
+               = exp(0)        real arithmetic
+               = exp(0·x)      algebra
+
+step
+let m ∈ ℕ₀                                                            (K)
+assume the theorem is true for m, the induction hypothesis            (IH)
+
+2.  exp(x)^(m + 1) = exp((m + 1)·x)
+    calculation
+      exp(x)^(m + 1) = exp(x)^m·exp(x)       mun:exponent-step a := exp(x)
+                     = exp(m·x)·exp(x)       substitute IH
+                     = exp(m·x + x)          mun:exp-sum a := m·x, b := x
+                     = exp((m + 1)·x)        algebra
+
+lemma power-decays
+  note        With m = q + 1, n/m is below exp(n/m), so n^m is at most
+              m^m·exp(n), and n^q·exp(−n) is at most m^m/n.
+  let q ∈ ℕ₀                                                          (H1)
+  then lim(n → ∞) n^q·exp(−n) = 0
+
+let m = q + 1, a natural number                                       (D3)
+    mun:nat0-successor k := q
+    reads the next power
+
+let K = m^m, a natural number                                         (D4)
+    mun:power-nat a := m, m := m
+    reads a bound of n times each term
+
+1.  For all n ∈ ℕ, |n^q·exp(−n) − 0| ≤ K·(1/n).
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    1.1.  1 + n/m ≤ exp(n/m)
+          thm:one-plus-at-most-exp x := n/m
+
+    1.2.  n/m < exp(n/m)
+          inequalities, from 1.1
+
+    1.3.  0 ≤ n/m
+          mun:quotient-nonneg x := n, y := m
+          requires n ≥ 0: inequalities, from K1
+          requires m > 0: inequalities, from D3
+
+    1.4.  (n/m)^m < exp(n/m)^m
+          mun:power-less x := n/m, y := exp(n/m), n := m, from 1.2, 1.3
+
+    1.5.  For all j ∈ ℕ₀, exp(n/m)^j = exp(j·(n/m)).
+          lem:exp-power x := n/m
+
+    1.6.  exp(n/m)^m = exp(m·(n/m))
+          instantiate j := m in line 1.5
+
+    1.7.  (n/m)^m < exp(n)
+          substitute
+            (n/m)^m < exp(n/m)^m            1.4
+            (n/m)^m < exp(m·(n/m))          substitute line 1.6
+            (n/m)^m < exp(n)                algebra
+
+    1.8.  K > 0
+          inequalities, from D4
+
+    1.9.  n = m·(n/m)
+          algebra
+
+    1.10. n^m = K·(n/m)^m
+          calculation
+            n^m = (m·(n/m))^m            substitute line 1.9
+                = m^m·(n/m)^m            mun:power-of-product a := m, b := n/m, n := m
+                = K·(n/m)^m              D4
+
+    1.11. n^m = n^q·n
+          calculation
+            n^m = n^(q + 1)              D3
+                = n^q·n                  mun:exponent-step a := n, m := q
+
+    1.12. n^q·n < K·exp(n)
+          calculation
+            n^q·n = n^m                  1.11
+                  = K·(n/m)^m            1.10
+                  < K·exp(n)             mun:less-scaled x := (n/m)^m, y := exp(n), c := K, from 1.7, 1.8
+
+    1.13. exp(−n) > 0
+          mun:exp-positive x := −n
+
+    1.14. exp(−n)·exp(n) = 1
+          calculation
+            exp(−n)·exp(n) = exp(−n + n)      mun:exp-sum a := −n, b := n
+                           = exp(0)           algebra
+                           = 1                real arithmetic
+
+    1.15. (n^q·exp(−n))·n < K
+          calculation
+            (n^q·exp(−n))·n = exp(−n)·(n^q·n)            algebra
+                            < exp(−n)·(K·exp(n))         mun:less-scaled x := n^q·n, y := K·exp(n), c := exp(−n), from 1.12, 1.13
+                            = K                          algebra, from 1.14
+
+    1.16. 1/n > 0
+          mun:reciprocal-positive x := n
+          requires n > 0: inequalities, from K1
+
+    1.17. n^q·exp(−n) < K·(1/n)
+          calculation
+            n^q·exp(−n) = (1/n)·((n^q·exp(−n))·n)       algebra
+                        < (1/n)·K                       mun:less-scaled x := (n^q·exp(−n))·n, y := K, c := 1/n, from 1.15, 1.16
+                        = K·(1/n)                       algebra
+
+    1.18. n^q ≥ 0
+          mun:power-nonneg a := n, m := q
+          requires n ≥ 0: inequalities, from K1
+
+    1.19. exp(−n) ≥ 0
+          inequalities
+            exp(−n) > 0       1.13
+            exp(−n) ≥ 0       weakening
+
+    1.20. n^q·exp(−n) ≥ 0
+          mun:product-nonneg x := n^q, y := exp(−n), from 1.18, 1.19
+
+    1.21. n^q·exp(−n) ≤ K·(1/n)
+          inequalities
+            n^q·exp(−n) < K·(1/n)       1.17
+            n^q·exp(−n) ≤ K·(1/n)       weakening
+
+    1.22. |n^q·exp(−n) − 0| ≤ K·(1/n)
+          calculation
+            |n^q·exp(−n) − 0| = |n^q·exp(−n)|       algebra
+                              = n^q·exp(−n)         def:abs x := n^q·exp(−n), from 1.20
+                              ≤ K·(1/n)             1.21
+
+2.  lim(n → ∞) 1/n = 0
+    thm:limit-one-over-n
+
+3.  For all n ∈ ℕ, 1/n ∈ ℝ.
+    membership
+
+4.  lim(n → ∞) K·(1/n) = K·0
+    thm:limit-multiple a := (n ∈ ℕ ↦ 1/n), from 2
+    requires (n ∈ ℕ ↦ 1/n) : ℕ → ℝ: mun:function-into, from 3
+
+5.  lim(n → ∞) K·(1/n) = 0
+    substitute
+      lim(n → ∞) K·(1/n) = K·0      4
+      lim(n → ∞) K·(1/n) = 0        algebra
+
+6.  For all n ∈ ℕ, n^q·exp(−n) ∈ ℝ.
+    membership
+
+7.  For all n ∈ ℕ, K·(1/n) ∈ ℝ.
+    membership
+
+8.  lim(n → ∞) n^q·exp(−n) = 0
+    thm:limit-by-a-bound a := (n ∈ ℕ ↦ n^q·exp(−n)), e := (n ∈ ℕ ↦ K·(1/n)), from 1, 5
+    requires (n ∈ ℕ ↦ n^q·exp(−n)) : ℕ → ℝ: mun:function-into, from 6
+    requires (n ∈ ℕ ↦ K·(1/n)) : ℕ → ℝ: mun:function-into, from 7
+
+lemma weighted-integral-combination
+  note        The parts from x on combine as the functions do.
+  let f : ℝ → ℝ                                                       (H1)
+  let g : ℝ → ℝ                                                       (H2)
+  let h : ℝ → ℝ                                                       (H3)
+  let p ∈ ℝ                                                           (H4)
+  let q ∈ ℝ                                                           (H5)
+  assume for all x ∈ ℝ, h(x) = p·f(x) − q·g(x)                        (H6)
+  let L ∈ ℝ                                                           (H7)
+  let M ∈ ℝ                                                           (H8)
+  assume f has weighted integral L                                    (H9)
+  assume g has weighted integral M                                    (H10)
+  then h has weighted integral p·L − q·M
+
+1.  L ∈ ℝ and there is u : ℝ → ℝ with u(0) = L and (for all x ∈ ℝ, u has derivative −(f(x)·exp(−x)) at x) and (lim(n → ∞) u(n) = 0).
+    D1, from H9
+
+2.  u : ℝ → ℝ. u(0) = L. For all x ∈ ℝ, u has derivative −(f(x)·exp(−x)) at x. lim(n → ∞) u(n) = 0.
+    obtain u from line 1
+
+3.  M ∈ ℝ and there is u : ℝ → ℝ with u(0) = M and (for all x ∈ ℝ, u has derivative −(g(x)·exp(−x)) at x) and (lim(n → ∞) u(n) = 0).
+    D1 f := g, from H10
+
+4.  v : ℝ → ℝ. v(0) = M. For all x ∈ ℝ, v has derivative −(g(x)·exp(−x)) at x. lim(n → ∞) v(n) = 0.
+    obtain v from line 3
+
+let w(x) = p·u(x) − q·v(x), for x ∈ ℝ                                 (D3)
+    reads the part of h's integral from x on
+
+5.  For all x ∈ ℝ, w(x) ∈ ℝ.
+    membership, from D3, 2, 4
+
+6.  w : ℝ → ℝ
+    mun:function-into, from 5
+    requires w is a function on ℝ: from D3
+
+7.  ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+8.  For all x ∈ ℝ, w(x) = p·u(x) − q·v(x).
+    D3
+
+9.  For all x ∈ ℝ, w has derivative −(h(x)·exp(−x)) at x.
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    let A = −(f(x)·exp(−x)), a real number                            (D4)
+        membership, from H1
+        reads the slope of u at x
+
+    let B = −(g(x)·exp(−x)), a real number                            (D5)
+        membership, from H2
+        reads the slope of v at x
+
+    9.1.  u has derivative A at x
+          instantiate x := x in line 2, from D4
+
+    9.2.  v has derivative B at x
+          instantiate x := x in line 4, from D5
+
+    9.3.  w has derivative p·A − q·B at x
+          mun:derivative-combination D := ℝ, f := u, g := v, from 6, 7, 8, 9.1, 9.2
+
+    9.4.  h(x) = p·f(x) − q·g(x)
+          instantiate x := x in H6
+
+    9.5.  p·A − q·B = −(h(x)·exp(−x))
+          algebra, from D4, D5, 9.4
+          requires f(x) ∈ ℝ: from H1
+          requires g(x) ∈ ℝ: from H2
+
+    9.6.  w has derivative −(h(x)·exp(−x)) at x
+          substitute p·A − q·B = −(h(x)·exp(−x)) (line 9.5) into line 9.3
+
+10. w(0) = p·L − q·M
+    calculation
+      w(0) = p·u(0) − q·v(0)       D3
+           = p·L − q·v(0)          substitute line 2
+           = p·L − q·M             substitute line 4
+
+11. For all n ∈ ℕ, u(n) ∈ ℝ.
+    membership, from 2
+
+12. For all n ∈ ℕ, v(n) ∈ ℝ.
+    membership, from 4
+
+13. (n ∈ ℕ ↦ u(n)) : ℕ → ℝ
+    mun:function-into, from 11
+
+14. (n ∈ ℕ ↦ v(n)) : ℕ → ℝ
+    mun:function-into, from 12
+
+15. lim(n → ∞) p·u(n) = p·0
+    thm:limit-multiple a := (n ∈ ℕ ↦ u(n)), from 2, 13
+
+16. lim(n → ∞) q·v(n) = q·0
+    thm:limit-multiple a := (n ∈ ℕ ↦ v(n)), from 4, 14
+
+17. For all n ∈ ℕ, p·u(n) ∈ ℝ.
+    membership, from 2
+
+18. For all n ∈ ℕ, q·v(n) ∈ ℝ.
+    membership, from 4
+
+19. lim(n → ∞) (p·u(n) − q·v(n)) = p·0 − q·0
+    thm:limit-difference a := (n ∈ ℕ ↦ p·u(n)), b := (n ∈ ℕ ↦ q·v(n)), from 15, 16
+    requires (n ∈ ℕ ↦ p·u(n)) : ℕ → ℝ: mun:function-into, from 17
+    requires (n ∈ ℕ ↦ q·v(n)) : ℕ → ℝ: mun:function-into, from 18
+
+20. lim(n → ∞) (p·u(n) − q·v(n)) = 0
+    substitute
+      lim(n → ∞) (p·u(n) − q·v(n)) = p·0 − q·0       19
+      lim(n → ∞) (p·u(n) − q·v(n)) = 0               algebra
+
+21.  lim(n → ∞) w(n) = 0
+    restate D3, 20
+
+22. There is u : ℝ → ℝ with u(0) = p·L − q·M and (for all x ∈ ℝ, u has derivative −(h(x)·exp(−x)) at x) and (lim(n → ∞) u(n) = 0).
+    exhibit, from 6, 9, 10, 21
+
+23. h has weighted integral p·L − q·M
+    D1 f := h, M := p·L − q·M, from 22
+
+lemma power-times-exp
+  let m ∈ ℕ₀                                                          (H1)
+  let h : ℝ → ℝ                                                       (H2)
+  assume for all x ∈ ℝ, h(x) = x^(m + 1)·exp(−x)                      (H3)
+  let c ∈ ℝ                                                           (H4)
+  then h has derivative (m + 1)·c^m·exp(−c) − c^(m + 1)·exp(−c) at c
+
+1.  ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+2.  (c − 1, c + 1) ⊆ ℝ
+    mun:open-interval-real a := c − 1, b := c + 1
+
+let P(x) = x^(m + 1), for x ∈ ℝ                                       (D3)
+    reads the power
+
+let E(x) = exp((−1)·x), for x ∈ ℝ                                       (D4)
+    reads the decaying factor
+
+3.  For all x ∈ ℝ, P(x) = x^(m + 1).
+    D3
+
+4.  For all x ∈ ℝ, E(x) = exp((−1)·x).
+    D4
+
+5.  m + 1 ∈ ℕ
+    mun:nat0-successor k := m
+
+6.  P has derivative (m + 1)·c^(m + 1 − 1) at c
+    thm:derivative-power D := ℝ, h := P, n := m + 1, r := 1, from 1, 2, 3, 5
+    requires m + 1 − 1 ∈ ℕ₀: mun:nat-minus-one n := m + 1, from 5
+
+7.  P has derivative (m + 1)·c^m at c
+    substitute
+      P has derivative (m + 1)·c^(m + 1 − 1) at c      6
+      P has derivative (m + 1)·c^m at c                algebra
+
+8.  E has derivative (−1)·exp((−1)·c) at c
+    thm:derivative-exp-multiple D := ℝ, h := E, s := −1, r := 1, from 1, 2, 4
+
+9.  For all x ∈ ℝ, h(x) = P(x)·E(x).
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    9.1.  h(x) = P(x)·E(x)
+          calculation
+            h(x) = x^(m + 1)·exp(−x)         H3
+                 = x^(m + 1)·exp((−1)·x)       algebra
+                 = P(x)·E(x)                 algebra, from D3, D4
+
+10. h has derivative (m + 1)·c^m·E(c) + P(c)·((−1)·exp((−1)·c)) at c
+    thm:derivative-product-by-rule D := ℝ, f := P, g := E, L := (m + 1)·c^m, M := (−1)·exp((−1)·c), from 1, 7, 8, 9
+
+11. (m + 1)·c^m·E(c) + P(c)·((−1)·exp((−1)·c)) = (m + 1)·c^m·exp(−c) − c^(m + 1)·exp(−c)
+    algebra, from D3, D4
+
+12. h has derivative (m + 1)·c^m·exp(−c) − c^(m + 1)·exp(−c) at c
+    substitute (m + 1)·c^m·E(c) + P(c)·((−1)·exp((−1)·c)) = (m + 1)·c^m·exp(−c) − c^(m + 1)·exp(−c) (line 11) into line 10
+
+lemma weighted-integral-power
+  note        The integral of x^q·exp(−x) is q!. The part of x^(m + 1)·exp(−x)
+              from x on is (m + 1) times that of x^m·exp(−x), and
+              x^(m + 1)·exp(−x) more, by parts.
+  then for all q ∈ ℕ₀, for all f : ℝ → ℝ, if for all x ∈ ℝ, f(x) = x^q then f has weighted integral q!
+  by          induction on q starting at 0
+
+base
+1.  For all f : ℝ → ℝ, if for all x ∈ ℝ, f(x) = x^0 then f has weighted integral 0!.
+    proof
+    let f : ℝ → ℝ                                                     (K1)
+    assume for all x ∈ ℝ, f(x) = x^0                                  (A1)
+
+    let u(x) = x^0·exp(−x), for x ∈ ℝ                                 (D3)
+        reads the part of the integral of exp(−x) from x on
+
+    1.1.  For all x ∈ ℝ, u(x) ∈ ℝ.
+          membership, from D3
+
+    1.2.  u : ℝ → ℝ
+          mun:function-into, from 1.1
+          requires u is a function on ℝ: from D3
+
+    1.3.  u(0) = 0!
+          calculation
+            u(0) = 0^0·exp(−0)     D3
+                 = 0!              real arithmetic
+
+    1.4.  For all x ∈ ℝ, u(x) = exp((−1)·x).
+          algebra, from D3
+
+    1.5.  ℝ ⊆ ℝ
+          mun:subset-self X := ℝ
+
+    1.6.  For all x ∈ ℝ, u has derivative −(f(x)·exp(−x)) at x.
+          proof
+          let x ∈ ℝ                                                   (K2)
+
+          1.6.1.  (x − 1, x + 1) ⊆ ℝ
+                  mun:open-interval-real a := x − 1, b := x + 1
+
+          1.6.2.  u has derivative (−1)·exp((−1)·x) at x
+                  thm:derivative-exp-multiple D := ℝ, h := u, s := −1, r := 1, from 1.4, 1.5, 1.6.1
+
+          1.6.3.  f(x) = x^0
+                  instantiate x := x in A1
+
+          1.6.4.  (−1)·exp((−1)·x) = −(f(x)·exp(−x))
+                  algebra, from 1.6.3
+
+          1.6.5.  u has derivative −(f(x)·exp(−x)) at x
+                  substitute (−1)·exp((−1)·x) = −(f(x)·exp(−x)) (line 1.6.4) into line 1.6.2
+
+    1.7.  lim(n → ∞) n^0·exp(−n) = 0
+          lem:power-decays q := 0
+
+    1.8.  lim(n → ∞) u(n) = 0
+          restate D3, 1.7
+
+    1.9.  There is u : ℝ → ℝ with u(0) = 0! and (for all x ∈ ℝ, u has derivative −(f(x)·exp(−x)) at x) and (lim(n → ∞) u(n) = 0).
+          exhibit, from 1.2, 1.3, 1.6, 1.8
+
+    1.10. f has weighted integral 0!
+          D1 M := 0!, from 1.9
+
+step
+let q ∈ ℕ₀                                                            (K)
+assume the theorem is true for q, the induction hypothesis            (IH)
+by          proof
+let f : ℝ → ℝ                                                         (K3)
+assume for all x ∈ ℝ, f(x) = x^(q + 1)                                (A2)
+
+let g(x) = x^q, for x ∈ ℝ                                             (D4)
+    reads the power before
+
+2.  For all x ∈ ℝ, g(x) ∈ ℝ.
+    membership, from D4
+
+3.  g : ℝ → ℝ
+    mun:function-into, from 2
+    requires g is a function on ℝ: from D4
+
+4.  For all x ∈ ℝ, g(x) = x^q.
+    D4
+
+5.  g has weighted integral q!
+    instantiate f := g in IH, from 3, 4
+
+6.  q! ∈ ℝ and there is u : ℝ → ℝ with u(0) = q! and (for all x ∈ ℝ, u has derivative −(g(x)·exp(−x)) at x) and (lim(n → ∞) u(n) = 0).
+    D1 f := g, M := q!, from 5
+
+7.  v : ℝ → ℝ. v(0) = q!. For all x ∈ ℝ, v has derivative −(g(x)·exp(−x)) at x. lim(n → ∞) v(n) = 0.
+    obtain v from line 6
+
+let R(x) = x^(q + 1)·exp(−x), for x ∈ ℝ                               (D5)
+    reads the product the parts leave
+
+8.  For all x ∈ ℝ, R(x) ∈ ℝ.
+    membership, from D5
+
+9.  R : ℝ → ℝ
+    mun:function-into, from 8
+    requires R is a function on ℝ: from D5
+
+10. For all x ∈ ℝ, R(x) = x^(q + 1)·exp(−x).
+    D5
+
+let w(x) = (q + 1)·v(x) − (−1)·R(x), for x ∈ ℝ                        (D6)
+    reads the part of the integral of x^(q + 1)·exp(−x) from x on
+
+11. For all x ∈ ℝ, w(x) ∈ ℝ.
+    membership, from D6, 7, 9
+
+12. w : ℝ → ℝ
+    mun:function-into, from 11
+    requires w is a function on ℝ: from D6
+
+13. For all x ∈ ℝ, w(x) = (q + 1)·v(x) − (−1)·R(x).
+    D6
+
+14. ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+15. For all x ∈ ℝ, w has derivative −(f(x)·exp(−x)) at x.
+    proof
+    let x ∈ ℝ                                                         (K4)
+
+    let A = −(g(x)·exp(−x)), a real number                            (D7)
+        membership, from 3
+        reads the slope of v at x
+
+    let B = (q + 1)·x^q·exp(−x) − x^(q + 1)·exp(−x), a real number    (D8)
+        membership
+        reads the slope of R at x
+
+    15.1. v has derivative A at x
+          instantiate x := x in line 7, from D7
+
+    15.2. R has derivative (q + 1)·x^q·exp(−x) − x^(q + 1)·exp(−x) at x
+          lem:power-times-exp h := R, from 10
+
+    15.3. R has derivative B at x
+          substitute (q + 1)·x^q·exp(−x) − x^(q + 1)·exp(−x) = B (D8) into line 15.2
+
+    15.4. w has derivative (q + 1)·A − (−1)·B at x
+          mun:derivative-combination D := ℝ, f := v, g := R, p := q + 1, q := −1, from 12, 13, 14, 15.1, 15.3
+
+    15.5. f(x) = x^(q + 1)
+          instantiate x := x in A2
+
+    15.6. (q + 1)·A − (−1)·B = −(f(x)·exp(−x))
+          calculation
+            (q + 1)·A − (−1)·B = −(x^(q + 1)·exp(−x))       algebra, from D4, D7, D8
+                               = −(f(x)·exp(−x))            substitute line 15.5
+
+    15.7. w has derivative −(f(x)·exp(−x)) at x
+          substitute (q + 1)·A − (−1)·B = −(f(x)·exp(−x)) (line 15.6) into line 15.4
+
+16.  0^(q + 1) = 0
+     mun:zero-power n := q + 1
+     requires q + 1 ∈ ℕ: mun:nat0-successor k := q
+
+17. R(0) = 0
+    calculation
+      R(0) = 0^(q + 1)·exp(−0)       D5
+           = 0·exp(−0)               substitute line 16
+           = 0                       real arithmetic
+
+18. w(0) = (q + 1)!
+    calculation
+      w(0) = (q + 1)·v(0) − (−1)·R(0)       D6
+           = (q + 1)·q! − (−1)·R(0)         substitute line 7
+           = (q + 1)·q! − (−1)·0            substitute line 17
+           = q!·(q + 1)                     algebra
+           = (q + 1)!                       def:factorial n := q
+
+19. For all n ∈ ℕ, v(n) ∈ ℝ.
+    membership, from 7
+
+20. (n ∈ ℕ ↦ v(n)) : ℕ → ℝ
+    mun:function-into, from 19
+
+21. lim(n → ∞) (q + 1)·v(n) = (q + 1)·0
+    thm:limit-multiple a := (n ∈ ℕ ↦ v(n)), from 7, 20
+
+22. lim(n → ∞) n^(q + 1)·exp(−n) = 0
+    lem:power-decays q := q + 1
+
+23. lim(n → ∞) R(n) = 0
+    restate D5, 22
+
+24. For all n ∈ ℕ, R(n) ∈ ℝ.
+    membership, from 9
+
+25. (n ∈ ℕ ↦ R(n)) : ℕ → ℝ
+    mun:function-into, from 24
+
+26. lim(n → ∞) (−1)·R(n) = (−1)·0
+    thm:limit-multiple a := (n ∈ ℕ ↦ R(n)), from 23, 25
+
+27. For all n ∈ ℕ, (q + 1)·v(n) ∈ ℝ.
+    membership, from 7
+
+28. For all n ∈ ℕ, (−1)·R(n) ∈ ℝ.
+    membership, from 9
+
+29. lim(n → ∞) ((q + 1)·v(n) − (−1)·R(n)) = (q + 1)·0 − (−1)·0
+    thm:limit-difference a := (n ∈ ℕ ↦ (q + 1)·v(n)), b := (n ∈ ℕ ↦ (−1)·R(n)), from 21, 26
+    requires (n ∈ ℕ ↦ (q + 1)·v(n)) : ℕ → ℝ: mun:function-into, from 27
+    requires (n ∈ ℕ ↦ (−1)·R(n)) : ℕ → ℝ: mun:function-into, from 28
+
+30. lim(n → ∞) ((q + 1)·v(n) − (−1)·R(n)) = 0
+    substitute
+      lim(n → ∞) ((q + 1)·v(n) − (−1)·R(n)) = (q + 1)·0 − (−1)·0       29
+      lim(n → ∞) ((q + 1)·v(n) − (−1)·R(n)) = 0                       algebra
+
+31. lim(n → ∞) w(n) = 0
+    restate D6, 30
+
+32. There is u : ℝ → ℝ with u(0) = (q + 1)! and (for all x ∈ ℝ, u has derivative −(f(x)·exp(−x)) at x) and (lim(n → ∞) u(n) = 0).
+    exhibit, from 12, 15, 18, 31
+
+33. f has weighted integral (q + 1)!
+    D1 M := (q + 1)!, from 32
+
+lemma mean-value-on-the-line
+  let f : ℝ → ℝ                                                       (H1)
+  let d : ℝ → ℝ                                                       (H2)
+  assume for all x ∈ ℝ, f has derivative d(x) at x                    (H3)
+  let a ∈ ℝ                                                           (H4)
+  let b ∈ ℝ                                                           (H5)
+  assume a < b                                                        (H6)
+  then there is ξ ∈ ℝ with a < ξ < b and f(b) − f(a) = (b − a)·d(ξ)
+
+1.  ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+2.  [a, b] ⊆ ℝ
+    mun:interval-real
+
+3.  (a, b) ⊆ ℝ
+    mun:open-interval-real
+
+let g(x) = x, for x ∈ ℝ                                               (D3)
+    reads the identity, against which f is measured
+
+4.  For all x ∈ ℝ, g(x) = x.
+    D3
+
+5.  For all x ∈ ℝ, f is differentiable at x.
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    5.1.  f has derivative d(x) at x
+          instantiate x := x in H3
+
+    5.2.  f is differentiable at x
+          def:differentiable-at L := d(x), from H2, 5.1
+
+6.  For all x ∈ ℝ, g has derivative 1 at x.
+    proof
+    let x ∈ ℝ                                                         (K2)
+
+    6.1.  (x − 1, x + 1) ⊆ ℝ
+          mun:open-interval-real a := x − 1, b := x + 1
+
+    6.2.  g has derivative 1 at x
+          thm:derivative-identity D := ℝ, r := 1, from 1, 4, 6.1
+
+7.  For all x ∈ ℝ, g is differentiable at x.
+    proof
+    let x ∈ ℝ                                                         (K3)
+
+    7.1.  g has derivative 1 at x
+          instantiate x := x in line 6
+
+    7.2.  g is differentiable at x
+          def:differentiable-at f := g, L := 1, from 7.1
+
+8.  f is differentiable on ℝ
+    def:differentiable-on, from 5
+
+9.  g is differentiable on ℝ
+    def:differentiable-on f := g, from 7
+
+10. f is continuous on ℝ
+    thm:differentiable-on-continuous D := ℝ, from 1, 8
+
+11. g is continuous on ℝ
+    thm:differentiable-on-continuous D := ℝ, f := g, from 1, 9
+
+12. f is continuous on [a, b]
+    thm:continuous-on-part D := ℝ, from 1, 2, 10
+
+13. g is continuous on [a, b]
+    thm:continuous-on-part D := ℝ, f := g, from 1, 2, 11
+
+14. f is differentiable on (a, b)
+    mun:differentiable-on-part D := ℝ, U := ℝ, from 1, 3, 8
+
+15. g is differentiable on (a, b)
+    mun:differentiable-on-part D := ℝ, f := g, U := ℝ, from 1, 3, 9
+
+16. ξ ∈ (a, b). (f(b) − f(a))·g′(ξ) = (g(b) − g(a))·f′(ξ).
+    obtain ξ: thm:cauchy-mean-value D := ℝ, from H6, 1, 2, 12, 13, 14, 15
+
+17. f has derivative d(ξ) at ξ
+    instantiate x := ξ in H3
+
+18. g has derivative 1 at ξ
+    instantiate x := ξ in line 6
+
+19. f′(ξ) = d(ξ)
+    thm:derivative-value D := ℝ, from H2, 1, 17
+
+20. g′(ξ) = 1
+    thm:derivative-value D := ℝ, f := g, from 1, 18
+
+21. (f(b) − f(a))·1 = (g(b) − g(a))·f′(ξ)
+    substitute g′(ξ) = 1 (line 20) into line 16
+
+22. (f(b) − f(a))·1 = (g(b) − g(a))·d(ξ)
+    substitute f′(ξ) = d(ξ) (line 19) into line 21
+
+23. f(b) − f(a) = (b − a)·d(ξ)
+    algebra, from D3, 22
+    requires f(a) ∈ ℝ: from H1
+    requires f(b) ∈ ℝ: from H1
+    requires d(ξ) ∈ ℝ: from H2
+
+24.  ξ ∈ ℝ and a < ξ and ξ < b
+     def:open-interval x := ξ, from 16
+
+25. There is ξ ∈ ℝ with a < ξ < b and f(b) − f(a) = (b − a)·d(ξ).
+    exhibit, from 23, 24
+
+lemma weighted-integral-shift
+  note        With u and v the parts of the two integrals from x on,
+              exp(−k)·v(x) and u(x + k) have one derivative and both tend to
+              0, so they are equal, and at 0 this says exp(−k)·M = u(k). The
+              mean value theorem compares u(k) with u(0) = L.
+  n ranges over ℕ
+  let f : ℝ → ℝ                                                       (H1)
+  let g : ℝ → ℝ                                                       (H2)
+  let k ∈ ℕ                                                           (H3)
+  assume for all x ∈ ℝ, g(x) = f(x + k)                               (H4)
+  let L ∈ ℝ                                                           (H5)
+  let M ∈ ℝ                                                           (H6)
+  assume f has weighted integral L                                    (H7)
+  assume g has weighted integral M                                    (H8)
+  then there is ξ ∈ ℝ with 0 < ξ < k and exp(−k)·M = L − k·(f(ξ)·exp(−ξ))
+
+1.  L ∈ ℝ and there is u : ℝ → ℝ with u(0) = L and (for all x ∈ ℝ, u has derivative −(f(x)·exp(−x)) at x) and (lim(n → ∞) u(n) = 0).
+    D1, from H7
+
+2.  u : ℝ → ℝ. u(0) = L. For all x ∈ ℝ, u has derivative −(f(x)·exp(−x)) at x. lim(n → ∞) u(n) = 0.
+    obtain u from line 1
+
+3.  M ∈ ℝ and there is u : ℝ → ℝ with u(0) = M and (for all x ∈ ℝ, u has derivative −(g(x)·exp(−x)) at x) and (lim(n → ∞) u(n) = 0).
+    D1 f := g, from H8
+
+4.  v : ℝ → ℝ. v(0) = M. For all x ∈ ℝ, v has derivative −(g(x)·exp(−x)) at x. lim(n → ∞) v(n) = 0.
+    obtain v from line 3
+
+let q = exp(−k), a real number                                        (D3)
+    membership
+    reads the weight at k
+
+let s(x) = u(x + k), for x ∈ ℝ                                        (D4)
+    reads u moved k to the left
+
+let w(x) = q·v(x) − 1·s(x), for x ∈ ℝ                                 (D5)
+    reads the difference of the two parts
+
+5.  For all x ∈ ℝ, s(x) ∈ ℝ.
+    membership, from D4, 2
+
+6.  s : ℝ → ℝ
+    mun:function-into, from 5
+    requires s is a function on ℝ: from D4
+
+7.  For all x ∈ ℝ, w(x) ∈ ℝ.
+    membership, from D5, 4, 6
+
+8.  w : ℝ → ℝ
+    mun:function-into, from 7
+    requires w is a function on ℝ: from D5
+
+9.  For all x ∈ ℝ, w(x) = q·v(x) − 1·s(x).
+    D5
+
+10. ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+11. For all x ∈ ℝ, s(x) = u(x − (−k)).
+    algebra, from D4
+    requires u(x + k) ∈ ℝ: from 2
+
+let z(x) = 0, for x ∈ ℝ                                               (D6)
+    reads the derivative of the difference
+
+12. For all x ∈ ℝ, w has derivative z(x) at x.
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    let A = −(g(x)·exp(−x)), a real number                            (D7)
+        membership, from H2
+        reads the slope of v at x
+
+    let B = −(f(x + k)·exp(−(x + k))), a real number                  (D8)
+        membership, from H1
+        reads the slope of u at x + k
+
+    12.1. v has derivative A at x
+          instantiate x := x in line 4, from D7
+
+    12.2. u has derivative B at x + k
+          instantiate x := x + k in line 2, from D8
+
+    12.3. u has derivative B at x − (−k)
+          substitute
+            u has derivative B at x + k          12.2
+            u has derivative B at x − (−k)       algebra
+
+    12.4. s has derivative B at x
+          thm:derivative-shift g := u, b := −k, from 6, 11, 12.3
+
+    12.5. w has derivative q·A − 1·B at x
+          mun:derivative-combination D := ℝ, f := v, g := s, from 6, 8, 9, 10, 12.1, 12.4
+
+    12.6. exp(−(x + k)) = exp(−x)·q
+          calculation
+            exp(−(x + k)) = exp(−x + −k)          algebra
+                          = exp(−x)·exp(−k)       mun:exp-sum a := −x, b := −k
+                          = exp(−x)·q             D3
+
+    12.7. B = −(g(x)·(exp(−x)·q))
+          calculation
+            B = −(f(x + k)·exp(−(x + k)))       D8
+              = −(g(x)·exp(−(x + k)))           substitute H4
+              = −(g(x)·(exp(−x)·q))             substitute line 12.6
+
+    12.8. q·A − 1·B = z(x)
+          algebra, from D6, D7, 12.7
+          requires g(x) ∈ ℝ: from H2
+
+    12.9. w has derivative z(x) at x
+          substitute q·A − 1·B = z(x) (line 12.8) into line 12.5
+
+13. For all n ∈ ℕ, w(n) = w(0).
+    proof
+    let n ∈ ℕ                                                         (K2)
+
+    13.1. ξ ∈ ℝ. 0 < ξ < n. w(n) − w(0) = (n − 0)·z(ξ).
+          obtain ξ: lem:mean-value-on-the-line f := w, d := z, from 8, 12
+          requires 0 < n: from K2
+
+    13.2. w(n) = w(0)
+          algebra, from D6, 13.1
+          requires w(n) ∈ ℝ: from 8
+          requires w(0) ∈ ℝ: from 8
+
+14. For all n ∈ ℕ, v(n) ∈ ℝ.
+    membership, from 4
+
+15. (n ∈ ℕ ↦ v(n)) : ℕ → ℝ
+    mun:function-into, from 14
+
+16. lim(n → ∞) q·v(n) = q·0
+    thm:limit-multiple a := (n ∈ ℕ ↦ v(n)), from 4, 15
+
+17. For all n ∈ ℕ, n ≤ n + k.
+    inequalities, from H3
+
+18. For all n ∈ ℕ, u(n) ∈ ℝ.
+    membership, from 2
+
+19. (n ∈ ℕ ↦ u(n)) : ℕ → ℝ
+    mun:function-into, from 18
+
+20. For all n ∈ ℕ, n + k ∈ ℕ.
+    membership
+
+21. lim(n → ∞) u(n + k) = 0
+    thm:limit-subsequence x := (n ∈ ℕ ↦ u(n)), s := (n ∈ ℕ ↦ n + k), from 2, 17, 19
+    requires (n ∈ ℕ ↦ n + k) : ℕ → ℕ: mun:function-into, from 20
+
+22. lim(n → ∞) s(n) = 0
+    restate D4, 21
+
+23. For all n ∈ ℕ, q·v(n) ∈ ℝ.
+    membership, from 4
+
+24. For all n ∈ ℕ, s(n) ∈ ℝ.
+    membership, from 6
+
+25. lim(n → ∞) (q·v(n) − s(n)) = q·0 − 0
+    thm:limit-difference a := (n ∈ ℕ ↦ q·v(n)), b := (n ∈ ℕ ↦ s(n)), from 16, 22
+    requires (n ∈ ℕ ↦ q·v(n)) : ℕ → ℝ: mun:function-into, from 23
+    requires (n ∈ ℕ ↦ s(n)) : ℕ → ℝ: mun:function-into, from 24
+
+26.  lim(n → ∞) (q·v(n) − s(n)) = 0
+     substitute
+       lim(n → ∞) (q·v(n) − s(n)) = q·0 − 0       25
+       lim(n → ∞) (q·v(n) − s(n)) = 0             algebra
+
+27. q·v(n) − s(n) = w(0) for all n ≥ 1
+    proof
+    let n ∈ ℕ                                                         (K3)
+    assume n ≥ 1                                                      (A1)
+
+    27.1. q·v(n) − s(n) = w(0)
+          calculation
+            q·v(n) − s(n) = w(n)       algebra, from D5
+                          = w(0)       13
+          requires v(n) ∈ ℝ: from 4
+          requires s(n) ∈ ℝ: from 6
+          requires s(0) ∈ ℝ: from 6
+
+28. For all n ∈ ℕ, q·v(n) − s(n) ∈ ℝ.
+    membership, from 4, 6
+
+29. For all n ∈ ℕ, w(0) ∈ ℝ.
+    membership, from 8
+
+30. (n ∈ ℕ ↦ w(0)) : ℕ → ℝ
+    mun:function-into, from 29
+
+31. lim(n → ∞) w(0) = 0
+    thm:limit-of-equal-terms a := (n ∈ ℕ ↦ q·v(n) − s(n)), b := (n ∈ ℕ ↦ w(0)), K := 1, from 26, 27, 30
+    requires (n ∈ ℕ ↦ q·v(n) − s(n)) : ℕ → ℝ: mun:function-into, from 28
+
+32. lim(n → ∞) w(0) = w(0)
+    thm:limit-constant c := w(0), from 8
+
+33. w(0) = 0
+    thm:sequence-limit-unique x := (n ∈ ℕ ↦ w(0)), from 30, 31, 32
+    requires w(0) ∈ ℝ: from 8
+
+34. q·M = u(k)
+    calculation
+      q·M = w(0) + u(k)       algebra, from D4, D5, 4
+          = u(k)              algebra, from 33
+    requires u(k) ∈ ℝ: from 2
+
+let d(x) = −(f(x)·exp(−x)), for x ∈ ℝ                                 (D9)
+    reads the slope of u
+
+35. For all x ∈ ℝ, d(x) ∈ ℝ.
+    membership, from D9, H1
+
+36. d : ℝ → ℝ
+    mun:function-into, from 35
+    requires d is a function on ℝ: from D9
+
+37. For all x ∈ ℝ, u has derivative d(x) at x.
+    proof
+    let x ∈ ℝ                                                         (K4)
+
+    37.1. u has derivative d(x) at x
+          instantiate x := x in line 2, from D9
+
+38. ξ ∈ ℝ. 0 < ξ < k. u(k) − u(0) = (k − 0)·d(ξ).
+    obtain ξ: lem:mean-value-on-the-line f := u, from 36, 37
+    requires 0 < k: from H3
+
+39. exp(−k)·M = L − k·(f(ξ)·exp(−ξ))
+    calculation
+      exp(−k)·M = q·M                            D3
+                = u(k)                           34
+                = u(0) + (k − 0)·d(ξ)            algebra, from 38
+                = L + (k − 0)·d(ξ)               substitute line 2
+                = L − k·(f(ξ)·exp(−ξ))           algebra, from D9
+    requires u(k) ∈ ℝ: from 2
+    requires u(0) ∈ ℝ: from 2
+    requires d(ξ) ∈ ℝ: from 36
+    requires f(ξ) ∈ ℝ: from H1
+
+40. There is ξ ∈ ℝ with 0 < ξ < k and exp(−k)·M = L − k·(f(ξ)·exp(−ξ)).
+    exhibit, from 38, 39
+
+lemma one-has-integer-moments
+  let g : ℝ → ℝ                                                       (H1)
+  assume for all x ∈ ℝ, g(x) = 1                                      (H2)
+  then g has integer moments
+
+1.  g(0) = 1
+    instantiate x := 0 in H2
+
+2.  g(0) ∈ ℤ
+    membership, from 1
+
+3.  For all q ∈ ℕ₀, for all p : ℝ → ℝ, if for all x ∈ ℝ, p(x) = x^q·g(x) then there is N ∈ ℤ with p has weighted integral q!·g(0) + (q + 1)!·N.
+    proof
+    let q ∈ ℕ₀                                                        (K1)
+    let p : ℝ → ℝ                                                     (K2)
+    assume for all x ∈ ℝ, p(x) = x^q·g(x)                             (A1)
+
+    3.1.  For all x ∈ ℝ, p(x) = x^q.
+          proof
+          let x ∈ ℝ                                                   (K3)
+
+          3.1.1.  p(x) = x^q
+                  calculation
+                    p(x) = x^q·g(x)       instantiate x := x in A1
+                         = x^q·1          substitute H2
+                         = x^q            algebra
+
+    3.2.  For all m ∈ ℕ₀, for all f : ℝ → ℝ, if for all x ∈ ℝ, f(x) = x^m then f has weighted integral m!.
+          lem:weighted-integral-power
+
+    3.3.  p has weighted integral q!
+          instantiate m := q, f := p in line 3.2, from K2, 3.1
+
+    3.4.  q! = q!·g(0) + (q + 1)!·0
+          algebra, from 1
+
+    3.5.  p has weighted integral q!·g(0) + (q + 1)!·0
+          substitute q! = q!·g(0) + (q + 1)!·0 (line 3.4) into line 3.3
+
+    3.6.  There is N ∈ ℤ with p has weighted integral q!·g(0) + (q + 1)!·N.
+          exhibit, from 3.5
+
+4.  g has integer moments
+    D2, from 2, 3
+
+lemma times-linear
+  note        x^q·(x − r)·g(x) is x^(q + 1)·g(x) less r·x^q·g(x), and the
+              weighted integral of the first is a multiple of (q + 1)!.
+  let g : ℝ → ℝ                                                       (H1)
+  assume g has integer moments                                        (H2)
+  let r ∈ ℤ                                                           (H3)
+  let h : ℝ → ℝ                                                       (H4)
+  assume for all x ∈ ℝ, h(x) = (x − r)·g(x)                           (H5)
+  then h has integer moments
+
+1.  g(0) ∈ ℤ and for all q ∈ ℕ₀, for all p : ℝ → ℝ, if for all x ∈ ℝ, p(x) = x^q·g(x) then there is N ∈ ℤ with p has weighted integral q!·g(0) + (q + 1)!·N.
+    D2, from H2
+
+2.  For all q ∈ ℕ₀, for all p : ℝ → ℝ, if for all x ∈ ℝ, p(x) = x^q·g(x) then there is N ∈ ℤ with p has weighted integral q!·g(0) + (q + 1)!·N.
+    restate 1
+
+let G = g(0), an integer                                              (D3)
+    from 1
+    reads the value of g at 0
+
+3.  h(0) = −r·G
+    calculation
+      h(0) = (0 − r)·g(0)       instantiate x := 0 in H5
+           = −r·G               algebra, from D3
+
+4.  h(0) ∈ ℤ
+    membership, from 3
+
+5.  For all q ∈ ℕ₀, for all p : ℝ → ℝ, if for all x ∈ ℝ, p(x) = x^q·h(x) then there is N ∈ ℤ with p has weighted integral q!·h(0) + (q + 1)!·N.
+    proof
+    let q ∈ ℕ₀                                                        (K1)
+    let p : ℝ → ℝ                                                     (K2)
+    assume for all x ∈ ℝ, p(x) = x^q·h(x)                             (A1)
+
+    let a(x) = x^(q + 1)·g(x), for x ∈ ℝ                              (D4)
+        reads g times one power more
+
+    let b(x) = x^q·g(x), for x ∈ ℝ                                    (D5)
+        reads g times the power
+
+    5.1.  For all x ∈ ℝ, a(x) ∈ ℝ.
+          membership, from D4, H1
+
+    5.2.  a : ℝ → ℝ
+          mun:function-into, from 5.1
+          requires a is a function on ℝ: from D4
+
+    5.3.  For all x ∈ ℝ, b(x) ∈ ℝ.
+          membership, from D5, H1
+
+    5.4.  b : ℝ → ℝ
+          mun:function-into, from 5.3
+          requires b is a function on ℝ: from D5
+
+    5.5.  For all x ∈ ℝ, a(x) = x^(q + 1)·g(x).
+          D4
+
+    5.6.  For all x ∈ ℝ, b(x) = x^q·g(x).
+          D5
+
+    5.7.  There is N ∈ ℤ with a has weighted integral (q + 1)!·g(0) + (q + 1 + 1)!·N.
+          instantiate q := q + 1, p := a in line 2, from 5.2, 5.5
+
+    5.8.  There is N ∈ ℤ with b has weighted integral q!·g(0) + (q + 1)!·N.
+          instantiate p := b in line 2, from 5.4, 5.6
+
+    5.9.  S ∈ ℤ. a has weighted integral (q + 1)!·g(0) + (q + 1 + 1)!·S.
+          obtain S from line 5.7
+
+    5.10. T ∈ ℤ. b has weighted integral q!·g(0) + (q + 1)!·T.
+          obtain T from line 5.8
+
+    let A = (q + 1)!·G + (q + 1 + 1)!·S, an integer                   (D6)
+        membership
+        reads the weighted integral of a
+
+    let B = q!·G + (q + 1)!·T, an integer                             (D7)
+        membership
+        reads the weighted integral of b
+
+    5.11. a has weighted integral A
+          restate D3, D6, 5.9
+
+    5.12. b has weighted integral B
+          restate D3, D7, 5.10
+
+    5.13. For all x ∈ ℝ, p(x) = 1·a(x) − r·b(x).
+          proof
+          let x ∈ ℝ                                                   (K3)
+
+          5.13.1. x^(q + 1) = x^q·x
+                  mun:exponent-step a := x, m := q
+
+          5.13.2. p(x) = 1·a(x) − r·b(x)
+                  calculation
+                    p(x) = x^q·h(x)                               instantiate x := x in A1
+                         = x^q·((x − r)·g(x))                     substitute H5
+                         = x^q·x·g(x) − r·(x^q·g(x))              algebra
+                         = x^(q + 1)·g(x) − r·(x^q·g(x))          substitute line 5.13.1
+                         = 1·a(x) − r·b(x)                        algebra, from D4, D5
+                  requires g(x) ∈ ℝ: from H1
+
+    5.14. p has weighted integral 1·A − r·B
+          lem:weighted-integral-combination f := a, g := b, from 5.2, 5.4, 5.11, 5.12, 5.13
+
+    5.15. (q + 1 + 1)! = (q + 1)!·(q + 1 + 1)
+          def:factorial n := q + 1
+
+    let N = G + (q + 2)·S − r·T, an integer                           (D8)
+        membership
+        reads the multiple of (q + 1)! left over
+
+    5.16.  A = (q + 1)!·G + (q + 1 + 1)!·S
+           D6
+
+    5.17. A = (q + 1)!·G + (q + 1)!·(q + 1 + 1)·S
+          substitute
+            A = (q + 1)!·G + (q + 1 + 1)!·S                     5.16
+            A = (q + 1)!·G + (q + 1)!·(q + 1 + 1)·S             substitute line 5.15
+
+    5.18. 1·A − r·B = q!·(−r·G) + (q + 1)!·N
+          algebra, from D7, D8, 5.17
+
+    5.19. p has weighted integral q!·h(0) + (q + 1)!·N
+          substitute
+            p has weighted integral 1·A − r·B                          5.14
+            p has weighted integral q!·(−r·G) + (q + 1)!·N             substitute line 5.18
+            p has weighted integral q!·h(0) + (q + 1)!·N               substitute line 3
+
+    5.20. There is N ∈ ℤ with p has weighted integral q!·h(0) + (q + 1)!·N.
+          exhibit, from 5.19
+
+6.  h has integer moments
+    D2 g := h, from 4, 5
+
+lemma same-values-same-moments
+  let g : ℝ → ℝ                                                       (H1)
+  assume g has integer moments                                        (H2)
+  let h : ℝ → ℝ                                                       (H3)
+  assume for all x ∈ ℝ, h(x) = g(x)                                   (H4)
+  then h has integer moments
+
+1.  g(0) ∈ ℤ and for all q ∈ ℕ₀, for all p : ℝ → ℝ, if for all x ∈ ℝ, p(x) = x^q·g(x) then there is N ∈ ℤ with p has weighted integral q!·g(0) + (q + 1)!·N.
+    D2, from H2
+
+2.  For all q ∈ ℕ₀, for all p : ℝ → ℝ, if for all x ∈ ℝ, p(x) = x^q·g(x) then there is N ∈ ℤ with p has weighted integral q!·g(0) + (q + 1)!·N.
+    restate 1
+
+3.  h(0) = g(0)
+    instantiate x := 0 in H4
+
+4.  h(0) ∈ ℤ
+    membership, from 1, 3
+
+5.  For all q ∈ ℕ₀, for all p : ℝ → ℝ, if for all x ∈ ℝ, p(x) = x^q·h(x) then there is N ∈ ℤ with p has weighted integral q!·h(0) + (q + 1)!·N.
+    proof
+    let q ∈ ℕ₀                                                        (K1)
+    let p : ℝ → ℝ                                                     (K2)
+    assume for all x ∈ ℝ, p(x) = x^q·h(x)                             (A1)
+
+    5.1.  For all x ∈ ℝ, p(x) = x^q·g(x).
+          proof
+          let x ∈ ℝ                                                   (K3)
+
+          5.1.1.  p(x) = x^q·g(x)
+                  calculation
+                    p(x) = x^q·h(x)       instantiate x := x in A1
+                         = x^q·g(x)       substitute H4
+
+    5.2.  There is N ∈ ℤ with p has weighted integral q!·g(0) + (q + 1)!·N.
+          instantiate p := p in line 2, from K2, 5.1
+
+    5.3.  There is N ∈ ℤ with p has weighted integral q!·h(0) + (q + 1)!·N.
+          substitute h(0) = g(0) (line 3) into line 5.2
+
+6.  h has integer moments
+    D2 g := h, from 4, 5
+
+lemma times-power
+  let g : ℝ → ℝ                                                       (H1)
+  assume g has integer moments                                        (H2)
+  let r ∈ ℤ                                                           (H3)
+  then for all m ∈ ℕ₀, for all h : ℝ → ℝ, if for all x ∈ ℝ, h(x) = (x − r)^m·g(x) then h has integer moments
+  by          induction on m starting at 0
+
+base
+1.  For all h : ℝ → ℝ, if for all x ∈ ℝ, h(x) = (x − r)^0·g(x) then h has integer moments.
+    proof
+    let h : ℝ → ℝ                                                     (K1)
+    assume for all x ∈ ℝ, h(x) = (x − r)^0·g(x)                       (A1)
+
+    1.1.  For all x ∈ ℝ, h(x) = g(x).
+          proof
+          let x ∈ ℝ                                                   (K2)
+
+          1.1.1.  h(x) = g(x)
+                  calculation
+                    h(x) = (x − r)^0·g(x)       instantiate x := x in A1
+                         = g(x)                 algebra
+                  requires g(x) ∈ ℝ: from H1
+
+    1.2.  h has integer moments
+          lem:same-values-same-moments, from H2, 1.1
+
+step
+let m ∈ ℕ₀                                                            (K)
+assume the theorem is true for m, the induction hypothesis            (IH)
+by          proof
+let h : ℝ → ℝ                                                         (K3)
+assume for all x ∈ ℝ, h(x) = (x − r)^(m + 1)·g(x)                     (A2)
+
+let G(x) = (x − r)^m·g(x), for x ∈ ℝ                                  (D3)
+    reads g times one factor fewer
+
+2.  For all x ∈ ℝ, G(x) ∈ ℝ.
+    membership, from D3, H1
+
+3.  G : ℝ → ℝ
+    mun:function-into, from 2
+    requires G is a function on ℝ: from D3
+
+4.  For all x ∈ ℝ, G(x) = (x − r)^m·g(x).
+    D3
+
+5.  G has integer moments
+    instantiate h := G in IH, from 3, 4
+
+6.  For all x ∈ ℝ, h(x) = (x − r)·G(x).
+    proof
+    let x ∈ ℝ                                                         (K4)
+
+    6.1.  (x − r)^(m + 1) = (x − r)^m·(x − r)
+          mun:exponent-step a := x − r
+
+    6.2.  h(x) = (x − r)·G(x)
+          calculation
+            h(x) = (x − r)^(m + 1)·g(x)           instantiate x := x in A2
+                 = (x − r)^m·(x − r)·g(x)         substitute line 6.1
+                 = (x − r)·G(x)                   algebra, from D3
+          requires g(x) ∈ ℝ: from H1
+
+7.  h has integer moments
+    lem:times-linear g := G, from 3, 5, 6
+
+lemma product-has-integer-moments
+  let t ∈ ℤ                                                           (H1)
+  let p ∈ ℕ₀                                                          (H2)
+  then for all m ∈ ℕ₀, for all h : ℝ → ℝ, if for all x ∈ ℝ, h(x) = ∏(i = 1 to m) (x + t − i)^p then h has integer moments
+  by          induction on m starting at 0
+
+base
+1.  For all h : ℝ → ℝ, if for all x ∈ ℝ, h(x) = ∏(i = 1 to 0) (x + t − i)^p then h has integer moments.
+    proof
+    let h : ℝ → ℝ                                                     (K1)
+    assume for all x ∈ ℝ, h(x) = ∏(i = 1 to 0) (x + t − i)^p          (A1)
+
+    1.1.  For all x ∈ ℝ, h(x) = 1.
+          proof
+          let x ∈ ℝ                                                   (K2)
+
+          1.1.1.  h(x) = 1
+                  calculation
+                    h(x) = ∏(i = 1 to 0) (x + t − i)^p       instantiate x := x in A1
+                         = 1                                 mun:product-empty-range a := 1, b := 0
+
+    1.2.  h has integer moments
+          lem:one-has-integer-moments, from 1.1
+
+step
+let m ∈ ℕ₀                                                            (K)
+assume the theorem is true for m, the induction hypothesis            (IH)
+by          proof
+let h : ℝ → ℝ                                                         (K3)
+assume for all x ∈ ℝ, h(x) = ∏(i = 1 to m + 1) (x + t − i)^p          (A2)
+
+let G(x) = ∏(i = 1 to m) (x + t − i)^p, for x ∈ ℝ                     (D3)
+    reads the product without its last factor
+
+2.  For all x ∈ ℝ, G(x) ∈ ℝ.
+    proof
+    let x ∈ ℝ                                                         (K4)
+
+    2.1.  ∏(i = 1 to m) (x + t − i)^p ∈ ℝ
+          mun:product-real a := 1, b := m
+
+    2.2.  G(x) ∈ ℝ
+          membership, from D3, 2.1
+
+3.  G : ℝ → ℝ
+    mun:function-into, from 2
+    requires G is a function on ℝ: from D3
+
+4.  For all x ∈ ℝ, G(x) = ∏(i = 1 to m) (x + t − i)^p.
+    D3
+
+5.  G has integer moments
+    instantiate h := G in IH, from 3, 4
+
+6.  For all j ∈ ℕ₀, for all f : ℝ → ℝ, if for all x ∈ ℝ, f(x) = (x − (m + 1 − t))^j·G(x) then f has integer moments.
+    lem:times-power g := G, r := m + 1 − t, from 3, 5
+
+7.  For all x ∈ ℝ, h(x) = (x − (m + 1 − t))^p·G(x).
+    proof
+    let x ∈ ℝ                                                         (K5)
+
+    7.1.  x + t − (m + 1) = x − (m + 1 − t)
+          algebra
+
+    7.2.  h(x) = (x − (m + 1 − t))^p·G(x)
+          calculation
+            h(x) = ∏(i = 1 to m + 1) (x + t − i)^p                      instantiate x := x in A2
+                 = (∏(i = 1 to m) (x + t − i)^p)·(x + t − (m + 1))^p     mun:product-extended a := 1, n := m
+                 = G(x)·(x + t − (m + 1))^p                             D3
+                 = G(x)·(x − (m + 1 − t))^p                             substitute line 7.1
+                 = (x − (m + 1 − t))^p·G(x)                             algebra
+          requires 1 ≤ m + 1: inequalities, from K
+          requires G(x) ∈ ℝ: from 3
+
+8.  h has integer moments
+    instantiate j := p, f := h in line 6, from K3, 7
+
+lemma product-with-a-root
+  note        For k from 1 to m the factor with i = k is x^p.
+  let p ∈ ℕ₀                                                          (H1)
+  let k ∈ ℕ                                                           (H2)
+  then for all m ∈ ℕ₀, if k ≤ m then there is g : ℝ → ℝ with g has integer moments and for all x ∈ ℝ, ∏(i = 1 to m) (x + k − i)^p = x^p·g(x)
+  by          induction on m starting at 0
+
+base
+1.  If k ≤ 0 then there is g : ℝ → ℝ with g has integer moments and for all x ∈ ℝ, ∏(i = 1 to 0) (x + k − i)^p = x^p·g(x).
+    proof
+    assume k ≤ 0                                                      (A1)
+
+    1.1.  not k ≤ 0
+          inequalities, from H2, contradicting A1
+
+step
+let m ∈ ℕ₀                                                            (K)
+assume the theorem is true for m, the induction hypothesis            (IH)
+by          proof
+assume k ≤ m + 1                                                      (A2)
+
+2.  For all x ∈ ℝ, ∏(i = 1 to m + 1) (x + k − i)^p = (∏(i = 1 to m) (x + k − i)^p)·(x + k − (m + 1))^p.
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    2.1.  ∏(i = 1 to m + 1) (x + k − i)^p = (∏(i = 1 to m) (x + k − i)^p)·(x + k − (m + 1))^p
+          mun:product-extended a := 1, n := m
+          requires 1 ≤ m + 1: inequalities, from K
+
+3.  k < m + 1 or k = m + 1
+    mun:le-cases x := k, y := m + 1, from A2
+
+4.  There is g : ℝ → ℝ with g has integer moments and for all x ∈ ℝ, ∏(i = 1 to m + 1) (x + k − i)^p = x^p·g(x).
+    cases, from 3
+
+    case
+    assume k < m + 1                                                  (C1)
+
+    4.1.  k + 1 ≤ m + 1
+          mun:integer-step m := k, n := m + 1, from C1
+
+    4.2.  k ≤ m
+          inequalities
+            k + 1 ≤ m + 1       4.1
+            k ≤ m               adding −1
+
+    4.3.  There is g : ℝ → ℝ with g has integer moments and for all x ∈ ℝ, ∏(i = 1 to m) (x + k − i)^p = x^p·g(x).
+          mun:modus-ponens P := k ≤ m, from IH, 4.2
+
+    4.4.  G : ℝ → ℝ. G has integer moments. For all x ∈ ℝ, ∏(i = 1 to m) (x + k − i)^p = x^p·G(x).
+          obtain G from line 4.3
+
+    let g(x) = (x − (m + 1 − k))^p·G(x), for x ∈ ℝ                    (D3)
+        reads the rest of the product
+
+    4.5.  For all x ∈ ℝ, g(x) ∈ ℝ.
+          membership, from D3, 4.4
+
+    4.6.  g : ℝ → ℝ
+          mun:function-into, from 4.5
+          requires g is a function on ℝ: from D3
+
+    4.7.  For all x ∈ ℝ, g(x) = (x − (m + 1 − k))^p·G(x).
+          D3
+
+    4.8.  For all j ∈ ℕ₀, for all f : ℝ → ℝ, if for all x ∈ ℝ, f(x) = (x − (m + 1 − k))^j·G(x) then f has integer moments.
+          lem:times-power g := G, r := m + 1 − k, from 4.4
+
+    4.9.  g has integer moments
+          instantiate j := p, f := g in line 4.8, from 4.6, 4.7
+
+    4.10. For all x ∈ ℝ, ∏(i = 1 to m + 1) (x + k − i)^p = x^p·g(x).
+          proof
+          let x ∈ ℝ                                                   (K2)
+
+          4.10.1. x + k − (m + 1) = x − (m + 1 − k)
+                  algebra
+
+          4.10.2. ∏(i = 1 to m + 1) (x + k − i)^p = x^p·g(x)
+                  calculation
+                    ∏(i = 1 to m + 1) (x + k − i)^p = (∏(i = 1 to m) (x + k − i)^p)·(x + k − (m + 1))^p     instantiate x := x in line 2
+                                                    = x^p·G(x)·(x + k − (m + 1))^p                         substitute line 4.4
+                                                    = x^p·G(x)·(x − (m + 1 − k))^p                         substitute line 4.10.1
+                                                    = x^p·g(x)                                             algebra, from D3
+                  requires G(x) ∈ ℝ: from 4.4
+
+    4.11. There is g : ℝ → ℝ with g has integer moments and for all x ∈ ℝ, ∏(i = 1 to m + 1) (x + k − i)^p = x^p·g(x).
+          exhibit, from 4.6, 4.9, 4.10
+
+    case
+    assume k = m + 1                                                  (C2)
+
+    let h(x) = ∏(i = 1 to m) (x + k − i)^p, for x ∈ ℝ                 (D4)
+        reads the product without its last factor, which is xᵖ
+
+    4.12. For all x ∈ ℝ, h(x) ∈ ℝ.
+          proof
+          let x ∈ ℝ                                                   (K3)
+
+          4.12.1. ∏(i = 1 to m) (x + k − i)^p ∈ ℝ
+                  mun:product-real a := 1, b := m
+
+          4.12.2. h(x) ∈ ℝ
+                  membership, from D4, 4.12.1
+
+    4.13. h : ℝ → ℝ
+          mun:function-into, from 4.12
+          requires h is a function on ℝ: from D4
+
+    4.14. For all x ∈ ℝ, h(x) = ∏(i = 1 to m) (x + k − i)^p.
+          D4
+
+    4.15. For all j ∈ ℕ₀, for all f : ℝ → ℝ, if for all x ∈ ℝ, f(x) = ∏(i = 1 to j) (x + k − i)^p then f has integer moments.
+          lem:product-has-integer-moments t := k
+
+    4.16. h has integer moments
+          instantiate j := m, f := h in line 4.15, from 4.13, 4.14
+
+    4.17. For all x ∈ ℝ, ∏(i = 1 to m + 1) (x + k − i)^p = x^p·h(x).
+          proof
+          let x ∈ ℝ                                                   (K4)
+
+          4.17.1. x + k − (m + 1) = x
+                  algebra, from C2
+
+          4.17.2. ∏(i = 1 to m + 1) (x + k − i)^p = x^p·h(x)
+                  calculation
+                    ∏(i = 1 to m + 1) (x + k − i)^p = (∏(i = 1 to m) (x + k − i)^p)·(x + k − (m + 1))^p     instantiate x := x in line 2
+                                                    = h(x)·(x + k − (m + 1))^p                             D4
+                                                    = h(x)·x^p                                             substitute line 4.17.1
+                                                    = x^p·h(x)                                             algebra
+                  requires h(x) ∈ ℝ: from 4.13
+
+    4.18. There is g : ℝ → ℝ with g has integer moments and for all x ∈ ℝ, ∏(i = 1 to m + 1) (x + k − i)^p = x^p·g(x).
+          exhibit, from 4.13, 4.16, 4.17
+
+lemma power-at-most
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  let n ∈ ℕ                                                           (H3)
+  assume 0 ≤ x                                                        (H4)
+  assume x ≤ y                                                        (H5)
+  then x^n ≤ y^n
+
+1.  x < y or x = y
+    mun:le-cases, from H5
+
+2.  x^n ≤ y^n
+    cases, from 1
+
+    case
+    assume x < y                                                      (C1)
+
+    2.1.  x^n < y^n
+          mun:power-less, from C1, H4
+
+    2.2.  x^n ≤ y^n
+          inequalities
+            x^n < y^n       2.1
+            x^n ≤ y^n       weakening
+
+    case
+    assume x = y                                                      (C2)
+
+    2.3.  x^n = y^n
+          substitute x = y (C2)
+
+    2.4.  x^n ≤ y^n
+          inequalities
+            x^n = y^n       2.3
+            x^n ≤ y^n       weakening
+
+lemma product-at-most
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let c ∈ ℝ                                                           (H3)
+  let d ∈ ℝ                                                           (H4)
+  assume a ≤ c                                                        (H5)
+  assume b ≤ d                                                        (H6)
+  assume b ≥ 0                                                        (H7)
+  assume c ≥ 0                                                        (H8)
+  then a·b ≤ c·d
+
+1.  a·b ≤ c·d
+    calculation
+      a·b ≤ c·b       mun:multiply-le-nonneg x := a, y := c, c := b, from H5, H7
+          = b·c       algebra
+          ≤ d·c       mun:multiply-le-nonneg x := b, y := d, c := c, from H6, H8
+          = c·d       algebra
+
+lemma factors-at-most
+  note        For x from 0 to n each |x − i| is at most n.
+  let n ∈ ℕ                                                           (H1)
+  let p ∈ ℕ                                                           (H2)
+  let x ∈ ℝ                                                           (H3)
+  assume 0 ≤ x                                                        (H4)
+  assume x ≤ n                                                        (H5)
+  then for all m ∈ ℕ₀, if m ≤ n then |∏(i = 1 to m) (x − i)^p| ≤ (n^p)^m
+  by          induction on m starting at 0
+
+base
+1.  If 0 ≤ n then |∏(i = 1 to 0) (x − i)^p| ≤ (n^p)^0.
+    proof
+    assume 0 ≤ n                                                      (A1)
+
+    1.1.  ∏(i = 1 to 0) (x − i)^p = 1
+          mun:product-empty-range a := 1, b := 0
+
+    1.2.  |∏(i = 1 to 0) (x − i)^p| = (n^p)^0
+          calculation
+            |∏(i = 1 to 0) (x − i)^p| = |1|           substitute line 1.1
+                                      = 1             mun:abs-one
+                                      = (n^p)^0       algebra
+
+    1.3.  |∏(i = 1 to 0) (x − i)^p| ≤ (n^p)^0
+          inequalities
+            |∏(i = 1 to 0) (x − i)^p| = (n^p)^0       1.2
+            |∏(i = 1 to 0) (x − i)^p| ≤ (n^p)^0       weakening
+
+step
+let m ∈ ℕ₀                                                            (K)
+assume the theorem is true for m, the induction hypothesis            (IH)
+by          proof
+assume m + 1 ≤ n                                                      (A2)
+
+2.  m ≤ m + 1
+    inequalities
+
+3.  m ≤ n
+    transitivity, from 2, A2
+
+4.  |∏(i = 1 to m) (x − i)^p| ≤ (n^p)^m
+    mun:modus-ponens P := m ≤ n, from IH, 3
+
+5.  ∏(i = 1 to m + 1) (x − i)^p = (∏(i = 1 to m) (x − i)^p)·(x − (m + 1))^p
+    mun:product-extended a := 1, n := m
+    requires 1 ≤ m + 1: inequalities, from K
+
+let Q = ∏(i = 1 to m) (x − i)^p, a real number                        (D3)
+    mun:product-real a := 1, b := m
+    reads the product without its last factor
+
+6.  m + 1 − n ≤ 0
+    inequalities
+      m + 1 ≤ n           A2
+      m + 1 − n ≤ 0       adding −n
+
+7.  m + 1 − n ≤ x
+    transitivity, from 6, H4
+
+8.  x ≤ m + 1 + n
+    inequalities, from H5, K
+
+9.  |x − (m + 1)| ≤ n
+    mun:abs-difference-le c := m + 1, δ := n, from 7, 8
+
+10. |x − (m + 1)| ≥ 0
+    mun:abs-nonneg x := x − (m + 1)
+
+11. |(x − (m + 1))^p| ≤ n^p
+    calculation
+      |(x − (m + 1))^p| = |x − (m + 1)|^p       mun:abs-power x := x − (m + 1), n := p
+                        ≤ n^p                   lem:power-at-most x := |x − (m + 1)|, y := n, n := p, from 9, 10
+
+12. |(x − (m + 1))^p| ≥ 0
+    mun:abs-nonneg x := (x − (m + 1))^p
+
+13.  (n^p)^m ∈ ℕ
+     mun:power-nat a := n^p
+
+14. (n^p)^m ≥ 0
+    inequalities, from 13
+
+15. |∏(i = 1 to m + 1) (x − i)^p| ≤ (n^p)^(m + 1)
+    calculation
+      |∏(i = 1 to m + 1) (x − i)^p| = |(∏(i = 1 to m) (x − i)^p)·(x − (m + 1))^p|     substitute line 5
+                                    = |Q·(x − (m + 1))^p|                             D3
+                                    = |Q|·|(x − (m + 1))^p|                           mun:abs-product x := Q, y := (x − (m + 1))^p
+                                    ≤ (n^p)^m·n^p                                     lem:product-at-most a := |Q|, b := |(x − (m + 1))^p|, c := (n^p)^m, d := n^p, from D3, 4, 11, 12, 14
+                                    = (n^p)^(m + 1)                                   mun:exponent-step a := n^p, m := m
+
+lemma factors-not-divisible
+  note        A prime above m divides none of 1, …, m, so none of their powers.
+  let p ∈ ℕ                                                           (H1)
+  assume p is prime                                                   (H2)
+  then for all m ∈ ℕ₀, if m < p then (∏(i = 1 to m) (0 − i)^p ∈ ℤ and not (p divides ∏(i = 1 to m) (0 − i)^p))
+  by          induction on m starting at 0
+
+base
+1.  If 0 < p then (∏(i = 1 to 0) (0 − i)^p ∈ ℤ and not (p divides ∏(i = 1 to 0) (0 − i)^p)).
+    proof
+    assume 0 < p                                                      (A1)
+
+    1.1.  ∏(i = 1 to 0) (0 − i)^p = 1
+          mun:product-empty-range a := 1, b := 0
+
+    1.2.  ∏(i = 1 to 0) (0 − i)^p ∈ ℤ
+          membership, from 1.1
+
+    1.3.  p > 1
+          def:prime, from H2
+
+    1.4.  not (p divides 1)
+          mun:below-not-divisible n := p, x := 1, from 1.3
+
+    1.5.  not (p divides ∏(i = 1 to 0) (0 − i)^p)
+          substitute ∏(i = 1 to 0) (0 − i)^p = 1 (line 1.1) into line 1.4
+
+    1.6.  ∏(i = 1 to 0) (0 − i)^p ∈ ℤ and not (p divides ∏(i = 1 to 0) (0 − i)^p)
+          join 1.2, 1.5
+
+step
+let m ∈ ℕ₀                                                            (K)
+assume the theorem is true for m, the induction hypothesis            (IH)
+by          proof
+assume m + 1 < p                                                      (A2)
+
+2.  m < m + 1
+    inequalities
+
+3.  m < p
+    transitivity, from 2, A2
+
+4.  ∏(i = 1 to m) (0 − i)^p ∈ ℤ and not (p divides ∏(i = 1 to m) (0 − i)^p)
+    mun:modus-ponens P := m < p, from IH, 3
+
+5.  ∏(i = 1 to m + 1) (0 − i)^p = (∏(i = 1 to m) (0 − i)^p)·(0 − (m + 1))^p
+    mun:product-extended a := 1, n := m
+    requires 1 ≤ m + 1: inequalities, from K
+
+let Q = ∏(i = 1 to m) (0 − i)^p, an integer                           (D3)
+    from 4
+    reads the product without its last factor
+
+6.  ∏(i = 1 to m + 1) (0 − i)^p = Q·(0 − (m + 1))^p
+    substitute ∏(i = 1 to m) (0 − i)^p = Q (D3) into line 5
+
+7.  ∏(i = 1 to m + 1) (0 − i)^p ∈ ℤ
+    membership, from 6
+
+8.  not (p divides m + 1)
+    mun:below-not-divisible n := p, x := m + 1, from A2
+    requires m + 1 ∈ ℕ: mun:nat0-successor k := m
+
+9.  not (p divides 0 − (m + 1))
+    contradiction
+    suppose p divides 0 − (m + 1)                                     (S1)
+
+    9.1.  p divides (0 − (m + 1))·(−1)
+          mun:divides-multiple e := p, a := 0 − (m + 1), x := −1, from S1
+
+    9.2.  (0 − (m + 1))·(−1) = m + 1
+          algebra
+
+    9.3.  p divides m + 1
+          substitute (0 − (m + 1))·(−1) = m + 1 (line 9.2) into line 9.1, contradicting 8
+
+10. not (p divides Q·(0 − (m + 1))^p)
+    contradiction
+    suppose p divides Q·(0 − (m + 1))^p                               (S2)
+
+    10.1. p divides Q or p divides (0 − (m + 1))^p
+          thm:prime-divides-product m := Q, n := (0 − (m + 1))^p, from H2, S2
+
+    10.2. not (p divides Q)
+          restate D3, 4
+
+    10.3. p divides (0 − (m + 1))^p
+          mun:disjunctive-syllogism-left P := p divides Q, from 10.1, 10.2
+
+    10.4. p divides 0 − (m + 1)
+          thm:prime-divides-power a := 0 − (m + 1), n := p, from H2, 10.3, contradicting 9
+
+11. not (p divides ∏(i = 1 to m + 1) (0 − i)^p)
+    substitute ∏(i = 1 to m + 1) (0 − i)^p = Q·(0 − (m + 1))^p (line 6) into line 10
+
+12. ∏(i = 1 to m + 1) (0 − i)^p ∈ ℤ and not (p divides ∏(i = 1 to m + 1) (0 − i)^p)
+    join 7, 11
+
+lemma powers-rearranged
+  let n ∈ ℕ                                                           (H1)
+  let j ∈ ℕ₀                                                          (H2)
+  then n^j·(n^(j + 1))^n = n^n·(n^(n + 1))^j
+
+1.  j·n = n·j
+    algebra
+
+2.  (n^j)^n = (n^n)^j
+    calculation
+      (n^j)^n = n^(j·n)       mun:power-of-power a := n, m := j, n := n
+              = n^(n·j)       substitute line 1
+              = (n^n)^j       mun:power-of-power a := n, m := n, n := j
+
+3.  n^(j + 1) = n^j·n
+    mun:exponent-step a := n, m := j
+
+4.  n^(n + 1) = n^n·n
+    mun:exponent-step a := n, m := n
+
+5.  (n^(j + 1))^n = (n^j)^n·n^n
+    calculation
+      (n^(j + 1))^n = (n^j·n)^n         substitute line 3
+                    = (n^j)^n·n^n       mun:power-of-product a := n^j, b := n
+
+6.  (n^(n + 1))^j = (n^n)^j·n^j
+    calculation
+      (n^(n + 1))^j = (n^n·n)^j         substitute line 4
+                    = (n^n)^j·n^j       mun:power-of-product a := n^n, b := n, n := j
+
+7.  n^j·(n^(j + 1))^n = n^n·(n^(n + 1))^j
+    calculation
+      n^j·(n^(j + 1))^n = n^j·((n^j)^n·n^n)         substitute line 5
+                        = n^j·((n^n)^j·n^n)         substitute line 2
+                        = n^n·((n^n)^j·n^j)         algebra
+                        = n^n·(n^(n + 1))^j         substitute line 6
+
+lemma integers-near-the-powers-of-e
+  note        Hilbert's integers. With H(x) the product of the (x − i)^p,
+              f(x) = x^j·H(x) has weighted integral j!·A, where A
+              is H(0) up to a multiple of p, and f(x + k), which has the
+              factor x^p, has weighted integral j!·p·N. The first times
+              exp(k) differs from the second by a value of f and small factors.
+  let n ∈ ℕ                                                           (H1)
+  let j ∈ ℕ                                                           (H2)
+  then there is A ∈ ℤ with j + 1 divides A − ∏(i = 1 to n) (0 − i)^(j + 1) and for all k ∈ {1, …, n}, there is N ∈ ℤ with |(j + 1)·N − exp(k)·A| ≤ n·exp(n)·n^n·((n^(n + 1))^j/j!)
+
+let p = j + 1, a natural number                                       (D3)
+    mun:nat-closure a := j, b := 1
+    reads the exponent of the factors x − i
+
+let c = j!, a natural number                                    (D4)
+    mun:factorial-nat n := j
+    reads the factor all the integrals share
+
+1.  c > 0
+    inequalities, from D4
+
+2.  (j + 1)! = j!·(j + 1)
+    def:factorial n := j
+
+3.  p! = c·p
+    calculation
+      p! = (j + 1)!            D3
+         = j!·(j + 1)          2
+         = c·p                 algebra, from D3, D4
+
+let h(x) = ∏(i = 1 to n) (x + 0 − i)^p, for x ∈ ℝ                     (D5)
+    reads the product of the powers of the factors x − i
+
+4.  For all x ∈ ℝ, h(x) ∈ ℝ.
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    4.1.  ∏(i = 1 to n) (x + 0 − i)^p ∈ ℝ
+          mun:product-real a := 1, b := n
+
+    4.2.  h(x) ∈ ℝ
+          membership, from D5, 4.1
+
+5.  h : ℝ → ℝ
+    mun:function-into, from 4
+    requires h is a function on ℝ: from D5
+
+6.  For all x ∈ ℝ, h(x) = ∏(i = 1 to n) (x + 0 − i)^p.
+    D5
+
+7.  For all m ∈ ℕ₀, for all G : ℝ → ℝ, if for all x ∈ ℝ, G(x) = ∏(i = 1 to m) (x + 0 − i)^p then G has integer moments.
+    lem:product-has-integer-moments t := 0
+
+8.  h has integer moments
+    instantiate m := n, G := h in line 7, from 5, 6
+
+9.  h(0) ∈ ℤ and for all q ∈ ℕ₀, for all s : ℝ → ℝ, if for all x ∈ ℝ, s(x) = x^q·h(x) then there is N ∈ ℤ with s has weighted integral q!·h(0) + (q + 1)!·N.
+    D2, from 8
+
+10. For all q ∈ ℕ₀, for all s : ℝ → ℝ, if for all x ∈ ℝ, s(x) = x^q·h(x) then there is N ∈ ℤ with s has weighted integral q!·h(0) + (q + 1)!·N.
+    restate 9
+
+let f(x) = x^j·h(x), for x ∈ ℝ                                  (D6)
+    reads Hilbert's polynomial, not yet divided by j!
+
+11. For all x ∈ ℝ, f(x) ∈ ℝ.
+    membership, from D6, 5
+
+12. f : ℝ → ℝ
+    mun:function-into, from 11
+    requires f is a function on ℝ: from D6
+
+13. For all x ∈ ℝ, f(x) = x^j·h(x).
+    D6
+
+14. There is N ∈ ℤ with f has weighted integral j!·h(0) + (j + 1)!·N.
+    instantiate q := j, s := f in line 10, from 12, 13
+
+15. S ∈ ℤ. f has weighted integral j!·h(0) + (j + 1)!·S.
+    obtain S from line 14
+
+let A = h(0) + p·S, an integer                                        (D7)
+    membership, from 9
+    reads the weighted integral of f over j!
+
+16. j!·h(0) + p!·S = c·A
+    algebra, from D4, D7, 3
+    requires h(0) ∈ ℝ: from 5
+
+17. f has weighted integral c·A
+    substitute
+      f has weighted integral j!·h(0) + (j + 1)!·S       15
+      f has weighted integral j!·h(0) + p!·S             substitute D3
+      f has weighted integral c·A                                  substitute line 16
+
+18. A − ∏(i = 1 to n) (0 − i)^p = p·S
+    algebra, from D5, D7
+    requires ∏(i = 1 to n) (0 + 0 − i)^p ∈ ℝ: mun:product-real a := 1, b := n
+
+19. p divides A − ∏(i = 1 to n) (0 − i)^p
+    def:divides d := p, n := A − ∏(i = 1 to n) (0 − i)^p, from 18
+
+20.  j + 1 divides A − ∏(i = 1 to n) (0 − i)^(j + 1)
+     restate D3, 19
+
+21. For all k ∈ {1, …, n}, there is N ∈ ℤ with |(j + 1)·N − exp(k)·A| ≤ n·exp(n)·n^n·((n^(n + 1))^j/j!).
+    proof
+    let k ∈ {1, …, n}                                                 (K2)
+
+    21.1. For all m ∈ ℕ₀, if k ≤ m then there is g : ℝ → ℝ with g has integer moments and for all x ∈ ℝ, ∏(i = 1 to m) (x + k − i)^p = x^p·g(x).
+          lem:product-with-a-root
+
+    21.2. If k ≤ n then there is g : ℝ → ℝ with g has integer moments and for all x ∈ ℝ, ∏(i = 1 to n) (x + k − i)^p = x^p·g(x).
+          instantiate m := n in line 21.1
+
+    21.3. There is g : ℝ → ℝ with g has integer moments and for all x ∈ ℝ, ∏(i = 1 to n) (x + k − i)^p = x^p·g(x).
+          mun:modus-ponens P := k ≤ n, from K2, 21.2
+
+    21.4. G : ℝ → ℝ. G has integer moments. For all x ∈ ℝ, ∏(i = 1 to n) (x + k − i)^p = x^p·G(x).
+          obtain G from line 21.3
+
+    let b(x) = (x − (−k))^j·G(x), for x ∈ ℝ                     (D8)
+        reads what is left of f(x + k) without x^p
+
+    21.5. For all x ∈ ℝ, b(x) ∈ ℝ.
+          membership, from D8, 21.4
+
+    21.6. b : ℝ → ℝ
+          mun:function-into, from 21.5
+          requires b is a function on ℝ: from D8
+
+    21.7. For all x ∈ ℝ, b(x) = (x − (−k))^j·G(x).
+          D8
+
+    21.8. For all j ∈ ℕ₀, for all s : ℝ → ℝ, if for all x ∈ ℝ, s(x) = (x − (−k))^j·G(x) then s has integer moments.
+          lem:times-power g := G, r := −k, from 21.4
+
+    21.9.  b has integer moments
+           instantiate j := j, s := b in line 21.8, from 21.6, 21.7
+
+    let g(x) = f(x + k), for x ∈ ℝ                                    (D9)
+        reads f moved k to the left
+
+    21.10. For all x ∈ ℝ, g(x) ∈ ℝ.
+           membership, from D9, 12
+
+    21.11. g : ℝ → ℝ
+           mun:function-into, from 21.10
+           requires g is a function on ℝ: from D9
+
+    21.12. For all x ∈ ℝ, g(x) = f(x + k).
+           D9
+
+    21.13. For all x ∈ ℝ, g(x) = x^p·b(x).
+           proof
+           let x ∈ ℝ                                                  (K3)
+
+           21.13.1. h(x + k) = ∏(i = 1 to n) (x + k − i)^p
+                    D5
+
+           21.13.2.  x + k = x − (−k)
+                     algebra
+
+           21.13.3. g(x) = x^p·b(x)
+                    calculation
+                      g(x) = f(x + k)                                        D9
+                           = (x + k)^j·h(x + k)                        D6
+                           = (x + k)^j·∏(i = 1 to n) (x + k − i)^p     substitute line 21.13.1
+                           = (x + k)^j·(x^p·G(x))                      substitute line 21.4
+                           = (x − (−k))^j·(x^p·G(x))                   substitute line 21.13.2
+                           = x^p·b(x)                                        algebra, from D8
+                    requires G(x) ∈ ℝ: from 21.4
+
+    21.14. b(0) ∈ ℤ and for all q ∈ ℕ₀, for all s : ℝ → ℝ, if for all x ∈ ℝ, s(x) = x^q·b(x) then there is N ∈ ℤ with s has weighted integral q!·b(0) + (q + 1)!·N.
+           D2, from 21.9
+
+    21.15. For all q ∈ ℕ₀, for all s : ℝ → ℝ, if for all x ∈ ℝ, s(x) = x^q·b(x) then there is N ∈ ℤ with s has weighted integral q!·b(0) + (q + 1)!·N.
+           restate 21.14
+
+    21.16. There is N ∈ ℤ with g has weighted integral p!·b(0) + (p + 1)!·N.
+           instantiate q := p, s := g in line 21.15, from 21.11, 21.13
+
+    21.17. T ∈ ℤ. g has weighted integral p!·b(0) + (p + 1)!·T.
+           obtain T from line 21.16
+
+    let N = b(0) + (p + 1)·T, an integer                              (D10)
+        membership, from 21.14
+        reads the weighted integral of f(x + k) over p!
+
+    21.18. (p + 1)! = p!·(p + 1)
+           def:factorial n := p
+
+    21.19. p!·b(0) + p!·(p + 1)·T = c·(p·N)
+           calculation
+             p!·b(0) + p!·(p + 1)·T = p!·N            algebra, from D10
+                                    = c·p·N           substitute line 3
+                                    = c·(p·N)         algebra
+           requires b(0) ∈ ℝ: from 21.6
+
+    21.20. g has weighted integral c·(p·N)
+           substitute
+             g has weighted integral p!·b(0) + (p + 1)!·T             21.17
+             g has weighted integral p!·b(0) + p!·(p + 1)·T           substitute line 21.18
+             g has weighted integral c·(p·N)                          substitute line 21.19
+
+    21.21. ξ ∈ ℝ. 0 < ξ < k. exp(−k)·(c·(p·N)) = c·A − k·(f(ξ)·exp(−ξ)).
+           obtain ξ: lem:weighted-integral-shift L := c·A, M := c·(p·N), from 12, 17, 21.11, 21.12, 21.20
+
+    let v = p·N − exp(k)·A, a real number                             (D11)
+        membership
+        reads the difference to bound
+
+    let V = f(ξ)·exp(−ξ), a real number                               (D12)
+        membership, from 12
+        reads the value of f and its weight at ξ
+
+    21.22. exp(k)·exp(−k) = 1
+           calculation
+             exp(k)·exp(−k) = exp(k + −k)      mun:exp-sum a := k, b := −k
+                            = exp(0)           algebra
+                            = 1                real arithmetic
+
+    21.23. exp(−k)·(c·(p·N)) = c·A − k·V
+           substitute f(ξ)·exp(−ξ) = V (D12) into line 21.21
+
+    21.24. c·v = −(k·exp(k)·V)
+           calculation
+             c·v = c·(p·N) − exp(k)·(c·A)                               algebra, from D11
+                 = exp(k)·exp(−k)·(c·(p·N)) − exp(k)·(c·A)              algebra, from 21.22
+                 = exp(k)·(exp(−k)·(c·(p·N))) − exp(k)·(c·A)            algebra
+                 = exp(k)·(c·A − k·V) − exp(k)·(c·A)                    substitute line 21.23
+                 = −(k·exp(k)·V)                                        algebra
+
+    21.25. exp(k) > 0
+           mun:exp-positive x := k
+
+    21.26. exp(k) ≥ 0
+           inequalities
+             exp(k) > 0       21.25
+             exp(k) ≥ 0       weakening
+
+    21.27. exp(k) ≤ exp(n)
+           thm:exp-increasing, from K2
+
+    21.28. n ≥ 0
+           inequalities, from H1
+
+    21.29. k·exp(k) ≤ n·exp(n)
+           lem:product-at-most a := k, b := exp(k), c := n, d := exp(n), from K2, 21.26, 21.27, 21.28
+
+    21.30. k ≥ 0
+           inequalities, from K2
+
+    21.31. k·exp(k) ≥ 0
+           mun:product-nonneg x := k, y := exp(k), from 21.26, 21.30
+
+    21.32. |k·exp(k)| = k·exp(k)
+           def:abs x := k·exp(k), from 21.31
+
+    21.33. 0 ≤ ξ
+           inequalities
+             0 < ξ       21.21
+             0 ≤ ξ       weakening
+
+    21.34. ξ < n
+           transitivity, from 21.21, K2
+
+    21.35. ξ ≤ n
+           inequalities
+             ξ < n       21.34
+             ξ ≤ n       weakening
+
+    21.36. |ξ| = ξ
+           def:abs x := ξ, from 21.33
+
+    21.37. |ξ^j| ≤ n^j
+           calculation
+             |ξ^j| = |ξ|^j       mun:abs-power n := j
+                         = ξ^j         substitute line 21.36
+                         ≤ n^j         lem:power-at-most x := ξ, y := n, n := j, from 21.33, 21.35
+
+    21.38. For all m ∈ ℕ₀, if m ≤ n then |∏(i = 1 to m) (ξ − i)^p| ≤ (n^p)^m.
+           lem:factors-at-most, from 21.33, 21.35
+
+    21.39. If n ≤ n then |∏(i = 1 to n) (ξ − i)^p| ≤ (n^p)^n.
+           instantiate m := n in line 21.38
+
+    21.40. n ≤ n
+           inequalities
+
+    21.41. |∏(i = 1 to n) (ξ − i)^p| ≤ (n^p)^n
+           mun:modus-ponens P := n ≤ n, from 21.39, 21.40
+
+    21.42. |h(ξ)| ≤ (n^p)^n
+           restate D5, 21.41
+
+    21.43. |h(ξ)| ≥ 0
+           mun:abs-nonneg x := h(ξ), from 5
+
+    21.44. n^j ∈ ℕ
+           mun:power-nat a := n, m := j
+
+    21.45. n^j ≥ 0
+           inequalities, from 21.44
+
+    let B = n^n·(n^(n + 1))^j, a real number                    (D13)
+        membership
+        reads the bound of f from 1 to n
+
+    21.46. n^j·(n^(j + 1))^n = n^n·(n^(n + 1))^j
+           lem:powers-rearranged
+
+    21.47. n^j·(n^p)^n = B
+           calculation
+             n^j·(n^p)^n = n^j·(n^(j + 1))^n       D3
+                               = n^n·(n^(n + 1))^j           21.46
+                               = B                                 D13
+
+    21.48. |f(ξ)| ≤ B
+           calculation
+             |f(ξ)| = |ξ^j·h(ξ)|              D6
+                    = |ξ^j|·|h(ξ)|            mun:abs-product x := ξ^j, y := h(ξ), from 5
+                    ≤ n^j·(n^p)^n             lem:product-at-most a := |ξ^j|, b := |h(ξ)|, c := n^j, d := (n^p)^n, from 21.37, 21.42, 21.43, 21.45
+                    = B                             21.47
+           requires |h(ξ)| ∈ ℝ: mun:abs-real x := h(ξ), from 5
+
+    21.49. exp(−ξ) > 0
+           mun:exp-positive x := −ξ
+
+    21.50. exp(−ξ) ≥ 0
+           inequalities
+             exp(−ξ) > 0       21.49
+             exp(−ξ) ≥ 0       weakening
+
+    21.51. |exp(−ξ)| = exp(−ξ)
+           def:abs x := exp(−ξ), from 21.50
+
+    21.52. −ξ ≤ 0
+           inequalities
+             0 ≤ ξ        21.33
+             0 ≥ −ξ       multiplying by −1
+             −ξ ≤ 0       restate
+
+    21.53. |exp(−ξ)| ≤ 1
+           calculation
+             |exp(−ξ)| = exp(−ξ)       21.51
+                       ≤ exp(0)        thm:exp-increasing a := −ξ, b := 0, from 21.52
+                       = 1             real arithmetic
+
+    21.54. |exp(−ξ)| ≥ 0
+           mun:abs-nonneg x := exp(−ξ)
+
+    21.55. |f(ξ)| ≥ 0
+           mun:abs-nonneg x := f(ξ), from 12
+
+    21.56. B ≥ 0
+           transitivity, from 21.48, 21.55
+           requires |f(ξ)| ∈ ℝ: mun:abs-real x := f(ξ), from 12
+
+    21.57. |V| ≤ B
+           calculation
+             |V| = |f(ξ)·exp(−ξ)|              D12
+                 = |f(ξ)|·|exp(−ξ)|            mun:abs-product x := f(ξ), y := exp(−ξ), from 12
+                 ≤ B·1                         lem:product-at-most a := |f(ξ)|, b := |exp(−ξ)|, c := B, d := 1, from 21.48, 21.53, 21.54, 21.56
+                 = B                           algebra
+           requires |f(ξ)| ∈ ℝ: mun:abs-real x := f(ξ), from 12
+
+    21.58. |V| ≥ 0
+           mun:abs-nonneg x := V
+
+    21.59. n·exp(n) ≥ 0
+           transitivity, from 21.29, 21.31
+
+    21.60. c ≥ 0
+           inequalities, from D4
+
+    21.61. |c| = c
+           def:abs x := c, from 21.60
+
+    21.62. |v|·c ≤ n·exp(n)·B
+           calculation
+             |v|·c = |c|·|v|                       algebra, from 21.61
+                   = |c·v|                         mun:abs-product x := c, y := v
+                   = |−(k·exp(k)·V)|               substitute line 21.24
+                   = |k·exp(k)·V|                  mun:abs-negative x := k·exp(k)·V
+                   = |k·exp(k)|·|V|                mun:abs-product x := k·exp(k), y := V
+                   = k·exp(k)·|V|                  substitute line 21.32
+                   ≤ n·exp(n)·B                    lem:product-at-most a := k·exp(k), b := |V|, c := n·exp(n), d := B, from 21.29, 21.57, 21.58, 21.59
+
+    21.63. |v| ≤ n·exp(n)·n^n·((n^(n + 1))^j/j!)
+           calculation
+             |v| = |v|·c/c                                             algebra
+                 ≤ n·exp(n)·B/c                                        mun:divide-le x := |v|·c, y := n·exp(n)·B, c := c, from 1, 21.62
+                 = n·exp(n)·(n^n·(n^(n + 1))^j)/j!         algebra, from D4, D13
+                 = n·exp(n)·n^n·((n^(n + 1))^j/j!)         algebra
+
+    21.64. |(j + 1)·N − exp(k)·A| ≤ n·exp(n)·n^n·((n^(n + 1))^j/j!)
+           restate D3, D11, 21.63
+
+    21.65. There is N ∈ ℤ with |(j + 1)·N − exp(k)·A| ≤ n·exp(n)·n^n·((n^(n + 1))^j/j!).
+           exhibit, from 21.64
+
+22. There is A ∈ ℤ with j + 1 divides A − ∏(i = 1 to n) (0 − i)^(j + 1) and for all k ∈ {1, …, n}, there is N ∈ ℤ with |(j + 1)·N − exp(k)·A| ≤ n·exp(n)·n^n·((n^(n + 1))^j/j!).
+    exhibit, from 20, 21
+
+lemma relation-shrinks
+  note        If the integers p·N stand near exp(k)·A, a sum of a(k)·exp(k)
+              times A is near an integer, a(0)·A and a multiple of p.
+  let n ∈ ℕ₀                                                          (H1)
+  let a : ℕ₀ → ℤ                                                      (H2)
+  let p ∈ ℕ                                                           (H3)
+  let A ∈ ℤ                                                           (H4)
+  let E ∈ ℝ                                                           (H5)
+  assume E ≥ 0                                                        (H6)
+  assume for all k ∈ {1, …, n}, there is N ∈ ℤ with |p·N − exp(k)·A| ≤ E    (H7)
+  then for all m ∈ ℕ₀, if m ≤ n then there is Z ∈ ℤ with |a(0)·A + p·Z − (Σ(k = 0 to m) a(k)·exp(k))·A| ≤ (Σ(k = 0 to m) |a(k)|)·E
+  by          induction on m starting at 0
+
+base
+1.  If 0 ≤ n then there is Z ∈ ℤ with |a(0)·A + p·Z − (Σ(k = 0 to 0) a(k)·exp(k))·A| ≤ (Σ(k = 0 to 0) |a(k)|)·E.
+    proof
+    assume 0 ≤ n                                                      (A1)
+
+    1.1.  Σ(k = 0 to 0) a(k)·exp(k) = a(0)·exp(0)
+          mun:sum-single a := 0
+
+    1.2.  Σ(k = 0 to 0) |a(k)| = |a(0)|
+          mun:sum-single a := 0
+
+    1.3.  exp(0) = 1
+          real arithmetic
+
+    1.4.  |a(0)| ≥ 0
+          mun:abs-nonneg x := a(0), from H2
+
+    1.5.  |a(0)|·E ≥ 0
+          mun:product-nonneg x := |a(0)|, y := E, from H6, 1.4
+          requires |a(0)| ∈ ℝ: mun:abs-real x := a(0), from H2
+
+    1.6.  a(0)·A + p·0 − a(0)·1·A = 0
+          algebra
+          requires a(0) ∈ ℝ: from H2
+
+    1.7.  |a(0)·A + p·0 − (Σ(k = 0 to 0) a(k)·exp(k))·A| ≤ (Σ(k = 0 to 0) |a(k)|)·E
+          calculation
+            |a(0)·A + p·0 − (Σ(k = 0 to 0) a(k)·exp(k))·A| = |a(0)·A + p·0 − a(0)·exp(0)·A|      substitute line 1.1
+                                                          = |a(0)·A + p·0 − a(0)·1·A|           substitute line 1.3
+                                                          = |0|                                 substitute line 1.6
+                                                          = 0                                   mun:abs-zero
+                                                          ≤ |a(0)|·E                            1.5
+                                                          = (Σ(k = 0 to 0) |a(k)|)·E            substitute line 1.2
+          requires a(0) ∈ ℝ: from H2
+
+    1.8.  There is Z ∈ ℤ with |a(0)·A + p·Z − (Σ(k = 0 to 0) a(k)·exp(k))·A| ≤ (Σ(k = 0 to 0) |a(k)|)·E.
+          exhibit, from 1.7
+
+step
+let m ∈ ℕ₀                                                            (K)
+assume the theorem is true for m, the induction hypothesis            (IH)
+by          proof
+assume m + 1 ≤ n                                                      (A2)
+
+2.  m ≤ m + 1
+    inequalities
+
+3.  m ≤ n
+    transitivity, from 2, A2
+
+4.  There is Z ∈ ℤ with |a(0)·A + p·Z − (Σ(k = 0 to m) a(k)·exp(k))·A| ≤ (Σ(k = 0 to m) |a(k)|)·E.
+    mun:modus-ponens P := m ≤ n, from IH, 3
+
+5.  Z ∈ ℤ. |a(0)·A + p·Z − (Σ(k = 0 to m) a(k)·exp(k))·A| ≤ (Σ(k = 0 to m) |a(k)|)·E.
+    obtain Z from line 4
+
+6.  m + 1 ∈ {1, …, n}
+    def:range-between a := 1, b := n
+    requires 1 ≤ m + 1: inequalities, from K
+    requires m + 1 ≤ n: from A2
+
+7.  There is N ∈ ℤ with |p·N − exp(m + 1)·A| ≤ E.
+    instantiate k := m + 1 in H7, from 6
+
+8.  N ∈ ℤ. |p·N − exp(m + 1)·A| ≤ E.
+    obtain N from line 7
+
+let S = Σ(k = 0 to m) a(k)·exp(k), a real number                      (D3)
+    mun:sum-real a := 0, b := m
+    reads the sum so far
+
+let W = Σ(k = 0 to m) |a(k)|, a real number                           (D4)
+    mun:sum-real a := 0, b := m
+    reads the sizes of the coefficients so far
+
+let b = a(m + 1), an integer                                          (D5)
+    membership, from H2
+    reads the next coefficient
+
+9.  Σ(k = 0 to m + 1) a(k)·exp(k) = S + b·exp(m + 1)
+    calculation
+      Σ(k = 0 to m + 1) a(k)·exp(k) = Σ(k = 0 to m) a(k)·exp(k) + a(m + 1)·exp(m + 1)      mun:sum-last n := m
+                                    = S + b·exp(m + 1)                                     algebra, from D3, D5
+
+10. Σ(k = 0 to m + 1) |a(k)| = W + |b|
+    calculation
+      Σ(k = 0 to m + 1) |a(k)| = Σ(k = 0 to m) |a(k)| + |a(m + 1)|      mun:sum-last n := m
+                               = W + |a(m + 1)|                         D4
+                               = W + |b|                                D5
+
+let u = a(0)·A + p·Z − S·A, a real number                             (D6)
+    membership, from H2
+    reads the error so far
+
+let v = p·N − exp(m + 1)·A, a real number                             (D7)
+    membership
+    reads the error of the next term
+
+11. |u| ≤ W·E
+    restate D3, D4, D6, 5
+
+12. |v| ≤ E
+    restate D7, 8
+
+13. |b| ≥ 0
+    mun:abs-nonneg x := b
+
+14. |v|·|b| ≤ E·|b|
+    mun:multiply-le-nonneg x := |v|, y := E, c := |b|, from 12, 13
+
+15. |b·v| = |b|·|v|
+    mun:abs-product x := b, y := v
+
+16. |b·v| ≤ E·|b|
+    calculation
+      |b·v| = |b|·|v|       15
+            = |v|·|b|       algebra
+            ≤ E·|b|         14
+
+17. |u| + |b·v| ≤ W·E + E·|b|
+    inequalities, from 11, 16
+
+18. a(0)·A + p·(Z + b·N) − (S + b·exp(m + 1))·A = u + b·v
+    algebra, from D6, D7
+    requires a(0) ∈ ℝ: from H2
+
+19. |a(0)·A + p·(Z + b·N) − (Σ(k = 0 to m + 1) a(k)·exp(k))·A| ≤ (Σ(k = 0 to m + 1) |a(k)|)·E
+    calculation
+      |a(0)·A + p·(Z + b·N) − (Σ(k = 0 to m + 1) a(k)·exp(k))·A| = |a(0)·A + p·(Z + b·N) − (S + b·exp(m + 1))·A|      substitute line 9
+                                                                = |u + b·v|                                         substitute line 18
+                                                                ≤ |u| + |b·v|                                       thm:triangle-inequality a := u, b := b·v
+                                                                ≤ W·E + E·|b|                                       17
+                                                                = (W + |b|)·E                                       algebra
+                                                                = (Σ(k = 0 to m + 1) |a(k)|)·E                      substitute line 10
+
+20. There is Z ∈ ℤ with |a(0)·A + p·Z − (Σ(k = 0 to m + 1) a(k)·exp(k))·A| ≤ (Σ(k = 0 to m + 1) |a(k)|)·E.
+    exhibit, from 19
+
+lemma constant-term-zero
+  note        Hilbert's proof. Were a(0) not 0, take a large prime p. The
+              integer a(0)·A + p·Z is within a small error of A times the sum,
+              which is 0, so it is 0; and p, which divides neither a(0) nor A,
+              would divide a(0)·A.
+  n ranges over ℕ
+  let d ∈ ℕ₀                                                          (H1)
+  let a : ℕ₀ → ℤ                                                      (H2)
+  assume Σ(k = 0 to d) a(k)·exp(k) = 0                                (H3)
+  then a(0) = 0
+  by          contradiction
+
+suppose a(0) ≠ 0                                                      (S)
+
+let ν = d + 1, a natural number                                       (D3)
+    mun:nat0-successor k := d
+    reads a natural number above every power in the sum
+
+let c = ν·exp(ν)·ν^ν, a real number                                   (D4)
+    membership
+    reads the part of the bound that p leaves alone
+
+let X = ν^(ν + 1), a real number                                      (D5)
+    membership
+    reads the number whose powers the bound holds
+
+let W = Σ(k = 0 to d) |a(k)|, a real number                           (D6)
+    mun:sum-real a := 0, b := d
+    reads the sizes of the coefficients
+
+1.  For all k ∈ {0, …, d}, |a(k)| ≥ 0.
+    mun:abs-nonneg x := a(k), from H2
+
+2.  Σ(k = 0 to d) |a(k)| ≥ 0
+    mun:sum-nonneg a := 0, b := d, from 1
+
+3.  W ≥ 0
+    restate D6, 2
+
+4.  exp(ν) > 0
+    mun:exp-positive x := ν
+
+5.  exp(ν) ≥ 0
+    inequalities
+      exp(ν) > 0       4
+      exp(ν) ≥ 0       weakening
+
+6.  ν ≥ 0
+    inequalities, from D3
+
+7.  ν·exp(ν) ≥ 0
+    mun:product-nonneg x := ν, y := exp(ν), from 5, 6
+
+8.  ν^ν ≥ 0
+    mun:power-nonneg a := ν, m := ν, from 6
+
+9.  ν·exp(ν)·ν^ν ≥ 0
+    mun:product-nonneg x := ν·exp(ν), y := ν^ν, from 7, 8
+
+10. c ≥ 0
+    restate D4, 9
+
+11. W·c ≥ 0
+    mun:product-nonneg x := W, y := c, from 3, 10
+
+let w = W·c + 1, a real number                                        (D7)
+    membership
+    reads a number above the constant part of the error
+
+12. w > 0
+    inequalities, from D7, 11
+
+13. 1/w > 0
+    mun:reciprocal-positive x := w, from 12
+
+14. w ≠ 0
+    inequalities
+      w > 0       12
+      w ≠ 0       weakening
+
+let ε = 1/w, a real number                                            (D8)
+    membership, from 14
+    reads how small the powers over factorials must be
+
+15. ε > 0
+    restate D8, 13
+
+16. lim(n → ∞) X^n/n! = 0
+    thm:limit-power-over-factorial x := X
+
+17. For all δ ∈ ℝ with δ > 0, there exists N ∈ ℕ such that |X^n/n! − 0| < δ for all n ≥ N.
+    def:sequence-limit x := (n ∈ ℕ ↦ X^n/n!), L := 0, from 16
+
+18. There exists N ∈ ℕ such that |X^n/n! − 0| < ε for all n ≥ N.
+    instantiate δ := ε in line 17, from 15
+
+19. N ∈ ℕ. |X^n/n! − 0| < ε for all n ≥ N.
+    obtain N from line 18
+
+let α = |a(0)|, a nonnegative integer                                 (D9)
+    mun:abs-integer z := a(0), from H2
+    reads the size of the constant term
+
+20. N + ν + α ∈ ℕ
+    mun:nat-plus-nat0 a := N + ν, b := α
+
+21. p ∈ ℕ. p is prime. p > N + ν + α.
+    obtain p: thm:prime-above n := N + ν + α, from 20
+
+22. N + ν + α + 1 ≤ p
+    mun:integer-step m := N + ν + α, n := p, from 21
+
+let j = p − 1, an integer                                             (D10)
+    membership
+    reads the exponent of x in Hilbert's polynomial
+
+23. j ≥ N + ν + α
+    inequalities, from D10, 22
+
+24. N ≤ N + ν + α
+    inequalities, from D3, D9
+
+25. j ≥ N
+    transitivity, from 23, 24
+
+26. 0 < j
+    transitivity, from 19, 25
+
+27. j ∈ ℕ
+    mun:pos-int-nat m := j, from 26
+
+28. j + 1 = p
+    algebra, from D10
+
+29. There is A ∈ ℤ with j + 1 divides A − ∏(i = 1 to ν) (0 − i)^(j + 1) and for all k ∈ {1, …, ν}, there is N ∈ ℤ with |(j + 1)·N − exp(k)·A| ≤ ν·exp(ν)·ν^ν·((ν^(ν + 1))^j/j!).
+    lem:integers-near-the-powers-of-e n := ν, from 27
+
+30. There is A ∈ ℤ with p divides A − ∏(i = 1 to ν) (0 − i)^p and for all k ∈ {1, …, ν}, there is N ∈ ℤ with |p·N − exp(k)·A| ≤ ν·exp(ν)·ν^ν·((ν^(ν + 1))^j/j!).
+    substitute j + 1 = p (line 28) into line 29
+    requires j! ≠ 0: mun:factorial-nonzero n := j, from 27
+
+31. A ∈ ℤ. p divides A − ∏(i = 1 to ν) (0 − i)^p. For all k ∈ {1, …, ν}, there is N ∈ ℤ with |p·N − exp(k)·A| ≤ ν·exp(ν)·ν^ν·((ν^(ν + 1))^j/j!).
+    obtain A from line 30
+
+let r = X^j/j!, a real number                                         (D11)
+    membership, from 27
+    reads the power over the factorial
+
+let E = c·r, a real number                                            (D12)
+    membership
+    reads the bound of each error
+
+32. For all k ∈ {1, …, ν}, there is N ∈ ℤ with |p·N − exp(k)·A| ≤ E.
+    restate D4, D5, D11, D12, 31
+
+33. For all k ∈ {1, …, d}, there is N ∈ ℤ with |p·N − exp(k)·A| ≤ E.
+    proof
+    let k ∈ {1, …, d}                                                 (K1)
+
+    33.1. k ∈ {1, …, d + 1}
+          mun:range-extended, from K1
+
+    33.2. k ∈ {1, …, ν}
+          substitute d + 1 = ν (D3) into line 33.1
+
+    33.3. There is N ∈ ℤ with |p·N − exp(k)·A| ≤ E.
+          instantiate k := k in line 32, from 33.2
+
+34. X ≥ 0
+    mun:power-nonneg a := ν, m := ν + 1, from D5, 6
+
+35. X^j ≥ 0
+    mun:power-nonneg a := X, m := j, from 27, 34
+
+36. j! ∈ ℕ
+    mun:factorial-nat n := j, from 27
+
+37. j! > 0
+    inequalities, from 36
+
+38. r ≥ 0
+    mun:quotient-nonneg x := X^j, y := j!, from D11, 27, 35, 37
+
+39. E ≥ 0
+    mun:product-nonneg x := c, y := r, from D12, 10, 38
+
+40. For all m ∈ ℕ₀, if m ≤ d then there is Z ∈ ℤ with |a(0)·A + p·Z − (Σ(k = 0 to m) a(k)·exp(k))·A| ≤ (Σ(k = 0 to m) |a(k)|)·E.
+    lem:relation-shrinks, from 33, 39
+
+41. If d ≤ d then there is Z ∈ ℤ with |a(0)·A + p·Z − (Σ(k = 0 to d) a(k)·exp(k))·A| ≤ (Σ(k = 0 to d) |a(k)|)·E.
+    instantiate m := d in line 40
+
+42. d ≤ d
+    inequalities
+
+43. There is Z ∈ ℤ with |a(0)·A + p·Z − (Σ(k = 0 to d) a(k)·exp(k))·A| ≤ (Σ(k = 0 to d) |a(k)|)·E.
+    mun:modus-ponens P := d ≤ d, from 41, 42
+
+44. Z ∈ ℤ. |a(0)·A + p·Z − (Σ(k = 0 to d) a(k)·exp(k))·A| ≤ (Σ(k = 0 to d) |a(k)|)·E.
+    obtain Z from line 43
+
+let z = a(0)·A + p·Z, an integer                                      (D13)
+    membership, from H2
+    reads the integer that is too small
+
+45. |z| ≤ W·E
+    substitute
+      |a(0)·A + p·Z − (Σ(k = 0 to d) a(k)·exp(k))·A| ≤ (Σ(k = 0 to d) |a(k)|)·E       44
+      |a(0)·A + p·Z − 0·A| ≤ (Σ(k = 0 to d) |a(k)|)·E                                 substitute H3
+      |a(0)·A + p·Z| ≤ (Σ(k = 0 to d) |a(k)|)·E                                       algebra
+      |z| ≤ (Σ(k = 0 to d) |a(k)|)·E                                                  substitute D13
+      |z| ≤ W·E                                                                       substitute D6
+    requires a(0) ∈ ℝ: from H2
+
+46. |X^j/j! − 0| < ε
+    instantiate n := j in line 19, from 25, 27
+
+47. |r| < ε
+    substitute
+      |X^j/j! − 0| < ε       46
+      |r| < ε                substitute D11
+    requires j ∈ ℕ₀: from 27
+
+48. |r| = r
+    def:abs x := r, from 38
+
+49. r < ε
+    substitute |r| = r (line 48) into line 47
+
+50. w·r < 1
+    calculation
+      w·r < w·ε           mun:less-scaled x := r, y := ε, c := w, from 12, 49
+          = 1             algebra, from D8
+    requires w ≠ 0: from 14
+
+51. W·E = w·r − r
+    algebra, from D7, D12
+
+52. w·r − r ≤ w·r
+    inequalities
+      r ≥ 0                  38
+      −r ≤ 0                 multiplying by −1
+      w·r − r ≤ w·r          adding w·r
+
+53. |z| < 1
+    calculation
+      |z| ≤ W·E              45
+          = w·r − r          51
+          ≤ w·r              52
+          < 1                50
+
+54. z = 0
+    contradiction
+    suppose z ≠ 0                                                     (S1)
+
+    54.1. |z| ≥ 1
+          mun:nonzero-integer-abs, from S1
+
+    54.2. not |z| ≥ 1
+          inequalities, from 53, contradicting 54.1
+
+55. a(0)·A = p·(−Z)
+    algebra, from D13, 54
+    requires a(0) ∈ ℝ: from H2
+
+56. p divides a(0)·A
+    def:divides d := p, n := a(0)·A, from 55
+
+57. p divides a(0) or p divides A
+    thm:prime-divides-product m := a(0), n := A, from H2, 21, 56
+
+58. not (p divides a(0))
+    contradiction
+    suppose p divides a(0)                                            (S2)
+
+    58.1. q ∈ ℤ. a(0) = p·q.
+          obtain q: def:divides d := p, n := a(0), from H2, S2
+
+    58.2. p ≥ 0
+          inequalities, from 21
+
+    58.3. |p| = p
+          def:abs x := p, from 58.2
+
+    58.4. |a(0)| = p·|q|
+          calculation
+            |a(0)| = |p·q|       substitute line 58.1
+                   = |p|·|q|     mun:abs-product x := p, y := q
+                   = p·|q|       substitute line 58.3
+
+    58.5. α = p·|q|
+          restate D9, 58.4
+
+    58.6. |a(0)| ≥ 1
+          mun:nonzero-integer-abs z := a(0), from H2, S
+
+    58.7. α ≥ 1
+          restate D9, 58.6
+
+    58.8. 0 < α
+          inequalities, from 58.7
+
+    58.9. α ∈ ℕ
+          mun:pos-int-nat m := α, from 58.8
+
+    58.10. p divides α
+           def:divides d := p, n := α, from 58.5
+
+    58.11. α < N + ν + α
+           inequalities, from D3, 19
+
+    58.12. α < p
+           transitivity, from 58.11, 21
+
+    58.13. not (p divides α)
+           mun:below-not-divisible n := p, x := α, from 58.9, 58.12, contradicting 58.10
+
+59. p divides A
+    mun:disjunctive-syllogism-left P := p divides a(0), from 57, 58
+
+60. For all m ∈ ℕ₀, if m < p then (∏(i = 1 to m) (0 − i)^p ∈ ℤ and not (p divides ∏(i = 1 to m) (0 − i)^p)).
+    lem:factors-not-divisible, from 21
+
+61. If ν < p then (∏(i = 1 to ν) (0 − i)^p ∈ ℤ and not (p divides ∏(i = 1 to ν) (0 − i)^p)).
+    instantiate m := ν in line 60
+
+62. ν < N + ν + α
+    inequalities, from D9, 19
+
+63. ν < p
+    transitivity, from 62, 21
+
+64. ∏(i = 1 to ν) (0 − i)^p ∈ ℤ and not (p divides ∏(i = 1 to ν) (0 − i)^p)
+    mun:modus-ponens P := ν < p, from 61, 63
+
+let H = ∏(i = 1 to ν) (0 − i)^p, an integer                           (D14)
+    from 64
+    reads the value at 0 of the product, up to a multiple of p that of A
+
+65. p divides A − H
+    restate D14, 31
+
+66. p divides A − (A − H)
+    mun:divides-difference d := p, a := A, b := A − H, from 59, 65
+
+67. A − (A − H) = H
+    algebra
+
+68. not (p divides H)
+    restate D14, 64
+
+69. p divides H
+    substitute A − (A − H) = H (line 67) into line 66, contradicting 68
+
+lemma all-coefficients-zero
+  note        The constant term is 0, so e divides out, and what is left is
+              a shorter sum of the same kind.
+  then for all n ∈ ℕ₀, for all a : ℕ₀ → ℤ, if Σ(k = 0 to n) a(k)·exp(k) = 0 then for all k ∈ {0, …, n}, a(k) = 0
+  by          induction on n starting at 0
+
+base
+1.  For all a : ℕ₀ → ℤ, if Σ(k = 0 to 0) a(k)·exp(k) = 0 then for all k ∈ {0, …, 0}, a(k) = 0.
+    proof
+    let a : ℕ₀ → ℤ                                                    (K1)
+    assume Σ(k = 0 to 0) a(k)·exp(k) = 0                              (A1)
+
+    1.1.  a(0) = 0
+          lem:constant-term-zero d := 0, from A1
+
+    1.2.  For all k ∈ {0, …, 0}, a(k) = 0.
+          proof
+          let k ∈ {0, …, 0}                                           (K2)
+
+          1.2.1.  0 ≤ k
+                  inequalities, from K2
+
+          1.2.2.  k ≤ 0
+                  mun:range-bounds a := 0, b := 0, from K2
+
+          1.2.3.  k = 0
+                  antisymmetry, from 1.2.1, 1.2.2
+
+          1.2.4.  a(k) = 0
+                  substitute k = 0 (line 1.2.3) into line 1.1
+
+step
+let n ∈ ℕ₀                                                            (K)
+assume the theorem is true for n, the induction hypothesis            (IH)
+by          proof
+let a : ℕ₀ → ℤ                                                        (K3)
+assume Σ(k = 0 to n + 1) a(k)·exp(k) = 0                              (A2)
+
+2.  a(0) = 0
+    lem:constant-term-zero d := n + 1, from A2
+
+let b(k) = a(k + 1), for k ∈ ℕ₀                                       (D3)
+    reads the coefficients after the constant term
+
+3.  For all k ∈ ℕ₀, b(k) ∈ ℤ.
+    membership, from D3, K3
+
+4.  b : ℕ₀ → ℤ
+    mun:function-into, from 3
+    requires b is a function on ℕ₀: from D3
+
+5.  Σ(k = 0 to n + 1) a(k)·exp(k) = a(0)·exp(0) + Σ(k = 0 + 1 to n + 1) a(k)·exp(k)
+    mun:sum-first n := n + 1
+
+6.  For all k ∈ {0 + 1, …, n + 1}, a(k − 1 + 1)·exp(k − 1 + 1) = a(k)·exp(k).
+    algebra
+    requires a(k) ∈ ℝ: from K3
+
+7.  For all k ∈ {0 + 1, …, n + 1}, a(k)·exp(k) ∈ ℝ.
+    membership, from K3
+
+8.  For all k ∈ {0 + 1, …, n + 1}, a(k − 1 + 1)·exp(k − 1 + 1) ∈ ℝ.
+    proof
+    let k ∈ {0 + 1, …, n + 1}                                         (K4)
+
+    8.1.  a(k)·exp(k) ∈ ℝ
+          instantiate k := k in line 7, from K4
+
+    8.2.  a(k − 1 + 1)·exp(k − 1 + 1) ∈ ℝ
+          substitute
+            a(k)·exp(k) ∈ ℝ                             8.1
+            a(k − 1 + 1)·exp(k − 1 + 1) ∈ ℝ             algebra
+
+9.  For all k ∈ {0, …, n}, exp(1)·(b(k)·exp(k)) = a(k + 1)·exp(k + 1).
+    proof
+    let k ∈ {0, …, n}                                                 (K5)
+
+    9.1.  exp(k + 1) = exp(k)·exp(1)
+          mun:exp-sum a := k, b := 1
+
+    9.2.  exp(1)·(b(k)·exp(k)) = a(k + 1)·exp(k + 1)
+          calculation
+            exp(1)·(b(k)·exp(k)) = exp(1)·(a(k + 1)·exp(k))       D3
+                                 = a(k + 1)·(exp(k)·exp(1))       algebra
+                                 = a(k + 1)·exp(k + 1)            substitute line 9.1
+          requires a(k + 1) ∈ ℝ: from K3
+
+10. exp(1)·(Σ(k = 0 to n) b(k)·exp(k)) = 0
+    calculation
+      exp(1)·(Σ(k = 0 to n) b(k)·exp(k)) = Σ(k = 0 to n) exp(1)·(b(k)·exp(k))                      mun:sum-scaled a := 0, b := n, c := exp(1), from 4
+                                         = Σ(k = 0 to n) a(k + 1)·exp(k + 1)                       mun:sum-termwise a := 0, b := n, from 4, 9
+                                         = Σ(k = 0 + 1 to n + 1) a(k − 1 + 1)·exp(k − 1 + 1)       mun:sum-shift a := 0, b := n, c := 1
+                                         = Σ(k = 0 + 1 to n + 1) a(k)·exp(k)                       mun:sum-termwise a := 0 + 1, b := n + 1, from 6, 7, 8
+                                         = Σ(k = 0 to n + 1) a(k)·exp(k)                           algebra, from 2, 5
+                                         = 0                                                       A2
+
+11. exp(1) = 0 or Σ(k = 0 to n) b(k)·exp(k) = 0
+    mun:zero-product x := exp(1), y := Σ(k = 0 to n) b(k)·exp(k), from 4, 10
+
+12. exp(1) > 0
+    mun:exp-positive x := 1
+
+13. exp(1) ≠ 0
+    inequalities
+      exp(1) > 0       12
+      exp(1) ≠ 0       weakening
+
+14. Σ(k = 0 to n) b(k)·exp(k) = 0
+    mun:disjunctive-syllogism-left P := exp(1) = 0, from 11, 13
+
+15. For all k ∈ {0, …, n}, b(k) = 0.
+    instantiate a := b in IH, from 4, 14
+
+16. For all k ∈ {0, …, n + 1}, a(k) = 0.
+    proof
+    let k ∈ {0, …, n + 1}                                             (K6)
+
+    16.1. k ∈ ℕ or k = 0
+          def:nat0 n := k
+
+    16.2. a(k) = 0
+          cases, from 16.1
+
+          case
+          assume k ∈ ℕ                                                (C1)
+
+          16.2.1. k ≤ n + 1
+                  mun:range-bounds a := 0, b := n + 1, from K6
+
+          16.2.2. k − 1 ≤ n
+                  inequalities
+                    k ≤ n + 1       16.2.1
+                    k − 1 ≤ n       adding −1
+
+          16.2.3. 0 ≤ k − 1
+                  inequalities, from C1
+
+          16.2.4. k − 1 ∈ {0, …, n}
+                  def:range-between k := k − 1, a := 0, b := n, from 16.2.2, 16.2.3
+
+          16.2.5. k − 1 ∈ ℕ₀
+                  mun:nat-minus-one n := k, from C1
+
+          16.2.6. b(k − 1) = 0
+                  instantiate k := k − 1 in line 15, from 16.2.4
+
+          16.2.7. a(k) = 0
+                  algebra, from D3, 16.2.6
+                  requires k − 1 ∈ ℕ₀: from 16.2.5
+                  requires a(k) ∈ ℝ: from K3
+
+          case
+          assume k = 0                                                (C2)
+
+          16.2.8. a(k) = 0
+                  substitute k = 0 (C2) into line 2
+
+theorem e-transcendental
+  note        Were e a root of a polynomial with integer coefficients, all
+              its coefficients would be 0, and every number near e would be
+              a root as well.
+  then e is transcendental
+
+1.  not (e is algebraic)
+    contradiction
+    suppose e is algebraic                                            (S)
+
+    1.1.  F : ℂ → ℂ. deg(F) ∈ ℕ. F(e) = 0. F is a polynomial with integer coefficients.
+          obtain F: thm:algebraic-root α := e, from S
+
+    1.2.  There is n ∈ ℕ₀ with there is a : {0, …, n} → ℤ with F(z) = Σ(k = 0 to n) a(k)·z^k for all z ∈ ℂ.
+          def:integer-polynomial, from 1.1
+
+    1.3.  n ∈ ℕ₀. a : {0, …, n} → ℤ. F(z) = Σ(k = 0 to n) a(k)·z^k for all z ∈ ℂ.
+          obtain n, a from line 1.2
+
+    let b(k) = a(k)    if k ≤ n
+               0       otherwise,  for k ∈ ℕ₀                         (D3)
+        reads the coefficients with 0 after them
+
+    1.4.  For all k ∈ ℕ₀, b(k) ∈ ℤ.
+          proof
+          let k ∈ ℕ₀                                                  (K1)
+
+          1.4.1.  k ≤ n or not k ≤ n
+                  axi:excluded-middle P := k ≤ n
+
+          1.4.2.  b(k) ∈ ℤ
+                  cases, from 1.4.1
+
+                  case
+                  assume k ≤ n                                        (C1)
+
+                  1.4.2.1.  b(k) = a(k)
+                            D3, from C1
+
+                  1.4.2.2.  k ∈ {0, …, n}
+                            def:range-between a := 0, b := n
+                            requires 0 ≤ k: inequalities, from K1
+                            requires k ≤ n: from C1
+
+                  1.4.2.3.  a(k) ∈ ℤ
+                            mun:function-value f := a, from 1.4.2.2
+
+                  1.4.2.4.  b(k) ∈ ℤ
+                            membership, from 1.4.2.1, 1.4.2.3
+
+                  case
+                  assume not k ≤ n                                    (C2)
+
+                  1.4.2.5.  b(k) = 0
+                            D3, from C2
+
+                  1.4.2.6.  b(k) ∈ ℤ
+                            membership, from 1.4.2.5
+
+    1.5.  b : ℕ₀ → ℤ
+          mun:function-into, from 1.4
+          requires b is a function on ℕ₀: from D3
+
+    1.6.  For all k ∈ {0, …, n}, b(k) = a(k).
+          proof
+          let k ∈ {0, …, n}                                           (K2)
+
+          1.6.1.  k ≤ n
+                  mun:range-bounds a := 0, b := n, from K2
+
+          1.6.2.  b(k) = a(k)
+                  D3, from 1.6.1
+
+    1.7.  For all k ∈ {0, …, n}, b(k)·exp(k) = a(k)·e^k.
+          proof
+          let k ∈ {0, …, n}                                           (K3)
+
+          1.7.1.  For all m ∈ ℕ₀, exp(1)^m = exp(m·1).
+                  lem:exp-power x := 1
+
+          1.7.2.  exp(1) = e
+                  real arithmetic
+
+          1.7.3.  e^k = exp(k)
+                  calculation
+                    e^k = exp(1)^k       substitute line 1.7.2
+                        = exp(k·1)       instantiate m := k in line 1.7.1
+                        = exp(k)         algebra
+
+          1.7.4.  b(k)·exp(k) = a(k)·e^k
+                  calculation
+                    b(k)·exp(k) = a(k)·exp(k)       substitute line 1.6
+                                = a(k)·e^k          substitute line 1.7.3
+
+    1.8.  F(e) = Σ(k = 0 to n) a(k)·e^k
+          instantiate z := e in line 1.3
+
+    1.9.  Σ(k = 0 to n) b(k)·exp(k) = 0
+          calculation
+            Σ(k = 0 to n) b(k)·exp(k) = Σ(k = 0 to n) a(k)·e^k       mun:sum-termwise a := 0, b := n, from 1.5, 1.7
+                                      = F(e)                         1.8
+                                      = 0                            1.1
+
+    1.10. For all m ∈ ℕ₀, for all c : ℕ₀ → ℤ, if Σ(k = 0 to m) c(k)·exp(k) = 0 then for all k ∈ {0, …, m}, c(k) = 0.
+          lem:all-coefficients-zero
+
+    1.11. For all k ∈ {0, …, n}, b(k) = 0.
+          instantiate m := n, c := b in line 1.10, from 1.5, 1.9
+
+    let N = deg(F), a natural number                                  (D4)
+        from 1.1
+        reads the degree of F
+
+    1.12. There exists δ ∈ ℝ such that δ > 0 and for all r ∈ ℝ, if |e − r| ≤ δ and F(r) = 0 then r = e.
+          thm:roots-isolated α := e, from 1.1
+
+    1.13. δ ∈ ℝ. δ > 0. For all r ∈ ℝ, if |e − r| ≤ δ and F(r) = 0 then r = e.
+          obtain δ from line 1.12
+
+    1.14. For all k ∈ {0, …, n}, a(k)·(e + δ)^k = 0.
+          proof
+          let k ∈ {0, …, n}                                           (K4)
+
+          1.14.1. a(k) = 0
+                  transitivity, from 1.6, 1.11
+
+          1.14.2. a(k)·(e + δ)^k = 0
+                  algebra, from 1.14.1
+
+    1.15. F(e + δ) = 0
+          calculation
+            F(e + δ) = Σ(k = 0 to n) a(k)·(e + δ)^k       instantiate z := e + δ in line 1.3
+                     = Σ(k = 0 to n) 0                    mun:sum-termwise a := 0, b := n, from 1.14
+                     = (n − 0 + 1)·0                      mun:sum-constant a := 0, b := n
+                     = 0                                  algebra
+          requires 0 ≤ n: inequalities, from 1.3
+
+    1.16. δ ≥ 0
+          inequalities
+            δ > 0       1.13
+            δ ≥ 0       weakening
+
+    1.17. e − (e + δ) = −δ
+          algebra
+
+    1.18. |e − (e + δ)| = δ
+          calculation
+            |e − (e + δ)| = |−δ|       substitute line 1.17
+                          = |δ|        mun:abs-negative x := δ
+                          = δ          def:abs x := δ, from 1.16
+
+    1.19. |e − (e + δ)| ≤ δ
+           inequalities
+             |e − (e + δ)| = δ       1.18
+             |e − (e + δ)| ≤ δ       weakening
+
+    1.20. e + δ = e
+          instantiate r := e + δ in line 1.13, from 1.15, 1.19
+
+    1.21. δ = 0
+          algebra, from 1.20
+
+    1.22. δ ≤ 0
+          inequalities
+            δ = 0            1.21
+            δ ≤ 0            weakening
+
+    1.23. not δ > 0
+          inequalities, from 1.22, contradicting 1.13
+
+2.  e is transcendental
+    def:transcendental, from 1

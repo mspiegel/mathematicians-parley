@@ -23,7 +23,7 @@ public section
 
 namespace Parley.Tests.Elaborator.ATypeFromADefineAndItsValues.ATypeFromAMapDefineAndItsValues
 
-theorem a_type_from_a_map_define_and_its_values (F : ℂ → ℂ) (hH2 : ∀ a : ℝ, ∃ m : ℝ, (m : ℂ) = (fun x : ℝ => F (x : ℂ)) a) :
+theorem a_type_from_a_map_define_and_its_values (F : ℂ → ℂ) (hH2 : ∀ a : ℝ, ∃ m : ℝ, (m : ℂ) = F (a : ℂ)) :
     True := by
   set g : ℝ → ℂ := (fun x : ℝ => F (x : ℂ)) with hD1
   -- 1. mun:function-on-domain Y := ℝ, from D1, H2

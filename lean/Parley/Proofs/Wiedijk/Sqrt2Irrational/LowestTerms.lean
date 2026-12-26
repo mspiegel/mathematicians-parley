@@ -46,8 +46,8 @@ lemma lowest_terms (x : ℚ) :
     -- 2.4. inequalities, from 2.1
     have s2_4 : 0 < d := by linarith only [s2_1a]
     -- 2.5. mun:divides-one, from 2.3
-    have r86_1 : 0 < d := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := d) s2_4)
-    have s2_5 : d = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_one (d := d) r86_1 s2_3)
+    have r88_1 : 0 < d := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := d) s2_4)
+    have s2_5 : d = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_one (d := d) r88_1 s2_3)
     -- 2.6. inequalities
     have s2_6 : d ≠ 1 := ne_of_gt (by linarith only [s2_1a])
     exact s2_6 s2_5

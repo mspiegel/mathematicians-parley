@@ -1,0 +1,25 @@
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/sums/sum-shift
+import mundane theorem    stdlib/sums/sum-single
+
+theorem a-sum-of-one-term-a-product
+  note        The item's t is the map of the terms, so its t(a) is the
+              term at 0, 0 put for the letter throughout.
+  let m ∈ ℕ₀                                                          (H1)
+  assume for all j ∈ {0, …, 0}, (−1)ʲ·(m + (0 − j)) ∈ ℝ                 (H2)
+  then Σ(j = 0 to 0) (−1)ʲ·(m + (0 − j)) = (−1)⁰·(m + (0 − 0))
+
+1.  Σ(j = 0 to 0) (−1)ʲ·(m + (0 − j)) = (−1)⁰·(m + (0 − 0))
+    mun:sum-single t := (j ∈ {0, …, 0} ↦ (−1)ʲ·(m + (0 − j)))
+    requires (j ∈ {0, …, 0} ↦ (−1)ʲ·(m + (0 − j))) : {0, …, 0} → ℝ: mun:function-into, from H2
+
+theorem a-sum-shifted-from-0
+  note        The item's range starts at a + c = 0 + 1, written 1.
+  let b ∈ ℕ₀                                                          (H1)
+  let t : {0, …, b} → ℝ                                               (H2)
+  assume for all j ∈ {0, …, b}, (−1)·t(j) ∈ ℝ                          (H3)
+  then Σ(j = 1 to b + 1) (−1)·t(j − 1) = Σ(j = 0 to b) (−1)·t(j)
+
+1.  Σ(j = 1 to b + 1) (−1)·t(j − 1) = Σ(j = 0 to b) (−1)·t(j)
+    mun:sum-shift c := 1, t := (j ∈ {0, …, b} ↦ (−1)·t(j))
+    requires (j ∈ {0, …, b} ↦ (−1)·t(j)) : {0, …, b} → ℝ: mun:function-into, from H3

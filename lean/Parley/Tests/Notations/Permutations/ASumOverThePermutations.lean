@@ -1,6 +1,7 @@
 module
 
 public import Functions
+public import Sums
 public import Batteries.Util.ExtendedBinder
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Basic.Complex.Basic
@@ -29,8 +30,8 @@ public section
 
 namespace Parley.Tests.Notations.Permutations.ASumOverThePermutations
 
-theorem a_sum_over_the_permutations (m : ℤ) (hH1 : 0 < m) (c : ℤ → ℂ) (hH3 : (∑ᶠ τ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ((LeanBridges.Functions.sgn τ : ℂ) * c (LeanBridges.Functions.valueOf τ 1) : ℂ)) = 0) :
-    2 * (∑ᶠ τ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ((LeanBridges.Functions.sgn τ : ℂ) * c (LeanBridges.Functions.valueOf τ 1) : ℂ)) = 0 := by
+theorem a_sum_over_the_permutations (m : ℤ) (hH1 : 0 < m) (c : ℤ → ℂ) (hH3 : (∑ᶠ τ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ((LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) τ : ℂ) * c (τ 1) : ℂ)) = 0) :
+    2 * (∑ᶠ τ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ((LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) τ : ℂ) * c (τ 1) : ℂ)) = 0 := by
   -- 1. algebra, from H3
   linear_combination (2) * hH3
 

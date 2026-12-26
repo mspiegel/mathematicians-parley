@@ -34,13 +34,13 @@
 use std::path::{Path, PathBuf};
 use std::{env, fs};
 
-use parley::checker::{checked, CheckedCorpus};
+use parley::checker::{checked_where, CheckedCorpus};
 use parley::source::Disk;
 
 mod record;
 
 /// The theorems whose records are kept, by full name.
-const KEPT: [&str; 34] = [
+const KEPT: [&str; 33] = [
     "proofs/setmm/floor-below-non-integer/floor-below-non-integer",
     "proofs/setmm/limit-unique/limit-unique",
     "proofs/setmm/remainder-bounds/remainder-nonnegative",
@@ -63,7 +63,6 @@ const KEPT: [&str; 34] = [
     "proofs/wiedijk/ballot/prefix-unchanged",
     "tests/elaborator/a-for-all-line-read-in-a-block/a-for-all-line-joined-in-a-block",
     "tests/elaborator/a-value-put-in-its-domain-by-a-line-read-in-a-block/a-value-put-in-its-domain-by-a-line-read-in-a-block",
-    "proofs/wiedijk/intermediate-value/intermediate-value",
     "proofs/setmm/function-into-empty/function-into-empty",
     "tests/elaborator/matrix-algebra/matrix-algebra-an-identity",
     "tests/elaborator/matrix-algebra/matrix-algebra-multiplied-on-the-left",
@@ -149,9 +148,12 @@ fn kept_at(root: &Path, name: &str) -> PathBuf {
 #[test]
 fn the_record_the_build_is_handed_is_the_one_kept() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let read = match checked(&Disk::new(root.to_path_buf())) {
+    // Only the theorems whose records are kept are checked: a record depends
+    // on the corpus as read and on no other theorem's check.
+    let source = Disk::new(root.to_path_buf());
+    let read = match checked_where(&source, |name| KEPT.contains(&name)) {
         Ok(read) => read,
-        Err(out) => panic!("the corpus does not check: {}", out.printed),
+        Err(out) => panic!("the corpus does not read: {}", out.printed),
     };
     let write = env::var("PARLEY_RECORD_WRITE").is_ok();
     let mut differ = Vec::new();

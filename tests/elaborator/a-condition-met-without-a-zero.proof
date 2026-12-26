@@ -1,0 +1,32 @@
+theorem at-a-number
+  let k : ℝ → ℝ                                                       (H1)
+  let p ∈ ℝ                                                           (H2)
+  let y ∈ ℝ                                                           (H3)
+  assume for all x ∈ ℝ, if |x − 0| < p then k(x) < 1                  (H4)
+  assume |y| < p                                                      (H5)
+  then k(y) < 1
+
+1.  k(y) < 1
+    instantiate x := y in H4, from H5
+
+theorem the-zero-in-the-line
+  let k : ℝ → ℝ                                                       (H1)
+  let p ∈ ℝ                                                           (H2)
+  let y ∈ ℝ                                                           (H3)
+  assume for all x ∈ ℝ, if |x| < p then k(x) < 1                      (H4)
+  assume |y − 0| < p                                                  (H5)
+  then k(y) < 1
+
+1.  k(y) < 1
+    instantiate x := y in H4, from H5
+
+theorem a-value-in-an-interval
+  let p ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  let k : ℝ → ℝ                                                       (H3)
+  assume for all x ∈ [0, p], k(x) < 1                                 (H4)
+  assume y + 0 ∈ [0, p]                                               (H5)
+  then k(y) < 1
+
+1.  k(y) < 1
+    instantiate x := y in H4, from H5

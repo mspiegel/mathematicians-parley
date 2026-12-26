@@ -416,17 +416,21 @@ become a parse.
 <word>    ::= a maximal run of letters that is a declared literal, longest match
 <name>    ::= a letter, then any subscripts and primes
 <numeral> ::= a maximal run of digits
-<raised>  ::= a maximal run of the raised digits ⁰ ¹ ² ³ ⁴ ⁵ ⁶ ⁷ ⁸ ⁹
+<raised>  ::= a maximal run of raised characters: the digits ⁰–⁹, the
+              letters Unicode raises, ⁺, ⁻, ⁽ and ⁾
 <symbol>  ::= a declared token that is neither letters nor digits
 ```
 
-A `<raised>` token is a numeral written raised, and stands where a notation's
-pattern writes `ⁿ`: the superscript record's `_ⁿ` reads x², N³ and 2¹⁰ as
-powers whose exponent is the numeral 2, 3 or 10. One record serves every such
-exponent, as one `<numeral>` serves every number. An exponent with a letter in
-it is written with `^`, as in 2^n: raised letters are not a complete alphabet,
-and a power would then have two spellings. A raised numeral before √ is a
-root's index (Powers and roots).
+A `<raised>` token is an exponent written raised. It stands where a notation's
+pattern writes `ⁿ`, and it is read as the term it spells when each character is
+lowered. `x²` is x to the 2, `aᵏ⁺¹` is a to the k + 1, `(x − c)ⁿ⁺¹` is (x − c)
+to the n + 1, and `x²ⁿ` is x to the 2n. Any exponent may also be written with
+`^`: `aᵏ⁺¹` and `a^(k + 1)` are one formula wherever two are compared, as `x²`
+and `x^2` are. An exponent with a character Unicode does not raise (q, and the
+capitals C, F, Q, S, X, Y, Z) is written with `^`. A raised run in brackets
+after a function, `f⁽ⁿ⁾`, is its n-th derivative where the file defines or
+imports `nth-derivative`, and is refused as a power of a function elsewhere. A
+raised numeral before √ is still a root's index (Powers and roots).
 
 A run of letters is a `<word>` if one is declared and a `<name>` otherwise, which
 is decidable because juxtaposition never joins two bare names. Round brackets
@@ -501,7 +505,9 @@ this order:
 2. **The sorts of the holes.** This decides the two overloaded patterns. `|_|`
    is absolute value, cardinality or distance according to what is inside, and
    `_(_)` is a function applied to an argument, a number times a bracketed one,
-   or a property holding of something, according to what is on the left.
+   or a property holding of something, according to what is on the left. It
+   decides as well a phrase a define shares with another notation, `_ is
+   between _ and _` of points and of numbers.
 3. **The place it fills.** This decides `(_, _)`, whose holes cannot tell its
    readings apart. A pair of numbers names
    - where the hole it fills wants a set, the open interval between its ends;
@@ -608,8 +614,10 @@ one.
 
 ### A folded negation
 
-Five notations write a negation inside themselves: `≠`, `∉`, "is not odd",
-"is not incident with" and "is not on line". Each record says so in a `negates` line, which names
+Three notations write a negation inside themselves, `≠`, `∉` and "is not
+incident with", and so does every phrase a define gives, as "is not odd"
+and "is not on line". Each record says so in a `negates` line, the one a
+define makes included, which names
 which of its patterns is the negation of which. A parser builds the same tree
 for the folded spelling as for the `not`. So `n is not odd` and `not (n is odd)`
 are one formula, and the page writes whichever reads better.
@@ -647,6 +655,21 @@ stands for is the equations between neighbouring terms, joined from the
 left: the record's `repeats` line builds each further one with `_′`, the
 term before it. A chain is a whole sentence (`SYNTAX.md`); one inside
 another formula reads, and the checker reports it.
+
+### A chain of inequalities
+
+`0 < x ≤ 1` is no notation of its own. Where an inequality has been read and
+the next token is an order sign going the same way (`<` or `≤` after `<` or
+`≤`, `>` or `≥` after `>` or `≥`), the parser reads the term after it and
+builds the `and` of the first inequality and one between the middle term and
+that term. A longer chain goes on from the left, as written-out `and`s do.
+The chain is closed, as a bracketed group is, wherever it stands: `P and 0 <
+x < 1` is the tree of `P and (0 < x and x < 1)`, and `x = 0 or 0 < x < 1`
+the tree of `x = 0 or (0 < x and x < 1)`. A sign going the other way, `=` or `≠`, after an inequality
+is a defect with its own message, never read as an inequality with a truth
+value on its left. Nothing after the parser sees a chain: the checker and
+both backends meet the conjunction, and a message quoting one prints the
+`and`.
 
 ### Powers and roots
 
@@ -750,10 +773,40 @@ substitution in the corpus comes close.
                 | `define` <name> `:` <phrase> `means` <formula>
                   [ `,` `where` <slot kind> { `,` <slot kind> } ]
                   `(` <label> `)` `reads` <words>
+                  [ `commutes` <slot> `and` <slot> ]
+                | `define` <name> `:` `the` <first> { <piece> } `is` <term>
+                  `,` `for` <slot condition> { `,` <slot condition> }
+                  `(` <label> `)` `reads` <words>
+                | `define` <name> `:` <symbol pattern> `is` <term>
+                  `,` `for` <slot condition> { `,` <slot condition> }
+                  `(` <label> `)` `reads` <words>
+                | `define` <name> `:` <slot> [ <mark> ] `⁽⁰⁾` `=` <rule>
+                  { `,` <slot> [ <mark> ] `⁽` <index> `⁾` `=` <rule> }
+                  `,` `for` <slot condition> { `,` <slot condition> }
+                  `(` <label> `)` `reads` <words>
+<symbol pattern> ::= <slot> <mark>
+                   | <slot> [ <mark> ] `⁽` <slot> `⁾`
+                   | `Σ` `(` <name> `=` <slot> `to` `∞` `)`
+                     <slot> `(` <name> `)`
+                   | `∫` `(` <slot> `to` <slot> `)`
+                     <slot> `(` <name> `)` `d` <name>
+<mark>        ::= one character that is no letter, digit, bracket, raised
+                  or lowered character, and no token another notation writes
 <slot kind>   ::= <slot> `is a set`
+                | <slot> `is a point`
+                | <slot> { `,` <slot> } `and` <slot> `are points`
+                | <slot> `is a number`
+                | <slot> { `,` <slot> } `and` <slot> `are numbers`
                 | <slot> `is a function from` <things> `to` <things>
-<things>      ::= `numbers` | `points`
+<slot condition> ::= <slot> ( `∈` | `⊆` ) <term>
+                   | <slot> `a function from` <things> `to` <things>
+<things>      ::= `numbers` | `points` | `reals`
 <phrase>      ::= <slot> `is` <article> <first> { <piece> }
+                | <slot> `is` <first> { <piece> }
+                | <slot> <verb> { <piece> }
+                | <word> `(` <name> `→` ( <slot> | `∞` ) `)`
+                  <slot> `(` <name> `)` `=` <slot>
+<verb>        ::= a <word> other than `is` that ends in `s`
 <first>       ::= <word> | <attached slot>
 <piece>       ::= <word> | <slot> | <attached slot>
 <attached slot> ::= <name> `-` <word>
@@ -792,8 +845,10 @@ A `define` is the file's and stands outside every theorem; a `<naming>` is a
 `let` followed by `=`, one theorem's, and stands inside it (`SYNTAX.md`). The
 two are one line in what follows, and this document calls either a define. A
 `define` inside a theorem, and a naming `let` outside one, are defects. What
-follows the name tells a naming `let` from a `<hypothesis>`'s: `=`, and not
-`∈`, `∉`, `⊆`, `:` or `be`.
+follows the name tells a naming `let` from a `<hypothesis>`'s: `=` or `be
+the`, and not `∈`, `∉`, `⊆`, `:`, `be a` or `be an`. `let` <name> `be`
+<term>, where the term opens with `the`, is the naming line `let` <name> `=`
+<term>.
 
 A naming `let` that ends with a `<kind>` says its name is that kind of
 number, and the `<reason>` on the next line shows the term is: it is read as
@@ -856,18 +911,35 @@ the one after `as`.
 
 A define of a phrase names no letter: its name is an item's, `<name>` as a
 theorem's is, and what it gives is a pattern. The phrase is read word by
-word: after `is` the article is a word whatever its length, a `<name>` is a
+word: the word after the first slot is `is` or a verb; after `is`, `a` or
+`an` is the article, a word whatever its length; a `<name>` is a
 slot, a `<name>` joined by a hyphen to the word after it an attached slot,
-and anything longer a word. Two slots never stand side by side, and a phrase
-has any number of them. Each phrase is a pattern of its own, as `f(x)` and
+and anything longer a word. Two slots stand side by side only inside `«…»`,
+which makes each `<name>` in it a slot and keeps a symbol before or after it
+as written: `△«PQR»` writes the pattern `△___`. A phrase has any number of
+slots. Each phrase is a pattern of its own, as `f(x)` and
 `f(x, y)` are, and its slots take sort variables in turn, past ω as α25,
-α26 and on. The phrase and its negation, with `not` after `is`,
+α26 and on. In a phrase or a symbol that binds a letter, the two `<name>`s
+are one letter, which it binds and which is no slot. After `∞)`, and between
+an integral's bracket and its `d`, a use may write any term in place of the
+slot applied to the letter, and it is read as the map sending the letter to
+that term, an integral's letter over the closed interval between its ends. The phrase and its negation, with `not` after `is`, or `does
+not` and the verb's plain form in place of a verb,
 are added to the grammar of the file that writes the define and of each file
-that imports it, and to no other; a phrase another notation already writes
-is a defect where it is declared, and is added to no grammar. Each slot takes
+that imports it, and to no other. A phrase another notation already writes
+is added beside it where its `where` part says what every slot is and some
+slot takes another sort than the other notation's hole; the sorts of the
+holes then tell the two apart (Applying a notation). Otherwise it is a defect
+where it is declared, and is added to no grammar; so is a symbol another
+notation writes, and `_ is a point`, whatever their slots take. A verb's plain
+form drops its final `s`, or `es` after s, x, z, ch or sh, and `has` gives
+`have`. Each slot takes
 the sort its meaning gives the letter. A `where` part gives a slot its sort
-before the meaning is read, a set of things of a sort left open or a function
-between the sorts it names, and adds nothing to what the phrase says. The
+before the meaning is read, a set of things of a sort left open, a point, a
+number, or a function between the sorts it names, and adds nothing to what the phrase says.
+A `commutes` line names two slots whose order does not matter: the phrase's
+notation commutes their holes, as a record's `commutes` field says, and the
+checker holds that swapping them in the meaning gives the same claim. The
 phrase stands at the level
 `predicate`, or at `betweenness` where its words write "and" or "or".
 
@@ -1073,8 +1145,9 @@ names alike, among the file's theorems and its imports.
 
 The imports come before the first theorem and any define outside a theorem.
 The imports of proof files' theorems and defines have no cycle, since what a
-file imports is read before it; a library file imports nothing, and is read
-before every proof.
+file imports is read before it. A library `.records` file imports nothing. A
+library `.proof` file imports only from the library, and is read before every
+proof that is not in the library.
 
 A `define` may stand outside any theorem: before the first, or after a
 theorem's last step, where that theorem could never use it. It belongs to
@@ -1263,7 +1336,7 @@ line. A parser should not rely on that. Read it by its words instead:
 
 - The citation starts at the first word after the relation that opens a
   reason: `algebra`, `arithmetic`, `real arithmetic`, `substitute`,
-  `instantiate`, or a cited item such as `def:odd`.
+  `instantiate`, or a cited item such as `def:divides`.
 - Where no word opens a reason, the citation is the last word, a step
   number or a label.
 - So a line ending `real arithmetic` cites that method, and its term does
@@ -1379,7 +1452,7 @@ and a field outside them is refused:
 
 | kind | fields |
 |---|---|
-| `notation` | `pattern`, `sort`, `level`, `assoc`, `commutes`, `identity`, `negates`, `spells`, `places`, `nests`, `bounds`, `joins`, `wraps`, `fills`, `repeats`, `shadowed`, `wanted`, `binds`, `reads`, `member`, `metamath-builds`, `metamath-syntax`, `decided`, `lean-builds`, `note` |
+| `notation` | `pattern`, `sort`, `level`, `assoc`, `commutes`, `identity`, `negates`, `spells`, `places`, `nests`, `bounds`, `joins`, `maps`, `wraps`, `repeats`, `shadowed`, `wanted`, `binds`, `reads`, `member`, `metamath-builds`, `metamath-syntax`, `decided`, `lean-builds`, `note` |
 | `method` | `form`, `block`, `parts`, `parts-repeat`, `part-opens`, `checks`, `decides`, `hypotheses`, `specified-in`, `metamath-proof`, `note` |
 | `axiom`, `theorem`, `lemma` | `metamath-proof`, `lean-proof`, `note` |
 | `definition` | `sort`, `metamath-builds`, `lean-builds`, `reads`, `metamath-proof`, `lean-proof`, `symbol`, `defines`, `decided`, `note` |
@@ -1494,5 +1567,6 @@ that letter is no function and may be written anywhere.
   `wiedijk/pythagoras` and the least upper bound in
   `wiedijk/intermediate-value` and `wiedijk/reals-uncountable`, and could
   reword about seventeen lines that name ⌊A/B⌋, a gcd or a min.
-  `wiedijk/konigsberg`'s `let G be the undirected multigraph with …` is a
-  special case of it already.
+  A graph listed in full is declared with "an", `let G be an undirected
+  multigraph with distinct vertices V = {…} …`, since the line introduces
+  G and its letters rather than naming one value.

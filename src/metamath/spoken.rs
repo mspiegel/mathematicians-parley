@@ -24,7 +24,7 @@ use crate::formula::notation_id::Spelling;
 use crate::formula::page::{read_back, Sentence};
 use crate::formula::symbol::Symbol;
 use crate::formula::{wanted_reading, Grammar, Node, Notation, Sort, Whole};
-use crate::notations::{APPLICATION, APPLICATION_TO_SEVERAL, SUPERSCRIPT};
+use crate::notations::{APPLICATION, APPLICATION_TO_SEVERAL, EQUALITY};
 use crate::outcome::{Built, Checked, Declined};
 use crate::rules::NUMERALS;
 use crate::sorts::powers::needs_not_be_whole;
@@ -32,6 +32,7 @@ use crate::targets::{is_context, is_hole, repeated, shape_part};
 use crate::term::Rpn;
 use crate::term::Term;
 
+use super::reading::page_letter;
 use super::state::{fit, Binding, Elaborator};
 use crate::formula::grammar::sort_in_full;
 use crate::formula::Sorts;
@@ -49,6 +50,18 @@ enum Pattern {
     /// there, since the hole's term fixes it, and the term read back is
     /// compared whole.
     Shape,
+    /// A set variable the target writes itself, as a phrase's meaning binds
+    /// one: where a binder of the target binds it, any letter the term's
+    /// binder at that place binds; elsewhere that letter itself.
+    Letter(Rpn),
+}
+
+/// A letter a binder of a target binds, and the letter the term's binder at
+/// the same place binds, for as long as the two are matched under it
+/// (`Elaborator::fills_target`).
+struct BoundPair {
+    target: Rpn,
+    term: Rpn,
 }
 
 /// What a binder around a part says of a letter it binds, as the page reads
@@ -179,10 +192,12 @@ struct Joined {
 
 impl Reading {
     /// The pattern this reading is written by: the plain one of its
-    /// spelling, or the one joining a set.
+    /// spelling, the one joining a set, or the one leaving a bound letter
+    /// out of the node, as a phrase binding one does (`Grammar::placed_by`).
     fn pattern<'g>(&self, g: &'g Grammar) -> Option<&'g Notation> {
         g.written_by(self.spelling)
             .or_else(|| g.joined_by(self.spelling))
+            .or_else(|| g.placed_by(self.spelling))
     }
 
     /// The spelling of the node this reading builds.
@@ -277,7 +292,10 @@ impl Elaborator<'_> {
                         Built(n) => Some(self.term(&n)?),
                         Declined(_) => None,
                     };
-                    (back.as_ref() != Some(&kernel)).then(|| self.g.print(&said))
+                    // A phrase said back binds the letters its meaning does,
+                    // ε as k: one statement, its bound letters renamed.
+                    let alike = back.is_some_and(|b| self.rebound(&b, &kernel));
+                    (!alike).then(|| self.g.print(&said))
                 }
                 None => Some("(no page reading)".to_string()),
             };
@@ -360,14 +378,6 @@ impl Elaborator<'_> {
                 });
             }
         }
-        // A power to a numeral is written raised, t², as the page writes it
-        // (the `superscript` record); `^` builds the same term, and reads
-        // back any other exponent, which a raised one does not.
-        for r in &mut table {
-            if r.reading.spelling.notation == SUPERSCRIPT {
-                r.place = 0;
-            }
-        }
         table.sort_by_key(|r| ReadingOrder::of(&r.reading, r.place, 0));
         table
     }
@@ -441,6 +451,42 @@ impl Elaborator<'_> {
             .next())
     }
 
+    /// A symbol a define gives by recursion, `f♯⁽ᵏ⁾`, where the term is the
+    /// value at an index of the function made for it with some term in its
+    /// slot (`symbol_function`): the page writes the symbol, not the
+    /// function, which no notation reads. None for any other term.
+    fn symbol_at(
+        &self,
+        term: &Term,
+        bound: &IndexMap<String, BoundAs>,
+    ) -> Checked<Option<Node>> {
+        let ([index, function], Some("cfv")) = (term.children(), term.label()) else {
+            return Ok(None);
+        };
+        let function = self.rpn(function);
+        let Some(key) = self
+            .symbol_functions
+            .iter()
+            .find_map(|(key, made)| (self.rebound(made, &function)).then_some(key))
+        else {
+            return Ok(None);
+        };
+        let Some(notation) = self.g.notations.iter().find(|n| n.name == key.notation)
+        else {
+            return Ok(None);
+        };
+        let slot = self.page_node_under(&self.to_term(&key.slot), bound, None)?;
+        let index = self.page_node_under(index, bound, None)?;
+        let (Some(slot), Some(index)) = (slot, index) else {
+            return Ok(None);
+        };
+        Ok(Some(Node::of(
+            notation.spelling(),
+            Sort::none(),
+            vec![slot, index],
+        )))
+    }
+
     /// The readings of a term `page_node_under` tries, as many as `asked`
     /// says, in the order they are tried. A binder's domain is read every
     /// way it reads, since one kernel set may be two on the page: `cc` is ℂ
@@ -457,6 +503,7 @@ impl Elaborator<'_> {
         // A name the proof gave this term; a part of a structure is held
         // under a name no page writes (`@op`), and is read by its notation.
         let named = |page: &str| {
+            let page = page_letter(page);
             let sort = self.sorts_now.get(page).cloned().unwrap_or_else(Sort::none);
             Node::name(sort, page)
         };
@@ -485,6 +532,9 @@ impl Elaborator<'_> {
         }
         if let Some(digits) = numeral(term) {
             return Ok(vec![Node::numeral(&digits)]);
+        }
+        if let Some(symbol) = self.symbol_at(term, bound)? {
+            return Ok(vec![symbol]);
         }
         // Every pattern that builds a term of this shape, the one saying most
         // of it first: ∠PQR is an absolute value too, and reads as an angle.
@@ -541,15 +591,12 @@ impl Elaborator<'_> {
                     }
                 }
             }
-            // What each part's place wants, from the notation's holes; a
-            // function applied has its name in the first.
+            // What each part's place wants, from the notation's holes where
+            // the node holds them (`Notation::node_hole`); a function applied
+            // has its name in the first.
             let skip = usize::from(r.applies.is_some());
             let hole_wants: Vec<Option<&str>> = (0..holes.len())
-                .map(|i| {
-                    written
-                        .and_then(|n| n.holes.get(i + skip))
-                        .map(String::as_str)
-                })
+                .map(|i| written.and_then(|n| n.node_hole(i + skip)))
                 .collect();
             // The letters this reading binds are names in its parts, of the
             // sort its domain's elements have where a hole holds one.
@@ -663,9 +710,10 @@ impl Elaborator<'_> {
         }
         let mut children: Vec<Node> = Vec::new();
         for (at, (h, w)) in parts.holes.iter().zip(parts.hole_wants).enumerate() {
+            let w = self.side_wants(parts, at, &inner)?.or(*w);
             match parts.domain_at.iter().position(|d| *d == at) {
                 Some(i) => children.push(domains[i].clone()),
-                None => match self.page_node_under(h, &inner, *w)? {
+                None => match self.page_node_under(h, &inner, w)? {
                     Some(child) => children.push(child),
                     None => return Ok(None),
                 },
@@ -684,16 +732,7 @@ impl Elaborator<'_> {
         // A reading is the page's only where the page reads it back as
         // itself: |xc| is a distance between points, and of two numbers
         // the page reads nothing, so |x − c| is the reading.
-        let mut sorts = self.sorts_now.clone();
-        for (letter, said) in bound {
-            if said.sort.name().is_some() {
-                sorts.insert(Symbol::of(letter), said.sort.clone());
-            } else if !sorts.introduces(letter) {
-                sorts.unsettled.insert(Symbol::of(letter));
-            }
-            said_real(&mut sorts, letter, said);
-        }
-        let Built(back) = read_back(self.g, &node, &sorts)? else {
+        let Built(back) = read_back(self.g, &node, &self.sorts_under(bound))? else {
             return Ok(None);
         };
         // A reading the page gives only where a hole wants it, the open
@@ -703,6 +742,45 @@ impl Elaborator<'_> {
             None => back,
         };
         Ok(back.spelt_alike(&node).then_some(node))
+    }
+
+    /// The sorts in scope, with those of the letters `bound`, as the page
+    /// reads a part inside its binders.
+    fn sorts_under(&self, bound: &IndexMap<String, BoundAs>) -> Sorts {
+        let mut sorts = self.sorts_now.clone();
+        for (letter, said) in bound {
+            if said.sort.name().is_some() {
+                sorts.insert(Symbol::of(letter), said.sort.clone());
+            } else if !sorts.introduces(letter) {
+                sorts.unsettled.insert(Symbol::of(letter));
+            }
+            said_real(&mut sorts, letter, said);
+        }
+        sorts
+    }
+
+    /// What the side `at` of an equation wants where its hole says nothing:
+    /// a set where the other side is one, since `=` asks its two sides to be
+    /// of one sort and the page reads `(a, b)` beside a set as the open
+    /// interval (`read_as_related`). None for any other reading, or side.
+    fn side_wants(
+        &self,
+        parts: &Parts,
+        at: usize,
+        bound: &IndexMap<String, BoundAs>,
+    ) -> Checked<Option<&'static str>> {
+        let equation = parts.reading.node_spelling().notation == EQUALITY;
+        let ([_, _], true) = (parts.holes, equation) else {
+            return Ok(None);
+        };
+        let Some(other) = self.page_node_under(&parts.holes[1 - at], bound, None)?
+        else {
+            return Ok(None);
+        };
+        let Built(read) = read_back(self.g, &other, &self.sorts_under(bound))? else {
+            return Ok(None);
+        };
+        Ok((sort_in_full(self.g, &read).name() == Some("set")).then_some("set"))
     }
 
     /// The sort of the letter a binder takes over the set two holes join,
@@ -760,7 +838,7 @@ impl Elaborator<'_> {
     fn matched(&self, target: &str, term: &Term) -> Option<Vec<Term>> {
         let pattern = self.pattern_tree(target)?;
         let mut holes: Vec<Option<Term>> = Vec::new();
-        if !self.fills_target(&pattern, term, &mut holes) {
+        if !self.fills_target(&pattern, term, &mut holes, &mut Vec::new()) {
             return None;
         }
         holes.into_iter().collect()
@@ -785,10 +863,14 @@ impl Elaborator<'_> {
             }
             let sig = self.b.sigs.get(token)?;
             // A letter the target binds itself, as `s` in "u is an upper
-            // bound of S", is that letter in the term, which reads it as a
-            // variable.
+            // bound of S", is the letter the term binds at that place, which
+            // reads it as a variable: the term may bind another letter there,
+            // as a phrase's meaning written out in a recursion's rule does.
             if sig.kind == Kind::Float {
-                stack.push(Pattern::Fixed(Rpn::read(token)));
+                stack.push(match self.is_setvar(token) {
+                    true => Pattern::Letter(Rpn::read(token)),
+                    false => Pattern::Fixed(Rpn::read(token)),
+                });
                 continue;
             }
             let arity = sig.floats.len();
@@ -805,19 +887,37 @@ impl Elaborator<'_> {
         }
     }
 
+    /// Whether `term` is what `pattern` builds, with what fills each hole
+    /// put in `holes`. A letter the pattern binds is matched with the letter
+    /// the term binds at that place, under the binder alone: `bound` holds
+    /// the pairs of the binders around, innermost last, and a letter of
+    /// either is the other's only where the innermost binder of each binds
+    /// the two together.
     fn fills_target(
         &self,
         pattern: &Pattern,
         term: &Term,
         holes: &mut Vec<Option<Term>>,
+        bound: &mut Vec<BoundPair>,
     ) -> bool {
         match pattern {
+            Pattern::Letter(letter) => {
+                let said = self.rpn(term);
+                let ours = bound.iter().rposition(|p| p.target == *letter);
+                let theirs = bound.iter().rposition(|p| p.term == said);
+                match (ours, theirs) {
+                    (None, None) => said == *letter,
+                    (ours, theirs) => ours == theirs,
+                }
+            }
             Pattern::Hole(n) => {
                 if holes.len() < *n {
                     holes.resize(*n, None);
                 }
                 match &holes[n - 1] {
-                    Some(held) => self.rpn(held) == self.rpn(term),
+                    // One hole the target writes twice holds one thing
+                    // whatever letters it binds at each: the f of f′ at f′.
+                    Some(held) => self.rebound(&self.rpn(held), &self.rpn(term)),
                     None => {
                         holes[n - 1] = Some(term.clone());
                         true
@@ -827,12 +927,30 @@ impl Elaborator<'_> {
             Pattern::Fixed(rpn) => self.rpn(term) == *rpn,
             Pattern::Shape => true,
             Pattern::Apply(label, args) => {
-                term.label() == Some(label.as_str())
-                    && term.children().len() == args.len()
-                    && args
-                        .iter()
-                        .zip(term.children())
-                        .all(|(a, t)| self.fills_target(a, t, holes))
+                if term.label() != Some(label.as_str())
+                    || term.children().len() != args.len()
+                {
+                    return false;
+                }
+                // A set variable standing directly under a constructor other
+                // than `cv` is one the constructor binds (`letters_bound`).
+                let around = bound.len();
+                if label != "cv" {
+                    for (a, t) in args.iter().zip(term.children()) {
+                        if let (Pattern::Letter(letter), Some(_)) = (a, t.variable()) {
+                            bound.push(BoundPair {
+                                target: letter.clone(),
+                                term: self.rpn(t),
+                            });
+                        }
+                    }
+                }
+                let fits = args
+                    .iter()
+                    .zip(term.children())
+                    .all(|(a, t)| self.fills_target(a, t, holes, bound));
+                bound.truncate(around);
+                fits
             }
         }
     }

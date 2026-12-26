@@ -85,6 +85,29 @@ propose adding it there. A backend works out for itself only what its own
 target alone knows: how Lean types and prints a term, which casts its
 tactics move.
 
+## Equivalent changes
+
+**A change meant to be equivalent stays equivalent.** When the work is
+moving something into another form that means the same (a record to a
+define, a refactor, a respelling), each item moved leaves every statement
+meaning what it meant, and every proof checking and building as before.
+
+- Before moving an item, check that the move is equivalent. "Changes no
+  meaning" is a claim to verify against the record, not to assert. A
+  condition, an `assume` line or a field a record carries is there for a
+  reason; find it before calling it unneeded.
+- An item that cannot move without a change in meaning (it drops a
+  record's condition, changes what a negation says, or needs a rule the
+  language lacks) stays as it is. Say so and go on with the rest. Do not
+  propose a new rule to make it fit, in the middle of the move.
+- A new rule, check or reading is proposed only where a proof is breaking
+  or the user asks for one. The proposal says that it is optional and what
+  it touches: records, citations, both backends.
+- Before calling something a gap or a fault, read what the design
+  documents and earlier decisions say about it. A gap nothing in the
+  corpus hits is reported as one, with the rule that governs it, not as a
+  fault to fix.
+
 ## The design documents
 
 Read the one that governs a change before making it.

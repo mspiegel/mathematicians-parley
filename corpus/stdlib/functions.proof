@@ -1,0 +1,215 @@
+import definition         stdlib/sets/intersection
+
+mundane theorem function-sum-type
+  note        f + g is defined where f and g both are, and its value there
+              is a sum of two real values.
+  let X ⊆ ℝ                                                           (H1)
+  let Y ⊆ ℝ                                                           (H2)
+  let f : X → ℝ                                                       (H3)
+  let g : Y → ℝ                                                       (H4)
+  then f + g : X ∩ Y → ℝ
+
+1.  For all x ∈ X ∩ Y, (f + g)(x) ∈ ℝ.
+    proof
+    let x ∈ X ∩ Y                                                     (K1)
+
+    1.1.  x ∈ X. x ∈ Y.
+          def:intersection u := x, from K1
+
+    1.2.  (f + g)(x) = f(x) + g(x)
+          mun:function-sum-value, from 1.1
+
+    1.3.  (f + g)(x) ∈ ℝ
+          membership, from H3, H4, 1.1, 1.2
+
+2.  f + g : X ∩ Y → ℝ
+    mun:function-into, from 1
+    requires f + g is a function on X ∩ Y: mun:function-sum-on
+
+mundane theorem function-difference-type
+  note        f − g, as f + g is.
+  let X ⊆ ℝ                                                           (H1)
+  let Y ⊆ ℝ                                                           (H2)
+  let f : X → ℝ                                                       (H3)
+  let g : Y → ℝ                                                       (H4)
+  then f − g : X ∩ Y → ℝ
+
+1.  For all x ∈ X ∩ Y, (f − g)(x) ∈ ℝ.
+    proof
+    let x ∈ X ∩ Y                                                     (K1)
+
+    1.1.  x ∈ X. x ∈ Y.
+          def:intersection u := x, from K1
+
+    1.2.  (f − g)(x) = f(x) − g(x)
+          mun:function-difference-value, from 1.1
+
+    1.3.  (f − g)(x) ∈ ℝ
+          membership, from H3, H4, 1.1, 1.2
+
+2.  f − g : X ∩ Y → ℝ
+    mun:function-into, from 1
+    requires f − g is a function on X ∩ Y: mun:function-difference-on
+
+mundane theorem function-product-type
+  note        f·g, as f + g is.
+  let X ⊆ ℝ                                                           (H1)
+  let Y ⊆ ℝ                                                           (H2)
+  let f : X → ℝ                                                       (H3)
+  let g : Y → ℝ                                                       (H4)
+  then f·g : X ∩ Y → ℝ
+
+1.  For all x ∈ X ∩ Y, (f·g)(x) ∈ ℝ.
+    proof
+    let x ∈ X ∩ Y                                                     (K1)
+
+    1.1.  x ∈ X. x ∈ Y.
+          def:intersection u := x, from K1
+
+    1.2.  (f·g)(x) = f(x)·g(x)
+          mun:function-product-value, from 1.1
+
+    1.3.  (f·g)(x) ∈ ℝ
+          membership, from H3, H4, 1.1, 1.2
+
+2.  f·g : X ∩ Y → ℝ
+    mun:function-into, from 1
+    requires f·g is a function on X ∩ Y: mun:function-product-on
+
+mundane theorem number-times-function-type
+  note        c·f is defined where f is, and its value there is c times a
+              real value.
+  let X ⊆ ℝ                                                           (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then c·f : X → ℝ
+
+1.  For all x ∈ X, (c·f)(x) ∈ ℝ.
+    proof
+    let x ∈ X                                                         (K1)
+
+    1.1.  (c·f)(x) = c·f(x)
+          mun:number-times-function-value, from K1
+
+    1.2.  (c·f)(x) ∈ ℝ
+          membership, from H2, K1, 1.1
+
+2.  c·f : X → ℝ
+    mun:function-into, from 1
+    requires c·f is a function on X: mun:number-times-function-on
+
+mundane theorem function-plus-number-type
+  note        f + c, as c·f is.
+  let X ⊆ ℝ                                                           (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then f + c : X → ℝ
+
+1.  For all x ∈ X, (f + c)(x) ∈ ℝ.
+    proof
+    let x ∈ X                                                         (K1)
+
+    1.1.  (f + c)(x) = f(x) + c
+          mun:function-plus-number-value, from K1
+
+    1.2.  (f + c)(x) ∈ ℝ
+          membership, from H2, K1, 1.1
+
+2.  f + c : X → ℝ
+    mun:function-into, from 1
+    requires f + c is a function on X: mun:function-plus-number-on
+
+mundane theorem number-plus-function-type
+  note        c + f, as c·f is.
+  let X ⊆ ℝ                                                           (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then c + f : X → ℝ
+
+1.  For all x ∈ X, (c + f)(x) ∈ ℝ.
+    proof
+    let x ∈ X                                                         (K1)
+
+    1.1.  (c + f)(x) = c + f(x)
+          mun:number-plus-function-value, from K1
+
+    1.2.  (c + f)(x) ∈ ℝ
+          membership, from H2, K1, 1.1
+
+2.  c + f : X → ℝ
+    mun:function-into, from 1
+    requires c + f is a function on X: mun:number-plus-function-on
+
+mundane theorem function-minus-number-type
+  note        f − c, as c·f is.
+  let X ⊆ ℝ                                                           (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then f − c : X → ℝ
+
+1.  For all x ∈ X, (f − c)(x) ∈ ℝ.
+    proof
+    let x ∈ X                                                         (K1)
+
+    1.1.  (f − c)(x) = f(x) − c
+          mun:function-minus-number-value, from K1
+
+    1.2.  (f − c)(x) ∈ ℝ
+          membership, from H2, K1, 1.1
+
+2.  f − c : X → ℝ
+    mun:function-into, from 1
+    requires f − c is a function on X: mun:function-minus-number-on
+
+mundane theorem number-minus-function-type
+  note        c − f, as c·f is.
+  let X ⊆ ℝ                                                           (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then c − f : X → ℝ
+
+1.  For all x ∈ X, (c − f)(x) ∈ ℝ.
+    proof
+    let x ∈ X                                                         (K1)
+
+    1.1.  (c − f)(x) = c − f(x)
+          mun:number-minus-function-value, from K1
+
+    1.2.  (c − f)(x) ∈ ℝ
+          membership, from H2, K1, 1.1
+
+2.  c − f : X → ℝ
+    mun:function-into, from 1
+    requires c − f is a function on X: mun:number-minus-function-on
+
+mundane theorem equal-functions-at-a-point
+  note        Equal functions are defined at the same points, with the same
+              values.
+  let X be a set                                                      (H1)
+  let Y be a set                                                      (H2)
+  let Z be a set                                                      (H3)
+  let f : X → Z                                                       (H4)
+  let g : Y → Z                                                       (H5)
+  assume f = g                                                        (H6)
+  let c ∈ X                                                           (H7)
+  then c ∈ Y. f(c) = g(c).
+
+1.  c ∈ the domain of f
+    substitute
+      c ∈ X                    H7
+      c ∈ the domain of f      mun:function-domain
+
+2.  c ∈ the domain of g
+    substitute f = g (H6) into line 1
+
+3.  the domain of g = Y
+    mun:function-domain f := g
+
+4.  c ∈ Y
+    substitute the domain of g = Y (line 3) into line 2
+
+5.  f(c) = g(c)
+    substitute H6
+
+6.  c ∈ Y. f(c) = g(c).
+    join 4, 5

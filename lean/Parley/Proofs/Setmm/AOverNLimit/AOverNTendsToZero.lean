@@ -10,15 +10,12 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
-public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.Data.Rat.Cast.CharZero
 public import Mathlib.Data.Rat.Cast.Defs
 public import Mathlib.Data.Rat.Cast.Order
 public import Mathlib.Data.Rat.Defs
 public import Mathlib.Data.Rat.Init
 public import Mathlib.Order.Defs.PartialOrder
-public import Mathlib.Order.Filter.AtTopBot.Defs
-public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
@@ -35,11 +32,8 @@ public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Positivity.Core
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
-public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Numbers
+public import Parley.Items.Stdlib.Sequences
 public import Parley.Proofs.Setmm.LimitLemmas.ScaledSmall
 
 /-! Written from proofs/setmm/a-over-n-limit.proof by parley build lean. -/
@@ -49,7 +43,7 @@ public section
 namespace Parley.Proofs.Setmm.AOverNLimit.AOverNTendsToZero
 
 theorem a_over_n_tends_to_zero (A : ℝ) :
-    Filter.Tendsto (fun n : ℤ => (A / (n : ℝ) : ℝ)) Filter.atTop (nhds 0) := by
+    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (A / (a : ℝ) - 0) < ε))) := by
   -- 1. mun:abs-nonneg x := A
   have s1 : abs A ≥ 0 := by
     have hI : abs A ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (A : ℂ))))
@@ -99,7 +93,7 @@ theorem a_over_n_tends_to_zero (A : ℝ) :
       exact row1
     -- 4.4. exhibit, from 4.3
     exact ⟨N, s4_2a, s4_3⟩
-  -- 5. def:tends-to L := 0, from 4
-  exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := (fun n : ℤ => A / (n : ℝ))) (L := (0 : ℝ)))).mpr (by simpa only [sub_zero] using s4)
+  -- 5. def:sequence-limit x := (n ∈ ℕ ↦ A/n), L := 0, from 4
+  exact by simpa only [sub_zero] using s4
 
 end Parley.Proofs.Setmm.AOverNLimit.AOverNTendsToZero

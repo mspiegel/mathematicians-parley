@@ -50,7 +50,7 @@ lemma left_cancellation {G : Type*} [Group G] (a : G) (hH2 : a ∈ (Set.univ : S
     -- 7. substitute g⁻¹·g = e (line 2) into line 4
     have s7 : (1 : G) * b = g⁻¹ * (g * b) := Eq.subst (motive := (fun t : G => t * b = g⁻¹ * (g * b))) s2 s4
     -- 8. calculation
-    calc a = (1 : G) * a := (Parley.Proofs.Setmm.GroupCancellation.TheLeftIdentity.the_left_identity (G := G) (a := a) (Set.mem_univ _)).symm
+    calc a = (1 : G) * a := by exact (Parley.Proofs.Setmm.GroupCancellation.TheLeftIdentity.the_left_identity (G := G) (a := a) (Set.mem_univ _)).symm
       _ = g⁻¹ * (g * b) := s6
       _ = (1 : G) * b := s7.symm
       _ = b := by exact (Parley.Proofs.Setmm.GroupCancellation.TheLeftIdentity.the_left_identity (G := G) (a := b) (Set.mem_univ _))

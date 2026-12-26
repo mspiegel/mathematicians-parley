@@ -1,8 +1,10 @@
 import lemma              proofs/hammack/square-minus-three/four-times-between
 import definition         stdlib/divisibility/divides
 import definition         stdlib/divisibility/even
+import mundane theorem    stdlib/divisibility/even-form
 import mundane theorem    stdlib/divisibility/even-or-odd
 import definition         stdlib/divisibility/odd
+import mundane theorem    stdlib/divisibility/odd-form
 
 theorem square-plus-two-not-divisible-by-four
   note        If 4 divides n² + 2, then n² + 2 = 4m. For n = 2k this gives
@@ -27,7 +29,7 @@ suppose 4 divides n² + 2                                              (S)
     assume n is even                                                  (C1)
 
     3.1.  k ∈ ℤ. n = 2k.
-          obtain k: def:even, from C1
+          obtain k: mun:even-form, from C1
 
     3.2.  (2k)² + 2 = 4m
           substitute n = 2k (line 3.1) into line 1
@@ -42,7 +44,7 @@ suppose 4 divides n² + 2                                              (S)
     assume n is odd                                                   (C2)
 
     3.5.  k ∈ ℤ. n = 2k + 1.
-          obtain k: def:odd, from C2
+          obtain k: mun:odd-form, from C2
 
     3.6.  (2k + 1)² + 2 = 4m
           substitute n = 2k + 1 (line 3.5) into line 1

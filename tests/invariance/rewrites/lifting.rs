@@ -8,10 +8,12 @@ use indexmap::IndexMap;
 use parley::citing::{conjuncts_in, numerals_hold};
 use parley::corpus::proof::{DefineLine, Step};
 use parley::corpus::{define, Hypothesis};
+use parley::formula::page;
+use parley::formula::symbol::Symbol;
 use parley::matching;
 use parley::methods::terms::Targets;
 use parley::notations::{
-    FUNCTION_TYPE, IS_A_POLYNOMIAL, MEMBERSHIP, NUMBER_SYSTEMS, PLANE, POLYNOMIALS,
+    DISJUNCTION, FUNCTION_TYPE, MEMBERSHIP, NUMBER_SYSTEMS, PLANE,
 };
 use parley::outcome;
 use parley::sorts::introduction::Form;
@@ -437,7 +439,12 @@ pub(super) fn dull_step_moved(
         }
         // Who cites it: only requires lines may.
         let mut citers: Vec<(usize, usize)> = Vec::new();
-        let mut otherwise = false;
+        // The reason under a let, or a requires line of the let's, is above the
+        // step the line would move into.
+        let mut otherwise = thm.defines.iter().any(|d| {
+            d.reason.as_ref().is_some_and(|r| r.lines().contains(&no))
+                || d.requires.iter().any(|r| r.lines().contains(&no))
+        });
         for (s, other) in thm.steps.iter().enumerate() {
             if s == n {
                 continue;
@@ -702,7 +709,7 @@ pub(super) fn lifted(
         thm,
         Env {
             g: &ctx.g,
-            scopes: &ctx.corpus.scopes,
+            scopes: &ctx.facts.corpus.scopes,
         },
     );
     let mut why = Vec::new();
@@ -793,6 +800,27 @@ fn said_by_another(
                 .iter()
                 .any(|p| matching::alike(s, p, reading, &none, &none))
         })
+}
+
+/// Whether numerals alone show `said`, or a side of the "or" it says, at some
+/// value of `letter`: `x ≥ 0 or x < 0` at 0. A hypothesis so shown needs no
+/// line (`SYNTAX.md`), so the line saying it does not fix the letter.
+fn settled_by_numerals(
+    said: &Node,
+    letter: &str,
+    reading: &matching::Context,
+    targets: &Targets,
+) -> bool {
+    ["0", "1"].iter().any(|digits| {
+        let value = IndexMap::from([(Symbol::of(letter), page::numeral(digits))]);
+        let at = matching::substitute_apart(said, &value, reading);
+        let side_holds = at.notation() == DISJUNCTION
+            && at
+                .children()
+                .iter()
+                .any(|side| numerals_hold(side, targets));
+        side_holds || numerals_hold(&at, targets)
+    })
 }
 
 /// The names a theorem's defines give, as the define reader reads them:
@@ -1092,13 +1120,15 @@ pub(super) fn lemma_of(
             used.extend(said.names());
         }
     }
-    let targets = Targets::of(&ctx.g, &ctx.corpus.records);
+    let targets = Targets::of(&ctx.g, &ctx.facts.corpus.records);
     // What each line the lemma's citation may name says, sentence by
     // sentence, to know a requires line saying the same.
     let mut stated: BTreeMap<String, Vec<Node>> = BTreeMap::new();
     let mut map: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut above: Vec<Assumed> = Vec::new();
     let mut cite: Vec<String> = Vec::new();
+    // The names of each line cited for what it introduces.
+    let mut asked_names: BTreeSet<String> = BTreeSet::new();
     for t in tops.iter().filter(|t| t.line - 1 < start) {
         let number = t.number.to_string();
         let names: Vec<String> = obtained
@@ -1114,7 +1144,7 @@ pub(super) fn lemma_of(
         // partial operations its claim writes, and one the step shows by a
         // line it cites or requires is shown by nothing an `assume` has
         // (`GRAMMAR.md`, requires lines); the rewrite writes no requires line.
-        if is_cited && ctx.conditioned.contains(&(thm.path.clone(), t.line)) {
+        if is_cited && ctx.facts.conditioned.contains(&(thm.path.clone(), t.line)) {
             return Err(format!(
                 "it cites {number}, whose claim's condition rests on a line it cites or requires, which as an assume it would not have"
             ));
@@ -1142,18 +1172,12 @@ pub(super) fn lemma_of(
             else {
                 continue;
             };
-            let polynomial = said.notation() == IS_A_POLYNOMIAL
-                || said
-                    .children()
-                    .get(1)
-                    .is_some_and(|set| set.notation() == POLYNOMIALS);
             let point = said.notation() == MEMBERSHIP
                 && said
                     .children()
                     .get(1)
                     .is_some_and(|set| set.notation() == PLANE);
             let introduced = match said.notation() {
-                _ if polynomial => format!("{} : ℂ → ℂ be a polynomial", name.text()),
                 _ if point => format!("{} be a point", name.text()),
                 MEMBERSHIP | FUNCTION_TYPE => ctx.g.print(&said),
                 _ => continue,
@@ -1205,6 +1229,11 @@ pub(super) fn lemma_of(
         if is_cited || asks {
             cite.push(number.clone());
         }
+        if asks {
+            asked_names.extend(t.claim.sentences().iter().flat_map(|s| {
+                s.read(&ctx.g, sorts).map(|n| n.names()).unwrap_or_default()
+            }));
+        }
         if is_cited {
             map.insert(number, labels);
         }
@@ -1221,7 +1250,7 @@ pub(super) fn lemma_of(
     // A block claiming what a hypothesis it cites says, `a ≠ 1` by
     // contradiction with `assume a ≠ 1`, makes a lemma the step would cite
     // for what that line says already, which is a citation doing nothing.
-    let reading = matching::Context::new(&ctx.g, &ctx.corpus.records);
+    let reading = matching::Context::new(&ctx.g, &ctx.facts.corpus.records);
     let claimed = read_all(ctx, sorts, &step.claim)?;
     for r in &outside {
         let Some(h) = hypothesis(r) else {
@@ -1327,6 +1356,7 @@ pub(super) fn lemma_of(
     }
     let name = format!("{}-{}", thm.name, step.number);
     if ctx
+        .facts
         .corpus
         .theorems
         .iter()
@@ -1450,7 +1480,7 @@ pub(super) fn lemma_of(
     cite.retain(|c| seen.insert(c.clone()));
     // A requires line the step keeps meets the lemma's hypothesis that says
     // what it says, so the citation does not name that line as well.
-    let reading = matching::Context::new(&ctx.g, &ctx.corpus.records);
+    let reading = matching::Context::new(&ctx.g, &ctx.facts.corpus.records);
     let mut kept_says: Vec<Vec<Node>> = Vec::new();
     for r in &step.requires {
         kept_says.push(read_all(ctx, sorts, &r.fact)?);
@@ -1470,11 +1500,37 @@ pub(super) fn lemma_of(
             "it cites {c}, which a part of another line it cites says, so the lemma's citation names it for nothing, and without it nothing cites {c}"
         ));
     }
-    citing.push(if cite.is_empty() {
-        format!("{indent}thm:{name}")
-    } else {
-        format!("{indent}thm:{name}, from {}", cite.join(", "))
-    });
+    // A letter neither the claim nor a line the citation names says is one
+    // matching does not find, so its pair is written (`SYNTAX.md`, no pair
+    // says what goes without saying): the a of `let F : [a, b] → ℝ`, for a
+    // claim about F alone. One nothing else the lemma assumes writes may be
+    // anything, and has none.
+    let mut fixed: BTreeSet<String> = asked_names;
+    fixed.extend(claimed.iter().flat_map(|t| free_names(t, &binders)));
+    let settled = |t: &Node, l: &str| settled_by_numerals(t, l, &reading, &targets);
+    for said in cite.iter().filter_map(|c| stated.get(c)).flatten() {
+        let names = free_names(said, &binders).into_iter();
+        fixed.extend(names.filter(|l| !settled(said, l)));
+    }
+    let lets = kept.iter().filter(|i| hypotheses[**i].kind == Intro::Let);
+    let pairs: Vec<String> = lets
+        .flat_map(|i| introduced[*i].iter().map(move |l| (*i, l)))
+        .filter(|(_, l)| !fixed.contains(*l))
+        .filter(|(i, l)| {
+            kept.iter()
+                .any(|j| j != i && read_hypotheses[*j].contains(*l))
+                || above.iter().any(|a| a.names.contains(*l))
+        })
+        .map(|(_, l)| format!("{l} := {l}"))
+        .collect();
+    let mut cited = format!("{indent}thm:{name}");
+    if !pairs.is_empty() {
+        cited.push_str(&format!(" {}", pairs.join(", ")));
+    }
+    if !cite.is_empty() {
+        cited.push_str(&format!(", from {}", cite.join(", ")));
+    }
+    citing.push(cited);
     // The step's requires lines show the conditions its claim asks, which
     // it still writes.
     for r in &step.requires {

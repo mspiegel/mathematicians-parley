@@ -1,0 +1,64 @@
+import definition         stdlib/limits/limit
+import definition         stdlib/continuity/continuous-on
+import definition         stdlib/derivatives/derivative
+import mundane theorem    stdlib/functions/function-domain
+
+theorem a-limit-of-a-defined-function
+  note        The limit speaks of q at every x near c, and nothing says such
+              an x is in D: the phrase is of the function q, and not of
+              q's rule at x.
+  let D ⊆ ℝ                                                           (H1)
+  let c ∈ ℝ                                                           (H2)
+  let L ∈ ℝ                                                           (H3)
+  let q(x) = x + 1, for x ∈ D                                         (D1)
+         reads one more than x
+  assume lim(x → c) q(x) = L                                          (H4)
+  then lim(t → c) q(t) = L
+
+1.  lim(t → c) q(t) = L
+    restate H4
+
+theorem continuity-of-a-defined-function-on-a-defined-set
+  note        The set q is defined on binds a letter, as q's rule does.
+  let D = {x ∈ ℝ : x > 0}                                             (D1)
+         reads the positive real numbers
+  let q(x) = x, for x ∈ D                                             (D2)
+         reads x itself
+  assume q is continuous on D                                         (H1)
+  then q is continuous on D
+
+1.  q is continuous on D
+    restate H1
+
+theorem a-limit-of-a-quotient-of-derivatives
+  note        q's rule writes f′ and g′, whose meanings bind letters the
+              limit's meaning binds too. The limit unfolds and folds back.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let c ∈ ℝ                                                           (H2)
+  let L ∈ ℝ                                                           (H3)
+  let f : D → ℝ                                                       (H4)
+  let g : D → ℝ                                                       (H5)
+  assume for all x ∈ D, g′(x) ≠ 0                                     (H6)
+  let q(x) = f′(x)/g′(x), for x ∈ D                                   (D1)
+         reads the quotient of the derivatives
+  assume lim(x → c) q(x) = L                                          (H7)
+  then lim(x → c) q(x) = L
+
+1.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of q, and (|q(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    def:limit a := c, f := q, from H7
+
+2.  lim(x → c) q(x) = L
+    def:limit a := c, f := q, from 1
+
+theorem the-domain-of-a-defined-function
+  note        q has no `let` line giving its type: the line cited says it,
+              and gives the item its domain and its codomain.
+  let D ⊆ ℝ                                                           (H1)
+  let q(x) = 1, for x ∈ D                                             (D1)
+         reads 1
+  assume q : D → ℝ                                                    (H2)
+  then the domain of q = D
+
+1.  the domain of q = D
+    mun:function-domain, from H2

@@ -31,12 +31,12 @@ theorem ln-of-geometric-mean
     mun:factor-positive a := √(x·y), b := √(x·y), from 2, 3
     requires x·y > 0: from 1
 
-5.  (√(x·y))^2 = x·y
+5.  (√(x·y))² = x·y
     restate 2
 
 6.  2·ln(√(x·y)) = ln(x) + ln(y)
     calculation
-      2·ln(√(x·y)) = ln((√(x·y))^2)    mun:ln-power x := √(x·y), n := 2, from 2
+      2·ln(√(x·y)) = ln((√(x·y))²)     mun:ln-power x := √(x·y), n := 2, from 2
                    = ln(x·y)           substitute line 5
                    = ln(x) + ln(y)     mun:ln-product, from H3, H4
     requires x·y > 0: from 1

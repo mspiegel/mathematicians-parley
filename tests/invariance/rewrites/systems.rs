@@ -92,7 +92,7 @@ fn named(ctx: &Context, path: &str, text: &str, levels: usize) -> Rewritten {
                 continue;
             }
         };
-        let scope = &ctx.corpus.scopes[thm.scope];
+        let scope = &ctx.facts.corpus.scopes[thm.scope];
         for d in thm.defines.iter().chain(&scope.defines) {
             if let Some(name) = d.text.split_whitespace().next() {
                 taken.insert(name.to_string());
@@ -117,7 +117,13 @@ fn named(ctx: &Context, path: &str, text: &str, levels: usize) -> Rewritten {
         // opener may take one, `direction` (D1), as a define does.
         let number = 1 + labels_owned(thm)
             .into_iter()
-            .chain(scope.defines.iter().map(|d| d.label.clone()))
+            .chain(
+                scope
+                    .defines
+                    .iter()
+                    .chain(&scope.phrases)
+                    .map(|d| d.label.clone()),
+            )
             .filter_map(|l| l.strip_prefix('D')?.parse::<usize>().ok())
             .max()
             .unwrap_or(0);

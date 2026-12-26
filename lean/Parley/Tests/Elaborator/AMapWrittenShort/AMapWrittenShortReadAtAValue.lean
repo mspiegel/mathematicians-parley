@@ -20,7 +20,7 @@ public section
 
 namespace Parley.Tests.Elaborator.AMapWrittenShort.AMapWrittenShortReadAtAValue
 
-theorem a_map_written_short_read_at_a_value (x : ℝ) (hH2 : (fun y : ℝ => y + 1) x = 3) :
+theorem a_map_written_short_read_at_a_value (x : ℝ) (hH2 : x + 1 = 3) :
     x + 1 = 3 := by
   -- 1. restate H2
   exact hH2

@@ -45,7 +45,7 @@ use crate::notations::{
 use crate::outcome::{Checked, Problem};
 use crate::rules::System;
 use crate::sorts::introduction::{Entries, Form, Introduction};
-use crate::sorts::{cited_defines, unlabel, Env};
+use crate::sorts::{cited_defines, Env};
 use crate::targets::{shape_part, ShapeWord};
 
 use super::library::Known;
@@ -1152,11 +1152,7 @@ pub fn check_record_sizes(
             .filter(|h| h.kind == Intro::Assume)
             .map(|h| h.body(&r.path))
             .collect();
-        lines.extend(
-            r.conclusions
-                .iter()
-                .map(|(text, line)| Written::new(unlabel(text), &r.path, *line)),
-        );
+        lines.extend(r.conclusions.iter().cloned());
         let mut read: Vec<RecordLine> = Vec::new();
         for w in &lines {
             for sentence in w.sentences() {

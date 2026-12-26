@@ -1,5 +1,6 @@
 import mundane theorem    stdlib/numbers/reciprocal-positive
 import definition         stdlib/divisibility/even
+import mundane theorem    stdlib/divisibility/even-form
 
 theorem a-define-read-in-an-item-hypothesis
   note        Rule: define, a step citing a define reads its name as what
@@ -230,7 +231,7 @@ let e = a + 1, a real number                                          (D1)
     substitute e = a + 1 (D1) into H3
 
 2.  a + 1 is even
-    def:even n := a + 1, from D1, 1
+    mun:even-form n := a + 1, from D1, 1
 
 theorem a-define-read-in-an-algebra-step
   note        Rule: define, a step citing a define reads its name as what

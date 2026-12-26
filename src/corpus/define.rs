@@ -1,10 +1,15 @@
 //! What a `define` line says.
 
+use std::borrow::Cow;
 use std::iter;
+use std::mem;
+
+use crate::formula::token::{lowered_run, raised_run};
 
 use crate::rules::System;
 
-use crate::formula::page::{Case, Written};
+use crate::formula::page::{Case, ChosenCondition, Defining, RangeLetters, Written};
+use crate::formula::symbol::Symbol;
 use crate::outcome::{Built, Declined, Route};
 use crate::text::{repr, squash};
 
@@ -267,13 +272,86 @@ pub struct Phrase {
     pub name: String,
     /// The phrase as written, one piece to a word.
     pub pieces: Vec<Piece>,
-    /// The meaning as written, its lines joined, without the `where` part.
+    /// The meaning as written, its lines joined, without the `where` part
+    /// and the sentences after its full stop.
     pub meaning: String,
     /// What the `where` part after the meaning says each slot it names is:
     /// `where W is a set`. It says a kind and no fact, for a slot nothing in
     /// the meaning settles, as `|W|` alone does not say whether W is a set
-    /// or a number.
+    /// or a number. A `for` part's `f a function from reals to reals` is
+    /// one too.
     pub kinds: Vec<SlotKind>,
+    /// Each piece of the `where` part, and each sentence after the meaning,
+    /// saying what letters range over, `ε, δ range over ℝ`. For a letter
+    /// the meaning's quantifiers bind it is a theorem's range line, so the
+    /// meaning may write `for all ε > 0`; a letter nothing binds it binds
+    /// (`Written::meaning`).
+    pub ranges: Vec<RangeSaid>,
+    /// Each sentence after the meaning adding a condition to what a `there
+    /// exists` asks of its letter, `δ is also chosen with P`, in order.
+    pub chosen: Vec<ChosenWith>,
+    /// Whether the phrase says something or names a value.
+    pub names: PhraseNames,
+    /// The `for` part of a phrase naming a value, each condition that is a
+    /// formula, `n ∈ ℕ₀`, as written. A condition saying a slot is a
+    /// function is in `kinds`.
+    pub conditions: Vec<ForCondition>,
+    /// The rules of a symbol given by recursion, `f⁽⁰⁾ = f, f⁽ᵏ⁺¹⁾ =
+    /// (f⁽ᵏ⁾)′`, in the order written; empty for any other phrase, whose
+    /// value or meaning is `meaning`.
+    pub rules: Vec<SymbolRule>,
+}
+
+/// One condition of a `for` part that is a formula: `n ∈ ℕ₀`, which the
+/// checker reads as a tree and holds to put `slot` in or inside a set.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ForCondition {
+    /// The slot its place in the `for` part gives it, n.
+    pub slot: String,
+    /// The condition as written.
+    pub said: String,
+}
+
+/// What letters a phrase define says range over a set: `ε, δ range over ℝ`
+/// of its `where` part, or `ε, δ and x range over ℝ.` after its meaning.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RangeSaid {
+    /// The letters, in the order written.
+    pub letters: Vec<String>,
+    /// The set as written.
+    pub set: String,
+    /// The piece or sentence as written.
+    pub text: String,
+}
+
+/// A sentence after a phrase define's meaning adding a condition to what
+/// the `there exists` introducing a letter asks of it: `δ is also chosen
+/// with (a − δ, a + δ) ∖ {a} ⊆ the domain of f.`
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChosenWith {
+    /// The letter, δ.
+    pub letter: String,
+    /// The condition as written.
+    pub with: String,
+}
+
+/// One rule of a symbol given by recursion: `f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′`. Where its
+/// head gives the value is read from the tree of its head.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SymbolRule {
+    /// Its head as written, `f⁽ᵏ⁺¹⁾`.
+    pub head: String,
+    /// The value as written, `(f⁽ᵏ⁾)′`.
+    pub value: String,
+}
+
+/// What a phrase define gives: a way of saying something, `n is even`, read
+/// as its meaning; or a way of naming a value, `the average of a and b`,
+/// read as the term it is (`SYNTAX.md`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PhraseNames {
+    Statement,
+    Value,
 }
 
 /// What a `where` part says one slot of a phrase is.
@@ -292,12 +370,20 @@ pub enum KindSaid {
     /// takes and gives, and no domain, which is a fact the meaning says
     /// where it needs one.
     Function { from: Thing, to: Thing },
+    /// `M is a point`, or one of `M, A and B are points`.
+    Point,
+    /// `c is a number`, or one of `ξ, c and x are numbers`: a number of no
+    /// system the phrase says.
+    Number,
 }
 
 /// What a function a `where` part names takes or gives.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Thing {
+    /// `numbers`: numbers of no system the phrase says.
     Numbers,
+    /// `reals`: real numbers, which a backend's type of the function says.
+    Reals,
     Points,
 }
 
@@ -305,6 +391,7 @@ impl Thing {
     fn read(word: &str) -> Option<Thing> {
         match word {
             "numbers" => Some(Thing::Numbers),
+            "reals" => Some(Thing::Reals),
             "points" => Some(Thing::Points),
             _ => None,
         }
@@ -325,18 +412,320 @@ pub enum Piece {
         word: String,
     },
     Word(String),
+    /// A slot with a mark after it, an index raised in brackets, or both,
+    /// the whole of a symbol a define gives: `f′`, `f†`, `f⁽ᵏ⁾`, `f†⁽ᵏ⁾`.
+    /// The index is a second slot.
+    Marked {
+        slot: String,
+        mark: Option<char>,
+        index: Option<String>,
+    },
+    /// Letters marked as slots by `«…»`, which stand side by side, with
+    /// what the word writes before and after them: A and B of `«AB»`, and
+    /// P, Q and R after the △ of `△«PQR»`.
+    Run {
+        before: String,
+        slots: Vec<String>,
+        after: String,
+    },
+    /// The opening of a phrase that binds a letter: a word, a bracket, the
+    /// letter, an arrow and a slot closing the bracket, `lim(x → a)`. The
+    /// letter is no slot: what the phrase says does not hold it. A
+    /// sequence's limit writes ∞ where the slot stands, `lim(n → ∞)`.
+    Binding {
+        word: String,
+        letter: String,
+        slot: Option<String>,
+    },
+    /// A slot applied to the letter a phrase binds, `f(x)`.
+    Applied {
+        slot: String,
+        letter: String,
+    },
+    /// The slot applied to the letter of `lim(n → ∞) x(n) = L`, in whose
+    /// place a use writes any formula, read as the function sending each
+    /// n ∈ ℕ to it.
+    Mapped {
+        slot: String,
+        letter: String,
+    },
+    /// `Σ(k = m to ∞)`, the opening of a series: the letter it binds and
+    /// the slot it runs from.
+    Series {
+        letter: String,
+        from: String,
+    },
+    /// `∫(a to b)`, the opening of an integral: the slots its letter runs
+    /// between.
+    Integral {
+        from: String,
+        to: String,
+    },
+    /// `dt`, the close of an integral: the letter it binds.
+    Differential {
+        letter: String,
+    },
+}
+
+/// What the letter of a formula read as a function runs over, each hole
+/// counted from 1.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LetterRuns {
+    /// ℕ, n of `lim(n → ∞) x(n) = L`.
+    Naturals,
+    /// The whole numbers from what a hole holds on, k of `Σ(k = m to ∞)
+    /// t(k)`.
+    From(usize),
+    /// The closed interval between what two holes hold, t of `∫(a to b) f(t)
+    /// dt`.
+    Between { from: usize, to: usize },
+}
+
+/// The holes of a pattern read together as a function, counted from 1.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MappedHoles {
+    /// The hole holding the function's value, a formula in the letter.
+    pub formula: usize,
+    /// The hole holding the letter.
+    pub letter: usize,
+    /// What the letter runs over.
+    pub runs: LetterRuns,
+}
+
+/// One hole of a phrase's pattern, by the letter the define writes there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PhraseHole<'p> {
+    /// A slot, which the node the phrase builds holds.
+    Slot(&'p str),
+    /// The letter a phrase binds, which the node does not hold.
+    Bound(&'p str),
+    /// A slot holding a function, where the pattern takes the function's
+    /// value at the bound letter.
+    Mapped(&'p str),
+}
+
+impl<'p> PhraseHole<'p> {
+    /// The letter the define writes in the hole.
+    pub fn letter(self) -> &'p str {
+        match self {
+            PhraseHole::Slot(letter)
+            | PhraseHole::Bound(letter)
+            | PhraseHole::Mapped(letter) => letter,
+        }
+    }
+}
+
+impl Piece {
+    /// Whether the piece holds a slot where a term stands, which a word
+    /// keeps apart from the next.
+    fn is_slot(&self) -> bool {
+        matches!(self, Piece::Slot(_) | Piece::Run { .. })
+    }
+
+    /// The holes the piece writes, in the order it writes them.
+    fn holes(&self) -> Vec<PhraseHole<'_>> {
+        match self {
+            Piece::Run { slots, .. } => {
+                slots.iter().map(|s| PhraseHole::Slot(s.as_str())).collect()
+            }
+            Piece::Slot(s) | Piece::Attached { slot: s, .. } => {
+                vec![PhraseHole::Slot(s.as_str())]
+            }
+            Piece::Marked { slot, index, .. } => iter::once(slot.as_str())
+                .chain(index.as_deref())
+                .map(PhraseHole::Slot)
+                .collect(),
+            Piece::Word(_) => Vec::new(),
+            Piece::Binding { letter, slot, .. } => {
+                iter::once(PhraseHole::Bound(letter))
+                    .chain(slot.as_deref().map(PhraseHole::Slot))
+                    .collect()
+            }
+            Piece::Applied { slot, letter } => {
+                vec![PhraseHole::Slot(slot), PhraseHole::Bound(letter)]
+            }
+            Piece::Mapped { slot, .. } => vec![PhraseHole::Mapped(slot)],
+            Piece::Series { letter, from } => {
+                vec![PhraseHole::Bound(letter), PhraseHole::Slot(from)]
+            }
+            Piece::Integral { from, to } => {
+                vec![PhraseHole::Slot(from), PhraseHole::Slot(to)]
+            }
+            Piece::Differential { letter } => vec![PhraseHole::Bound(letter)],
+        }
+    }
+
+    /// The slots the piece holds, in the order it writes them.
+    fn slots(&self) -> Vec<&str> {
+        self.holes()
+            .into_iter()
+            .filter_map(|hole| match hole {
+                PhraseHole::Slot(slot) | PhraseHole::Mapped(slot) => Some(slot),
+                PhraseHole::Bound(_) => None,
+            })
+            .collect()
+    }
+
+    /// The piece as a notation record's pattern writes it, each hole `_`.
+    fn pattern(&self) -> String {
+        match self {
+            Piece::Slot(_) => "_".to_string(),
+            Piece::Run {
+                before,
+                slots,
+                after,
+            } => format!("{before}{}{after}", "_".repeat(slots.len())),
+            Piece::Attached { word, .. } => format!("_-{word}"),
+            Piece::Word(w) => w.clone(),
+            Piece::Marked { mark, index, .. } => format!(
+                "_{}{}",
+                mark.map(String::from).unwrap_or_default(),
+                if index.is_some() { "^(_)" } else { "" }
+            ),
+            Piece::Binding {
+                word, slot: None, ..
+            } => format!("{word}(_ → ∞)"),
+            Piece::Binding { word, .. } => format!("{word}(_ → _)"),
+            Piece::Applied { .. } => "_(_)".to_string(),
+            Piece::Mapped { .. } => "_".to_string(),
+            Piece::Series { .. } => "Σ(_ = _ to ∞)".to_string(),
+            Piece::Integral { .. } => "∫(_ to _)".to_string(),
+            Piece::Differential { .. } => "d_".to_string(),
+        }
+    }
+}
+
+/// The two slots a define's `commutes` line names, `A and B`, each by its
+/// place among the phrase's slots counted from 0, which is its hole's place
+/// in the phrase's pattern.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CommutingSlots {
+    /// The slot named first.
+    pub first: usize,
+    /// The slot named second.
+    pub second: usize,
 }
 
 impl Phrase {
+    /// The meaning as the define at `line` of `path` states it: what it
+    /// says, with what the sentences after it say put in, each range of
+    /// letters and each condition a letter is also chosen with
+    /// (`Written::meaning`).
+    pub fn meaning_written(&self, path: &str, line: usize) -> Written {
+        let ranges: Vec<RangeLetters> = self
+            .ranges
+            .iter()
+            .map(|r| RangeLetters {
+                letters: r.letters.iter().map(|l| Symbol::of(l)).collect(),
+                set: Written::set(Written::new(&r.set, path, line)),
+                said: r.text.clone(),
+            })
+            .collect();
+        let chosen: Vec<ChosenCondition> = self
+            .chosen
+            .iter()
+            .map(|c| ChosenCondition {
+                letter: Symbol::of(&c.letter),
+                with: Written::new(&c.with, path, line),
+            })
+            .collect();
+        let sentences: Vec<String> = iter::once(self.meaning.clone())
+            .chain(self.ranges.iter().map(|r| r.text.clone()))
+            .chain(
+                self.chosen
+                    .iter()
+                    .map(|c| format!("{} is also chosen with {}", c.letter, c.with)),
+            )
+            .collect();
+        Written::meaning(
+            sentences.join(". "),
+            Written::new(&self.meaning, path, line),
+            ranges,
+            chosen,
+        )
+    }
+
+    /// What the define at `line` of `path` states: the phrase, related to
+    /// its meaning by `↔`, or by `=` where it names a value
+    /// (`Written::defines`).
+    pub fn stated(&self, path: &str, line: usize) -> Written {
+        let relation = match self.names {
+            PhraseNames::Statement => Defining::Statement,
+            PhraseNames::Value => Defining::Value,
+        };
+        Written::defines(
+            Written::new(self.written(), path, line),
+            relation,
+            self.meaning_written(path, line),
+        )
+    }
+
     /// The slots in the order the phrase writes them.
     pub fn slots(&self) -> Vec<&str> {
-        self.pieces
+        self.pieces.iter().flat_map(Piece::slots).collect()
+    }
+
+    /// The two slots a `commutes` line names, `A and B`; None where it
+    /// names anything but two different slots of the phrase, which the
+    /// checker reports at the line.
+    pub fn commuting(&self, said: &str) -> Option<CommutingSlots> {
+        let (first, second) = said.trim().split_once(" and ")?;
+        let slots = self.slots();
+        let at = |name: &str| slots.iter().position(|s| *s == name.trim());
+        let (first, second) = (at(first)?, at(second)?);
+        (first != second).then_some(CommutingSlots { first, second })
+    }
+
+    /// The holes of its pattern, in the order the pattern writes them: its
+    /// slots, and the letter a phrase binds where it binds one.
+    pub fn holes(&self) -> Vec<PhraseHole<'_>> {
+        self.pieces.iter().flat_map(Piece::holes).collect()
+    }
+
+    /// Which holes of its pattern, counted from 1, the node it builds holds,
+    /// in order, where it holds fewer than the pattern writes: `2 3 5` of
+    /// `lim(_ → _) _(_) = _`, whose bound letter, written twice, drops out.
+    /// None where the node holds every hole.
+    pub fn places(&self) -> Option<Vec<usize>> {
+        let holes = self.holes();
+        let kept: Vec<usize> = holes
             .iter()
-            .filter_map(|p| match p {
-                Piece::Slot(s) | Piece::Attached { slot: s, .. } => Some(s.as_str()),
-                Piece::Word(_) => None,
-            })
-            .collect()
+            .enumerate()
+            .filter(|(_, hole)| !matches!(hole, PhraseHole::Bound(_)))
+            .map(|(at, _)| at + 1)
+            .collect();
+        (kept.len() < holes.len()).then_some(kept)
+    }
+
+    /// The hole of its pattern a use fills with a formula in the bound
+    /// letter, and the letter's hole, counted from 1: 2 and 1 of `lim(_ →
+    /// ∞) _ = _`, 3 and 1 of `Σ(_ = _ to ∞) _`, whose letter runs from hole
+    /// 2, and 3 and 4 of `∫(_ to _) _ d_`, whose letter runs between holes 1
+    /// and 2. None for a phrase that takes no such formula.
+    pub fn mapped(&self) -> Option<MappedHoles> {
+        let holes = self.holes();
+        let at = |wanted: fn(&PhraseHole<'_>) -> bool| {
+            holes.iter().position(wanted).map(|at| at + 1)
+        };
+        Some(MappedHoles {
+            formula: at(|h| matches!(h, PhraseHole::Mapped(_)))?,
+            letter: at(|h| matches!(h, PhraseHole::Bound(_)))?,
+            runs: match self.pieces.first() {
+                Some(Piece::Series { .. }) => LetterRuns::From(2),
+                Some(Piece::Integral { .. }) => LetterRuns::Between { from: 1, to: 2 },
+                _ => LetterRuns::Naturals,
+            },
+        })
+    }
+
+    /// Whether it is the symbol of a series, `Σ(k = m to ∞) t(k)`.
+    pub fn is_series(&self) -> bool {
+        matches!(self.pieces.first(), Some(Piece::Series { .. }))
+    }
+
+    /// Whether the phrase binds a letter, as `lim(x → a) f(x) = L` does.
+    fn binds_letter(&self) -> bool {
+        matches!(self.pieces.first(), Some(Piece::Binding { .. }))
     }
 
     /// The pattern a notation record writes for it, `_ is a triangular
@@ -344,19 +733,48 @@ impl Phrase {
     pub fn pattern(&self) -> String {
         self.pieces
             .iter()
-            .map(|p| match p {
-                Piece::Slot(_) => "_".to_string(),
-                Piece::Attached { word, .. } => format!("_-{word}"),
-                Piece::Word(w) => w.clone(),
-            })
+            .map(Piece::pattern)
             .collect::<Vec<_>>()
             .join(" ")
     }
 
-    /// The pattern of its negation, `_ is not a triangular number`: "not"
-    /// after the "is" every phrase opens with.
-    pub fn negated_pattern(&self) -> String {
-        self.pattern().replacen(" is ", " is not ", 1)
+    /// The pattern of its negation: "not" after a phrase's "is", `_ is not
+    /// a triangular number`, or "does not" and the plain form in place of
+    /// its verb, `_ does not tend to _ at _`; of a phrase binding a letter,
+    /// `≠` in place of its `=`, `lim(_ → _) _(_) ≠ _`. None for a phrase
+    /// naming a value, which nothing negates.
+    pub fn negated_pattern(&self) -> Option<String> {
+        if self.names == PhraseNames::Value {
+            return None;
+        }
+        if self.binds_letter() {
+            let denied: Vec<String> = self
+                .pieces
+                .iter()
+                .map(|p| match p {
+                    Piece::Word(w) if w == "=" => "≠".to_string(),
+                    other => other.pattern(),
+                })
+                .collect();
+            return Some(denied.join(" "));
+        }
+        let pattern = self.pattern();
+        Some(match self.pieces.get(1) {
+            Some(Piece::Word(verb)) if verb != "is" => pattern.replacen(
+                &format!("_ {verb}"),
+                &format!("_ does not {}", plain_form(verb)),
+                1,
+            ),
+            _ => pattern.replacen(" is ", " is not ", 1),
+        })
+    }
+
+    /// The patterns its notation writes: the phrase, and its negation where
+    /// it has one.
+    pub fn patterns(&self) -> Vec<String> {
+        iter::once(self.pattern())
+            .chain(self.negated_pattern())
+            .collect()
     }
 
     /// The phrase as written, with its own letters in its slots.
@@ -365,11 +783,57 @@ impl Phrase {
             .iter()
             .map(|p| match p {
                 Piece::Slot(s) => s.clone(),
+                Piece::Run {
+                    before,
+                    slots,
+                    after,
+                } => format!("{before}{}{after}", slots.concat()),
                 Piece::Attached { slot, word } => format!("{slot}-{word}"),
                 Piece::Word(w) => w.clone(),
+                Piece::Marked { slot, mark, index } => {
+                    let mark = mark.map(String::from).unwrap_or_default();
+                    let index = match index.as_deref().map(|i| (i, raised_run(i))) {
+                        None => String::new(),
+                        Some((_, Some(raised))) => format!("⁽{raised}⁾"),
+                        Some((plain, None)) => format!("^({plain})"),
+                    };
+                    format!("{slot}{mark}{index}")
+                }
+                Piece::Binding { word, letter, slot } => {
+                    let to = slot.as_deref().unwrap_or("∞");
+                    format!("{word}({letter} → {to})")
+                }
+                Piece::Applied { slot, letter } | Piece::Mapped { slot, letter } => {
+                    format!("{slot}({letter})")
+                }
+                Piece::Series { letter, from } => format!("Σ({letter} = {from} to ∞)"),
+                Piece::Integral { from, to } => format!("∫({from} to {to})"),
+                Piece::Differential { letter } => format!("d{letter}"),
             })
             .collect::<Vec<_>>()
             .join(" ")
+    }
+
+    /// The slots nothing after the meaning says the kind of. A phrase naming
+    /// a value has none: its `for` part gives every slot its condition.
+    pub fn unsaid_slots(&self) -> Vec<&str> {
+        if self.names == PhraseNames::Value {
+            return Vec::new();
+        }
+        let mut slots = self.slots();
+        slots.retain(|slot| !self.kinds.iter().any(|k| k.slot == *slot));
+        slots
+    }
+
+    /// Whether it is a symbol, `f′`, `f⁽ᵏ⁾`, `Σ(k = m to ∞) t(k)` or `∫(a to
+    /// b) f(t) dt`, and not words.
+    pub fn is_symbol(&self) -> bool {
+        self.pieces.iter().any(|p| {
+            matches!(
+                p,
+                Piece::Marked { .. } | Piece::Series { .. } | Piece::Integral { .. }
+            )
+        })
     }
 
     /// The words between its slots, for a message and for the reads line
@@ -378,8 +842,17 @@ impl Phrase {
         self.pieces
             .iter()
             .filter_map(|p| match p {
-                Piece::Word(w) | Piece::Attached { word: w, .. } => Some(w.as_str()),
-                Piece::Slot(_) => None,
+                Piece::Word(w)
+                | Piece::Attached { word: w, .. }
+                | Piece::Binding { word: w, .. } => Some(w.as_str()),
+                Piece::Slot(_)
+                | Piece::Run { .. }
+                | Piece::Marked { .. }
+                | Piece::Applied { .. }
+                | Piece::Mapped { .. }
+                | Piece::Series { .. }
+                | Piece::Integral { .. }
+                | Piece::Differential { .. } => None,
             })
             .collect()
     }
@@ -686,6 +1159,33 @@ fn one_word(text: &str) -> bool {
     !text.is_empty() && !text.contains(char::is_whitespace)
 }
 
+/// A `let` line naming a value in words, `let P be the …`, written as the
+/// naming line it is, `let P = the …` (`SYNTAX.md`); any other line as it
+/// stands. `be` becomes `= ` and not `=`, so every character after it keeps
+/// its place in the line for a message to point at.
+pub fn be_the_as_equals(text: &str) -> Cow<'_, str> {
+    let Some(rest) = text
+        .strip_prefix("let")
+        .filter(|r| r.starts_with(char::is_whitespace))
+    else {
+        return Cow::Borrowed(text);
+    };
+    let rest = rest.trim_start();
+    let Some(name_end) = rest.find(char::is_whitespace) else {
+        return Cow::Borrowed(text);
+    };
+    let after = &rest[name_end..];
+    let Some(the) = after.trim_start().strip_prefix("be the ") else {
+        return Cow::Borrowed(text);
+    };
+    if !is_one_name(&rest[..name_end]) {
+        return Cow::Borrowed(text);
+    }
+    let head = &text[..text.len() - after.len()];
+    let gap = &after[..after.len() - after.trim_start().len()];
+    Cow::Owned(format!("{head}{gap}=  the {the}"))
+}
+
 /// Whether a `let` line names: a name, perhaps applied, and `=`, or the
 /// `:=` a let does not take, which `define_parts` then reports. Any other
 /// `let` takes a member of a set, or a letter of a sort.
@@ -944,7 +1444,7 @@ fn recursion_parts(said: &str) -> Route<DefineParts> {
 /// and every value from there on together. A head covers a cut wholly or
 /// not at all, so counting the rules covering each combination of cuts
 /// counts them at every combination of values.
-fn covered_once(r: &Recursion, name: &str) -> Option<String> {
+pub fn covered_once(r: &Recursion, name: &str) -> Option<String> {
     let indices: Vec<(usize, &RecursionArgument)> = r
         .arguments
         .iter()
@@ -1216,12 +1716,29 @@ fn phrase_head(said: &str) -> Option<PhraseHead<'_>> {
 fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
     let name = head.name;
     let words: Vec<&str> = head.rest.split_whitespace().collect();
+    if words.first().and_then(|w| symbol_head(w)).is_some()
+        && words.get(1) == Some(&"=")
+    {
+        return symbol_recursion_parts(name, &words);
+    }
+    let names_symbol =
+        words.first().and_then(|w| marked(w)).is_some() && words.get(1) == Some(&"is");
+    let binds_in_symbol = words
+        .first()
+        .is_some_and(|w| w.starts_with("Σ(") || w.starts_with("∫("));
+    if words.first() == Some(&"the") || names_symbol || binds_in_symbol {
+        return noun_phrase_parts(name, &words);
+    }
     let Some(at) = words.iter().position(|w| *w == "means") else {
         return Route::no(format!(
             "define {name} says no `means`: a phrase define is `define {name}: <phrase> means <meaning>`"
         ));
     };
-    let after = &words[at + 1..];
+    // The meaning ends at a full stop, and each sentence after it says one
+    // thing (`SYNTAX.md`, "A long meaning may be followed by sentences").
+    let mut sentences = full_stops(&words[at + 1..]).into_iter();
+    let after = sentences.next().unwrap_or_default();
+    let after = after.as_slice();
     // The comma before `where` closes the meaning and is no part of it.
     let (meaning, kinds_said) = match where_at(after) {
         Some(cut) => {
@@ -1231,27 +1748,124 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
         }
         None => (after.join(" "), None),
     };
+    let following: Vec<String> = sentences.map(|s| s.join(" ")).collect();
     if meaning.is_empty() {
         return Route::no(format!("define {name} says nothing after `means`"));
     }
     let said = &words[..at];
     let phrase = said.join(" ");
-    let opens = said.len() >= 4
-        && is_one_name(said[0])
-        && said[1] == "is"
-        && (said[2] == "a" || said[2] == "an");
-    if !opens {
-        return Route::no(format!(
-            "define {name}: {} is not a phrase of the form `<letter> is a …` or `<letter> is an …`",
-            repr(&phrase)
-        ));
+    let pieces = if said.first().and_then(|w| binding_opening(w)).is_some() {
+        binding_pieces(name, &phrase, said)
+    } else {
+        worded_pieces(name, &phrase, said)
+    };
+    let pieces = match pieces {
+        Built(pieces) => pieces,
+        Declined(d) => return Declined(d),
+    };
+    let mut made = Phrase {
+        name: name.to_string(),
+        pieces,
+        meaning,
+        kinds: Vec::new(),
+        ranges: Vec::new(),
+        chosen: Vec::new(),
+        names: PhraseNames::Statement,
+        conditions: Vec::new(),
+        rules: Vec::new(),
+    };
+    let slots = made.slots();
+    let mut pieces: Vec<String> = Vec::new();
+    if let Some(said) = kinds_said {
+        let text = said.join(" ");
+        if text.is_empty() {
+            return Route::no(format!("define {name} says nothing after `where`"));
+        }
+        pieces.extend(range_pieces(&text));
     }
+    let mut chosen: Vec<ChosenWith> = Vec::new();
+    for sentence in following {
+        match chosen_with(&sentence) {
+            Some(with) => chosen.push(with),
+            None => pieces.push(sentence),
+        }
+    }
+    let said = match slot_kinds(name, &pieces, &slots) {
+        Built(said) => said,
+        Declined(d) => return Declined(d),
+    };
+    made.chosen = chosen;
+    made.kinds = said.kinds;
+    made.ranges = said.ranges;
+    Built(DefineParts::Phrase(made))
+}
+
+/// The words after a phrase define's `means`, cut into sentences at each
+/// word closed by a full stop outside every bracket, the full stop dropped:
+/// the meaning, then each sentence after it. Words after the last full stop
+/// are a sentence of their own.
+fn full_stops<'w>(words: &[&'w str]) -> Vec<Vec<&'w str>> {
+    let mut out: Vec<Vec<&'w str>> = Vec::new();
+    let mut sentence: Vec<&'w str> = Vec::new();
+    let mut depth = 0i32;
+    for w in words {
+        for c in w.chars() {
+            match c {
+                '(' | '[' | '{' => depth += 1,
+                ')' | ']' | '}' => depth -= 1,
+                _ => {}
+            }
+        }
+        match w.strip_suffix('.').filter(|_| depth == 0) {
+            Some(last) => {
+                if !last.is_empty() {
+                    sentence.push(last);
+                }
+                out.push(mem::take(&mut sentence));
+            }
+            None => sentence.push(w),
+        }
+    }
+    if !sentence.is_empty() {
+        out.push(sentence);
+    }
+    out
+}
+
+/// A sentence after a phrase define's meaning read as `<letter> is also
+/// chosen with <condition>`; None for any other sentence.
+fn chosen_with(sentence: &str) -> Option<ChosenWith> {
+    let words: Vec<&str> = sentence.split_whitespace().collect();
+    let [letter, "is", "also", "chosen", "with", ..] = words.as_slice() else {
+        return None;
+    };
+    let with = words[5..].join(" ");
+    (is_one_name(letter) && !with.is_empty()).then(|| ChosenWith {
+        letter: letter.to_string(),
+        with,
+    })
+}
+
+/// The pieces of a phrase that opens with a letter, `said` its words before
+/// `means`: the letter, then `is` and `a` or `an`, `is`, or a verb, then
+/// words, slots and attached slots. Or a decline saying what is wrong with
+/// it.
+fn worded_pieces(name: &str, phrase: &str, said: &[&str]) -> Route<Vec<Piece>> {
+    let Some(opening) = opening_of(said) else {
+        return Route::no(format!(
+            "define {name}: {} is not a phrase of the form `<letter> is a …`, `<letter> is …`, `<letter> <verb> …` or `<word>(<letter> → <slot>) …`",
+            repr(phrase)
+        ));
+    };
     let mut pieces = vec![
-        Piece::Slot(said[0].to_string()),
-        Piece::Word("is".to_string()),
-        Piece::Word(said[2].to_string()),
+        slot_run(said[0]).unwrap_or_else(|| Piece::Slot(said[0].to_string())),
+        Piece::Word(said[1].to_string()),
     ];
-    for &w in &said[3..] {
+    if opening == Opening::Article {
+        pieces.push(Piece::Word(said[2].to_string()));
+    }
+    let first = pieces.len();
+    for &w in &said[first..] {
         let Some(piece) = phrase_piece(w) else {
             return Route::no(format!(
                 "define {name}: {} in its phrase is neither a word, a letter, nor a letter joined to a word by a hyphen",
@@ -1260,28 +1874,205 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
         };
         pieces.push(piece);
     }
-    if matches!(pieces[3], Piece::Slot(_)) {
+    // After `is`, with or without its article, a word or an attached slot
+    // comes before any slot: `n is a triangular number`, `U is open`. A verb
+    // may take a slot at once, `d divides n`.
+    if opening != Opening::Verb && pieces[first].is_slot() {
         return Route::no(format!(
-            "define {name}: a word follows `{}` before any slot, as in `n is a triangular number`, or a slot joined to one, as in `z is an n-th root of w`",
-            said[2]
+            "define {name}: a word follows `{}` before any slot, as in `n is a triangular number` or `U is open`, or a slot joined to one, as in `z is an n-th root of w`",
+            said[first - 1]
         ));
     }
+    match slots_apart(name, phrase, &pieces) {
+        Built(()) => Built(pieces),
+        Declined(d) => Declined(d),
+    }
+}
+
+/// The word and the letter a phrase binding a letter opens with, `lim` and
+/// `x` of `lim(x`; None for any other word.
+fn binding_opening(w: &str) -> Option<(&str, &str)> {
+    let (word, letter) = w.split_once('(')?;
+    (is_phrase_word(word) && is_one_name(letter)).then_some((word, letter))
+}
+
+/// The pieces of a phrase that binds a letter, `said` its words before
+/// `means`: `lim(x → a) f(x) = L`, a word, a bracket, the letter, `→` and a
+/// slot closing the bracket, then a slot applied to the letter, `=` and a
+/// slot (`SYNTAX.md`, "A phrase may bind a letter"). The letter is written
+/// twice, as the function's letter of `the function P on A with P(x) = e`
+/// is, and is none of the slots. Or a decline saying what is wrong with it.
+fn binding_pieces(name: &str, phrase: &str, said: &[&str]) -> Route<Vec<Piece>> {
+    let shape = format!(
+        "define {name}: a phrase binding a letter is written as `lim(x → a) f(x) = L`, a word, a bracket, the letter, `→` and a slot or ∞ closing the bracket, then a slot applied to the letter, `=` and a slot, and {} is not",
+        repr(phrase)
+    );
+    let [opening, arrow, closing, applied, equals, value] = said else {
+        return Route::no(shape);
+    };
+    let read = binding_opening(opening).and_then(|(word, letter)| {
+        let point = closing.strip_suffix(')')?;
+        let slot = match point {
+            "∞" => None,
+            _ => Some(point).filter(|s| is_one_name(s)),
+        };
+        let (function, argument) = applied.split_once('(')?;
+        let argument = argument.strip_suffix(')')?;
+        let fits = (slot.is_some() || point == "∞")
+            && *arrow == "→"
+            && *equals == "="
+            && is_one_name(function)
+            && is_one_name(argument)
+            && is_one_name(value);
+        fits.then_some((word, letter, slot, function, argument))
+    });
+    let Some((word, letter, slot, function, argument)) = read else {
+        return Route::no(shape);
+    };
+    if argument != letter {
+        return Route::no(format!(
+            "define {name}: {} applies {function} to {argument}, and the letter its phrase binds is {letter}: the letter is written once more, as the argument of the slot after the bracket",
+            repr(applied)
+        ));
+    }
+    let (function, bound) = (function.to_string(), letter.to_string());
+    let applied = match slot {
+        Some(_) => Piece::Applied {
+            slot: function,
+            letter: bound,
+        },
+        None => Piece::Mapped {
+            slot: function,
+            letter: bound,
+        },
+    };
+    let pieces = vec![
+        Piece::Binding {
+            word: word.to_string(),
+            letter: letter.to_string(),
+            slot: slot.map(String::from),
+        },
+        applied,
+        Piece::Word("=".to_string()),
+        Piece::Slot(value.to_string()),
+    ];
+    if pieces.iter().flat_map(Piece::slots).any(|s| s == letter) {
+        return Route::no(format!(
+            "define {name}: the letter {letter} its phrase binds stands in a slot of it too"
+        ));
+    }
+    match slots_apart(name, phrase, &pieces) {
+        Built(()) => Built(pieces),
+        Declined(d) => Declined(d),
+    }
+}
+
+/// The pieces of the symbol of a series, `said` its words before `is`:
+/// `Σ(k = m to ∞) t(k)`, the letter, `=` and a slot, `to ∞` closing the
+/// bracket, then a slot applied to the letter (`SYNTAX.md`, "A symbol may
+/// bind a letter"). Or a decline saying what is wrong with it.
+fn series_pieces(name: &str, phrase: &str, said: &[&str]) -> Route<Vec<Piece>> {
+    let read = match said {
+        [opening, "=", from, "to", "∞)", applied] => {
+            opening.strip_prefix("Σ(").and_then(|letter| {
+                let (function, argument) =
+                    applied.strip_suffix(')')?.split_once('(')?;
+                let names = [letter, *from, function, argument];
+                (names.iter().all(|n| is_one_name(n)) && argument == letter)
+                    .then_some((letter, *from, function))
+            })
+        }
+        _ => None,
+    };
+    let Some((letter, from, function)) = read else {
+        return Route::no(format!(
+            "define {name}: the symbol of a series is written as `Σ(k = m to ∞) t(k)`, a letter, `=` and a slot, `to ∞` closing the bracket, then a slot applied to the letter, and {} is not",
+            repr(phrase)
+        ));
+    };
+    if letter == from || letter == function {
+        return Route::no(format!(
+            "define {name}: the letter {letter} its phrase binds stands in a slot of it too"
+        ));
+    }
+    let pieces = vec![
+        Piece::Series {
+            letter: letter.to_string(),
+            from: from.to_string(),
+        },
+        Piece::Mapped {
+            slot: function.to_string(),
+            letter: letter.to_string(),
+        },
+    ];
+    match slots_apart(name, phrase, &pieces) {
+        Built(()) => Built(pieces),
+        Declined(d) => Declined(d),
+    }
+}
+
+/// The pieces of the symbol of an integral, `said` its words before `is`:
+/// `∫(a to b) f(t) dt`, the ends, a slot applied to the letter, and `d` with
+/// the letter. Or a decline saying what is wrong with it.
+fn integral_pieces(name: &str, phrase: &str, said: &[&str]) -> Route<Vec<Piece>> {
+    let read = match said {
+        [opening, "to", to, applied, closing] => opening
+            .strip_prefix("∫(")
+            .zip(to.strip_suffix(')'))
+            .zip(closing.strip_prefix('d'))
+            .and_then(|((from, to), letter)| {
+                let (function, argument) =
+                    applied.strip_suffix(')')?.split_once('(')?;
+                let names = [from, to, function, letter];
+                (names.iter().all(|n| is_one_name(n)) && argument == letter)
+                    .then_some((from, to, function, letter))
+            }),
+        _ => None,
+    };
+    let Some((from, to, function, letter)) = read else {
+        return Route::no(format!(
+            "define {name}: the symbol of an integral is written as `∫(a to b) f(t) dt`, two slots in the bracket, a slot applied to a letter, then `d` and the letter, and {} is not",
+            repr(phrase)
+        ));
+    };
+    if [from, to, function].contains(&letter) {
+        return Route::no(format!(
+            "define {name}: the letter {letter} its phrase binds stands in a slot of it too"
+        ));
+    }
+    let pieces = vec![
+        Piece::Integral {
+            from: from.to_string(),
+            to: to.to_string(),
+        },
+        Piece::Mapped {
+            slot: function.to_string(),
+            letter: letter.to_string(),
+        },
+        Piece::Differential {
+            letter: letter.to_string(),
+        },
+    ];
+    match slots_apart(name, phrase, &pieces) {
+        Built(()) => Built(pieces),
+        Declined(d) => Declined(d),
+    }
+}
+
+/// Whether a phrase's slots stand apart: a word between any two, or `«…»`
+/// marking them as slots side by side, and no letter in two slots. A
+/// decline says which is wrong.
+fn slots_apart(name: &str, phrase: &str, pieces: &[Piece]) -> Route<()> {
     let adjacent = pieces
         .windows(2)
-        .any(|w| matches!(w[0], Piece::Slot(_)) && !matches!(w[1], Piece::Word(_)));
+        .any(|w| w[0].is_slot() && !matches!(w[1], Piece::Word(_)));
     if adjacent {
         return Route::no(format!(
-            "define {name}: two slots stand side by side in {}, and a word goes between them",
-            repr(&phrase)
+            "define {name}: two slots stand side by side in {}, and a word goes between them, or `«…»` marks them as slots side by side, as in `M is the midpoint of «AB»`",
+            repr(phrase)
         ));
     }
-    let mut made = Phrase {
-        name: name.to_string(),
-        pieces,
-        meaning,
-        kinds: Vec::new(),
-    };
-    let slots = made.slots();
+    let slots: Vec<&str> = pieces.iter().flat_map(Piece::slots).collect();
     if let Some(twice) = slots
         .iter()
         .enumerate()
@@ -1292,14 +2083,405 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
             twice.1
         ));
     }
-    if let Some(said) = kinds_said {
-        let kinds = match slot_kinds(name, said, &slots) {
-            Built(kinds) => kinds,
-            Declined(d) => return Declined(d),
-        };
-        made.kinds = kinds;
+    Built(())
+}
+
+/// A define of a phrase naming a value read into its parts, `words` the
+/// define's words after its name: `the`, the rest of the phrase, `is`, the
+/// value, and a `for` part giving each slot, in the order the phrase writes
+/// them, what it must be (`SYNTAX.md`, "A define may name a value in
+/// words"). Or a decline saying what is wrong with it.
+fn noun_phrase_parts(name: &str, words: &[&str]) -> Route<DefineParts> {
+    let Some(at) = words.iter().position(|w| *w == "is") else {
+        return Route::no(format!(
+            "define {name} says no `is`: a define naming a value is `define {name}: the <phrase> is <term>, for <conditions>`"
+        ));
+    };
+    let said = &words[..at];
+    let phrase = said.join(" ");
+    if let [symbol] = said {
+        if let Some(piece) = marked(symbol) {
+            return value_parts(name, vec![piece], &words[at + 1..]);
+        }
     }
-    Built(DefineParts::Phrase(made))
+    let symbol = match said.first() {
+        Some(w) if w.starts_with("Σ(") => Some(series_pieces(name, &phrase, said)),
+        Some(w) if w.starts_with("∫(") => Some(integral_pieces(name, &phrase, said)),
+        _ => None,
+    };
+    match symbol {
+        Some(Built(pieces)) => return value_parts(name, pieces, &words[at + 1..]),
+        Some(Declined(d)) => return Declined(d),
+        None => {}
+    }
+    let mut pieces = vec![Piece::Word("the".to_string())];
+    for &w in &said[1..] {
+        let Some(piece) = phrase_piece(w) else {
+            return Route::no(format!(
+                "define {name}: {} in its phrase is neither a word, a letter, nor a letter joined to a word by a hyphen",
+                repr(w)
+            ));
+        };
+        pieces.push(piece);
+    }
+    if !matches!(pieces.get(1), Some(Piece::Word(_))) {
+        return Route::no(format!(
+            "define {name}: a word follows `the` before any slot, as in `the average of a and b`"
+        ));
+    }
+    if let Declined(d) = slots_apart(name, &phrase, &pieces) {
+        return Declined(d);
+    }
+    value_parts(name, pieces, &words[at + 1..])
+}
+
+/// A define naming a value read on from its phrase, `pieces`, and `after`,
+/// the words after its `is`: the value, then a `for` part giving each slot,
+/// in the order the phrase writes them, what it must be. Or a decline
+/// saying what is wrong with it.
+fn value_parts(name: &str, pieces: Vec<Piece>, after: &[&str]) -> Route<DefineParts> {
+    let Some(cut) = for_part_at(after) else {
+        return Route::no(format!(
+            "define {name}: its value is followed by a `for` part giving each slot of its phrase what it must be, `, for n ∈ ℕ₀`"
+        ));
+    };
+    let value = after[..cut].join(" ");
+    let value = value.strip_suffix(',').unwrap_or(&value).to_string();
+    if value.is_empty() {
+        return Route::no(format!("define {name} says nothing after `is`"));
+    }
+    let mut made = Phrase {
+        name: name.to_string(),
+        pieces,
+        meaning: value,
+        kinds: Vec::new(),
+        ranges: Vec::new(),
+        chosen: Vec::new(),
+        names: PhraseNames::Value,
+        conditions: Vec::new(),
+        rules: Vec::new(),
+    };
+    match for_part(name, &mut made, &after[cut + 1..].join(" ")) {
+        Built(()) => Built(DefineParts::Phrase(made)),
+        Declined(d) => Declined(d),
+    }
+}
+
+/// A `for` part cut into `made`, one condition to each slot in the order
+/// the phrase writes them: `f a function from reals to reals`, which is
+/// words and says a kind, into its kinds; any other, a formula, into its
+/// conditions as written, with the slot its place gives it, for the
+/// checker to read (`structure::check_conditions`). A decline says what is
+/// wrong with it.
+fn for_part(name: &str, made: &mut Phrase, fors: &str) -> Route<()> {
+    let slots: Vec<String> = made.slots().into_iter().map(String::from).collect();
+    let pieces = for_pieces(fors);
+    if pieces.len() != slots.len() {
+        return Route::no(format!(
+            "define {name}: its `for` part gives {} condition(s), and its phrase has {} slot(s), {}: one to each, in that order",
+            pieces.len(),
+            slots.len(),
+            slots.join(", ")
+        ));
+    }
+    for (piece, slot) in pieces.iter().zip(&slots) {
+        match function_said(piece) {
+            Some((said, kind)) if said == *slot => made.kinds.push(SlotKind {
+                slot: slot.clone(),
+                kind,
+            }),
+            Some((said, _)) => {
+                return Route::no(format!(
+                    "define {name}: its `for` part says {said} is a function where its phrase's slot is {slot}: one condition to each slot, in the order the phrase writes them"
+                ))
+            }
+            None => made.conditions.push(ForCondition {
+                slot: slot.clone(),
+                said: piece.clone(),
+            }),
+        }
+    }
+    Built(())
+}
+
+/// A define giving a symbol by recursion read into its parts, `words` the
+/// define's words after its name: rules `f⁽⁰⁾ = f, f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′`, each
+/// head the symbol at a numeral or at its index plus a numeral, then a
+/// `for` part giving the function and then the index, whose letter is the
+/// index's (`SYNTAX.md`). This cuts the define into its parts and no more:
+/// where each head gives its value, the set the index runs over, whether
+/// the rules give one value at each index and whether each call is below
+/// its head are read from the trees (`structure::check_symbol_recursion`).
+/// Or a decline saying what is wrong with it.
+fn symbol_recursion_parts(name: &str, words: &[&str]) -> Route<DefineParts> {
+    let Some(cut) = for_part_at(words) else {
+        return Route::no(format!(
+            "define {name}: its rules are followed by a `for` part giving the function and the index, `, for f a function from reals to reals, k ∈ ℕ₀`"
+        ));
+    };
+    let said = words[..cut].join(" ");
+    let said = said.strip_suffix(',').unwrap_or(&said);
+    let mut rules: Vec<SymbolRule> = Vec::new();
+    let mut stem: Option<SymbolWord> = None;
+    for rule in for_pieces(said) {
+        let read = rule.split_once(" = ").and_then(|(head, value)| {
+            let symbol = symbol_head(str::trim(head))?;
+            Some((head, symbol, value))
+        });
+        let Some((head, symbol, value)) = read else {
+            return Route::no(format!(
+                "define {name}: {} is no rule `f⁽⁰⁾ = …` or `f⁽ᵏ⁺¹⁾ = …`",
+                repr(&rule)
+            ));
+        };
+        if stem
+            .as_ref()
+            .is_some_and(|first| !first.same_symbol(&symbol))
+        {
+            return Route::no(format!(
+                "define {name}: its rules' heads write more than one symbol"
+            ));
+        }
+        stem.get_or_insert(symbol);
+        rules.push(SymbolRule {
+            head: str::trim(head).to_string(),
+            value: str::trim(value).to_string(),
+        });
+    }
+    let fors = words[cut + 1..].join(" ");
+    let index = for_pieces(&fors)
+        .get(1)
+        .and_then(|p| p.split_whitespace().next().map(String::from));
+    let (Some(SymbolWord { slot, mark, .. }), Some(index)) = (stem, index) else {
+        return Route::no(format!(
+            "define {name}: its `for` part gives the function and then the index, `, for f a function from reals to reals, k ∈ ℕ₀`"
+        ));
+    };
+    let mut made = Phrase {
+        name: name.to_string(),
+        pieces: vec![Piece::Marked {
+            slot,
+            mark,
+            index: Some(index),
+        }],
+        meaning: rules.last().map(|r| r.value.clone()).unwrap_or_default(),
+        kinds: Vec::new(),
+        ranges: Vec::new(),
+        chosen: Vec::new(),
+        names: PhraseNames::Value,
+        conditions: Vec::new(),
+        rules,
+    };
+    match for_part(name, &mut made, &fors) {
+        Built(()) => Built(DefineParts::Phrase(made)),
+        Declined(d) => Declined(d),
+    }
+}
+
+/// A word cut as a symbol is written (`GRAMMAR.md`, `<symbol pattern>`): a
+/// letter, then a mark, then an index raised in brackets, at least one of
+/// the two after the letter.
+struct SymbolWord {
+    /// The letter, f.
+    slot: String,
+    /// The mark after it, ′ of `f′` or † of `f†⁽ᵏ⁾`.
+    mark: Option<char>,
+    /// The raised run in brackets written plainly, `k+1` of `f⁽ᵏ⁺¹⁾`, which
+    /// is read as a tree where it is a formula.
+    index: Option<String>,
+}
+
+/// `w` cut as a symbol; None for any other word.
+fn symbol_word(w: &str) -> Option<SymbolWord> {
+    let (before, index) = match w.split_once('⁽') {
+        Some((before, raised)) => {
+            (before, Some(lowered_run(raised.strip_suffix('⁾')?)?))
+        }
+        None => (w, None),
+    };
+    let last = before.chars().last()?;
+    let (stem, mark) = if is_mark(last) {
+        (&before[..before.len() - last.len_utf8()], Some(last))
+    } else {
+        (before, None)
+    };
+    if !is_one_name(stem) || stem.contains('′') || (mark.is_none() && index.is_none())
+    {
+        return None;
+    }
+    Some(SymbolWord {
+        slot: stem.to_string(),
+        mark,
+        index,
+    })
+}
+
+/// The characters the defines of a proof file's `text` write that no
+/// notation record need: the marks of the symbols they give, † of `define
+/// difference: f† is …`, and the `«` and `»` that mark slots side by side.
+pub fn defined_marks(text: &str) -> Vec<char> {
+    super::lines::read_lines(text)
+        .iter()
+        .filter(|line| line.text.starts_with("define "))
+        .filter_map(|line| match define_parts(&line.text) {
+            Built(DefineParts::Phrase(p)) => Some(p.pieces),
+            _ => None,
+        })
+        .flatten()
+        .flat_map(|piece| match piece {
+            Piece::Marked { mark, .. } => mark.into_iter().collect(),
+            Piece::Run { .. } => vec!['«', '»'],
+            Piece::Binding { slot: None, .. } => vec!['→', '∞'],
+            Piece::Series { .. } => vec!['Σ', '∞'],
+            Piece::Integral { .. } => vec!['∫'],
+            _ => Vec::new(),
+        })
+        .collect()
+}
+
+/// Whether `c` may mark a symbol: one character that is no letter, digit,
+/// bracket, raised or lowered character, space or punctuation of the
+/// line. Whether another notation writes it as a token is the checker's to
+/// ask (`structure::check_phrases`).
+fn is_mark(c: char) -> bool {
+    !c.is_alphanumeric()
+        && !c.is_whitespace()
+        && !"()[]{}⟨⟩⁽⁾₍₎,.:;_-".contains(c)
+        && lowered_run(&c.to_string()).is_none()
+}
+
+/// A rule's head cut as a symbol, f, † and k+1 of `f†⁽ᵏ⁺¹⁾`: a symbol with
+/// an index, which is read as a tree with the rule. None for any other
+/// word.
+fn symbol_head(w: &str) -> Option<SymbolWord> {
+    symbol_word(w).filter(|said| said.index.is_some())
+}
+
+impl SymbolWord {
+    /// Whether two heads write one symbol, the same letter and mark, at
+    /// whatever index.
+    fn same_symbol(&self, other: &SymbolWord) -> bool {
+        self.slot == other.slot && self.mark == other.mark
+    }
+}
+
+/// A word read as a symbol a define may give, `f′`, `f†`, `f⁽ᵏ⁾` or
+/// `f†⁽ᵏ⁾`, whose index, where it has one, is a letter. None for any other
+/// word.
+fn marked(w: &str) -> Option<Piece> {
+    let said = symbol_word(w)?;
+    if said
+        .index
+        .as_deref()
+        .is_some_and(|i| !is_one_name(i) || i.contains('′'))
+    {
+        return None;
+    }
+    Some(Piece::Marked {
+        slot: said.slot,
+        mark: said.mark,
+        index: said.index,
+    })
+}
+
+/// A condition of a `for` part in words, `f a function from reals to
+/// reals`: the letter it speaks of and the kind it says. None for any
+/// other, which is a formula.
+fn function_said(piece: &str) -> Option<(String, KindSaid)> {
+    let words: Vec<&str> = piece.split_whitespace().collect();
+    let [slot, "a", "function", "from", from, "to", to] = words.as_slice() else {
+        return None;
+    };
+    let kind = KindSaid::Function {
+        from: Thing::read(from)?,
+        to: Thing::read(to)?,
+    };
+    Some((slot.to_string(), kind))
+}
+
+/// Where a value ends and its `for` part begins: the last word `for` after
+/// a word closed by a comma, outside every bracket, counted from the first
+/// word after `is`, the comma's word included before it. None where there
+/// is no `for` part.
+fn for_part_at(words: &[&str]) -> Option<usize> {
+    let mut depth = 0i32;
+    let mut cut = None;
+    for (at, w) in words.iter().enumerate() {
+        if *w == "for" && depth == 0 && at > 0 && words[at - 1].ends_with(',') {
+            cut = Some(at);
+        }
+        for c in w.chars() {
+            match c {
+                '(' | '[' | '{' => depth += 1,
+                ')' | ']' | '}' => depth -= 1,
+                _ => {}
+            }
+        }
+    }
+    cut
+}
+
+/// How a phrase opens after its first slot (`GRAMMAR.md`, `<phrase>`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Opening {
+    /// `is a` or `is an` and a noun: `n is a triangular number`.
+    Article,
+    /// `is` and another word: `U is open`, `f is continuous on D`.
+    Is,
+    /// A verb: `f tends to L at c`, `f has derivative L at c`.
+    Verb,
+}
+
+/// How the words before `means` open, or None where they open no phrase:
+/// a letter, then `is a`/`is an` and a word, `is` and a word, or a verb.
+fn opening_of(said: &[&str]) -> Option<Opening> {
+    let [slot, linking, rest @ ..] = said else {
+        return None;
+    };
+    if !is_one_name(slot) && slot_run(slot).is_none() {
+        return None;
+    }
+    if *linking == "is" {
+        return match rest {
+            [article, _, ..] if *article == "a" || *article == "an" => {
+                Some(Opening::Article)
+            }
+            [_, ..] => Some(Opening::Is),
+            [] => None,
+        };
+    }
+    is_verb(linking).then_some(Opening::Verb)
+}
+
+/// Whether `w` is a verb a phrase may open with: a word of letters other
+/// than `is` that ends in `s`, as `tends`, `has` and `divides` do.
+fn is_verb(w: &str) -> bool {
+    w != "is"
+        && w.chars().count() >= 2
+        && w.chars().all(char::is_alphabetic)
+        && w.ends_with('s')
+}
+
+/// A verb's plain form, which its negation writes after `does not`: the
+/// final `s` dropped, or `es` after s, x, z, ch or sh, and `has` gives
+/// `have` (`GRAMMAR.md`).
+pub fn plain_form(verb: &str) -> String {
+    if verb == "has" {
+        return "have".to_string();
+    }
+    let Some(stem) = verb.strip_suffix('s') else {
+        return verb.to_string();
+    };
+    match stem.strip_suffix('e') {
+        Some(before)
+            if ["s", "x", "z", "ch", "sh"]
+                .iter()
+                .any(|end| before.ends_with(end)) =>
+        {
+            before.to_string()
+        }
+        _ => stem.to_string(),
+    }
 }
 
 /// Where a phrase's meaning ends and its `where` part begins: the word
@@ -1324,18 +2506,56 @@ fn where_at(words: &[&str]) -> Option<usize> {
     None
 }
 
-/// The `where` part of a phrase's define, the words after `where`, read
-/// into what it says each slot is; or a decline saying what is wrong. Each
-/// piece, between commas, is `<slot> is a set` or `<slot> is a function
-/// from <things> to <things>`, things being numbers or points, and names a
-/// slot of the phrase that no other piece names.
-fn slot_kinds(name: &str, said: &[&str], slots: &[&str]) -> Route<Vec<SlotKind>> {
-    let text = said.join(" ");
-    if text.is_empty() {
-        return Route::no(format!("define {name} says nothing after `where`"));
-    }
+/// What a phrase define's `where` part says: the kind of each slot it
+/// names, and each range of letters its meaning's quantifiers bind.
+struct WherePart {
+    kinds: Vec<SlotKind>,
+    ranges: Vec<RangeSaid>,
+}
+
+/// The pieces of a phrase's define that say what its slots are and what
+/// letters range over: those of its `where` part, cut between commas, and
+/// each sentence after its meaning. Read into what they say; or a decline
+/// saying what is wrong. Each piece is `<slot> is a set`, `<slot> is a
+/// point`, `<slot> is a number` or `<slot> is a function from <things> to
+/// <things>`, things being numbers or points, and names a slot of the phrase
+/// that no other piece names; or a list of slots, `M, A and B are points` or
+/// `ξ, c and x are numbers`; or a range, `ε, δ range over ℝ`, whose letters
+/// are no slots and are each given one range.
+fn slot_kinds(name: &str, pieces: &[String], slots: &[&str]) -> Route<WherePart> {
     let mut out: Vec<SlotKind> = Vec::new();
-    for piece in text.split(',').map(str::trim) {
+    let mut ranges: Vec<RangeSaid> = Vec::new();
+    for piece in pieces {
+        if let Some(ListedSlots { slots: named, kind }) = listed_slots(piece) {
+            for slot in named {
+                if let Declined(d) = slot_named_once(name, slot, slots, &out) {
+                    return Declined(d);
+                }
+                out.push(SlotKind {
+                    slot: slot.to_string(),
+                    kind: kind.clone(),
+                });
+            }
+            continue;
+        }
+        if let Some(range) = range_said(piece) {
+            if let Some(slot) =
+                range.letters.iter().find(|l| slots.contains(&l.as_str()))
+            {
+                return Route::no(format!(
+                    "define {name}: its `where` part says {slot} ranges over a set, and {slot} is a slot of its phrase, which a `for all` does not bind"
+                ));
+            }
+            let given = |l: &String| ranges.iter().any(|r| r.letters.contains(l));
+            if let Some(twice) = range.letters.iter().find(|l| given(l)) {
+                return Route::no(format!(
+                    "define {name} says what {twice} ranges over twice"
+                ));
+            }
+            ranges.push(range);
+            continue;
+        }
+        let piece = piece.as_str();
         let words: Vec<&str> = piece.split_whitespace().collect();
         let kind = match words.as_slice() {
             [_, "is", "a", "set"] => Some(KindSaid::Set),
@@ -1349,26 +2569,138 @@ fn slot_kinds(name: &str, said: &[&str], slots: &[&str]) -> Route<Vec<SlotKind>>
         };
         let (Some(kind), Some(slot)) = (kind, words.first()) else {
             return Route::no(format!(
-                "define {name}: {} after `where` is neither `<slot> is a set` nor `<slot> is a function from <numbers or points> to <numbers or points>`",
+                "define {name}: {} after `where` is neither `<slot> is a set`, `<slots> are points`, `<slots> are numbers`, `<slot> is a function from <numbers or points> to <numbers or points>` nor `<letters> range over <set>`",
                 repr(piece)
             ));
         };
-        if !slots.contains(slot) {
-            return Route::no(format!(
-                "define {name}: its `where` part names {slot}, which is no slot of its phrase"
-            ));
-        }
-        if out.iter().any(|k| k.slot == *slot) {
-            return Route::no(format!(
-                "define {name}: its `where` part names {slot} twice"
-            ));
+        if let Declined(d) = slot_named_once(name, slot, slots, &out) {
+            return Declined(d);
         }
         out.push(SlotKind {
             slot: slot.to_string(),
             kind,
         });
     }
-    Built(out)
+    Built(WherePart { kinds: out, ranges })
+}
+
+/// Whether a `where` part may name `slot`: a slot of the phrase that none
+/// of the kinds said before it names. A decline says which is wrong.
+fn slot_named_once(
+    name: &str,
+    slot: &str,
+    slots: &[&str],
+    said: &[SlotKind],
+) -> Route<()> {
+    if !slots.contains(&slot) {
+        return Route::no(format!(
+            "define {name}: its `where` part names {slot}, which is no slot of its phrase"
+        ));
+    }
+    if said.iter().any(|k| k.slot == slot) {
+        return Route::no(format!(
+            "define {name}: its `where` part names {slot} twice"
+        ));
+    }
+    Built(())
+}
+
+/// The words a piece of a `where` part ends with that say one slot, or each
+/// of the slots listed before them, is a point or a number.
+struct ListedKind {
+    one: &'static str,
+    several: &'static str,
+    kind: KindSaid,
+}
+
+const LISTED_KINDS: [ListedKind; 2] = [
+    ListedKind {
+        one: " is a point",
+        several: " are points",
+        kind: KindSaid::Point,
+    },
+    ListedKind {
+        one: " is a number",
+        several: " are numbers",
+        kind: KindSaid::Number,
+    },
+];
+
+/// The slots one piece of a `where` part names, and what it says each is.
+struct ListedSlots<'p> {
+    slots: Vec<&'p str>,
+    kind: KindSaid,
+}
+
+/// The slots a piece of a `where` part says are points or numbers: M of `M
+/// is a point`, and ξ, c and x of `ξ, c and x are numbers`. None for any
+/// other piece.
+fn listed_slots(piece: &str) -> Option<ListedSlots<'_>> {
+    LISTED_KINDS.iter().find_map(|said| {
+        let kind = said.kind.clone();
+        if let Some(one) = piece.strip_suffix(said.one) {
+            let slots = vec![one.trim()];
+            return is_one_name(slots[0]).then_some(ListedSlots { slots, kind });
+        }
+        let slots: Vec<&str> = piece
+            .strip_suffix(said.several)?
+            .split(',')
+            .flat_map(|part| part.split(" and "))
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .collect();
+        (slots.len() >= 2 && slots.iter().all(|l| is_one_name(l)))
+            .then_some(ListedSlots { slots, kind })
+    })
+}
+
+/// A piece read as a range, `ε, δ range over ℝ` or `ε, δ and x range over
+/// ℝ`: letters listed with commas, the last perhaps after `and`, then
+/// `range over` or `ranges over` and a set. None for any other piece.
+fn range_said(piece: &str) -> Option<RangeSaid> {
+    let words: Vec<&str> = piece.split_whitespace().collect();
+    let at = words
+        .windows(2)
+        .position(|w| matches!(w[0], "range" | "ranges") && w[1] == "over")?;
+    let listed = words[..at].join(" ");
+    let letters: Vec<String> = listed
+        .split(',')
+        .flat_map(|part| part.split(" and "))
+        .map(|l| l.trim().to_string())
+        .collect();
+    let set = words[at + 2..].join(" ");
+    let named = !letters.is_empty() && letters.iter().all(|l| is_one_name(l));
+    (named && !set.is_empty()).then(|| RangeSaid {
+        letters,
+        set,
+        text: piece.to_string(),
+    })
+}
+
+/// A `where` part cut into its pieces at commas, the letters listed before
+/// a range or a list of points or numbers joined to it: `W is a set, ε, δ range over
+/// ℝ` is `W is a set` and `ε, δ range over ℝ`, and `M, A, B are points` one
+/// piece. A lone word that nothing such follows is a piece of its own.
+fn range_pieces(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut listed: Vec<&str> = Vec::new();
+    for piece in text.split(',').map(str::trim) {
+        if piece.split_whitespace().count() == 1 {
+            listed.push(piece);
+            continue;
+        }
+        let lists = LISTED_KINDS.iter().any(|k| piece.ends_with(k.several));
+        if range_said(piece).is_some() || lists {
+            listed.push(piece);
+            out.push(listed.join(", "));
+        } else {
+            out.extend(listed.iter().map(|l| l.to_string()));
+            out.push(piece.to_string());
+        }
+        listed.clear();
+    }
+    out.extend(listed.iter().map(|l| l.to_string()));
+    out
 }
 
 /// One word of a phrase after its article as the piece it is: a letter is a
@@ -1379,6 +2711,9 @@ fn phrase_piece(w: &str) -> Option<Piece> {
     if is_one_name(w) {
         return Some(Piece::Slot(w.to_string()));
     }
+    if let Some(run) = slot_run(w) {
+        return Some(run);
+    }
     if let Some((slot, word)) = w.split_once('-') {
         if is_one_name(slot) && is_phrase_word(word) {
             return Some(Piece::Attached {
@@ -1388,6 +2723,26 @@ fn phrase_piece(w: &str) -> Option<Piece> {
         }
     }
     is_phrase_word(w).then(|| Piece::Word(w.to_string()))
+}
+
+/// A word with letters marked as slots by `«…»`, two or more and each one
+/// name, and no letter outside the marks: `«AB»`, `△«PQR»`. None for any
+/// other word.
+fn slot_run(w: &str) -> Option<Piece> {
+    let (before, rest) = w.split_once('«')?;
+    let (inside, after) = rest.split_once('»')?;
+    let slots: Vec<String> = inside.chars().map(String::from).collect();
+    let fixed = format!("{before}{after}");
+    let apart = slots.len() >= 2
+        && slots.iter().all(|s| is_one_name(s))
+        && !fixed
+            .chars()
+            .any(|c| c.is_alphanumeric() || c == '«' || c == '»');
+    apart.then(|| Piece::Run {
+        before: before.to_string(),
+        slots,
+        after: after.to_string(),
+    })
 }
 
 /// Whether `w` is a word a phrase may write: letters, two or more, with

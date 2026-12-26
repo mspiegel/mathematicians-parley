@@ -4,7 +4,7 @@ use std::cmp::Reverse;
 
 use parley::corpus::proof::{DefineLine, Justification};
 use parley::corpus::{define, ScopeId, Step};
-use parley::notations::{FUNCTION_TYPE, IN};
+use parley::notations::{APPLICATION, FUNCTION_TYPE, IN};
 use parley::outcome;
 use regex::escape;
 
@@ -139,6 +139,7 @@ pub fn obtains_claimed(ctx: &Context, path: &str, text: &str) -> Rewritten {
     let mut theorems = Vec::new();
     let mut declined = Vec::new();
     let Some(scope) = ctx
+        .facts
         .corpus
         .theorems
         .iter()
@@ -267,6 +268,7 @@ pub(super) fn obtain_claimed(
 ) -> Result<usize, String> {
     let names = obtained_names(&step.just.text).ok_or("the obtain names nothing")?;
     let original = ctx
+        .facts
         .corpus
         .theorems
         .iter()
@@ -276,12 +278,12 @@ pub(super) fn obtain_claimed(
         original,
         Env {
             g: &ctx.g,
-            scopes: &ctx.corpus.scopes,
+            scopes: &ctx.facts.corpus.scopes,
         },
     );
     // What the item says there is, where the obtain asks it of the item; a
     // definition that unfolds gives the existence the claim states.
-    let there_is = match ctx.obtained.get(&(path.to_string(), step.line)) {
+    let there_is = match ctx.facts.obtained.get(&(path.to_string(), step.line)) {
         Some(Built(said)) => match said.as_slice() {
             [one] => one.clone(),
             _ => return Err("the item says more than its \"there is\"".into()),
@@ -448,9 +450,14 @@ pub(super) fn header_names(
     sorts: &Sorts,
     thm: &Theorem,
 ) -> Result<BTreeSet<String>, String> {
+    let binders = ctx.g.binders();
     let mut out = BTreeSet::new();
+    // A letter a hypothesis binds, the u of "there is u : ℝ → ℝ with
+    // u(0) = 1", means nothing outside it.
     for h in &thm.hypotheses {
-        out.extend(names_in(&hypothesis_read(ctx, sorts, thm, h)?));
+        for tree in hypothesis_read(ctx, sorts, thm, h)? {
+            out.extend(free_names(&tree, &binders));
+        }
     }
     for d in thm.defines.iter().filter(|d| d.line < thm.conclusion_line) {
         if let Built(parts) = define_parts(&d.text) {
@@ -465,7 +472,7 @@ pub(super) fn header_names(
 
 /// The names the defines above a file's first theorem give.
 pub(super) fn file_names(ctx: &Context, thm: &Theorem) -> BTreeSet<String> {
-    ctx.corpus.scopes[thm.scope]
+    ctx.facts.corpus.scopes[thm.scope]
         .defines
         .iter()
         .filter_map(|d| match define_parts(&d.text) {
@@ -519,7 +526,7 @@ pub fn header_defines_raised(ctx: &Context, path: &str, text: &str) -> Rewritten
             thm,
             Env {
                 g: &ctx.g,
-                scopes: &ctx.corpus.scopes,
+                scopes: &ctx.facts.corpus.scopes,
             },
         );
         let header: Vec<&DefineLine> = thm
@@ -662,7 +669,13 @@ pub fn header_defines_raised(ctx: &Context, path: &str, text: &str) -> Rewritten
         for (m, label) in &labelled {
             let written = lines[m.at].trim_start();
             let rest = written.strip_prefix("let ").unwrap_or(written);
-            let defined = rest.replacen(" = ", " := ", 1);
+            // `let S be the …` names a value as `let S = the …` does.
+            let defined = match rest.split_once(" be the ") {
+                Some((name, value)) if !name.contains(" = ") => {
+                    format!("{name} := the {value}")
+                }
+                _ => rest.replacen(" = ", " := ", 1),
+            };
             let defined = label_re
                 .replace(&defined, format!("({label})").as_str())
                 .into_owned();
@@ -757,6 +770,26 @@ pub(super) fn step_on<'t>(
     })
 }
 
+/// Whether the step's claim applies a map written by its rule, `(x ↦ x²)(c)`.
+/// The value must be in the map's domain, which such a step says in a
+/// requires line, and a `restate` carries none (`SYNTAX.md`). A claim that
+/// does not read is one the rewrite leaves alone.
+fn reads_map_at_value(ctx: &Context, thm: &Theorem, step: &Step) -> bool {
+    let sorts = sorts_in_scope(
+        thm,
+        Env {
+            g: &ctx.g,
+            scopes: &ctx.facts.corpus.scopes,
+        },
+    );
+    read_all(ctx, &sorts, &step.claim).map_or(true, |trees| {
+        trees.iter().flat_map(Node::walk).any(|n| {
+            n.notation() == APPLICATION
+                && n.children().first().is_some_and(|f| !f.is_name())
+        })
+    })
+}
+
 /// Each line cited once, by a step's `from` list, first restated by a step
 /// of its own that `restate`s it, written just above the citing step, which
 /// cites the new step instead (`SYNTAX.md`: `restate`'s claim is its one
@@ -766,6 +799,7 @@ pub fn cited_lines_restated(ctx: &Context, path: &str, text: &str) -> Rewritten 
     let mut count = 0;
     let mut theorems = Vec::new();
     let Some(scope) = ctx
+        .facts
         .corpus
         .theorems
         .iter()
@@ -810,7 +844,9 @@ pub fn cited_lines_restated(ctx: &Context, path: &str, text: &str) -> Rewritten 
                         // An obtain's memberships are said there once, and no
                         // later step writes them (`SYNTAX.md`).
                         .is_some_and(|s| {
-                            !s.impossible && !s.just.head.is(Method::Obtain)
+                            !s.impossible
+                                && !s.just.head.is(Method::Obtain)
+                                && !reads_map_at_value(ctx, thm, s)
                         })
             });
             if let Some(r) = restated {
@@ -887,6 +923,7 @@ pub fn steps_as_requires(ctx: &Context, path: &str, text: &str) -> Rewritten {
     let mut count = 0;
     let mut theorems = Vec::new();
     let Some(scope) = ctx
+        .facts
         .corpus
         .theorems
         .iter()
@@ -906,7 +943,8 @@ pub fn steps_as_requires(ctx: &Context, path: &str, text: &str) -> Rewritten {
     let asks = |just: &Justification| {
         just.cited_item().is_some_and(|cited| {
             let full = just.item(&cited);
-            !ctx.corpus
+            !ctx.facts
+                .corpus
                 .records
                 .iter()
                 .any(|r| r.qualified() == full && r.kind.unfolds())
@@ -980,12 +1018,13 @@ pub fn steps_as_requires(ctx: &Context, path: &str, text: &str) -> Rewritten {
             // A membership the page says once at the citer, k! ∈ ℕ, is one
             // its requires lines may not say, since the step already has it
             // (`check_repeated`). And a requires line does work where a
-            // cited step need not (`check_requires_work`), so a step the
+            // cited step need not (`work::check_work`), so a step the
             // citer does not need stays a step. Both read the lines as the
             // checker read them, before any step moves.
             let at = |s: &Step| (thm.path.clone(), x.line, s.line);
             let fits = |s: &Step| {
-                !ctx.said_once.contains(&at(s)) && ctx.needed.contains(&at(s))
+                !ctx.facts.said_once.contains(&at(s))
+                    && ctx.facts.needed.contains(&at(s))
             };
             if movable(thm, x, &lines)
                 && citer(thm, x, &lines).is_some_and(|s| fits(&s))
@@ -1077,7 +1116,7 @@ pub fn defines_lowered(ctx: &Context, path: &str, text: &str) -> Rewritten {
             thm,
             Env {
                 g: &ctx.g,
-                scopes: &ctx.corpus.scopes,
+                scopes: &ctx.facts.corpus.scopes,
             },
         );
         let proof: Vec<&DefineLine> = thm

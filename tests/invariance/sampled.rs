@@ -21,8 +21,8 @@ use std::env;
 use std::path::Path;
 use std::sync::Arc;
 
+use parley::corpus::module_of;
 use parley::corpus::proof::cited_items;
-use parley::corpus::{corpus, module_of};
 use parley::metamath::elaborate::Options;
 use parley::metamath::where_set_mm;
 use parley::metamath::Library;
@@ -30,12 +30,11 @@ use parley::source::{Disk, Memory, Overlay, Source};
 use parley::threads::in_order_slots;
 
 use super::SLOTS;
-use parley::checker;
 use parley::checker::CheckedCorpus;
 use parley::tools::build::{checked_in, library, Libraries, Loaded};
 use parley::tools::{path_of, verify};
 
-use super::rewrites::Context;
+use super::rewrites::{Context, Facts};
 use super::shared::{included, Random};
 use super::{changes, proof_paths, Change, Rewrite, KNOWN};
 
@@ -467,14 +466,7 @@ fn a_proof_means_what_it_says_in_any_mix_of_spellings() {
     let seed = number_from("INVARIANCE_SEED", SEED);
     let wanted = number_from("INVARIANCE_FILES", FILES as u64) as usize;
     let all = changes();
-    let context = Context::new(
-        corpus(&clean).expect("the corpus reads"),
-        checker::obtained_there(&clean).expect("the corpus reads"),
-        checker::bound_there(&clean).expect("the corpus reads"),
-        checker::said_once_there(&clean).expect("the corpus reads"),
-        checker::needed_there(&clean, SLOTS).expect("the corpus reads"),
-        checker::conditioned_there(&clean).expect("the corpus reads"),
-    );
+    let context = Context::new(&Arc::new(Facts::of(&clean, SLOTS)));
     // The files in an order shuffled by the seed, and a sequence drawn for
     // each until enough files have one: a file no change fits is passed by.
     let mut paths = proof_paths(&clean);

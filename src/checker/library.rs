@@ -19,6 +19,7 @@ use crate::citing::{
     self, at_a_member, conjuncts_in, finished, implied_by, introduction, said_once,
     subset_members, Implication, Introduced, Library, Parts, Taken,
 };
+use crate::corpus::proof::RowsMet;
 use crate::corpus::{
     proof, Intro, Kinded, Method, Opener, Step, StepPlace, Theorem, Values,
 };
@@ -268,7 +269,7 @@ impl Stated {
 /// What a step's citation supplies is kept by what it depends on — the
 /// step, its claim and reason, the lines it names and its requires lines —
 /// so that a step with a
-/// line taken away, as `check_surplus` asks about, is read afresh.
+/// line taken away, as `work::check_work` asks about, is read afresh.
 pub struct Known<'a> {
     pub thm: &'a Theorem,
     pub env: Env<'a>,
@@ -314,11 +315,16 @@ pub struct Known<'a> {
     /// one walk asks what each element leaves of
     /// (`formulas::identities_read`).
     bare_uses: RefCell<IndexMap<ReasonKey, Vec<UsedBare>>>,
+    /// How far out each `substitute` row reads its change, found once its
+    /// reasons' equations are read (`formulas::rows_met`).
+    rows_met: OnceCell<RowsMet>,
+    /// What a row reads before then: the one term where it parts.
+    rows_unmet: RowsMet,
 }
 
 /// A reason a membership is asked for: the line its justification is on,
 /// and the requires lines of the step it is read as, so that a step with a
-/// requires line taken away (`check_requires_work`) is asked afresh; or a
+/// requires line taken away (`work::check_work`) is asked afresh; or a
 /// line of the statement, by its page line, with none.
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct ReasonKey {
@@ -374,7 +380,22 @@ impl<'a> Known<'a> {
             shapes: OnceCell::new(),
             page: RefCell::new(FxHashMap::default()),
             bare_uses: RefCell::new(IndexMap::new()),
+            rows_met: OnceCell::new(),
+            rows_unmet: RowsMet::default(),
         }
+    }
+
+    /// How far out each `substitute` row of the theorem reads the change it
+    /// makes (`RowsMet`), once `set_rows_met` has said; until then each
+    /// reads the one term where it parts from the row above.
+    pub fn rows_met(&self) -> &RowsMet {
+        self.rows_met.get().unwrap_or(&self.rows_unmet)
+    }
+
+    /// Settle how far out each `substitute` row reads its change
+    /// (`formulas::rows_met`), once for the theorem.
+    pub fn set_rows_met(&self, met: RowsMet) {
+        let _ = self.rows_met.set(met);
     }
 
     /// Hand back the facts a membership asked by `reason` was shown from
@@ -873,17 +894,18 @@ impl<'a> Known<'a> {
         let sentences: Vec<Option<Node>> = self.said_parts(stated);
         let mut written: Vec<Saying> = Vec::new();
         let read: Vec<&Node> = sentences.iter().flatten().collect();
+        let used = line_names(read.iter().copied());
         for (i, sentence) in sentences.iter().enumerate() {
             let Some(sentence) = sentence else {
                 continue;
             };
-            self.say_of(sentence, i, SaidFrom::Sentence(i), &mut written);
+            self.say_of(sentence, i, SaidFrom::Sentence(i), &used, &mut written);
             for at in self.at_block_letters(stated, slice::from_ref(sentence)) {
                 let from = SaidFrom::AtLetter {
                     sentence: i,
                     part: None,
                 };
-                self.say_of(&at, i, from, &mut written);
+                self.say_of(&at, i, from, &used, &mut written);
             }
             // A "for all" that is one "and" part of the sentence is read at
             // the block's letter as one written as its own sentence is:
@@ -897,7 +919,7 @@ impl<'a> Known<'a> {
                             sentence: i,
                             part: j,
                         };
-                        self.say_of(&at, i, from, &mut written);
+                        self.say_of(&at, i, from, &used, &mut written);
                     }
                 }
             }
@@ -941,8 +963,17 @@ impl<'a> Known<'a> {
 
     /// What one sentence of a line, or its reading at a block's letter,
     /// says: itself as `from`, its "and" parts and a chain's equations, and
-    /// what each of those implies, with the rule (`implied_by`).
-    fn say_of(&self, sentence: &Node, i: usize, from: SaidFrom, out: &mut Vec<Saying>) {
+    /// what each of those implies, with the rule (`implied_by`). `used` is
+    /// every name the line uses, which a subset's members are said apart
+    /// from (`subset_members`).
+    fn say_of(
+        &self,
+        sentence: &Node,
+        i: usize,
+        from: SaidFrom,
+        used: &BTreeSet<String>,
+        out: &mut Vec<Saying>,
+    ) {
         let mut here: Vec<Saying> = vec![Saying::of(sentence.clone(), from)];
         let parts = conjuncts_in(sentence, self.ctx, self.env.g);
         if parts.len() > 1 {
@@ -979,7 +1010,9 @@ impl<'a> Known<'a> {
         }));
         let members: Vec<Node> = here
             .iter()
-            .filter_map(|s| subset_members(&s.node, self.env, &self.sorts, self.ctx))
+            .filter_map(|s| {
+                subset_members(&s.node, used, self.env, &self.sorts, self.ctx)
+            })
             .collect();
         here.extend(
             members
@@ -1240,7 +1273,9 @@ impl<'a> Known<'a> {
             return Vec::new();
         }
         let mut out = Vec::new();
-        for sentence in self.said_parts(stated).into_iter().flatten() {
+        let read: Vec<Node> = self.said_parts(stated).into_iter().flatten().collect();
+        let used = line_names(&read);
+        for sentence in read {
             let mut sentences = vec![sentence.clone()];
             let parts = conjuncts_in(&sentence, self.ctx, self.env.g);
             if parts.len() > 1 {
@@ -1250,7 +1285,9 @@ impl<'a> Known<'a> {
             // which a block letting a member of X reads (`subset_members`).
             let members: Vec<Node> = sentences
                 .iter()
-                .filter_map(|s| subset_members(s, self.env, &self.sorts, self.ctx))
+                .filter_map(|s| {
+                    subset_members(s, &used, self.env, &self.sorts, self.ctx)
+                })
                 .collect();
             sentences.extend(members);
             for said in sentences {
@@ -1750,6 +1787,17 @@ pub fn points_introduced(known: &Known, step: &Step) -> BTreeSet<String> {
     here.points
         .get_or_init(|| points_by(known, &here.introducing))
         .clone()
+}
+
+/// Every name a line's sentences use, bound letters among them: what a
+/// subset the line says is said apart from as its members
+/// (`subset_members`, "with any letter the line does not use").
+fn line_names<'a>(sentences: impl IntoIterator<Item = &'a Node>) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for sentence in sentences {
+        out.extend(sentence.names());
+    }
+    out
 }
 
 /// `points_introduced`, from the introducing lines in scope.

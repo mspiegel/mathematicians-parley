@@ -1,3 +1,5 @@
+import definition         stdlib/geometry/on-line
+
 theorem a-part-restated
   note        X ⊆ A and X ∈ 𝒫A are one fact spelt two ways, so a restate
               reads either as the other.

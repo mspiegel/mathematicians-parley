@@ -53,13 +53,6 @@ const SITES: &[Site] = &[
         why: "a define's kind used as an integer: its equation, in ℚ beside facts in ℤ, left out, so the step stays in ℤ",
     },
     Site {
-        file: "lean/Parley/Proofs/Hammack/SqrtOfOddPowerOfThree/SqrtOfOddPowerOfThree.lean",
-        step: "13",
-        holds: "obtain ⟨w, hw, ew⟩ := s6; rw [← ew]; exact_mod_cast hw",
-        list: false,
-        why: "a bound of a membership Lean writes as a whole number equal to the term: the number taken out and put in for it",
-    },
-    Site {
         file: "lean/Parley/Tests/Elaborator/ALabelGivenAgainInsideABlock/ALabelGivenAgainInsideABlock.lean",
         step: "1.3",
         holds: "linarith only [hJ]",
@@ -72,13 +65,6 @@ const SITES: &[Site] = &[
         holds: "have h := (Rat.cast_le (K := ℝ)).mpr s2_2_4; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h",
         list: false,
         why: "a link of ℚ taken to ℝ: the relation cast whole, then pushed down by ℚ's cast lemmas, never through ℕ as exact_mod_cast would",
-    },
-    Site {
-        file: "lean/Parley/Proofs/Hammack/InverseSquareHasNoLimit/InverseSquareHasNoLimit.lean",
-        step: "10.12",
-        holds: "exact Eq.trans_lt hD1 s10_7",
-        list: false,
-        why: "a chain whose first link is a define's equation: the define's hypothesis, as the checker placed the link (`links`)",
     },
     Site {
         file: "lean/Parley/Proofs/Hammack/QuadraticOverLinearDiverges/QuadraticOverLinearDiverges.lean",
@@ -174,9 +160,9 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Setmm/LimitAddConstant/LimitAddConstant.lean",
         step: "the suffices line",
-        holds: ".mpr hG",
+        holds: "exact hG",
         list: false,
-        why: "a definition read backwards whose left side is the claim up to what Lean takes as one term, (fun n => x n + C) n beside x n + C: the reading as a term",
+        why: "a definition read backwards whose two sides Lean writes alike, the map sending n to x(n) + C applied written as its value: the goal's own proof",
     },
     Site {
         file: "lean/Parley/Tests/Notations/Powers/EToARealPower.lean",
@@ -207,11 +193,11 @@ const SITES: &[Site] = &[
         why: "the reals' mod of a sum of casts beside the step's % of integers: the casts lifted out, the mod read as % with its divisor not below 0 by omega, then the casts met",
     },
     Site {
-        file: "lean/Parley/Stdlib/Sums/ProductReorder.lean",
-        step: "13",
-        holds: "at s10; norm_cast at s10; zify at s10; (linear_combination",
+        file: "lean/Parley/Tests/Elaborator/ACountAnAlgebraStepReads/ACountAnAlgebraStepReads.lean",
+        step: "1",
+        holds: "Int.toNat_of_nonneg hH2]); (linear_combination",
         list: false,
-        why: "an algebra step citing a line that counts a finite set in ℕ∞: the line taken to the integers first, its count in ℕ∞ the set's count in ℕ cast up (`counts_to_integers`)",
+        why: "an algebra step citing a line that counts a finite set in ℕ∞: the line taken to an equation of integers first, by why its number is at least 0 (`counts_to_integers`)",
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/Ballot/BallotRecurrence.lean",
@@ -219,13 +205,6 @@ const SITES: &[Site] = &[
         holds: "have h := by",
         list: false,
         why: "a calculation worked in ℚ for a claim in ℤ that counts a set built by a condition, which qify would rewrite under its binder: the chain built as written, then met with the claim by exact_mod_cast",
-    },
-    Site {
-        file: "lean/Parley/Proofs/Hammack/LimitUnique/LimitOrder.lean",
-        step: "3",
-        holds: "simp only [Set.mem_univ, true_implies] at h; exact h)",
-        list: false,
-        why: "an item over a set taken at the whole type, ∀ x ∈ Set.univ beside the step's ∀ x: read by Set.mem_univ and true_implies (`spelling`)",
     },
     Site {
         file: "lean/Parley/Proofs/Hammack/ChooseTwoEven/ChooseTwoFormula.lean",
@@ -298,20 +277,6 @@ const SITES: &[Site] = &[
         why: "an item's equation the checker met turned round, ∏ i beside ∏ k (Cited::facings): linear_combination of its symm",
     },
     Site {
-        file: "lean/Parley/Proofs/Setmm/ConstantFunctionContinuous/ConstantFunctionContinuous.lean",
-        step: "1.1",
-        holds: "exact",
-        list: false,
-        why: "an instance of a for all over a set, ∀ x ∈ U, which the writer reads as a binder: Lean takes it as the claim, exact",
-    },
-    Site {
-        file: "lean/Parley/Proofs/Wiedijk/LiouvilleNumber/LaterAtMost.lean",
-        step: "2.4",
-        holds: "parley_zpow_toNat (n := (LeanBridges.Counting.factorial (n + 1) : ℤ) + (i - n)) (h := add_nonneg (Nat.cast_nonneg _) (s2_1))",
-        list: false,
-        why: "an instance whose power the line writes as the integer power 2^((n + 1)! + (i − n)) and the instance to the exponent's toNat: converted, the exponent's fact named from the record, line 2.1 the step cites (forms_converted)",
-    },
-    Site {
         file: "lean/Parley/Proofs/Wiedijk/Wilson/Wilson.lean",
         step: "5.14.6",
         holds: "exact (s5_9 a hK8)",
@@ -382,18 +347,11 @@ const SITES: &[Site] = &[
         why: "a theorem proved on another page, cited: each hypothesis by the line the checker found it in, found by where the theorem writes it (Supplied::at)",
     },
     Site {
-        file: "lean/Parley/Stdlib/Calculus/LimitAtMost.lean",
+        file: "lean/Parley/Stdlib/Sequences/LimitAtMost.lean",
         step: "8",
         holds: "(add_pos (s5a) (hH5))",
         list: false,
         why: "M + N in ℕ, which no line states and the page says once of M and N in ℕ: proved from the reason the said-once walk gives (SuppliedBy::Walked), add_pos of each letter's line",
-    },
-    Site {
-        file: "lean/Parley/Proofs/Hammack/LogThreeOverTwoIrrational/PowerOfTwoEven.lean",
-        step: "6",
-        holds: "have h := s4; rw [← Classical.choose_spec s5] at h; exact_mod_cast h",
-        list: false,
-        why: "a fact of a number a line names, from a line stating the number's term in ℚ: the line at the number, its term put back as the number by the naming line's equation, then cast down (`line_at_named`)",
     },
     Site {
         file: "lean/Parley/Tests/Elaborator/ADividesFoldWithItsWitness/ADividesFoldWithItsWitness.lean",
@@ -408,13 +366,6 @@ const SITES: &[Site] = &[
         holds: "simp only [hD1] at h; exact_mod_cast h",
         list: false,
         why: "a line in ℝ about a define's letter, e = 2b, for a fact in ℤ of its value, a + 1 = 2b: the value put in, then the casts taken down",
-    },
-    Site {
-        file: "lean/Parley/Proofs/Hammack/ReciprocalSquareNoLimit/ReciprocalSquareNoLimit.lean",
-        step: "16",
-        holds: "(Rat.cast_inj (α := ℝ)).not.mpr s15",
-        list: false,
-        why: "a disequality of ℚ taken to ℝ: the equation's cast lemma, negated (`rat_to_real`); and an \"and\" whose parts are in ℚ and ℝ met part by part (`parts_apart`)",
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/AmGm/FirstTerms.lean",
@@ -433,23 +384,23 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Wiedijk/PerfectNumbers/EuclidPerfect.lean",
         step: "9",
-        holds: "rw [Int.toNat_of_nonneg (le_of_lt r130_2)]; exact r130_2",
+        holds: "rw [Int.toNat_of_nonneg (le_of_lt r132_2)]; exact r132_2",
         list: false,
         why: "a hypothesis of a number the step names as an integer's toNat, from a line of the integer: put back by the name's own equation (`SaidInteger::back`)",
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/PerfectNumbers/EuclidPerfect.lean",
         step: "10",
-        holds: "exact mul_pos (pow_pos (by norm_num) _) (r139_2)",
+        holds: "exact mul_pos (pow_pos (by norm_num) _) (r141_2)",
         list: false,
         why: "a product the said-once walk puts in ℕ, one part said in ℕ by a line the step names (`OnceReason::Stated`)",
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/PerfectNumbers/EuclidPerfect.lean",
         step: "10",
-        holds: ".mpr (by exact_mod_cast s9)",
+        holds: "exact_mod_cast named_claim",
         list: false,
-        why: "σ of a natural number cast to ℤ and taken back, read as that number (`naturals_read`), from the line restated at its witness",
+        why: "a claim of a natural-number witness, proved of the number's integer form and the goal in ℕ reached by its casts",
     },
     Site {
         file: "lean/Parley/Proofs/Setmm/WholeNumberBySize/WholeNumberBySize.lean",
@@ -480,7 +431,7 @@ const SITES: &[Site] = &[
         why: "a step the checker read whole, a join of a \"for all\" line (no CheckedTheorem::at_member): the line itself, no letter opened",
     },
     Site {
-        file: "lean/Parley/Stdlib/Calculus/MonotoneLimit.lean",
+        file: "lean/Parley/Stdlib/Sequences/MonotoneLimit.lean",
         step: "2",
         holds: "x '' ({n : ℤ | 0 < n} ∩ {n : ℤ | 0 < n})",
         list: false,
@@ -555,13 +506,6 @@ const SITES: &[Site] = &[
         holds: "calc (1 * (1 + 1) / 2 : ℚ) = 1 * (1 + 1) / 2 := rfl",
         list: false,
         why: "a row whose sides Lean writes alike once a define is written out in both: `rfl`",
-    },
-    Site {
-        file: "lean/Parley/Tests/Notations/Continuity/AStepIsNotContinuous.lean",
-        step: "4.21",
-        holds: "_ < 1 / 2 := by (have h := s4_19; revert h; norm_num)",
-        list: false,
-        why: "a line of numerals alone for a statement of numerals alone Lean meets no other way: the line put in the goal and worked out, sound whether the line is true or false",
     },
     Site {
         file: "lean/Parley/Proofs/Hammack/ElevenDividesPowerOfTwoLessOne/ElevenDividesPowerOfTwoLessOne.lean",
@@ -643,7 +587,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Tests/Elaborator/SignedDivisibility/TheOddOnesOfASignedList.lean",
         step: "1",
-        holds: "Int.odd_iff, Int.even_iff]; omega",
+        holds: "Set.mem_singleton_iff, true_and]; omega",
         list: false,
         why: "inspection, a set taken by a property from a listed set said equal to the members it keeps (`Inspection::Taken`)",
     },
@@ -753,6 +697,41 @@ const SITES: &[Site] = &[
         why: "an order of ℚ widened to the equation's ℝ before the putting (`widened_to`, `rat_to_real`)",
     },
     Site {
+        file: "lean/Parley/Proofs/Hammack/InverseSquareHasNoLimit/InverseSquareHasNoLimit.lean",
+        step: "10.12",
+        holds: "exact Eq.trans_lt hD1 s10_7",
+        list: false,
+        why: "a chain whose first link is a define's equation: the define's hypothesis, as the checker placed the link (`links`)",
+    },
+    Site {
+        file: "lean/Parley/Proofs/Setmm/ConstantFunctionContinuous/ConstantFunctionContinuous.lean",
+        step: "3.1.1",
+        holds: "exact",
+        list: false,
+        why: "an instance of a for all over a set, ∀ x ∈ U, which the writer reads as a binder: Lean takes it as the claim, exact",
+    },
+    Site {
+        file: "lean/Parley/Proofs/Hammack/ReciprocalSquareNoLimit/ReciprocalSquareNoLimit.lean",
+        step: "16",
+        holds: "(Rat.cast_inj (α := ℝ)).not.mpr s15",
+        list: false,
+        why: "a disequality of ℚ taken to ℝ: the equation's cast lemma, negated (`rat_to_real`); and an \"and\" whose parts are in ℚ and ℝ met part by part (`parts_apart`)",
+    },
+    Site {
+        file: "lean/Parley/Proofs/Hammack/ReciprocalSquareNoLimit/ReciprocalSquareNoLimit.lean",
+        step: "22",
+        holds: "simp only [Rat.cast_abs,",
+        list: false,
+        why: "an order of ℚ on an absolute value taken to ℝ: the cast pushed through |·| by its own lemma (`rat_cast_lemmas`)",
+    },
+    Site {
+        file: "lean/Parley/Proofs/Wiedijk/Lhopital/QuotientBetween.lean",
+        step: "18",
+        holds: "(fun d : ℝ => LeanBridges.Reasoning.the",
+        list: false,
+        why: "f′ of f on (a, b) ∖ {c}: the meaning's own letter is kept apart from the c its domain is written with (`written::Writing`)",
+    },
+    Site {
         file: "lean/Parley/Proofs/Identities/LnAboveOneIsPositive/LnAboveOneIsPositive.lean",
         step: "4",
         holds: "Eq.subst (motive := (fun t : ℝ => t < Real.log x)) s3 s2",
@@ -802,13 +781,6 @@ const SITES: &[Site] = &[
         why: "an equation put at a count Lean writes as a natural number: stated in ℕ first (`nat_equation`)",
     },
     Site {
-        file: "lean/Parley/Proofs/Wiedijk/LiouvilleNumber/TailBound.lean",
-        step: "4",
-        holds: "push_cast [Int.toNat_natCast] at h ⊢",
-        list: false,
-        why: "a natural number put for a letter written by its toNat: the toNat of its cast is it",
-    },
-    Site {
         file: "lean/Parley/Proofs/Wiedijk/Wilson/Wilson.lean",
         step: "5.7.2",
         holds: "have e_nat : Nat.totient p.toNat = (p - 1).toNat := by (have h := c1; omega)",
@@ -832,7 +804,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Wiedijk/PerfectNumbers/EuclidPerfect.lean",
         step: "9",
-        holds: "rw [Int.toNat_of_nonneg (le_of_lt r130_2)]; exact congrArg",
+        holds: "rw [Int.toNat_of_nonneg (le_of_lt r132_2)]; exact congrArg",
         list: false,
         why: "a side holding a cast of a toNat: the cast back of the whole number the step names, then the motive (`Writer::whole_back`)",
     },
@@ -970,6 +942,20 @@ const SITES: &[Site] = &[
         why: "a function on pairs applied to a pair: the pair at the types f's domain gives",
     },
     Site {
+        file: "lean/Parley/Proofs/Wiedijk/LiouvilleNumber/LaterAtMost.lean",
+        step: "2.4",
+        holds: "parley_zpow_toNat (n := (LeanBridges.Counting.factorial (n + 1) : ℤ) + (i - n)) (h := add_nonneg (Nat.cast_nonneg _) (s2_1))",
+        list: false,
+        why: "an instance whose power the line writes as the integer power 2^((n + 1)! + (i − n)) and the instance to the exponent's toNat: converted, the exponent's fact named from the record, line 2.1 the step cites (forms_converted)",
+    },
+    Site {
+        file: "lean/Parley/Proofs/Wiedijk/LiouvilleNumber/TailBound.lean",
+        step: "4",
+        holds: "push_cast [Int.toNat_natCast] at h ⊢",
+        list: false,
+        why: "a natural number put for a letter written by its toNat: the toNat of its cast is it",
+    },
+    Site {
         file: "lean/Parley/Proofs/Wiedijk/LiouvilleNumber/LiouvilleNumber.lean",
         step: "9.7",
         holds: "have s9_7 : ∃ m : ℤ, (m : ℚ) = (d : ℚ) * (∑",
@@ -985,6 +971,13 @@ const SITES: &[Site] = &[
         why: "a value said an integer by an earlier line, p := d·s(r) of 9.7, is that line's witness, as the line was printed \
               (`integer_line` reads the printed line): `member_form` asked here would say the term is in ℤ by its type, \
               as the writer has learnt from 9.7, and so not the shape Lean stated 9.7 in",
+    },
+    Site {
+        file: "lean/Parley/Tests/Stdlib/Limits/AFunctionBoundedNearItsLimit.lean",
+        step: "1",
+        holds: "simp only [Set.mem_univ, true_implies] at h; exact h)",
+        list: false,
+        why: "an item over a set taken at the whole type, ∀ x ∈ Set.univ beside the step's ∀ x: read by Set.mem_univ and true_implies (`spelling`)",
     },
 ];
 

@@ -224,11 +224,12 @@ pub fn obtained_there(
     Some(route.borrowed().map(|taken| {
         // An item saying "A ↔ there is …" gives the "there is", the
         // reading whose target it is, as the build obtains from it.
-        groups[taken.group]
+        let group = &groups[taken.group];
+        group
             .gives
             .iter()
             .map(|said| {
-                let there_is = readings(said, library)
+                let there_is = readings(said, group, library)
                     .into_iter()
                     .map(|r| r.claimed)
                     .find(|t| library.ctx.existences.contains(&t.notation()))
@@ -589,7 +590,7 @@ pub(super) fn facings(
         .enumerate()
         .map(|(k, c)| {
             let said = group.gives.get(c.sentence)?;
-            let read = readings(said, library)
+            let read = readings(said, group, library)
                 .into_iter()
                 .find(|r| r.way == c.way)?;
             let item = filled(&read.claimed, &taken.binding, &library.ctx);
@@ -653,7 +654,15 @@ pub(in crate::checker) fn facing_of(
     }
     let (il, ir) = (&item.children()[0], &item.children()[1]);
     let (cl, cr) = (&claim.children()[0], &claim.children()[1]);
-    if meets(il, cl) || meets(ir, cr) {
+    // A side dropping an identity element meets both of the other's, K + 0
+    // and K of `K + 0 = K`: the way both sides are written alike is the way
+    // the two face.
+    let written = |a: &Node, b: &Node| a.spelt_alike(b);
+    if written(il, cl) && written(ir, cr) {
+        Some(Facing::Straight)
+    } else if written(il, cr) && written(ir, cl) {
+        Some(Facing::Turned)
+    } else if meets(il, cl) || meets(ir, cr) {
         Some(Facing::Straight)
     } else if meets(il, cr) || meets(ir, cl) {
         Some(Facing::Turned)
@@ -686,7 +695,9 @@ pub(super) fn meetings(
     };
     for (k, c) in taken.concluded.iter().enumerate() {
         let read = group.gives.get(c.sentence).and_then(|said| {
-            readings(said, library).into_iter().find(|r| r.way == c.way)
+            readings(said, group, library)
+                .into_iter()
+                .find(|r| r.way == c.way)
         });
         out.given.push(
             read.as_ref()
@@ -799,7 +810,7 @@ pub(super) fn parts_within(
         .enumerate()
         .map(|(k, c)| {
             let said = group.gives.get(c.sentence)?;
-            let read = readings(said, library)
+            let read = readings(said, group, library)
                 .into_iter()
                 .find(|r| r.way == c.way)?;
             let part = match c.part {
@@ -915,7 +926,7 @@ pub fn requires_cited(
     for step in &thm.steps {
         // A chain line's own reason is read as a requires line's is
         // (`ChainLine::reason`), resting on every requires line of its step.
-        let reasons = chain_reasons(&step.just, &thm.path);
+        let reasons = chain_reasons(&step.just, &thm.path, known.rows_met());
         for req in step.requires.iter().chain(&reasons) {
             if let Some(read) = cited_requires(step, req, library, known) {
                 out.insert(req.line, read);
@@ -1685,7 +1696,13 @@ pub(super) fn said_once_at(
     let mut lines: Vec<String> = scope
         .iter()
         .filter(|(_, stated)| {
-            matches!(stated, super::super::library::Stated::Introduced(_))
+            // A letter's `let`, or a naming `let` that says what kind of
+            // number its name is.
+            matches!(
+                stated,
+                super::super::library::Stated::Introduced(_)
+                    | super::super::library::Stated::Kind { .. }
+            )
         })
         .map(|(label, _)| label.clone())
         .collect();
@@ -2145,7 +2162,7 @@ fn defines_checked_facts(
             .map(|p| p.facts.clone())
             .unwrap_or_default();
     }
-    let rows = chain_reasons(&step.just, &known.thm.path);
+    let rows = chain_reasons(&step.just, &known.thm.path, known.rows_met());
     let Some(row) = rows.iter().find(|r| r.line == line) else {
         return Vec::new();
     };
@@ -2249,9 +2266,9 @@ fn declared_holds(fact: &Node, declared: &[Node], known: &Known) -> bool {
 /// `types` gives it, `B : {1, …, p} → ℝ` of `B : ℕ → ℝ`: the type whose
 /// domain holds the asked one, as `declared_domain_holds` reads it, a range
 /// or a number system inside the declared system, its codomain the same or
-/// inside the declared one, with where it stands (`Suppliers::by`). None
-/// for any other fact, or where no such type holds it or nothing places
-/// one.
+/// a system the declared one is inside, ℝ of `B : ℤ → ℚ`, with where it
+/// stands (`Suppliers::by`). None for any other fact, or where no such type
+/// holds it or nothing places one.
 fn declared_on_a_part(
     fact: &Node,
     types: Vec<Node>,
@@ -2271,11 +2288,11 @@ fn declared_on_a_part(
         NUMBER_SYSTEMS => System::of_sign(&domain.text()),
         _ => None,
     }?;
-    let holds = |own: &Node, asked: &Node| {
+    let valued_in = |own: &Node, asked: &Node| {
         known.alike(own, asked)
             || system_named(own)
                 .zip(system_named(asked))
-                .is_some_and(|(own, asked)| asked.within(own))
+                .is_some_and(|(own, asked)| own.within(asked))
     };
     types
         .into_iter()
@@ -2290,7 +2307,7 @@ fn declared_on_a_part(
             };
             let part = system_named(own_domain).is_some_and(|own| inside.within(own))
                 && !known.alike(own_domain, domain);
-            if !part || !holds(own_codomain, codomain) {
+            if !part || !valued_in(own_codomain, codomain) {
                 return None;
             }
             let typed = match suppliers.by(&declared) {

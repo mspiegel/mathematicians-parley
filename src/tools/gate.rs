@@ -18,7 +18,13 @@
 //! 8. every Lean file built afresh in memory and compared with the file in
 //!    the tree, as the second stage does for the Metamath files;
 //! 9. Lean over every Lean file, and each statement it proved read back
-//!    against the page's arithmetic and Lean's own axioms (`lean_gate`).
+//!    for the types it computes in and Lean's own axioms (`lean_gate`).
+//!
+//! `parley gate built` leaves out the first, second and eighth
+//! (`Tree::JustBuilt`), for `scripts/precommit.sh`, which runs it straight
+//! after `parley build all`: that command has checked the corpus, made every
+//! file afresh, written each that differed, removed what it no longer makes,
+//! and failed where it could not.
 //!
 //! The verifier stages are the only evidence the elaborator is right rather
 //! than consistent. The others read the corpus against itself or
@@ -40,6 +46,7 @@
 //! reason.
 
 use std::path::Path;
+use std::time::{Duration, Instant};
 
 use crate::corpus::corpus;
 use crate::metamath::library::where_set_mm;
@@ -195,8 +202,33 @@ pub fn evaluate_metamath(root: &Path, wanted: &[&str]) -> Said {
     verify::run(&source, &built, libraries.as_ref())
 }
 
-/// Run every stage over the tree at `root`.
-pub fn run(root: &Path) -> Said {
+/// What is known of the tree a gate is run over.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tree {
+    /// Nothing: every stage is run.
+    AsFound,
+    /// `parley build all` has just ended well over it, so the stages that
+    /// check it and build it again are left out.
+    JustBuilt,
+}
+
+/// One stage of the gate.
+struct Stage<'s> {
+    what: &'static str,
+    /// Whether `parley build all` does what it does (`Tree::JustBuilt`).
+    built_again: bool,
+    run: Box<dyn Fn() -> Said + Send + Sync + 's>,
+}
+
+/// What a stage said, and how long it took beside the others.
+struct Ran {
+    said: Said,
+    took: Duration,
+}
+
+/// Run the stages over the tree at `root`: every one, but those a build has
+/// just answered for where `tree` says so.
+pub fn run(root: &Path, tree: Tree) -> Said {
     let source = Disk::new(root.to_path_buf());
     let setmm = where_set_mm(None, root);
     let setmm = setmm.as_deref();
@@ -214,52 +246,87 @@ pub fn run(root: &Path) -> Said {
     };
     let libraries = libraries.as_ref();
 
-    type Stage<'s> = Box<dyn Fn() -> Said + Send + Sync + 's>;
-    let stages: Vec<(&str, Stage)> = vec![
-        ("checker", Box::new(|| checker::run(&source))),
-        (
-            "every artifact is what a fresh build makes",
-            Box::new(|| as_built(&source, libraries)),
-        ),
-        (
-            "set.mm labels",
-            Box::new(|| labels::run(&source, setmm, TABLES_AT)),
-        ),
-        (
-            "every library item is cited or tested",
-            Box::new(|| tested::run(&source)),
-        ),
-        (
-            "nothing is taken as stated unrecorded",
-            Box::new(|| assumed::run(&source)),
-        ),
-        (
-            "the proofs verify",
-            Box::new(|| verifies(&source, libraries)),
-        ),
-        (
-            "every library item gives its metamath-proof what it asks",
-            Box::new(|| restated::run(&source, libraries)),
-        ),
-        (
-            "every Lean file is what a fresh build makes",
-            Box::new(|| super::lean_gate::fresh(root)),
-        ),
-        (
-            "Lean accepts every file, and each statement is the page's",
-            Box::new(|| super::lean_gate::accepted(root)),
-        ),
+    let stages = [
+        Stage {
+            what: "checker",
+            built_again: true,
+            run: Box::new(|| checker::run(&source)),
+        },
+        Stage {
+            what: "every artifact is what a fresh build makes",
+            built_again: true,
+            run: Box::new(|| as_built(&source, libraries)),
+        },
+        Stage {
+            what: "set.mm labels",
+            built_again: false,
+            run: Box::new(|| labels::run(&source, setmm, TABLES_AT)),
+        },
+        Stage {
+            what: "every library item is cited or tested",
+            built_again: false,
+            run: Box::new(|| tested::run(&source)),
+        },
+        Stage {
+            what: "nothing is taken as stated unrecorded",
+            built_again: false,
+            run: Box::new(|| assumed::run(&source)),
+        },
+        Stage {
+            what: "the proofs verify",
+            built_again: false,
+            run: Box::new(|| verifies(&source, libraries)),
+        },
+        Stage {
+            what: "every library item gives its metamath-proof what it asks",
+            built_again: false,
+            run: Box::new(|| restated::run(&source, libraries)),
+        },
+        Stage {
+            what: "every Lean file is what a fresh build makes",
+            built_again: true,
+            run: Box::new(|| super::lean_gate::fresh(root)),
+        },
+        Stage {
+            what:
+                "Lean accepts every file, and each statement computes as the page does",
+            built_again: false,
+            run: Box::new(|| super::lean_gate::accepted(root)),
+        },
     ];
+    let (left_out, stages): (Vec<Stage>, Vec<Stage>) = stages
+        .into_iter()
+        .partition(|s| tree == Tree::JustBuilt && s.built_again);
 
     // No stage reads what another writes, so they run side by side, on as
     // many threads as `threads()` gives, and are printed in the order above.
-    let results: Vec<Said> = threads::in_order(&stages, || (), |_, (_, stage)| stage());
+    let results: Vec<Ran> = threads::in_order(
+        &stages,
+        || (),
+        |_, stage| {
+            let began = Instant::now();
+            let said = (stage.run)();
+            Ran {
+                said,
+                took: began.elapsed(),
+            }
+        },
+    );
     let mut out = Said::default();
     let mut failed = Vec::new();
-    for ((what, _), said) in stages.iter().zip(results) {
-        out.printed += &format!("\n=== {what}\n{}{}", said.printed, said.complained);
+    for stage in left_out {
+        out.printed += &format!("\n=== {}: as parley build all made it\n", stage.what);
+    }
+    for (stage, Ran { said, took }) in stages.iter().zip(results) {
+        out.printed += &format!(
+            "\n=== {} ({}s)\n{}{}",
+            stage.what,
+            took.as_secs(),
+            said.printed,
+            said.complained
+        );
         if !said.green() {
-            failed.push(*what);
+            failed.push(stage.what);
         }
     }
     out.printed.push('\n');

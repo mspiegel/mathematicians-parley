@@ -1,6 +1,5 @@
 module
 
-public import Geometry
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.Analysis.Complex.Basic
@@ -42,6 +41,6 @@ namespace Parley.Proofs.Euclid.ChordBisector.ChordBisector
 theorem chord_bisector (O : ℂ) (A : ℂ) (B : ℂ) (M : ℂ) (hH5 : dist O A = dist O B) (hH6 : Sbtw ℝ A M B ∧ dist A M = dist M B) (hH7 : O ≠ M) (hH8 : M ≠ A) (hH9 : O ≠ A) :
     EuclideanGeometry.angle O M A = (90 : ℝ) * Real.pi / 180 := by
   -- 1. thm:chord-midpoint-right-angle A := B, B := A, from H5, H6, H7, H8, H9
-  exact (Parley.Stdlib.Geometry.ChordMidpointRightAngle.chord_midpoint_right_angle (A := B) (B := A) (M := M) (O := O) (by (have h := hH6; rw [LeanBridges.Geometry.midpoint_comm M A B] at h; exact h) : Sbtw ℝ B M A ∧ dist B M = dist M A) (by (have h := hH5.symm; rw [dist_comm O B, dist_comm O A] at h; exact h) : dist B O = dist A O) hH7 hH8 hH9)
+  exact (Parley.Stdlib.Geometry.ChordMidpointRightAngle.chord_midpoint_right_angle (A := B) (B := A) (M := M) (O := O) (by (have h := hH6; rw [and_congr ((by (rw [sbtw_comm (x := A) (y := M) (z := B)]) : Sbtw ℝ A M B ↔ Sbtw ℝ B M A)) ((by (rw [dist_comm A M, dist_comm M B]; exact eq_comm) : dist A M = dist M B ↔ dist B M = dist M A))] at h; exact h) : Sbtw ℝ B M A ∧ dist B M = dist M A) (by (have h := hH5.symm; rw [dist_comm O B, dist_comm O A] at h; exact h) : dist B O = dist A O) hH7 hH8 hH9)
 
 end Parley.Proofs.Euclid.ChordBisector.ChordBisector

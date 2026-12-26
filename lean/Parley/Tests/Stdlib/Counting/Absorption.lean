@@ -35,7 +35,7 @@ namespace Parley.Tests.Stdlib.Counting.Absorption
 theorem absorption (n : ℤ) (hH1 : 0 ≤ n) (k : ℤ) (hH2 : k ∈ Finset.Icc (0 : ℤ) n) :
     (LeanBridges.Counting.choose (n + 1) (k + 1) : ℚ) = (LeanBridges.Counting.choose n k : ℚ) * (((n : ℚ) + 1) / ((k : ℚ) + 1)) := by
   -- 1. thm:counting-absorption, from H2
-  have r23_1 : 0 < k + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := k) (le_trans (by norm_num) (Finset.mem_Icc.mp hH2).1))
+  have r24_1 : 0 < k + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := k) (le_trans (by norm_num) (Finset.mem_Icc.mp hH2).1))
   exact (Parley.Items.Stdlib.Counting.thm_absorption (n := n) hH1 (k := k) hH2)
 
 end Parley.Tests.Stdlib.Counting.Absorption

@@ -1,0 +1,29 @@
+import mundane theorem    stdlib/functions/function-domain
+
+define defined-above: f is defined somewhere above c means
+       there is x ∈ the domain of f with x > c                         (D1)
+       reads f has a point of its domain above c
+
+theorem a-function-defined-above-a-point
+  note        A define speaks of the domain of a function no line types,
+              and a theorem cites it of a function whose type names its
+              domain.
+  let I ⊆ ℝ                                                           (H1)
+  let f : I → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume c + 1 ∈ I                                                    (H4)
+  then f is defined somewhere above c
+
+1.  c + 1 ∈ the domain of f
+    substitute
+      c + 1 ∈ I                    H4
+      c + 1 ∈ the domain of f      mun:function-domain
+
+2.  c + 1 > c
+    inequalities
+
+3.  there is x ∈ the domain of f with x > c
+    exhibit, from 1, 2
+
+4.  f is defined somewhere above c
+    D1, from 3

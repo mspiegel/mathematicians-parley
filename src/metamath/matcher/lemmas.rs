@@ -594,9 +594,10 @@ impl<'a> Elaborator<'a> {
         Ok(found)
     }
 
-    /// `term` with each letter a set-builder, a "for all", a "there is" or a
-    /// map binds respelt by what the binder says: two binders that say the
-    /// same, their letters apart, bind one letter wherever they stand, and
+    /// `term` with each letter a set-builder, a "for all", a "there is", a
+    /// "the one such that" or a map binds respelt by what the binder says:
+    /// two binders that say the same, their letters apart, bind one letter
+    /// wherever they stand, and
     /// two that say different things bind different letters, so a binder
     /// never shares its letter with one inside its domain. Two parts that
     /// differ only in the letters they bind are then spelt alike. For
@@ -624,7 +625,7 @@ impl<'a> Elaborator<'a> {
         };
         let kids = term.children();
         let layout = match label {
-            "crab" | "wral" | "wrex" => Some((1, 2)),
+            "crab" | "crio" | "wral" | "wrex" => Some((1, 2)),
             "cmpt" => Some((0, 1)),
             _ => None,
         };
@@ -684,7 +685,7 @@ impl<'a> Elaborator<'a> {
         let kids = term.children();
         // Where each binder holds its letter and its domain.
         let layout = match label {
-            "crab" | "wral" | "wrex" => Some((1, 2)),
+            "crab" | "crio" | "wral" | "wrex" => Some((1, 2)),
             "cmpt" => Some((0, 1)),
             _ => None,
         };

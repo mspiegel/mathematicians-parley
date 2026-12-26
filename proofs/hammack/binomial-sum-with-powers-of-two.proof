@@ -5,25 +5,25 @@ import mundane theorem    stdlib/sums/sum-termwise
 
 theorem binomial-sum-with-powers-of-two
   note        The binomial theorem at x = 1 and y = 2: every power of 1 is 1,
-              so the terms are 2^k·C(n, k), and (1 + 2)^n is 3^n.
+              so the terms are 2ᵏ·C(n, k), and (1 + 2)ⁿ is 3ⁿ.
   let n ∈ ℕ₀                                                          (H1)
-  then Σ(k = 0 to n) 2^k·C(n, k) = 3^n
+  then Σ(k = 0 to n) 2ᵏ·C(n, k) = 3ⁿ
 
-1.  For all k ∈ {0, …, n}, C(n, k)·1^(n − k)·2^k = 2^k·C(n, k).
+1.  For all k ∈ {0, …, n}, C(n, k)·1ⁿ⁻ᵏ·2ᵏ = 2ᵏ·C(n, k).
     proof
     let k ∈ {0, …, n}                                                 (J)
 
-    1.1.  1^(n − k) = 1
+    1.1.  1ⁿ⁻ᵏ = 1
           mun:one-power m := n − k
 
-    1.2.  C(n, k)·1^(n − k)·2^k = 2^k·C(n, k)
+    1.2.  C(n, k)·1ⁿ⁻ᵏ·2ᵏ = 2ᵏ·C(n, k)
           algebra, from 1.1
 
 2.  1 + 2 = 3
     arithmetic
 
-3.  Σ(k = 0 to n) 2^k·C(n, k) = 3^n
+3.  Σ(k = 0 to n) 2ᵏ·C(n, k) = 3ⁿ
     calculation
-      Σ(k = 0 to n) 2^k·C(n, k) = Σ(k = 0 to n) C(n, k)·1^(n − k)·2^k     mun:sum-termwise a := 0, b := n, from 1
-                                = (1 + 2)^n                               thm:binomial x := 1, y := 2
-                                = 3^n                                     substitute line 2
+      Σ(k = 0 to n) 2ᵏ·C(n, k) = Σ(k = 0 to n) C(n, k)·1ⁿ⁻ᵏ·2ᵏ            mun:sum-termwise a := 0, b := n, from 1
+                                = (1 + 2)ⁿ                                thm:binomial x := 1, y := 2
+                                = 3ⁿ                                      substitute line 2

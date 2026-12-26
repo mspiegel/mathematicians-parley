@@ -10,6 +10,8 @@ import mundane theorem    stdlib/counting/count-last-fails
 import mundane theorem    stdlib/counting/count-nat0
 import mundane theorem    stdlib/functions/function-value
 import definition         stdlib/divisibility/even
+import mundane theorem    stdlib/divisibility/even-form
+import definition         stdlib/divisibility/odd
 import axiom              stdlib/reasoning/excluded-middle
 import mundane theorem    stdlib/reasoning/or-left
 import mundane theorem    stdlib/reasoning/or-right
@@ -254,7 +256,7 @@ let m = |{i ∈ {1, …, n − 1} : x = v(i)}|, a nonnegative integer       (D4)
              = 2m                                             algebra
 
 10. deg(x) is even
-    def:even n := deg(x), from 9
+    mun:even-form n := deg(x), from 9
 
 lemma odd-vertices
   note        A walk that crosses every edge once is entered and left at
@@ -339,7 +341,7 @@ theorem konigsberg
               other, b₅ from the island to D, and b₆ and b₇ from each bank to
               D. Every land mass is reached by an odd number of bridges, so no
               walk crosses each bridge exactly once.
-  let G be the undirected multigraph with distinct vertices V = {A, B, C, D} and distinct edges E = {b₁, b₂, b₃, b₄, b₅, b₆, b₇},
+  let G be an undirected multigraph with distinct vertices V = {A, B, C, D} and distinct edges E = {b₁, b₂, b₃, b₄, b₅, b₆, b₇},
       where b₁ joins A and B, b₂ joins A and B, b₃ joins A and C, b₄ joins A and C,
       b₅ joins A and D, b₆ joins B and D, b₇ joins C and D                (H1)
   then G is not traversable

@@ -233,7 +233,9 @@ impl<'a> Elaborator<'a> {
                 if let Some(bound) =
                     fit(&rule.given, &term, &Binding::new(), &rule.names)
                 {
-                    if rule.gives.names().iter().all(|n| bound.contains_key(n)) {
+                    let fixed =
+                        rule.gives.names().iter().all(|n| bound.contains_key(n));
+                    if fixed && !self.asks_no_part(rule, &bound) {
                         return self.read_through(
                             &rule.gives.substitute(&bound),
                             named,
@@ -244,6 +246,28 @@ impl<'a> Elaborator<'a> {
             }
         }
         term
+    }
+
+    /// Whether what `rule` asks at `bound` is that one of set.mm's classes
+    /// is a part of a set it is not known to be a part of
+    /// (`rules::CLASS_PARTS`): `rexss` reads "there is p ∈ {a, …, b} with p
+    /// prime and …" as "there is a prime with …" only were every prime in
+    /// the range.
+    fn asks_no_part(&self, rule: &Rewrite, bound: &Binding) -> bool {
+        let says = self.statement(&rule.label);
+        let (Some("wi"), Some(asked)) = (says.label(), says.children().first()) else {
+            return false;
+        };
+        let asked = asked.substitute(bound);
+        let (Some("wss"), [part, whole]) = (asked.label(), asked.children()) else {
+            return false;
+        };
+        let known: Vec<&str> = rules::CLASS_PARTS
+            .iter()
+            .filter(|(p, _, _)| part.label() == Some(p))
+            .map(|(_, whole, _)| *whole)
+            .collect();
+        !known.is_empty() && !known.iter().any(|w| whole.label() == Some(w))
     }
 
     /// A term with each defined name standing free read as what it names,
@@ -470,9 +494,59 @@ impl<'a> Elaborator<'a> {
         })
     }
 
+    /// An equation or biconditional whose two sides differ only in the
+    /// letters they bind, reached from a lemma concluding its near side is
+    /// itself (`eqid`, `biid`): a define's body and the term it names, each
+    /// spelt with its bound letters chosen apart from the letters about it.
+    /// The lemma is applied at `A = A` and carried to `A = B` by renaming
+    /// (`letters_renamed`).
+    #[allow(clippy::too_many_arguments)]
+    fn as_renamed(
+        &mut self,
+        label: &str,
+        reads: &Term,
+        goal: &Term,
+        scope: &Rpn,
+        facts: &Facts,
+        step: Option<&Step>,
+        seed: Option<&Binding>,
+    ) -> Checked<Route<Proof>> {
+        let join = match goal.label() {
+            Some(join @ ("wceq" | "wb")) if goal.children().len() == 2 => join,
+            _ => return Ok(Route::no("the claim is no equation")),
+        };
+        let (near, far) = (&goal.children()[0], &goal.children()[1]);
+        let own = Term::apply(join, vec![near.clone(), near.clone()]);
+        let variables = names_of(reads);
+        let start = seed.cloned().unwrap_or_default();
+        if fit(reads, &own, &start, &variables).is_none() {
+            return Ok(Route::no(format!("{label} does not say a term is itself")));
+        }
+        let renamed = take!(self.letters_renamed(near, far)?);
+        let made =
+            take!(self.apply_lemma(label, &own, scope, facts, step, false, seed)?);
+        let (a, b) = (self.rpn(near), self.rpn(far));
+        let lifted = pf!(self.b; t!(a, b, join), scope, renamed, "a1i");
+        Ok(Built(self.chained(
+            scope,
+            &[
+                ChainLink {
+                    from: near.clone(),
+                    to: near.clone(),
+                    proof: made,
+                },
+                ChainLink {
+                    from: near.clone(),
+                    to: far.clone(),
+                    proof: lifted,
+                },
+            ],
+        )))
+    }
+
     /// A claim reached from a lemma that does not conclude it as it stands,
     /// by whichever way fits first: through an existential, as the seed
-    /// says, as one conjunct, generalised, in other words, or tidied; of a
+    /// says, as one conjunct, generalised, renamed, in other words, or tidied; of a
     /// lemma a citation applies (`cited`), only the ways set.mm's own
     /// statement asks, and none the record says.
     #[allow(clippy::too_many_arguments)]
@@ -512,6 +586,10 @@ impl<'a> Elaborator<'a> {
         let every = self.as_generalised(label, goal, scope, facts, step, seed)?;
         if !every.is_declined() {
             return Ok(every);
+        }
+        let renamed = self.as_renamed(label, reads, goal, scope, facts, step, seed)?;
+        if !renamed.is_declined() {
+            return Ok(renamed);
         }
         let other =
             self.in_other_words(label, whole, reads, goal, scope, facts, step, seed)?;
@@ -1312,16 +1390,16 @@ impl<'a> Elaborator<'a> {
             let mut rest = goal_rpn.clone();
             for (later, join) in antecedents[i + 1..].iter().zip(&joins[i + 1..]).rev()
             {
+                // One that is the scope is here too: only the first slot is
+                // the scope's own place, and any other is discharged below.
                 let said = self.rpn(&later.substitute(&binding));
-                if said != where_ {
-                    // A biconditional crossed the other way puts the claim on
-                    // the left.
-                    rest = if *join == Join::Turned {
-                        t!(rest, said, "wb")
-                    } else {
-                        t!(said, rest, join_token(*join))
-                    };
-                }
+                // A biconditional crossed the other way puts the claim on
+                // the left.
+                rest = if *join == Join::Turned {
+                    t!(rest, said, "wb")
+                } else {
+                    t!(said, rest, join_token(*join))
+                };
             }
             // What decides the fold is whether what has been built so far
             // states its claim outright or states it under the scope.
@@ -1373,13 +1451,11 @@ impl<'a> Elaborator<'a> {
                 let mut remaining = goal_rpn.clone();
                 for (later, join) in antecedents[i..].iter().zip(&joins[i..]).rev() {
                     let said = self.rpn(&later.substitute(&binding));
-                    if said != where_ {
-                        remaining = if *join == Join::Turned {
-                            t!(remaining, said, "wb")
-                        } else {
-                            t!(said, remaining, join_token(*join))
-                        };
-                    }
+                    remaining = if *join == Join::Turned {
+                        t!(remaining, said, "wb")
+                    } else {
+                        t!(said, remaining, join_token(*join))
+                    };
                 }
                 let under_frame = if first {
                     pf!(self.b; remaining, where_, proof, "a1i")

@@ -1,0 +1,11 @@
+import theorem            stdlib/reasoning/the-one
+
+theorem the-one-such-that-named
+  note        The one real number with a property is the value that has it, and no other does.
+  let v ∈ ℝ    (H1)
+  assume 2v = 6    (H2)
+  assume for all y ∈ ℝ, if 2y = 6 then y = v    (H3)
+  then (the x ∈ ℝ such that 2x = 6) = v
+
+1.  (the x ∈ ℝ such that 2x = 6) = v
+    thm:the-one, from H2, H3

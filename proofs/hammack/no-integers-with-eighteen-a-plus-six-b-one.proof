@@ -1,4 +1,6 @@
 import definition         stdlib/divisibility/even
+import mundane theorem    stdlib/divisibility/even-form
+import definition         stdlib/divisibility/odd
 import mundane theorem    stdlib/divisibility/not-both
 
 theorem no-integers-with-eighteen-a-plus-six-b-one
@@ -15,7 +17,7 @@ suppose there exist a, b ∈ ℤ such that 18a + 6b = 1                   (S)
     algebra, from 1
 
 3.  1 is even
-    def:even n := 1, from 2
+    mun:even-form n := 1, from 2
 
 4.  1 is not odd
     mun:not-both n := 1, from 3

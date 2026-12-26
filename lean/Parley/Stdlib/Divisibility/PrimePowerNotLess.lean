@@ -32,6 +32,7 @@ public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
+public import Mathlib.Tactic.Ring.RingNF
 public import Parley.Items.Stdlib.Divisibility
 public import Parley.Items.Stdlib.Numbers
 
@@ -68,13 +69,16 @@ theorem prime_power_not_less (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (
   -- 3.6. algebra, from H8, 3.5
   have s3_6 : (m : ℚ) * (p : ℚ) ^ a.toNat = (p : ℚ) ^ (a' - a) * (m' : ℚ) * (p : ℚ) ^ a.toNat := by
     have hH8_w : (p : ℚ) ^ a.toNat * (m : ℚ) = (p : ℚ) ^ a'.toNat * (m' : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) hH8; push_cast at h; linear_combination h
-    linear_combination hH8_w + ((m' : ℚ)) * s3_5
+    have n2 := s3_5
+    simp only [parley_zpow_toNat (n := a' - a) (h := le_of_lt (lt_of_le_of_lt (by norm_num) s3_1))] at n2
+    simp only [parley_zpow_toNat (n := a' - a) (h := le_of_lt (lt_of_le_of_lt (by norm_num) s3_1))]
+    linear_combination (norm := ring_nf) hH8_w + ((m' : ℚ)) * n2
   -- 3.7. mun:power-positive a := p, m := a
-  have r420_1 : 0 < p := by exact hH1
-  have s3_7 : p ^ a.toNat > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (p : ℚ)) (m := a) (by exact_mod_cast gt_iff_lt.mpr r420_1)); simp only [parley_zpow_toNat (n := a) (h := hH3)] at h ⊢; exact_mod_cast h)
+  have r462_1 : 0 < p := by exact hH1
+  have s3_7 : p ^ a.toNat > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (p : ℚ)) (m := a) (by exact_mod_cast gt_iff_lt.mpr r462_1)); simp only [parley_zpow_toNat (n := a) (h := hH3)] at h ⊢; exact_mod_cast h)
   -- 3.8. inequalities
   have s3_8 : p ^ a.toNat ≠ 0 := ne_of_gt (by linarith only [s3_7])
-  -- 3.9. mun:multiply-cancel a := m, b := p^(a′ − a)·m′, c := p^a, from 3.6, 3.8
+  -- 3.9. mun:multiply-cancel a := m, b := p^(a′ − a)·m′, c := pᵃ, from 3.6, 3.8
   have s3_9 : (m : ℚ) = (p : ℚ) ^ (a' - a) * (m' : ℚ) := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_cancel (a := (m : ℚ)) (b := (p : ℚ) ^ (a' - a) * (m' : ℚ)) (c := (p : ℚ) ^ a.toNat) s3_6 (by exact_mod_cast s3_8))
   -- 3.10. mun:divides-self n := p
   have s3_10 : p ∣ p := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_self (n := p))
@@ -84,11 +88,11 @@ theorem prime_power_not_less (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (
     refine ⟨(p ^ (a' - a).toNat), by (push_cast; simp only [whole1]), ?_⟩
     exact (((Parley.Items.Stdlib.Divisibility.thm_prime_divides_power (p := p) hH1 hH2 (a := p) (n := a' - a) s3_2)).mpr s3_10)
   -- 3.12. mun:divides-multiple e := p, a := p^(a′ − a), x := m′, from 3.11
-  have r440_1 : ∃ m : ℤ, (m : ℚ) = (p : ℚ) ^ (a' - a) := by
+  have r482_1 : ∃ m : ℤ, (m : ℚ) = (p : ℚ) ^ (a' - a) := by
     have whole1 : ∃ m : ℤ, (m : ℚ) = (p : ℚ) ^ (a' - a) := by obtain ⟨m, _, hm⟩ := s3_3; exact ⟨m, by exact_mod_cast hm⟩
     exact ⟨(Classical.choose whole1 : ℤ), by (push_cast; simp only [Classical.choose_spec whole1])⟩
   have s3_12 : ∃ m : ℤ, (m : ℚ) = (p : ℚ) ^ (a' - a) * (m' : ℚ) ∧ p ∣ m := by
-    have whole1 : ∃ m : ℤ, (m : ℚ) = (p : ℚ) ^ (a' - a) := by obtain ⟨m, hm⟩ := r440_1; exact ⟨m, by exact_mod_cast hm⟩
+    have whole1 : ∃ m : ℤ, (m : ℚ) = (p : ℚ) ^ (a' - a) := by obtain ⟨m, hm⟩ := r482_1; exact ⟨m, by exact_mod_cast hm⟩
     have s3_11 := parley_witness_at s3_11 (Classical.choose whole1 : ℤ) (by (push_cast; simp only [Classical.choose_spec whole1]))
     refine ⟨((Classical.choose whole1 : ℤ) * m'), by (push_cast; simp only [Classical.choose_spec whole1]), ?_⟩
     (exact (Parley.Items.Stdlib.Divisibility.mun_divides_multiple (e := p) (a := (Classical.choose whole1 : ℤ)) (x := m') s3_11))

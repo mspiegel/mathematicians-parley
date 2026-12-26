@@ -1,15 +1,16 @@
 //! Proof methods: calculations and cited items.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::iter::{self, Peekable};
+use std::iter::Peekable;
 use std::slice;
 
 use super::super::doc::{forms, CountForm, LeanType, Op, Source, TermKind};
 use super::super::expr::{FunctionTypes, Members};
 use super::super::templates::Num;
-use super::super::{doc, tactics as t};
+use super::super::{doc, names, tactics as t};
 use super::*;
 use crate::checker::record::{SuppliedBy, Unfolded, Unfolding};
+use crate::checker::written::names_value;
 use crate::citing::filled;
 use crate::corpus::proof::ChainLine;
 use crate::corpus::{proof, RecordKind};
@@ -96,6 +97,31 @@ fn untold(asked: &InstanceAsked<'_>, name: &str, to: &Members) -> bool {
     !given
         && !asked.things.others.contains_key(var)
         && !asked.things.at.contains_key(var)
+}
+
+/// `((a.toNat : ℕ) : ℕ∞) = ((b.toNat : ℕ) : ℕ∞)`, from `proof` of a = b in
+/// ℤ.
+fn taken_up(a: &Printed, b: &Printed, proof: doc::Proof) -> Printed {
+    let int = LeanType::Num(super::super::templates::Num::Int);
+    let nat = LeanType::Num(super::super::templates::Num::Nat);
+    let letter = Printed::letter("e".to_string(), int.clone());
+    let to_nat = Printed::of(TermKind::ToNat(Box::new(letter)), nat.clone());
+    let body = Printed::cast(Printed::cast(to_nat, nat), LeanType::ENat);
+    let says = Printed::infix(
+        super::super::doc::Op::EQUALS,
+        a.clone(),
+        b.clone(),
+        LeanType::Prop,
+    );
+    Printed::applied(
+        "congrArg",
+        Source::Core,
+        vec![
+            super::terms::lambda("e", int, body),
+            t::bracket(super::conversions::shown(says, proof)),
+        ],
+        LeanType::Prop,
+    )
 }
 
 impl<'a> Proof<'a> {
@@ -201,6 +227,17 @@ impl<'a> Proof<'a> {
             }
             _ => Vec::new(),
         };
+        // The terms of a chain of counts that count no set in ℕ∞, each cast
+        // up from ℕ: as the integers they are.
+        let whole: Vec<Option<Printed>> = terms
+            .iter()
+            .map(|t| match of_counts && !writer.counts(t) {
+                true => writer
+                    .number_fixed(t, super::super::templates::Num::Int)
+                    .built(),
+                false => None,
+            })
+            .collect();
         let mut links: Vec<super::super::doc::tactic::CalcLink> = Vec::new();
         let single = chain.lines.len() == 1;
         for (k, line) in chain.lines.iter().enumerate() {
@@ -208,17 +245,42 @@ impl<'a> Proof<'a> {
                 Route::Built(joined) => joined,
                 Route::Declined(d) => return Route::Declined(d),
             };
+            // A row between two integers taken to ℕ and cast up, `(((e.toNat
+            // : ℕ) : ℕ∞)`: the row in ℤ, taken up whole.
+            let in_integers = match (&whole[k], &whole[k + 1]) {
+                (Some(a), Some(b))
+                    if relation == "="
+                        && [&printed[k], &printed[k + 1]].iter().any(|p| {
+                            p.walk()
+                                .iter()
+                                .any(|n| matches!(n.kind, TermKind::ToNat(_)))
+                        }) =>
+                {
+                    let mut raised = printed.clone();
+                    raised[k] = a.clone();
+                    raised[k + 1] = b.clone();
+                    Some(raised)
+                }
+                _ => None,
+            };
             let row = CalcRow {
                 index: k,
                 line,
+                calculation: just.line,
                 relation: &relation,
                 modulus: &modulus,
                 terms: &terms,
-                printed: &printed,
+                printed: in_integers.as_ref().unwrap_or(&printed),
             };
             let proof = match self.row_proof(row, at) {
                 Route::Built(p) => p,
                 Route::Declined(d) => return Route::Declined(d),
+            };
+            let proof = match &in_integers {
+                Some(raised) => {
+                    doc::Proof::Term(taken_up(&raised[k], &raised[k + 1], proof))
+                }
+                None => proof,
             };
             // A row whose reason reads |AB| and |BA| of its lines as one
             // term, an algebra, inequalities or transitivity: the row and the
@@ -349,12 +411,12 @@ impl<'a> Proof<'a> {
         // turned by the notation's lemmas (`met_proof`).
         if let Some(met) = ends.filter(|m| {
             m.permuted
-                && !super::terms::permuted_only_listed(m)
-                && super::terms::flips_turned(m)
+                && !super::terms::permuted_only_listed(&self.writer, m)
+                && super::terms::flips_turned(&self.writer, m)
         }) {
-            let (Some(first), Some(last)) = (printed.first(), printed.last()) else {
+            if printed.is_empty() {
                 return Route::no("a calculation with no terms");
-            };
+            }
             let Some(claim) = claim_now
                 .as_ref()
                 .and_then(|c| self.claim_as_stated(just.line, c))
@@ -363,15 +425,9 @@ impl<'a> Proof<'a> {
             };
             // The chain says its first term stands to its last as the claim
             // relates them.
-            let super::super::doc::TermKind::Infix { op, .. } = &claim.kind else {
+            if !matches!(claim.kind, super::super::doc::TermKind::Infix { .. }) {
                 return Route::no("a calculation's claim that is no relation");
-            };
-            let says = super::super::expr::Printed::infix(
-                *op,
-                first.clone(),
-                last.clone(),
-                super::super::doc::LeanType::Prop,
-            );
+            }
             if met.drops_identity() {
                 return Route::no(
                     "a calculation's ends met in another order, an identity dropped",
@@ -389,10 +445,12 @@ impl<'a> Proof<'a> {
                     )
                 }
             };
+            // The chain is the second tree of its meeting with the claim
+            // (`CheckedTheorem::calculation_ends`).
             let Some(rewrites) = super::terms::flip_rewrites(
                 &self.writer,
                 &met.flips,
-                super::terms::Toward::Holding(&says),
+                super::terms::Toward::FromSecond,
             ) else {
                 return Route::no(
                     "a calculation's ends met in an order no lemma turns",
@@ -424,6 +482,41 @@ impl<'a> Proof<'a> {
                 &made, equation,
             )]));
         }
+        // Ends met with the claim with an identity element dropped, a chain
+        // reaching x^1 for the claim's x (`calculation_ends`): the chain
+        // named `h`, and met with the claim as any line is (`met_proof`),
+        // its identity laws by `simpa only`.
+        if let Some(met) = ends.filter(|m| m.drops_identity()) {
+            let (Some(first), Some(last)) = (printed.first(), printed.last()) else {
+                return Route::no("a calculation with no terms");
+            };
+            let Some(claim) = claim_now
+                .as_ref()
+                .and_then(|c| self.claim_as_stated(just.line, c))
+            else {
+                return Route::no("a calculation's claim the writer does not state");
+            };
+            let super::super::doc::TermKind::Infix { op, .. } = &claim.kind else {
+                return Route::no("a calculation's claim that is no relation");
+            };
+            let says = super::super::expr::Printed::infix(
+                *op,
+                first.clone(),
+                last.clone(),
+                super::super::doc::LeanType::Prop,
+            );
+            let Some(met) =
+                self.met_proof(t::hyp("h"), &says, &claim, met, matching::Tree::Second)
+            else {
+                return Route::no(
+                    "a calculation's ends met with an identity dropped otherwise than one tactic takes",
+                );
+            };
+            return Route::Built(super::super::doc::Proof::Block(vec![
+                t::name_h(&t::by_term(super::super::doc::Proof::Block(block))),
+                Tactic::Exact(met.term()),
+            ]));
+        }
         // An equation the chain runs the other way from, `2^1 − 1 = S(0)`
         // claimed of a chain from S(0) (`calculation_ends`, `turned`): the
         // goal turned by `symm`, and the chain as written. An order turned,
@@ -453,6 +546,7 @@ impl<'a> Proof<'a> {
             modulus,
             terms,
             printed,
+            ..
         } = row;
         let at = self.rec.link_places.get(&line.line)?;
         let stated = self.line_part(at).built()?.says.is_some();
@@ -568,6 +662,7 @@ impl<'a> Proof<'a> {
             index: k,
             line,
             printed,
+            terms,
             ..
         } = row;
         // Whether the row, or the line it cites, takes an integer
@@ -596,8 +691,13 @@ impl<'a> Proof<'a> {
         // the row writes.
         let values = self.define_values();
         let define = define
-            .and_then(|h| self.define_rule(h, line.line).built())
-            .map(super::super::tactics::forwards);
+            .and_then(|h| self.row_define_rules(h, row).built())
+            .map(|rules| -> Vec<super::super::doc::Rule> {
+                rules
+                    .into_iter()
+                    .map(super::super::tactics::forwards)
+                    .collect()
+            });
         let alike_set = super::super::doc::forms::alike_once_set(
             &printed[k],
             &printed[k + 1],
@@ -611,15 +711,35 @@ impl<'a> Proof<'a> {
             &printed[k + 1],
             &values,
         );
-        let with_worked = |h: super::super::doc::Rule| -> Vec<super::super::doc::Rule> {
-            iter::once(h)
-                .chain(
-                    worked
-                        .iter()
-                        .map(|r| super::super::tactics::forwards(t::lemma(r))),
-                )
-                .collect()
-        };
+        // The two sides alike once the values are put in but for a power one
+        // writes to an integer exponent and the other to its `toNat`, t(j −
+        // 1) of a rule in (−1)ᵏ: each such exponent's rule, by its fact
+        // from the record.
+        let powers = self.powers_once_set(
+            [&terms[k], &terms[k + 1]],
+            [&printed[k], &printed[k + 1]],
+            &values,
+        );
+        if let (Some(h), Some(powers), false) = (&define, powers, alike_set) {
+            let rules = h
+                .iter()
+                .cloned()
+                .chain(powers.iter().map(natural_power))
+                .collect();
+            return Some(super::super::doc::Proof::By(simp_unfolded(
+                rules, true, false,
+            )));
+        }
+        let with_worked =
+            |h: Vec<super::super::doc::Rule>| -> Vec<super::super::doc::Rule> {
+                h.into_iter()
+                    .chain(
+                        worked
+                            .iter()
+                            .map(|r| super::super::tactics::forwards(t::lemma(r))),
+                    )
+                    .collect()
+            };
         match (define, met, self.named_specs.is_empty(), to_nat) {
             (Some(h), _, _, _) if alike_set => Some(super::super::doc::Proof::By(
                 simp_unfolded(with_worked(h), true, false),
@@ -647,8 +767,70 @@ impl<'a> Proof<'a> {
                     false,
                 )))
             }
+            // A row writing `toNat` whose sides are one term of the page once
+            // the changes of their meeting are made, `{K + 1, …, K + 0}` of
+            // the define at 0 read as `{K + 1, …, K}`: the define's equation
+            // and the law of each identity element dropped, whatever the
+            // term takes to ℕ, `Nat.Prime p.toNat`.
+            (Some(h), Some(Some(met)), true, true)
+                if self.one_once_changed(met, [&terms[k], &terms[k + 1]]) =>
+            {
+                let mut laws: Vec<&str> =
+                    met.identities().filter_map(identity_lemma).collect();
+                laws.sort_unstable();
+                laws.dedup();
+                let mut rules = with_worked(h);
+                rules.extend(
+                    laws.into_iter()
+                        .map(|l| super::super::tactics::forwards(t::lemma(l))),
+                );
+                Some(super::super::doc::Proof::By(simp_unfolded(
+                    rules, true, false,
+                )))
+            }
             _ => None,
         }
+    }
+
+    /// Whether the two terms a meeting is of are one term, spelt alike, once
+    /// each change the meeting made to either is made
+    /// (`Meeting::with_changes`), with nothing taken in another order.
+    fn one_once_changed(&self, met: &matching::Meeting, terms: [&Node; 2]) -> bool {
+        let ctx = self.sources.ctx;
+        let made = [
+            met.with_changes(terms[0], matching::Tree::First, ctx),
+            met.with_changes(terms[1], matching::Tree::Second, ctx),
+        ];
+        matches!(&made, [Some(a), Some(b)] if a.spelt_alike(b))
+    }
+
+    /// The exponents shown at least 0 whose integer powers, written as
+    /// natural ones, make a row's two sides alike once each `set` letter is
+    /// its value; None where they are alike without, or do not then.
+    fn powers_once_set(
+        &self,
+        terms: [&Node; 2],
+        printed: [&Printed; 2],
+        values: &forms::Values,
+    ) -> Option<Vec<NonNegative>> {
+        let sides = printed.map(|p| match forms::maps_opened(p, values) {
+            Some(opened) => opened.says,
+            None => p.clone(),
+        });
+        let integer: Vec<Printed> =
+            sides.iter().flat_map(forms::integer_exponents).collect();
+        if integer.is_empty() || !sides.iter().any(|s| s.has_to_nat()) {
+            return None;
+        }
+        let whole: Vec<NonNegative> = self
+            .exponents_whole_in(&terms, &[])
+            .into_iter()
+            .filter(|w| integer.iter().any(|e| forms::alike(e, &w.exponent)))
+            .collect();
+        let exponents: Vec<Printed> =
+            whole.iter().map(|w| w.exponent.clone()).collect();
+        let [a, b] = sides.map(|s| forms::with_natural_powers(&s, &exponents));
+        (!whole.is_empty() && forms::alike_once_set(&a, &b, values)).then_some(whole)
     }
 
     /// What a chain line joins its term to the one before by: the relation,
@@ -1099,6 +1281,10 @@ impl<'a> Proof<'a> {
         };
         let mut args = Vec::new();
         let group = self.group_given(sentence, binding);
+        let domains = match self.domains_shown(cited) {
+            Route::Built(shown) => shown,
+            Route::Declined(d) => return Route::Declined(d),
+        };
         // The functions given as what the item's header says they are.
         let mut computed: BTreeSet<String> = BTreeSet::new();
         for b in &sentence.binders {
@@ -1179,17 +1365,23 @@ impl<'a> Proof<'a> {
                             .supplied
                             .iter()
                             .find(|s| s.at.as_ref() == Some(at))
-                            .and_then(|s| match self.naming_line(s, &wanted) {
-                                Some(line) => Self::from_naming_line(&line),
-                                None => match self
-                                    .supplied_hypothesis(s, &wanted, binding)
-                                {
-                                    Route::Built(p) => Some(p),
-                                    Route::Declined(d) => {
-                                        unsupplied = Some(d);
-                                        None
-                                    }
-                                },
+                            .and_then(|s| {
+                                match (
+                                    self.supplied_across(s, &wanted, &domains),
+                                    self.naming_line(s, &wanted),
+                                ) {
+                                    (Some(across), _) => Some(across),
+                                    (None, Some(line)) => Self::from_naming_line(&line),
+                                    (None, None) => match self
+                                        .supplied_hypothesis(s, &wanted, binding)
+                                    {
+                                        Route::Built(p) => Some(p),
+                                        Route::Declined(d) => {
+                                            unsupplied = Some(d);
+                                            None
+                                        }
+                                    },
+                                }
                             }),
                         // The citing proof's define of the same recursion,
                         // whose hypothesis states the rules alike.
@@ -1345,13 +1537,7 @@ impl<'a> Proof<'a> {
             general,
             ..
         } = *asked;
-        let things_at = |var: &usize| {
-            let least = self
-                .worked_in
-                .get()
-                .unwrap_or(super::super::templates::Num::Nat);
-            things.at.get(var).map_or(least, |n| least.max(*n))
-        };
+        let things_at = |var: &usize| things.taken_at(*var, self.worked_in.get());
         let Some(value) = binding.get(&Symbol::of(page)) else {
             return self.letter_unvalued(asked, name, page, ty);
         };
@@ -1376,7 +1562,7 @@ impl<'a> Proof<'a> {
                                 super::super::tactics::bracket(line.chosen(*n));
                             self.note_said_used(SaidUsed {
                                 line,
-                                term: self.writer.grammar.print(value),
+                                value: value.clone(),
                             });
                             Route::Built(printed)
                         }
@@ -1491,6 +1677,9 @@ impl<'a> Proof<'a> {
                         to: gives,
                     }) if *from <= takes && gives <= given.unwrap_or(*to) => {
                         let wanted = given.unwrap_or(*to);
+                        if let Some(map) = self.writer.map_into(value, *from, wanted) {
+                            return map;
+                        }
                         self.writer.function_printed(value).map(|f| {
                             mapped_through(
                                 f,
@@ -1863,13 +2052,7 @@ impl<'a> Proof<'a> {
         value: &Node,
         things: &ThingsGiven,
     ) -> Route<Printed> {
-        let things_at = |var: &usize| {
-            let least = self
-                .worked_in
-                .get()
-                .unwrap_or(super::super::templates::Num::Nat);
-            things.at.get(var).map_or(least, |n| least.max(*n))
-        };
+        let things_at = |var: &usize| things.taken_at(*var, self.worked_in.get());
         let printed = match (ty, given) {
             // `letter_given` has a rule for each of these, whatever the
             // value, before it comes here.
@@ -2032,12 +2215,14 @@ impl<'a> Proof<'a> {
             {
                 self.writer.function_printed(value)
             }
-            // A set, a member or a map given for one: the term
+            // A function given for a member of a set of functions, w for the u
+            // of "u ∈ {x ∈ J : P}": the one of the set's that it is.
+            (LetterType::Member(_), _) => self.writer.member_given(value),
+            // A set or a map given for one: the term
             // as the writer writes a set's.
-            (
-                LetterType::Set(_) | LetterType::Member(_) | LetterType::Map { .. },
-                _,
-            ) => self.writer.set_term(value),
+            (LetterType::Set(_) | LetterType::Map { .. }, _) => {
+                self.writer.set_term(value)
+            }
             // A group given for a group, or a subgroup for a
             // subgroup: its Lean name, the type or the
             // `Subgroup G` itself, not the set it stands for.
@@ -2234,10 +2419,10 @@ impl<'a> Proof<'a> {
         }
         if concluded.way == Way::Backward {
             let parts = cited.unfolded.get(k)?.as_ref()?;
+            // What a line said of a witness, put in scope by `known`, is put
+            // where each fact of it is proved (`unfolded_fact`).
             let mut known = Vec::new();
-            return self
-                .unfolded_proof(&wanted, parts.iter().collect(), &mut known)
-                .filter(|_| known.is_empty());
+            return self.unfolded_proof(&wanted, parts.iter().collect(), &mut known);
         }
         cited.firsts.get(k)?.iter().find_map(|first| {
             let ProofSays { proof, says } = self.line_proof(&first.by).built()?;
@@ -2272,7 +2457,6 @@ impl<'a> Proof<'a> {
             compared,
             claim,
             claim_read,
-            turned,
             counted,
             powered,
             cast_powers,
@@ -2288,7 +2472,6 @@ impl<'a> Proof<'a> {
         );
         let agrees = found.is_empty()
             && !two_types
-            && !turned
             && counted.is_empty()
             && powered.is_empty()
             && !cast_powers
@@ -2341,7 +2524,7 @@ impl<'a> Proof<'a> {
             cited,
             k,
         } = asked;
-        let whole = self.writer.is_and(node);
+        let whole = self.writer.page_and_sides(node).is_some();
         // What the reading gives: a definition's right side, a theorem's
         // sentence; its "and" is taken apart as its tree nests it.
         let read = match (iff, sentence.says.children()) {
@@ -2521,7 +2704,7 @@ impl<'a> Proof<'a> {
         let compared = match way {
             Way::AsWritten => Some(instance.statement.clone()),
             Way::Forward => consequent(&instance.statement),
-            Way::Backward => None,
+            Way::Backward | Way::AtAPoint => None,
         };
         // The claim as the step closes it: a function a cited define gives
         // written out at its argument (`put_define`), f(x) as F(x), as the
@@ -2542,7 +2725,7 @@ impl<'a> Proof<'a> {
                     Route::Declined(d) => return Route::Declined(d),
                 }
             }
-            Way::Backward => Vec::new(),
+            Way::Backward | Way::AtAPoint => Vec::new(),
         };
         let written = defines
             .iter()
@@ -2566,8 +2749,13 @@ impl<'a> Proof<'a> {
                     cited.facings.get(k).copied().flatten(),
                     Some(Facing::Turned)
                 );
+                // A denied equation, `0 ≠ aᵐ` of the item's `aᵐ ≠ 0`, has no
+                // facing: how the two met says it is turned.
+                turned |= forms::denies_equation(&claim)
+                    && (cited.meetings.get(k))
+                        .is_some_and(|m| m.as_ref().is_some_and(|m| m.turned));
                 let claim = match turned {
-                    true => forms::turned(&claim),
+                    true => forms::turned_statement(&claim),
                     false => claim,
                 };
                 // The identity elements the checker dropped meeting the two,
@@ -2691,7 +2879,6 @@ impl<'a> Proof<'a> {
                     compared: &compared,
                     claim: &claim,
                     claim_read: &claim_read,
-                    turned,
                     counted: &counted,
                     powered: &powered,
                     cast_powers,
@@ -2876,9 +3063,42 @@ impl<'a> Proof<'a> {
         // written out as its meaning in the claim and in the lines alike, so
         // the claim is what the lines it cites say, in the claim's own
         // words, and the definition, whose two sides are one, adds nothing.
-        let phrase = super::super::items::record_of(self.sources.checked, &cited.item)
-            .is_some_and(|r| r.phrase.is_some() && r.kind == RecordKind::Definition);
-        if phrase {
+        let phrase = super::super::items::record_of(self.sources.records, &cited.item)
+            .filter(|r| r.phrase.is_some() && r.kind == RecordKind::Definition);
+        if let Some(r) = phrase {
+            // A phrase naming a value, written out, makes its definition the
+            // meaning on both sides, `(x + x) / 2 = (x + x) / 2`. Where the
+            // checker met it with the claim as written, a bound letter
+            // renamed at most (`Cited::meetings`), the claim is that
+            // identity, as the define's own item is `rfl`; otherwise the
+            // lines the step cites say it.
+            let met_as_written = cited.meetings.get(k).is_some_and(|m| {
+                m.as_ref().is_some_and(|m| {
+                    matching::Meeting {
+                        renamed: false,
+                        ..m.clone()
+                    }
+                    .as_written()
+                })
+            });
+            // Read at a point, the define's map applied there is its rule
+            // at the point by β-reduction, which `rfl` sees: Lean's function
+            // is the rule on its whole type, so the membership in the map's
+            // domain the step cites is not needed here (Metamath uses it).
+            let at_a_point = cited
+                .concluded
+                .get(k)
+                .is_some_and(|c| c.way == Way::AtAPoint);
+            if at_a_point
+                || names_value(r, &self.sources.library.groups) && met_as_written
+            {
+                let Some(stated) = self.claim_as_stated(reason.just.line, node) else {
+                    return Route::no("a claim Lean states no form of");
+                };
+                return Route::Built(doc::Proof::Term(
+                    super::super::sets::identity_proof(&stated),
+                ));
+            }
             return match self.phrase_proof(cited, k, node) {
                 Some(p) => Route::Built(doc::Proof::Term(p)),
                 None => {
@@ -2925,13 +3145,16 @@ impl<'a> Proof<'a> {
         let says = match concluded.way {
             Way::AsWritten => Some(statement.clone()),
             Way::Forward => consequent(&statement),
-            Way::Backward => None,
+            Way::Backward | Way::AtAPoint => None,
         };
         // The claim as Lean states it (`claim_as_stated`), and whether a line
         // states it so (`stated_form`).
         let stated = self.stated_form(reason.just.line, node);
         let claim_lean = self.claim_as_stated(reason.just.line, node);
-        let premise = || match self.premise(cited, k, &statement) {
+        let premise = || match self
+            .premise(cited, k, &statement)
+            .or_else(|| self.premise_through_headers(reason.just, cited, k, &statement))
+        {
             Some(p) => Route::Built(p),
             None => Route::no("a premise of a cited sentence no line says"),
         };
@@ -2947,6 +3170,11 @@ impl<'a> Proof<'a> {
             },
             Way::Forward => {
                 return Route::no("a forward reading of a sentence that is no ↔ or if")
+            }
+            // Only a define's sentence is read at a point, and a define
+            // cited is closed above (`phrase_proof`).
+            Way::AtAPoint => {
+                return Route::no("a reading at a point of an item that is no define")
             }
             Way::Backward => {
                 // A function the header lets, V(N), rewritten in the goal by
@@ -2973,20 +3201,12 @@ impl<'a> Proof<'a> {
                     claim_lean: &claim_lean,
                     stated: stated.is_some() && headers.is_empty(),
                 });
-                if headers.is_empty() {
+                let rules = header_rules(&headers, node);
+                if rules.is_empty() {
                     return proof;
                 }
-                let rewrite = super::super::tactics::call(
-                    "rw",
-                    vec![TacticArg::Rules(
-                        headers
-                            .iter()
-                            .map(|h| {
-                                super::super::tactics::forwards(h.equation.clone())
-                            })
-                            .collect(),
-                    )],
-                );
+                let rewrite =
+                    super::super::tactics::call("rw", vec![TacticArg::Rules(rules)]);
                 return proof.map(|p| haves_then(vec![rewrite], p));
             }
         };
@@ -3051,6 +3271,13 @@ impl<'a> Proof<'a> {
                 return Route::Declined(d);
             }
         };
+        if let Some(proof) = says
+            .as_ref()
+            .and_then(|says| self.item_through_headers(reason.just, &term, says))
+        {
+            self.defines_in_goal.replace(outer_in_goal);
+            return Route::Built(proof);
+        }
         // A function a define gives, M(X), is written out in the goal before
         // the claim is closed (`written_out`), so the claim closed is its
         // rule at the argument.
@@ -3068,8 +3295,12 @@ impl<'a> Proof<'a> {
         let all_put = defines
             .iter()
             .fold(node.clone(), |n, d| self.put_define(&n, d));
+        // Or Lean writes the two as one: the domain of a function on D is D.
         let same_sides = all_put.notation() == EQUALITY
-            && matches!(all_put.children(), [l, r] if l.spelt_alike(r));
+            && (matches!(all_put.children(), [l, r] if l.spelt_alike(r))
+                || claim_lean
+                    .as_ref()
+                    .is_some_and(|c| self.one_term_with_defines(c, &defines)));
         if same_sides && headers.is_empty() && !all_put.spelt_alike(node) {
             let goal = RewriteAt {
                 at: super::super::doc::Location::Goal,
@@ -3078,8 +3309,32 @@ impl<'a> Proof<'a> {
             };
             self.defines_in_goal.replace(outer_in_goal);
             return Route::Built(super::super::doc::Proof::By(Tactic::Seq(
-                written_out_as(&defines, &[goal], &self.writer, false),
+                self.sides_written_out(&defines, goal, &self.writer),
             )));
+        }
+        // What the item says is the claim once each `set` letter is read as
+        // its value, `r(a) = z` of an r the step gives the item by its rule:
+        // Lean sees through the letter, and nothing is written out. So is
+        // one the record met turned, `z = r(a)`, by the item turned round.
+        let as_faced = match (&says, &claim_lean) {
+            (Some(says), Some(claim)) => {
+                let (faced, proof) = match comparison.turned {
+                    true => (
+                        forms::turned_statement(says),
+                        turned_proof(term.clone(), says),
+                    ),
+                    false => (says.clone(), term.clone()),
+                };
+                forms::one_term_once_set(&faced, claim, &self.set_values())
+                    .then_some(proof)
+            }
+            _ => None,
+        };
+        if let Some(proof) =
+            as_faced.filter(|_| !defines.is_empty() && headers.is_empty())
+        {
+            self.defines_in_goal.replace(outer_in_goal);
+            return Route::Built(doc::Proof::By(Tactic::Exact(proof)));
         }
         let (closing_node, claim_lean) = if written_node.spelt_alike(node) {
             (node, claim_lean)
@@ -3138,18 +3393,73 @@ impl<'a> Proof<'a> {
             }
             (_, closed) => closed,
         };
-        if !headers.is_empty() {
+        // Of a function the lines apply and the claim does not, m ∈ A(j) read
+        // as what the rule of A says of m, there is nothing to rewrite.
+        let rules = header_rules(&headers, node);
+        if !rules.is_empty() {
             before.push(super::super::tactics::call(
                 "rw",
-                vec![TacticArg::Rules(
-                    headers
-                        .iter()
-                        .map(|h| super::super::tactics::forwards(h.equation.clone()))
-                        .collect(),
-                )],
+                vec![TacticArg::Rules(rules)],
             ));
         }
         Route::Built(haves_then(before, closed))
+    }
+
+    /// Whether the sides of the equation Lean writes as `claim` are one term
+    /// once the names of `defines` are their values, which `simp only` with
+    /// the defines' equations closes: `H = D` with H the domain of a
+    /// function on D, whose `set` value is D.
+    fn one_term_with_defines(&self, claim: &Printed, defines: &[CitedDefine]) -> bool {
+        let TermKind::Infix { op, lhs, rhs } = &bare_term(claim).kind else {
+            return false;
+        };
+        let mut values = self.set_values();
+        values.retain(|name, _| {
+            defines
+                .iter()
+                .any(|d| d.params.is_empty() && *name == names::letter(&d.name.text()))
+        });
+        let [left, right] =
+            [lhs, rhs].map(|side| forms::with_values(side, &values, values.len()));
+        op.symbol == "=" && substitution::written_alike(Some(left), Some(right))
+    }
+
+    /// The tactics closing `goal`, an equation whose two sides are one term
+    /// on the page once the names of `defines` are written out: the rewrite,
+    /// which closes it, or leaves a cast to push first (`values_cast_up`).
+    pub(super) fn sides_written_out(
+        &self,
+        defines: &[CitedDefine],
+        goal: RewriteAt,
+        writer: &Writer,
+    ) -> Vec<Tactic> {
+        let push = self.values_cast_up(&goal, defines);
+        let mut lines = written_out_as(defines, &[goal], writer, push);
+        if push {
+            lines.push(super::super::tactics::call("rfl", vec![]));
+        }
+        lines
+    }
+
+    /// Whether writing the names of `defines` out in a goal whose two sides
+    /// are then one term on the page leaves a cast to push before Lean has
+    /// them one: `((j! : ℤ) : ℝ)` of an integer c = j! cast up, beside the
+    /// `(j! : ℝ)` the other side writes.
+    fn values_cast_up(&self, goal: &RewriteAt, defines: &[CitedDefine]) -> bool {
+        let valued: BTreeSet<String> = defines
+            .iter()
+            .filter(|d| d.params.is_empty() && !d.value.children().is_empty())
+            .map(|d| names::letter(&d.name.text()))
+            .collect();
+        goal.stated.iter().any(|claim| {
+            let casts_one = claim.walk().into_iter().any(|t| {
+                let TermKind::Cast { inner, .. } = &t.kind else {
+                    return false;
+                };
+                matches!(&bare_term(inner).kind, TermKind::Letter(l) if valued.contains(l))
+            });
+            casts_one && !self.one_term_with_defines(claim, defines)
+        })
     }
 
     /// The proof a citation gives of its claim, once its term is projected to
@@ -3198,7 +3508,7 @@ impl<'a> Proof<'a> {
         // path through it.
         let given = match way {
             Way::AsWritten | Way::Forward => cited.given.get(k).cloned().flatten(),
-            Way::Backward => None,
+            Way::Backward | Way::AtAPoint => None,
         };
         let as_written = match (&given, &path) {
             (Some(given), Some(path)) => node_along(given, path, &self.writer),
@@ -3210,6 +3520,18 @@ impl<'a> Proof<'a> {
         // copy, whose terms carry the types Lean's statement of an item over
         // any ring leaves to Lean, is what the closer compares with the
         // claim.
+        let domains = match self.domains_shown(cited) {
+            Route::Built(shown) => shown,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        if let (Some(says), Some(claim)) = (&says, &claim_lean) {
+            if let Some(met) = self.held_members(&term, says, claim) {
+                return Route::Built(doc::Proof::Term(met));
+            }
+            if let Some(closed) = self.closed_across(&term, says, claim, &domains) {
+                return Route::Built(closed);
+            }
+        }
         let alike = match (&as_written, &says) {
             (Some(w), Some(s)) => one_statement(w, s),
             _ => false,
@@ -3218,6 +3540,27 @@ impl<'a> Proof<'a> {
             (Some(w), Some(_)) if alike => Some(w.clone()),
             (_, s) => s,
         };
+        // A sentence the writer has no spelling of its own for, met with the
+        // claim but for its bound letters and the casts on its leaves, t
+        // given as 0 in `x + ((0 : ℤ) : ℝ)` beside `x + 0`: the casts moved.
+        if let (None, Some(says), Some(claim)) = (&as_written, &says, &claim_lean) {
+            let renamed = forms::bound_renamed;
+            let straight = cited
+                .meetings
+                .get(k)
+                .and_then(Option::as_ref)
+                .is_some_and(|m| m.renamed_only() || m.as_written());
+            if straight
+                && counted.is_empty()
+                && !agrees
+                && super::super::casts::leaf_casts_apart(
+                    &renamed(says),
+                    &renamed(claim),
+                )
+            {
+                return Route::Built(doc::Proof::By(t::exact_mod_cast(term)));
+            }
+        }
         let read_as_written = match (&as_written, &says, &claim_lean) {
             (Some(written), Some(said), Some(claim))
                 if counted.is_empty()
@@ -3262,7 +3605,12 @@ impl<'a> Proof<'a> {
             {
                 forms_converted(&term, &conversion, turned)
             }
-            _ if agrees => doc::Proof::By(Tactic::Exact(term)),
+            // The item is the claim as it stands, or turned round.
+            _ if agrees => doc::Proof::By(Tactic::Exact(match (&says, turned) {
+                (Some(says), true) => turned_proof(term, says),
+                (None, true) => t::symm(term),
+                (_, false) => term,
+            })),
             // The item read in the step's spelling and met with the claim
             // (`docs/LEAN.md`, a citation); the recorded identities where
             // they are all that stands apart; the closer's rules where
@@ -3387,6 +3735,14 @@ impl<'a> Proof<'a> {
         };
         if let Some(read) = read {
             return Route::Built(read);
+        }
+        // The left side met with the claim as a cited line is: a member of
+        // `{y ∈ Set.univ | …}` beside one of the page's `{y ∈ ℝ : …}`, which
+        // a define names (`Meets::Universe`).
+        if let (Some(left), Some(claim), false) = (&left, claim_lean, by_to_nat) {
+            if let Some(met) = self.proof_meeting(mpr.clone(), left, claim) {
+                return Route::Built(doc::Proof::Term(met.term()));
+            }
         }
         // An item over any ring or any set, taken at ℤ or ℕ, states
         // a membership in its general terms, where the claim of an
@@ -3888,9 +4244,9 @@ impl<'a> Proof<'a> {
     /// once before its parts.
     pub(super) fn note_said_used(&self, used: SaidUsed) {
         let mut all = self.said_used.borrow_mut();
-        let named = all
-            .iter()
-            .any(|u| u.term == used.term && u.line.proof == used.line.proof);
+        let named = all.iter().any(|u| {
+            u.value.spelt_alike(&used.value) && u.line.proof == used.line.proof
+        });
         if !named {
             all.push(used);
         }

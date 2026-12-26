@@ -1,0 +1,11 @@
+theorem an-obtain-in-another-order
+  note        The sentences obtained may stand in another order than the "there is" says them.
+  let a ∈ ℤ    (H1)
+  assume there is m ∈ ℤ with (a < m and 0 < m and m² = 4)    (H2)
+  then there is m ∈ ℤ with (m² = 4 and a < m)
+
+1.  m ∈ ℤ. m² = 4. a < m. 0 < m.
+    obtain m from H2
+
+2.  There is m ∈ ℤ with (m² = 4 and a < m).
+    exhibit, from 1

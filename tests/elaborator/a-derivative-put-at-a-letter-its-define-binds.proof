@@ -1,0 +1,35 @@
+import definition         stdlib/derivatives/derivative
+import definition         stdlib/derivatives/nth-derivative
+import theorem            stdlib/derivatives/next-derivative
+
+theorem a-derivative-put-at-a-letter-its-define-binds
+  note        What f′ is binds an x of its own, beside the x it is taken at
+              here: the derivative put for another is the same term whatever
+              that letter is called.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  let x ∈ ℝ                                                           (H4)
+  assume x ∈ the domain of (f⁽ᵏ⁾)′ and (f⁽ᵏ⁾)′(x) = 5                 (H5)
+  then x ∈ the domain of f⁽ᵏ⁺¹⁾ and f⁽ᵏ⁺¹⁾(x) = 5
+
+1.  (f⁽ᵏ⁾)′ = f⁽ᵏ⁺¹⁾
+    thm:next-derivative, from H1
+
+2.  x ∈ the domain of f⁽ᵏ⁺¹⁾ and f⁽ᵏ⁺¹⁾(x) = 5
+    substitute (f⁽ᵏ⁾)′ = f⁽ᵏ⁺¹⁾ (line 1) into H5
+
+theorem a-derivative-put-in-two-sentences
+  note        The claim's two sentences are one conjunction.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  let x ∈ ℝ                                                           (H4)
+  assume x ∈ the domain of (f⁽ᵏ⁾)′ and (f⁽ᵏ⁾)′(x) = 5                 (H5)
+  then x ∈ the domain of f⁽ᵏ⁺¹⁾ and f⁽ᵏ⁺¹⁾(x) = 5
+
+1.  (f⁽ᵏ⁾)′ = f⁽ᵏ⁺¹⁾
+    thm:next-derivative, from H1
+
+2.  x ∈ the domain of f⁽ᵏ⁺¹⁾. f⁽ᵏ⁺¹⁾(x) = 5.
+    substitute (f⁽ᵏ⁾)′ = f⁽ᵏ⁺¹⁾ (line 1) into H5

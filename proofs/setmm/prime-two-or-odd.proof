@@ -1,5 +1,7 @@
 import definition         stdlib/divisibility/divides
 import definition         stdlib/divisibility/even
+import mundane theorem    stdlib/divisibility/even-form
+import definition         stdlib/divisibility/odd
 import mundane theorem    stdlib/divisibility/even-or-odd
 import definition         stdlib/divisibility/prime
 import mundane theorem    stdlib/reasoning/modus-ponens
@@ -24,7 +26,7 @@ theorem prime-two-or-odd
     assume P is even                                                  (C1)
 
     2.1.  k ∈ ℤ. P = 2k.
-          obtain k: def:even n := P, from C1
+          obtain k: mun:even-form n := P, from C1
 
     2.2.  2 divides P
           def:divides d := 2, n := P, from 2.1

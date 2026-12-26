@@ -20,8 +20,8 @@ public section
 
 namespace Parley.Tests.Elaborator.AMapWrittenShort.AMapWrittenShortIsTheMap
 
-theorem a_map_written_short_is_the_map (x : ℝ) (hH2 : (fun y : ℝ => y + 1) x = 3) :
-    (fun y : ℝ => y + 1) x = 3 := by
+theorem a_map_written_short_is_the_map (x : ℝ) (hH2 : x + 1 = 3) :
+    x + 1 = 3 := by
   -- 1. restate H2
   exact hH2
 

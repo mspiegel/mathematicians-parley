@@ -1,0 +1,42 @@
+import mundane theorem    stdlib/derivatives/derivative-plus-linear
+import definition         stdlib/derivatives/has-derivative
+import mundane theorem    stdlib/functions/function-sum-type
+import mundane theorem    stdlib/sets/intersection-self
+
+theorem a-sum-of-functions-on-one-set-with-derivative-zero
+  note        The domain of f + h is the common part of D and D, and the
+              item's derivative is the numeral 0 put for its letter.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let h : D → ℝ                                                       (H3)
+  let c ∈ D                                                           (H4)
+  let m ∈ ℝ                                                           (H5)
+  assume f + h has derivative 0 at c                                  (H6)
+  assume for all x ∈ D, f(x) = (f + h)(x) + m·x                       (H7)
+  then f has derivative 0 + m at c
+
+1.  f + h : D ∩ D → ℝ
+    mun:function-sum-type X := D, Y := D, g := h, from H1
+
+2.  f + h : D → ℝ
+    substitute
+      f + h : D ∩ D → ℝ                                    1
+      f + h : D → ℝ                                        mun:intersection-self A := D
+
+3.  f has derivative 0 + m at c
+    mun:derivative-plus-linear f := f + h, g := f, K := 0, from H1, H4, H6, H7, 2
+
+theorem a-sum-with-a-function-on-the-line-with-derivative-zero
+  note        The same where h is on all of ℝ: D and ℝ have D in common.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let h : ℝ → ℝ                                                       (H3)
+  let c ∈ D                                                           (H4)
+  let m ∈ ℝ                                                           (H5)
+  assume f + h has derivative 0 at c                                  (H6)
+  assume for all x ∈ D, f(x) = (f + h)(x) + m·x                       (H7)
+  assume f + h : D → ℝ                                                (H8)
+  then f has derivative 0 + m at c
+
+1.  f has derivative 0 + m at c
+    mun:derivative-plus-linear f := f + h, g := f, K := 0, from H1, H4, H6, H7, H8

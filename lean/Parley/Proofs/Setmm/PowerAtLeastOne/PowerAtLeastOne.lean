@@ -51,7 +51,7 @@ theorem power_at_least_one (a : ℝ) (n : ℤ) (hH2 : 0 ≤ n) (hH3 : 1 ≤ a) :
     | succ m hK hIH =>
       -- 2.3. mun:exponent-step
       have s2_3 : a ^ (m + 1).toNat = a ^ m.toNat * a := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := a) (m := m) hK)
-      -- 2.4. mun:multiply-le x := 1, y := a^m, c := a, from IH, 1
+      -- 2.4. mun:multiply-le x := 1, y := aᵐ, c := a, from IH, 1
       have s2_4 : a * 1 ≤ a * a ^ m.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := (1 : ℝ)) (y := a ^ m.toNat) (c := a) hIH s1)
       -- 2.5. inequalities
       have s2_5 : a ≤ a ^ m.toNat * a := by linarith only [(show a ≤ a * a ^ m.toNat by simpa only [mul_one] using s2_4)]

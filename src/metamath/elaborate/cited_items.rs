@@ -12,7 +12,7 @@ use crate::citing::Implication;
 use crate::corpus::Source;
 use crate::matching::Meeting;
 use crate::matching::Tree;
-use crate::metamath::matcher::reorders;
+use crate::metamath::matcher::{reorders, Reads};
 use crate::metamath::tables::{Leaf, Row};
 
 /// A proof of one tree to be carried to another as the checker met them.
@@ -192,6 +192,32 @@ impl<'a> Elaborator<'a> {
             }
         }
         Ok(out)
+    }
+
+    /// Whether the step's citation of `item`, a record that is no
+    /// definition, reads a biconditional backwards to a "there is" the
+    /// checker shows at a witness (`Unfolding::Witnessed`): `n is even ↔
+    /// there is k ∈ ℤ with n = 2k` cited from 0 = 2·0. The step is then
+    /// built as a definition's is, the "there is" shown at the witness and
+    /// folded into the claim (`conclude`), whatever the record's kind.
+    pub(super) fn shown_at_witness(
+        &mut self,
+        step: &Step,
+        item: &'a Record,
+    ) -> Checked<bool> {
+        let Some(lemma) = self.cited_labels(step, item)?.into_iter().next() else {
+            return Ok(false);
+        };
+        let mut whole = self.statement(&lemma);
+        while whole.label() == Some("wi") {
+            whole = whole.children()[1].clone();
+        }
+        let existence = whole.label() == Some("wb")
+            && whole
+                .children()
+                .iter()
+                .any(|side| side.label() == Some("wrex"));
+        Ok(existence && self.reading(item, step)? == Way::Conclude)
     }
 
     pub(super) fn untargeted(&self, step: &Step, item: &Record) -> Problem {
@@ -980,6 +1006,13 @@ impl<'a> Elaborator<'a> {
         lines: &Lines,
     ) -> Checked<Proof> {
         if let Some(guard) = inst.guards.iter().find(|g| g.letter == letter) {
+            // A function given for "for all u : A → A" is asked of set.mm's
+            // set of maps, and the line writes its type.
+            if let SuppliedBy::Line(at) = &guard.by {
+                if let Some(proof) = self.member_of_maps(at, member, scope, facts)? {
+                    return Ok(proof);
+                }
+            }
             if let Some(proof) = self.recorded_as(
                 &guard.by,
                 guard.meeting.as_ref(),
@@ -1023,8 +1056,15 @@ impl<'a> Elaborator<'a> {
             return Ok(supplied);
         }
         // A line the step cites supplies each part of a conjunction it says,
-        // as `from_lines` holds them.
-        match self.settle(&self.to_term(asks), scope, from_lines, 3)? {
+        // as `from_lines` holds them, and a requires line may supply one of
+        // its parts beside it.
+        let given = from_lines.copy();
+        for (said, w) in self.written.entries() {
+            if let Some(proof) = self.lifted_to(&said, &w.proof, &w.at, scope) {
+                self.know(&given, said, proof);
+            }
+        }
+        match self.settle(&self.to_term(asks), scope, &given, 3)? {
             Built(p) => Ok(p),
             Declined(d) => Err(self.defect(
                 step.line,
@@ -1073,6 +1113,19 @@ impl<'a> Elaborator<'a> {
                     scope,
                     facts,
                     Self::met_as,
+                );
+            }
+            // An identity element dropped to meet the two, |x| < p of a line
+            // for |x − 0| < p.
+            if met.drops_identity() {
+                return self.met_as(
+                    &said,
+                    proof,
+                    wanted,
+                    met,
+                    Tree::Second,
+                    scope,
+                    facts,
                 );
             }
         }
@@ -1145,10 +1198,19 @@ impl<'a> Elaborator<'a> {
             self.term(&node.children()[0])?,
             self.term(&node.children()[1])?,
         );
-        if !recorded.meeting.drops_identity() {
+        let (reads_map, drops) = (
+            recorded.meeting.applies_map(),
+            recorded.meeting.drops_identity(),
+        );
+        if !reads_map && !drops {
             // The equation alone makes the claim as it stands; the sides are
             // one term put either way round, so the congruence runs from the
-            // claim's left side.
+            // claim's left side. Where a phrase written out makes the two
+            // sides one term, as `2·(the average of x and y)` and
+            // `2·((x + y)/2)` are, the claim is that term's identity.
+            if left == right {
+                return Ok(Some(pf!(self.b; scope, left, "eqidd")));
+            }
             return Ok(
                 match self.congruence(
                     &self.to_term(&left),
@@ -1158,14 +1220,15 @@ impl<'a> Elaborator<'a> {
                     Some(step),
                     &substitution_leaf(),
                 )? {
-                    Built(p) if left != right => Some(p),
-                    _ => None,
+                    Built(p) => Some(p),
+                    Declined(_) => None,
                 },
             );
         }
-        // An identity element dropped on the way: the equation is put into
-        // the side the record names, and the claim is t = t′ either way
-        // round, t′ = t where that side is its right.
+        // A map put in and read at its argument, or an identity element
+        // dropped on the way: the equation is put into the side the record
+        // names, and the claim is t = t′ either way round, t′ = t where that
+        // side is its right.
         let (start, other) = match side {
             0 => (left, right),
             _ => (right, left),
@@ -1174,12 +1237,69 @@ impl<'a> Elaborator<'a> {
             true => PutFor { was: new, now: old },
             false => PutFor { was: old, now: new },
         };
-        let proof =
-            self.replaced_tidied(&start, &other, put, scope, equation, facts, step)?;
+        let proof = match reads_map {
+            true => {
+                let met = &recorded.meeting;
+                self.replaced_read(
+                    &start, &other, put, met, scope, equation, facts, step,
+                )?
+            }
+            false => {
+                self.replaced_tidied(&start, &other, put, scope, equation, facts, step)?
+            }
+        };
         Ok(proof.map(|p| match side {
             0 => p,
             _ => pf!(self.b; scope, start, other, p, "eqcomd"),
         }))
+    }
+
+    /// ( scope -> start = other ), or `<->` of two claims, where `other` is
+    /// `start` with the equation put in and each map it puts there read at
+    /// its argument, as the record says the two meet (`met`): f(x) with f = (t ↦ t + 1) put in is
+    /// (t ↦ t + 1)(x), written x + 1. None where the equation does not reach.
+    #[allow(clippy::too_many_arguments)]
+    fn replaced_read(
+        &mut self,
+        start: &Rpn,
+        other: &Rpn,
+        put: PutFor<'_>,
+        met: &Meeting,
+        scope: &Rpn,
+        equation: &Facts,
+        facts: &Facts,
+        step: &Step,
+    ) -> Checked<Option<Proof>> {
+        let (from, to) = (self.to_term(start), self.to_term(other));
+        let now = self.to_term(put.now);
+        let made = self.replaced(&from, put.was, &now);
+        let leaf = substitution_leaf();
+        let Built(across) =
+            self.congruence(&from, &made, scope, equation, Some(step), &leaf)?
+        else {
+            return Ok(None);
+        };
+        let reads = Reads::Met {
+            met,
+            said_in: Tree::First,
+        };
+        let Built(read) = self.written_out_read(&made, &to, reads, scope, facts)?
+        else {
+            return Ok(None);
+        };
+        let links = [
+            ChainLink {
+                from,
+                to: made.clone(),
+                proof: across,
+            },
+            ChainLink {
+                from: made,
+                to,
+                proof: read,
+            },
+        ];
+        Ok(Some(self.chained(scope, &links)))
     }
 
     /// A `substitute` step's rows (`substitute_rows`): the first is what the
@@ -1195,7 +1315,8 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
         lines: &Lines,
     ) -> Checked<Route<Proof>> {
-        let Some(Ok(rows)) = substitute_rows(&step.just, &self.thm.path) else {
+        let rows = substitute_rows(&step.just, &self.thm.path, &self.checked.rows_met);
+        let Some(Ok(rows)) = rows else {
             return Err(self.unreached(step.line, "rows that do not cut"));
         };
         let Some(first) = rows.first() else {
@@ -1381,11 +1502,33 @@ impl<'a> Elaborator<'a> {
         if line.claim == *wanted {
             return Ok(Some(self.carried(cite, facts, lines)));
         }
+        // The row may spell the letters the line binds otherwise: ε of the
+        // line's "for all ε > 0" read under the row's scope as another
+        // setvar.
+        let claim = line.claim.clone();
+        let held = self.carried(cite, facts, lines);
+        if let Some(renamed) = self.renamed_across(&claim, held, wanted, scope)? {
+            return Ok(Some(renamed));
+        }
         let known = self.line_says(cite, scope, facts, lines)?;
-        Ok(known
+        if let Some((_, held)) =
+            known.entries().into_iter().find(|(said, _)| said == wanted)
+        {
+            return Ok(Some(held));
+        }
+        // What rests on the line alone: the membership of a letter an obtain
+        // on it gives, `L ∈ ℝ` of `L ∈ ℝ. f has derivative L at c.`, which the
+        // scope holds by the line's sort (`{line}∈`), as `supplied_proof`
+        // reads a line.
+        let sort = format!("{cite}∈");
+        Ok(facts
             .entries()
             .into_iter()
-            .find(|(said, _)| said == wanted)
+            .find(|(said, held)| {
+                said == wanted
+                    && !held.origin.is_empty()
+                    && held.origin.iter().all(|o| *o == cite || *o == sort)
+            })
             .map(|(_, held)| held))
     }
 
@@ -1540,7 +1683,18 @@ impl<'a> Elaborator<'a> {
                         Some(Facing::Turned) => (t!(new, old, "wceq"), true),
                         _ => (t!(old, new, "wceq"), false),
                     };
-                    let Some(held) = self.held(facts, &said, scope)? else {
+                    // What the scope holds, or a part of the line named that
+                    // was laid down whole: h(s) = y of "h grows and
+                    // h(s) = y", an obtain's.
+                    let held = match self.held(facts, &said, scope)? {
+                        Some(held) => Some(held),
+                        None => {
+                            let says =
+                                self.line_supplies(&by_define, scope, facts, lines)?;
+                            self.held(&says, &said, scope)?
+                        }
+                    };
+                    let Some(held) = held else {
                         return Err(self.defect(
                             step.line,
                             format!("no equation {old} = {new} in scope"),
@@ -1594,14 +1748,22 @@ impl<'a> Elaborator<'a> {
             },
             (None, true) => match self.turned_claim(term) {
                 Some((turned, _)) => (turned, Toward::Turned),
-                // A congruence claimed the other way round from the line is
-                // put into the line's own turned form, which the line says
-                // (`line_says`).
                 None => {
-                    if let Some(turned) = self.pair_turned(&self.to_term(&start)) {
-                        start = self.rpn(&turned);
+                    let whole = self.to_term(term);
+                    // An equation inside the claim, one sentence's of "A. 5 =
+                    // f(x)", turned where the record places it.
+                    let inside = self.turned_at_places(&whole, &recorded.meeting.turns);
+                    if let Some(turned) = inside {
+                        (self.rpn(&turned), Toward::TurnedInside)
+                    // A congruence claimed the other way round from the line
+                    // is put into the line's own turned form, which the line
+                    // says (`line_says`).
+                    } else {
+                        if let Some(turned) = self.pair_turned(&self.to_term(&start)) {
+                            start = self.rpn(&turned);
+                        }
+                        (term.clone(), Toward::Claim)
                     }
-                    (term.clone(), Toward::Claim)
                 }
             },
             (None, false) => (term.clone(), Toward::Claim),
@@ -1634,7 +1796,25 @@ impl<'a> Elaborator<'a> {
                 format!("{where_} does not say what the checker put the equation into"),
             ));
         };
-        let made = if !recorded.meeting.drops_identity() {
+        let put = match recorded.put.turned {
+            true => PutFor {
+                was: &new,
+                now: &old,
+            },
+            false => PutFor {
+                was: &old,
+                now: &new,
+            },
+        };
+        let made = if recorded.meeting.applies_map() {
+            let met = &recorded.meeting;
+            let read = self
+                .replaced_read(&start, &aim, put, met, scope, &equation, facts, step)?;
+            let Some(alike) = read else {
+                return Err(self.defect(step.line, "the substitution misses the claim"));
+            };
+            pf!(self.b; scope, start, aim, given, alike, "mpbid")
+        } else if !recorded.meeting.drops_identity() {
             let walked = self.congruence(
                 &self.to_term(&start),
                 &self.to_term(&aim),
@@ -1654,16 +1834,6 @@ impl<'a> Elaborator<'a> {
                 }
             }
         } else {
-            let put = match recorded.put.turned {
-                true => PutFor {
-                    was: &new,
-                    now: &old,
-                },
-                false => PutFor {
-                    was: &old,
-                    now: &new,
-                },
-            };
             let tidy = self.substituted_tidied(
                 &start, &aim, &given, put, scope, &equation, facts, step,
             )?;
@@ -1680,6 +1850,15 @@ impl<'a> Elaborator<'a> {
                     Err(self.unreached(step.line, "a turned claim that is no equation"))
                 }
             },
+            Toward::TurnedInside => {
+                let met = [recorded.meeting.clone()];
+                match self.turned_as_met(&aim, made, &met, scope, facts)? {
+                    Some(back) if back.claim == *term => Ok(Built(back.proof)),
+                    _ => {
+                        Err(self.defect(step.line, "the substitution misses the claim"))
+                    }
+                }
+            }
             Toward::OtherForm(form) => {
                 let back = match self.crossing(form, &aim) {
                     Some(crossing) => {

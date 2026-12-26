@@ -166,25 +166,30 @@ is the point with those coordinates, which the kernel holds as x + i·y
 (`point-coordinates`); `A = (1, 2)` and `|(0, 0)(3, 4)|` say nothing of ℂ, as
 the rest of the page does not.
 
-**A triangle is a phrase, △PQR, and not an object.** Notations write it as a
+**A triangle is a phrase, △PQR, and not an object.** It is written as a
 school book does: `△PQR is isosceles`, `△PQR is equilateral`, `△PQR is
 right-angled at R`, and `△PQR ≅ △P′Q′R′` beside `triangle PQR ≅ triangle
 P′Q′R′`. Each stands for a formula of its three points that includes their
-forming a triangle, and its definition is `biid`. "Right-angled at V" says V
+forming a triangle. The first three are defines in
+`corpus/stdlib/geometry.proof`, `define isosceles: △«PQR» is isosceles
+means …`; congruence is a definition record whose proof is `biid`. "Right-angled at V" says V
 is one of the vertices and the angle there is 90°, whichever V is;
 `mun:stdlib/geometry/right-angled-at-vertex` reads it at the vertex written
 last, which is how a proof names it. No sort holds triangles, so a statement
 about every triangle quantifies over its three points.
 
-**Lines, midpoints and circles are said of points.** `P is on line AB`,
-said of A ≠ B, is `A, B, P are collinear` with the point first. Line AA is
-no line, so every record that names a line assumes its two points apart:
-`definition on-line`, `definition line`, `on-line-ends`, `off-line-apart`,
-`off-line-swap` and `ray-side-transfer`. `line AB ⊥ line CD` says A ≠ B,
+**Lines, midpoints and circles are said of points.** `P is on line AB` is
+a define in `corpus/stdlib/geometry.proof`, `A, B, P are collinear` with
+the point first, and `line AB` is the set of those points. Line AA is
+no line, so a line is written only where its two points are said apart,
+as an angle's are (`SYNTAX.md`, Formulas): a record that names one has it
+said by its hypotheses, and a theorem by its lines. `line AB ⊥ line CD` says A ≠ B,
 C ≠ D and that the quotient of the two directions has real part 0. Like
 `parallel`, it is a definition that states nothing, `metamath-proof none`, read as a right angle by
 `perpendicular-by-right-angle` where the lines meet. `M is the midpoint of AB`
-says M is between A and B and |AM| = |MB|, a `biid` definition. The kernel's
+says M is between A and B and |AM| = |MB|, a define in
+`corpus/stdlib/geometry.proof` whose `commutes A and B` line says its ends
+are in no order. The kernel's
 (A + B)/2 is reached inside `gmidval` and never written. A circle is a set of
 points named once, `let ω = {X ∈ 𝔼² : |XO| = r}`, and "A is on ω" is A ∈ ω.
 The chord theorems state the circle by distances to its centre.
@@ -248,11 +253,13 @@ between S and T" and "R is between T and S": a segment is the same
 whichever end is named first. So are the two points of "P and Q are on the
 same side of line AB" and of "P and Q are on opposite sides of line AB",
 which say one thing of a pair. Each of these notations says `commutes any
-order of holes i and j` of its two points, so the checker matches them in
-either order, and the elaborator carries one order to the other by the
-lemma `rules::PAIRS_EXCHANGED` names for its target: `abssub` for a
-distance, and `gbetcomd`, `gmidcomd`, `gsamecomd` and `goppcomd` for the
-others. No proof writes a step that only turns one of them round.
+order of holes i and j` of its two points, and the midpoint's define says
+`commutes A and B`, so the checker matches them in either order. The
+elaborator carries a notation's one order to the other by the lemma
+`rules::PAIRS_EXCHANGED` names for its target, `abssub` for a distance and
+`gbetcomd`, `gsamecomd` and `goppcomd` for the others, and the midpoint by
+each part of its meaning turned so (`SYNTAX.md`, "A phrase define may carry
+a `commutes` line"). No proof writes a step that only turns one of them round.
 `distance-symmetric`, `between-symmetric`, `same-side-turned` and
 `opposite-sides-turned` stay in the library, stating the fact for a reader
 who looks it up, and no step needs to cite them.

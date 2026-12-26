@@ -3,11 +3,8 @@ module
 public import Functions
 public import Graphs
 public import Batteries.Util.ExtendedBinder
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
-public import Mathlib.Algebra.Ring.Int.Defs
-public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
@@ -26,9 +23,9 @@ public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Core
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
@@ -51,9 +48,9 @@ public section
 namespace Parley.Tests.Elaborator.InductionUnderACondition.WalkParityByInduction
 
 theorem walk_parity_by_induction {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E : Set β) (G : β → Sym2 α) [LeanBridges.Graphs.Multigraph V E G] (n : ℤ) (hH2 : 0 ≤ n) (e : ℤ → β) (hH3 : Set.MapsTo e (Set.Icc (1 : ℤ) n : Set ℤ) E) (v : ℤ → α) (hH4 : Set.MapsTo v (Set.Icc (0 : ℤ) n : Set ℤ) V) (hH5 : ∀ i : ℤ, i ∈ Finset.Icc 1 n → G (e i) = Sym2.mk (v (i - 1)) (v i)) (k : ℤ) (hH6 : k ∈ Finset.Icc (0 : ℤ) n) (x : α) (hH7 : x ∈ V \ ({v (0 : ℤ)} : Set α)) (c : ℤ → α → ℤ) (hD1 : ∀ j : ℤ, 0 ≤ j → (∀ y : α, y ∈ V → c j y = ({i ∈ (Set.Icc (1 : ℤ) j : Set ℤ) | y ∈ G (e i)}.ncard : ℤ))) :
-    (Odd (c k x) ↔ x = v k) := by
+    (True ∧ ¬ (2 : ℤ) ∣ c k x ↔ x = v k) := by
   -- 1. induction on j starting at 0
-  have s1 : ∀ j : ℤ, 0 ≤ j → j ≤ n → (∀ y ∈ V \ ({v (0 : ℤ)} : Set α), Odd (c j y) ↔ y = v j) := by
+  have s1 : ∀ j : ℤ, 0 ≤ j → j ≤ n → (∀ y ∈ V \ ({v (0 : ℤ)} : Set α), True ∧ ¬ (2 : ℤ) ∣ c j y ↔ y = v j) := by
     intro j h_j
     replace h_j : 0 ≤ j := by omega
     induction j, h_j using LeanBridges.Functions.le_induction with
@@ -65,8 +62,8 @@ theorem walk_parity_by_induction {α β : Type*} [Nonempty α] [Nonempty β] (V 
       have s1_1_1a : y ∈ V := by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := V) (Z := ({v (0 : ℤ)} : Set α)) (u := y))).mp hK1).1
       have s1_1_1b : ¬ y ∈ ({v (0 : ℤ)} : Set α) := by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := V) (Z := ({v (0 : ℤ)} : Set α)) (u := y))).mp hK1).2
       -- 1.1.2. D1
-      have r57_1 : y ∈ V := by exact s1_1_1a
-      have s1_1_2 : c 0 y = ({i ∈ (Set.Icc (1 : ℤ) (0 : ℤ) : Set ℤ) | y ∈ G (e i)}.ncard : ℤ) := by simp (disch := omega) only [hD1 (0 : ℤ) (by norm_num) _ r57_1]
+      have r59_1 : y ∈ V := by exact s1_1_1a
+      have s1_1_2 : c 0 y = ({i ∈ (Set.Icc (1 : ℤ) (0 : ℤ) : Set ℤ) | y ∈ G (e i)}.ncard : ℤ) := by simp (disch := omega) only [hD1 (0 : ℤ) (by norm_num) _ r59_1]
       -- 1.1.3. mun:count-empty-range
       have s1_1_3 : ({i ∈ (Set.Icc (1 : ℤ) (0 : ℤ) : Set ℤ) | y ∈ G (e i)}.ncard : ℤ) = 0 := by exact (Parley.Items.Stdlib.Counting.mun_count_empty_range (P := (fun i : ℤ => y ∈ G (e i))))
       -- 1.1.4. arithmetic
@@ -76,13 +73,13 @@ theorem walk_parity_by_induction {α β : Type*} [Nonempty α] [Nonempty β] (V 
         calc c 0 y = ({i ∈ (Set.Icc (1 : ℤ) (0 : ℤ) : Set ℤ) | y ∈ G (e i)}.ncard : ℤ) := s1_1_2
           _ = 0 := s1_1_3
           _ = 2 * 0 := s1_1_4
-      -- 1.1.6. def:even n := c(0, y), from 1.1.5
-      have s1_1_6 : Even (c 0 y) := ((Parley.Items.Stdlib.Divisibility.def_even (n := c 0 y))).mpr ⟨(0 : ℤ), s1_1_5⟩
+      -- 1.1.6. mun:even-form n := c(0, y), from 1.1.5
+      have s1_1_6 : (2 : ℤ) ∣ c 0 y := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := c 0 y))).mpr ⟨(0 : ℤ), s1_1_5⟩
       -- 1.1.7. mun:not-both n := c(0, y), from 1.1.6
-      have r76_1 : 0 ≤ c 0 y := by
+      have r78_1 : 0 ≤ c 0 y := by
         rw [hD1 (0 : ℤ) (by norm_num) _ s1_1_1a]
         exact (Parley.Items.Stdlib.Counting.mun_count_nat0 (P := (fun i : ℤ => y ∈ G (e i))) (k := (0 : ℤ)))
-      have s1_1_7 : ¬ Odd (c 0 y) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := c 0 y) s1_1_6)
+      have s1_1_7 : ¬ (True ∧ ¬ (2 : ℤ) ∣ c 0 y) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := c 0 y) s1_1_6)
       -- 1.1.8. contradiction
       have s1_1_8 : ¬ y = v (0 : ℤ) := by
         intro hS1
@@ -90,7 +87,7 @@ theorem walk_parity_by_induction {α β : Type*} [Nonempty α] [Nonempty β] (V 
         have s1_1_8_1 : y ∈ ({v (0 : ℤ)} : Set α) := ((Parley.Items.Stdlib.Sets.def_singleton (a := v (0 : ℤ)) (x := y))).mpr hS1
         exact s1_1_1b s1_1_8_1
       -- 1.1.9. mun:iff-both-false, from 1.1.7, 1.1.8
-      exact (Parley.Items.Stdlib.Reasoning.mun_iff_both_false (P := Odd (c 0 y)) (Q := y = v (0 : ℤ)) s1_1_7 s1_1_8)
+      exact (Parley.Items.Stdlib.Reasoning.mun_iff_both_false (P := True ∧ ¬ (2 : ℤ) ∣ c 0 y) (Q := y = v (0 : ℤ)) s1_1_7 s1_1_8)
     | succ j hK2 hIH =>
       -- 1.2. proof
       intro hC2
@@ -99,8 +96,8 @@ theorem walk_parity_by_induction {α β : Type*} [Nonempty α] [Nonempty β] (V 
       have s1_2_1a : y ∈ V := by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := V) (Z := ({v (0 : ℤ)} : Set α)) (u := y))).mp hK3).1
       have s1_2_1b : ¬ y ∈ ({v (0 : ℤ)} : Set α) := by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := V) (Z := ({v (0 : ℤ)} : Set α)) (u := y))).mp hK3).2
       -- 1.2.2. def:range k := j + 1, from C2
-      have r103_1 : 0 < j + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := j) hK2)
-      have s1_2_2 : j + 1 ∈ Finset.Icc (1 : ℤ) n := ((Parley.Items.Stdlib.Sums.def_range (k := j + 1) (n := n))).mpr ⟨r103_1, hC2⟩
+      have r105_1 : 0 < j + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := j) hK2)
+      have s1_2_2 : j + 1 ∈ Finset.Icc (1 : ℤ) n := ((Parley.Items.Stdlib.Sums.def_range (k := j + 1) (n := n))).mpr ⟨r105_1, hC2⟩
       -- 1.2.3. inequalities, from C2
       have s1_2_3 : j ≤ n := by linarith only [hC2]
       -- 1.2.4. def:range0 k := j, from 1.2.3
@@ -114,79 +111,79 @@ theorem walk_parity_by_induction {α β : Type*} [Nonempty α] [Nonempty β] (V 
       -- 1.2.8. substitute j + 1 − 1 = j (line 1.2.7) into line 1.2.6
       have s1_2_8 : G (e (j + 1)) = Sym2.mk (v j) (v (j + 1)) := Eq.subst (motive := (fun t : ℤ => G (e (j + 1)) = Sym2.mk (v t) (v (j + 1)))) s1_2_7 s1_2_6
       -- 1.2.9. mun:modus-ponens, from IH, 1.2.3
-      have s1_2_9 : ∀ y ∈ V \ ({v (0 : ℤ)} : Set α), Odd (c j y) ↔ y = v j := by exact (Parley.Items.Stdlib.Reasoning.mun_modus_ponens (P := j ≤ n) (Q := ∀ y ∈ V \ ({v (0 : ℤ)} : Set α), Odd (c j y) ↔ y = v j) hIH s1_2_3)
+      have s1_2_9 : ∀ y ∈ V \ ({v (0 : ℤ)} : Set α), True ∧ ¬ (2 : ℤ) ∣ c j y ↔ y = v j := by exact (Parley.Items.Stdlib.Reasoning.mun_modus_ponens (P := j ≤ n) (Q := ∀ y ∈ V \ ({v (0 : ℤ)} : Set α), True ∧ ¬ (2 : ℤ) ∣ c j y ↔ y = v j) hIH s1_2_3)
       -- 1.2.10. instantiate y := y in line 1.2.9, from K3
-      have s1_2_10 : Odd (c j y) ↔ y = v j := by exact (s1_2_9 y hK3)
+      have s1_2_10 : True ∧ ¬ (2 : ℤ) ∣ c j y ↔ y = v j := by exact (s1_2_9 y hK3)
       -- 1.2.11. axi:excluded-middle
       have s1_2_11 : y = v (j + 1) ∨ ¬ y = v (j + 1) := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := y = v (j + 1)))
       -- 1.2.12. cases, from 1.2.11
       rcases s1_2_11 with hC3 | hC4
       · skip
         -- 1.2.12.1. mun:join-distinct a := e(j + 1), u := v(j), w := v(j + 1), from 1.2.8
-        have r140_1 : e (j + 1) ∈ E := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (1 : ℤ) n : Set ℤ)) (E := E) (f := e) (x := j + 1) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_2) hH3)
-        have r140_2 : v j ∈ V := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (0 : ℤ) n : Set ℤ)) (E := V) (f := v) (x := j) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_4) hH4)
-        have r140_3 : v (j + 1) ∈ V := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (0 : ℤ) n : Set ℤ)) (E := V) (f := v) (x := j + 1) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_5) hH4)
-        have s1_2_12_1 : ¬ v j = v (j + 1) := by exact (Parley.Items.Stdlib.Graphs.mun_join_distinct (E := E) (V := V) (a := e (j + 1)) (u := v j) (w := v (j + 1)) (G := G) r140_1 r140_2 r140_3 s1_2_8)
+        have r142_1 : e (j + 1) ∈ E := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (1 : ℤ) n : Set ℤ)) (E := E) (f := e) (x := j + 1) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_2) hH3)
+        have r142_2 : v j ∈ V := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (0 : ℤ) n : Set ℤ)) (E := V) (f := v) (x := j) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_4) hH4)
+        have r142_3 : v (j + 1) ∈ V := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (0 : ℤ) n : Set ℤ)) (E := V) (f := v) (x := j + 1) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_5) hH4)
+        have s1_2_12_1 : ¬ v j = v (j + 1) := by exact (Parley.Items.Stdlib.Graphs.mun_join_distinct (E := E) (V := V) (a := e (j + 1)) (u := v j) (w := v (j + 1)) (G := G) r142_1 r142_2 r142_3 s1_2_8)
         -- 1.2.12.2. substitute y = v(j + 1) (C3) into line 1.2.12.1
         have s1_2_12_2 : ¬ y = v j := by apply Ne.symm; exact Eq.subst (motive := (fun t : α => ¬ v j = t)) hC3.symm s1_2_12_1
         -- 1.2.12.3. mun:iff-not-from-right, from 1.2.10, 1.2.12.2
-        have s1_2_12_3 : ¬ Odd (c j y) := by exact (Parley.Items.Stdlib.Reasoning.mun_iff_not_from_right (P := Odd (c j y)) (Q := y = v j) s1_2_10 s1_2_12_2)
+        have s1_2_12_3 : ¬ (True ∧ ¬ (2 : ℤ) ∣ c j y) := by exact (Parley.Items.Stdlib.Reasoning.mun_iff_not_from_right (P := True ∧ ¬ (2 : ℤ) ∣ c j y) (Q := y = v j) s1_2_10 s1_2_12_2)
         -- 1.2.12.4. mun:even-or-odd n := c(j, y)
-        have r153_1 : 0 ≤ c j y := by
+        have r155_1 : 0 ≤ c j y := by
           rw [hD1 _ hK2 _ s1_2_1a]
           exact (Parley.Items.Stdlib.Counting.mun_count_nat0 (P := (fun i : ℤ => y ∈ G (e i))) (k := j))
-        have s1_2_12_4 : Even (c j y) ∨ Odd (c j y) := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := c j y))
+        have s1_2_12_4 : (2 : ℤ) ∣ c j y ∨ True ∧ ¬ (2 : ℤ) ∣ c j y := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := c j y))
         -- 1.2.12.5. mun:disjunctive-syllogism, from 1.2.12.3, 1.2.12.4
-        have s1_2_12_5 : Even (c j y) := by exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism (P := Even (c j y)) (Q := Odd (c j y)) s1_2_12_4 s1_2_12_3)
+        have s1_2_12_5 : (2 : ℤ) ∣ c j y := by exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism (P := (2 : ℤ) ∣ c j y) (Q := True ∧ ¬ (2 : ℤ) ∣ c j y) s1_2_12_4 s1_2_12_3)
         -- 1.2.12.6. mun:joined-incident a := e(j + 1), u := v(j), w := v(j + 1), from 1.2.8
-        have r160_1 : e (j + 1) ∈ E := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (1 : ℤ) n : Set ℤ)) (E := E) (f := e) (x := j + 1) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_2) hH3)
-        have r160_2 : v j ∈ V := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (0 : ℤ) n : Set ℤ)) (E := V) (f := v) (x := j) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_4) hH4)
-        have r160_3 : v (j + 1) ∈ V := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (0 : ℤ) n : Set ℤ)) (E := V) (f := v) (x := j + 1) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_5) hH4)
-        have s1_2_12_6 : v (j + 1) ∈ G (e (j + 1)) := by exact (Parley.Items.Stdlib.Graphs.mun_joined_incident_2 (E := E) (V := V) (a := e (j + 1)) (u := v j) (w := v (j + 1)) (G := G) r160_1 r160_2 r160_3 s1_2_8)
+        have r162_1 : e (j + 1) ∈ E := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (1 : ℤ) n : Set ℤ)) (E := E) (f := e) (x := j + 1) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_2) hH3)
+        have r162_2 : v j ∈ V := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (0 : ℤ) n : Set ℤ)) (E := V) (f := v) (x := j) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_4) hH4)
+        have r162_3 : v (j + 1) ∈ V := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (0 : ℤ) n : Set ℤ)) (E := V) (f := v) (x := j + 1) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_5) hH4)
+        have s1_2_12_6 : v (j + 1) ∈ G (e (j + 1)) := by exact (Parley.Items.Stdlib.Graphs.mun_joined_incident_2 (E := E) (V := V) (a := e (j + 1)) (u := v j) (w := v (j + 1)) (G := G) r162_1 r162_2 r162_3 s1_2_8)
         -- 1.2.12.7. substitute y = v(j + 1) (C3) into line 1.2.12.6
         have s1_2_12_7 : y ∈ G (e (j + 1)) := Eq.subst (motive := (fun t : α => t ∈ G (e (j + 1)))) hC3.symm s1_2_12_6
         -- 1.2.12.8. mun:count-step-holds k := j, from D1, 1.2.12.7
-        have r170_1 : y ∈ V := by exact s1_2_1a
+        have r172_1 : y ∈ V := by exact s1_2_1a
         have s1_2_12_8 : c (j + 1) y = c j y + 1 := by
-          rw [hD1 _ (add_nonneg (hK2) (by norm_num)) _ r170_1, hD1 _ hK2 _ r170_1]
+          rw [hD1 (j + 1) (add_nonneg (hK2) (by norm_num)) _ r172_1, hD1 _ hK2 _ r172_1]
           exact (Parley.Items.Stdlib.Counting.mun_count_step_holds (P := (fun i : ℤ => y ∈ G (e i))) (k := j) hK2 s1_2_12_7)
-        -- 1.2.12.9. obtain m: def:even n := c(j, y), from 1.2.12.5
-        have r174_1 : 0 ≤ c j y := by
+        -- 1.2.12.9. obtain m: mun:even-form n := c(j, y), from 1.2.12.5
+        have r176_1 : 0 ≤ c j y := by
           rw [hD1 _ hK2 _ s1_2_1a]
           exact (Parley.Items.Stdlib.Counting.mun_count_nat0 (P := (fun i : ℤ => y ∈ G (e i))) (k := j))
-        obtain ⟨m, s1_2_12_9⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := c j y))).mp s1_2_12_5
+        obtain ⟨m, s1_2_12_9⟩ := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := c j y))).mp s1_2_12_5
         -- 1.2.12.10. substitute c(j, y) = 2m (line 1.2.12.9) into line 1.2.12.8
         have s1_2_12_10 : c (j + 1) y = 2 * m + 1 := Eq.subst (motive := (fun t : ℤ => c (j + 1) y = t + 1)) s1_2_12_9 s1_2_12_8
-        -- 1.2.12.11. def:odd n := c(j + 1, y), from 1.2.12.10
-        have s1_2_12_11 : Odd (c (j + 1) y) := ((Parley.Items.Stdlib.Divisibility.def_odd (n := c (j + 1) y))).mpr ⟨m, s1_2_12_10⟩
+        -- 1.2.12.11. mun:odd-form n := c(j + 1, y), from 1.2.12.10
+        have s1_2_12_11 : True ∧ ¬ (2 : ℤ) ∣ c (j + 1) y := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := c (j + 1) y))).mpr ⟨m, s1_2_12_10⟩
         -- 1.2.12.12. mun:iff-both-true, from C3, 1.2.12.11
-        exact (Parley.Items.Stdlib.Reasoning.mun_iff_both_true (P := Odd (c (j + 1) y)) (Q := y = v (j + 1)) s1_2_12_11 hC3)
+        exact (Parley.Items.Stdlib.Reasoning.mun_iff_both_true (P := True ∧ ¬ (2 : ℤ) ∣ c (j + 1) y) (Q := y = v (j + 1)) s1_2_12_11 hC3)
       · skip
         -- 1.2.12.13. axi:excluded-middle
         have s1_2_12_13 : y = v j ∨ ¬ y = v j := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := y = v j))
         -- 1.2.12.14. cases, from 1.2.12.13
-        have s1_2_12_14 : Even (c (j + 1) y) := by
+        have s1_2_12_14 : (2 : ℤ) ∣ c (j + 1) y := by
           rcases s1_2_12_13 with hC5 | hC6
           · skip
             -- 1.2.12.14.1. mun:joined-incident a := e(j + 1), u := v(j), w := v(j + 1), from 1.2.8
-            have r199_1 : e (j + 1) ∈ E := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (1 : ℤ) n : Set ℤ)) (E := E) (f := e) (x := j + 1) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_2) hH3)
-            have r199_2 : v j ∈ V := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (0 : ℤ) n : Set ℤ)) (E := V) (f := v) (x := j) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_4) hH4)
-            have r199_3 : v (j + 1) ∈ V := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (0 : ℤ) n : Set ℤ)) (E := V) (f := v) (x := j + 1) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_5) hH4)
-            have s1_2_12_14_1 : v j ∈ G (e (j + 1)) := by exact (Parley.Items.Stdlib.Graphs.mun_joined_incident_1 (E := E) (V := V) (a := e (j + 1)) (u := v j) (w := v (j + 1)) (G := G) r199_1 r199_2 r199_3 s1_2_8)
+            have r201_1 : e (j + 1) ∈ E := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (1 : ℤ) n : Set ℤ)) (E := E) (f := e) (x := j + 1) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_2) hH3)
+            have r201_2 : v j ∈ V := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (0 : ℤ) n : Set ℤ)) (E := V) (f := v) (x := j) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_4) hH4)
+            have r201_3 : v (j + 1) ∈ V := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (0 : ℤ) n : Set ℤ)) (E := V) (f := v) (x := j + 1) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_5) hH4)
+            have s1_2_12_14_1 : v j ∈ G (e (j + 1)) := by exact (Parley.Items.Stdlib.Graphs.mun_joined_incident_1 (E := E) (V := V) (a := e (j + 1)) (u := v j) (w := v (j + 1)) (G := G) r201_1 r201_2 r201_3 s1_2_8)
             -- 1.2.12.14.2. substitute y = v(j) (C5) into line 1.2.12.14.1
             have s1_2_12_14_2 : y ∈ G (e (j + 1)) := Eq.subst (motive := (fun t : α => t ∈ G (e (j + 1)))) hC5.symm s1_2_12_14_1
             -- 1.2.12.14.3. mun:count-step-holds k := j, from D1, 1.2.12.14.2
-            have r209_1 : y ∈ V := by exact s1_2_1a
+            have r211_1 : y ∈ V := by exact s1_2_1a
             have s1_2_12_14_3 : c (j + 1) y = c j y + 1 := by
-              rw [hD1 _ (add_nonneg (hK2) (by norm_num)) _ r209_1, hD1 _ hK2 _ r209_1]
+              rw [hD1 (j + 1) (add_nonneg (hK2) (by norm_num)) _ r211_1, hD1 _ hK2 _ r211_1]
               exact (Parley.Items.Stdlib.Counting.mun_count_step_holds (P := (fun i : ℤ => y ∈ G (e i))) (k := j) hK2 s1_2_12_14_2)
             -- 1.2.12.14.4. mun:iff-from-right, from C5, 1.2.10
-            have s1_2_12_14_4 : Odd (c j y) := by exact (Parley.Items.Stdlib.Reasoning.mun_iff_from_right (P := Odd (c j y)) (Q := y = v j) s1_2_10 hC5)
-            -- 1.2.12.14.5. obtain m: def:odd n := c(j, y), from 1.2.12.14.4
-            have r216_1 : 0 ≤ c j y := by
+            have s1_2_12_14_4 : True ∧ ¬ (2 : ℤ) ∣ c j y := by exact (Parley.Items.Stdlib.Reasoning.mun_iff_from_right (P := True ∧ ¬ (2 : ℤ) ∣ c j y) (Q := y = v j) s1_2_10 hC5)
+            -- 1.2.12.14.5. obtain m: mun:odd-form n := c(j, y), from 1.2.12.14.4
+            have r218_1 : 0 ≤ c j y := by
               rw [hD1 _ hK2 _ s1_2_1a]
               exact (Parley.Items.Stdlib.Counting.mun_count_nat0 (P := (fun i : ℤ => y ∈ G (e i))) (k := j))
-            obtain ⟨m, s1_2_12_14_5⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := c j y))).mp s1_2_12_14_4
+            obtain ⟨m, s1_2_12_14_5⟩ := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := c j y))).mp s1_2_12_14_4
             -- 1.2.12.14.6. substitute c(j, y) = 2m + 1 (line 1.2.12.14.5) into line 1.2.12.14.3
             have s1_2_12_14_6 : c (j + 1) y = 2 * m + 1 + 1 := Eq.subst (motive := (fun t : ℤ => c (j + 1) y = t + 1)) s1_2_12_14_5 s1_2_12_14_3
             -- 1.2.12.14.7. algebra
@@ -195,46 +192,43 @@ theorem walk_parity_by_induction {α β : Type*} [Nonempty α] [Nonempty β] (V 
             have s1_2_12_14_8 : c (j + 1) y = 2 * (m + 1) := by
               calc c (j + 1) y = 2 * m + 1 + 1 := s1_2_12_14_6
                 _ = 2 * (m + 1) := s1_2_12_14_7
-            -- 1.2.12.14.9. def:even n := c(j + 1, y), from 1.2.12.14.8
-            exact ((Parley.Items.Stdlib.Divisibility.def_even (n := c (j + 1) y))).mpr ⟨m + 1, s1_2_12_14_8⟩
+            -- 1.2.12.14.9. mun:even-form n := c(j + 1, y), from 1.2.12.14.8
+            exact ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := c (j + 1) y))).mpr ⟨m + 1, s1_2_12_14_8⟩
           · skip
             -- 1.2.12.14.10. mun:not-incident a := e(j + 1), u := v(j), w := v(j + 1), from C4, C6, 1.2.8
-            have r237_1 : e (j + 1) ∈ E := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (1 : ℤ) n : Set ℤ)) (E := E) (f := e) (x := j + 1) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_2) hH3)
-            have r237_2 : v j ∈ V := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (0 : ℤ) n : Set ℤ)) (E := V) (f := v) (x := j) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_4) hH4)
-            have r237_3 : v (j + 1) ∈ V := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (0 : ℤ) n : Set ℤ)) (E := V) (f := v) (x := j + 1) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_5) hH4)
-            have r237_4 : y ∈ V := by exact s1_2_1a
-            have s1_2_12_14_10 : ¬ y ∈ G (e (j + 1)) := by exact (Parley.Items.Stdlib.Graphs.mun_not_incident (E := E) (V := V) (a := e (j + 1)) (u := v j) (w := v (j + 1)) (x := y) (G := G) r237_1 r237_2 r237_3 r237_4 s1_2_8 hC6 hC4)
+            have r239_1 : e (j + 1) ∈ E := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (1 : ℤ) n : Set ℤ)) (E := E) (f := e) (x := j + 1) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_2) hH3)
+            have r239_2 : v j ∈ V := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (0 : ℤ) n : Set ℤ)) (E := V) (f := v) (x := j) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_4) hH4)
+            have r239_3 : v (j + 1) ∈ V := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (0 : ℤ) n : Set ℤ)) (E := V) (f := v) (x := j + 1) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2_5) hH4)
+            have r239_4 : y ∈ V := by exact s1_2_1a
+            have s1_2_12_14_10 : ¬ y ∈ G (e (j + 1)) := by exact (Parley.Items.Stdlib.Graphs.mun_not_incident (E := E) (V := V) (a := e (j + 1)) (u := v j) (w := v (j + 1)) (x := y) (G := G) r239_1 r239_2 r239_3 r239_4 s1_2_8 hC6 hC4)
             -- 1.2.12.14.11. mun:count-step-fails k := j, from D1, 1.2.12.14.10
-            have r245_1 : y ∈ V := by exact s1_2_1a
+            have r247_1 : y ∈ V := by exact s1_2_1a
             have s1_2_12_14_11 : c (j + 1) y = c j y := by
-              rw [hD1 _ (add_nonneg (hK2) (by norm_num)) _ r245_1, hD1 _ hK2 _ r245_1]
+              rw [hD1 (j + 1) (add_nonneg (hK2) (by norm_num)) _ r247_1, hD1 _ hK2 _ r247_1]
               exact (Parley.Items.Stdlib.Counting.mun_count_step_fails (P := (fun i : ℤ => y ∈ G (e i))) (k := j) hK2 s1_2_12_14_10)
             -- 1.2.12.14.12. mun:iff-not-from-right, from C6, 1.2.10
-            have s1_2_12_14_12 : ¬ Odd (c j y) := by exact (Parley.Items.Stdlib.Reasoning.mun_iff_not_from_right (P := Odd (c j y)) (Q := y = v j) s1_2_10 hC6)
+            have s1_2_12_14_12 : ¬ (True ∧ ¬ (2 : ℤ) ∣ c j y) := by exact (Parley.Items.Stdlib.Reasoning.mun_iff_not_from_right (P := True ∧ ¬ (2 : ℤ) ∣ c j y) (Q := y = v j) s1_2_10 hC6)
             -- 1.2.12.14.13. mun:even-or-odd n := c(j, y)
-            have r252_1 : 0 ≤ c j y := by
+            have r254_1 : 0 ≤ c j y := by
               rw [hD1 _ hK2 _ s1_2_1a]
               exact (Parley.Items.Stdlib.Counting.mun_count_nat0 (P := (fun i : ℤ => y ∈ G (e i))) (k := j))
-            have s1_2_12_14_13 : Even (c j y) ∨ Odd (c j y) := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := c j y))
+            have s1_2_12_14_13 : (2 : ℤ) ∣ c j y ∨ True ∧ ¬ (2 : ℤ) ∣ c j y := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := c j y))
             -- 1.2.12.14.14. mun:disjunctive-syllogism, from 1.2.12.14.12, 1.2.12.14.13
-            have s1_2_12_14_14 : Even (c j y) := by exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism (P := Even (c j y)) (Q := Odd (c j y)) s1_2_12_14_13 s1_2_12_14_12)
+            have s1_2_12_14_14 : (2 : ℤ) ∣ c j y := by exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism (P := (2 : ℤ) ∣ c j y) (Q := True ∧ ¬ (2 : ℤ) ∣ c j y) s1_2_12_14_13 s1_2_12_14_12)
             -- 1.2.12.14.15. substitute c(j + 1, y) = c(j, y) (line 1.2.12.14.11) into line 1.2.12.14.14
-            have r259_1 : 0 ≤ c j y := by
-              rw [hD1 _ hK2 _ s1_2_1a]
-              exact (Parley.Items.Stdlib.Counting.mun_count_nat0 (P := (fun i : ℤ => y ∈ G (e i))) (k := j))
-            exact Eq.subst (motive := (fun t : ℤ => Even t)) s1_2_12_14_11.symm s1_2_12_14_14
+            exact Eq.subst (motive := (fun t : ℤ => (2 : ℤ) ∣ t)) s1_2_12_14_11.symm s1_2_12_14_14
         -- 1.2.12.15. mun:not-both n := c(j + 1, y), from 1.2.12.14
-        have r263_1 : 0 ≤ c (j + 1) y := by
-          rw [hD1 _ (add_nonneg (hK2) (by norm_num)) _ s1_2_1a]
+        have r264_1 : 0 ≤ c (j + 1) y := by
+          rw [hD1 (j + 1) (add_nonneg (hK2) (by norm_num)) _ s1_2_1a]
           exact (Parley.Items.Stdlib.Counting.mun_count_nat0 (P := (fun i : ℤ => y ∈ G (e i))) (k := j + 1))
-        have s1_2_12_15 : ¬ Odd (c (j + 1) y) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := c (j + 1) y) s1_2_12_14)
+        have s1_2_12_15 : ¬ (True ∧ ¬ (2 : ℤ) ∣ c (j + 1) y) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := c (j + 1) y) s1_2_12_14)
         -- 1.2.12.16. mun:iff-both-false, from C4, 1.2.12.15
-        exact (Parley.Items.Stdlib.Reasoning.mun_iff_both_false (P := Odd (c (j + 1) y)) (Q := y = v (j + 1)) s1_2_12_15 hC4)
+        exact (Parley.Items.Stdlib.Reasoning.mun_iff_both_false (P := True ∧ ¬ (2 : ℤ) ∣ c (j + 1) y) (Q := y = v (j + 1)) s1_2_12_15 hC4)
   -- 2. def:range0, from H6
   have s2a : 0 ≤ k := by exact (((Parley.Items.Stdlib.Sums.def_range0 (k := k) (n := n) hH2)).mp hH6).1
   have s2b : k ≤ n := by exact (((Parley.Items.Stdlib.Sums.def_range0 (k := k) (n := n) hH2)).mp hH6).2
   -- 3. instantiate j := k in line 1, from 2
-  have s3 : ∀ y ∈ V \ ({v (0 : ℤ)} : Set α), Odd (c k y) ↔ y = v k := by exact (s1 k (le_trans (by norm_num) (Finset.mem_Icc.mp hH6).1) s2b)
+  have s3 : ∀ y ∈ V \ ({v (0 : ℤ)} : Set α), True ∧ ¬ (2 : ℤ) ∣ c k y ↔ y = v k := by exact (s1 k (le_trans (by norm_num) (Finset.mem_Icc.mp hH6).1) s2b)
   -- 4. instantiate y := x in line 3, from H7
   exact (s3 x hH7)
 

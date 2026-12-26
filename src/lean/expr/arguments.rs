@@ -1,11 +1,12 @@
 //! Templates, functions, carriers and natural forms.
 
+use super::super::theorem::symbols;
 use super::*;
 use crate::citing;
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_SEVERAL, COMPOSITION, DERIVATIVE,
-    INTEGRAL, INVERSE, MAP, MAP_OF_SEVERAL, NTH_DERIVATIVE, POLYNOMIAL_DEGREE, POWER,
-    SUM_OVER_CONDITION, SUPREMUM, UNARY_MINUS,
+    APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_SEVERAL, COMPOSITION,
+    INTEGER_RANGE, INVERSE, MAP, MAP_OF_SEVERAL, POLYNOMIAL_DEGREE, POWER,
+    SUM_OVER_CONDITION, SUPREMUM, THE_ONE_SUCH_THAT, UNARY_MINUS,
 };
 
 impl Writer<'_> {
@@ -148,6 +149,11 @@ impl Writer<'_> {
         if self.counts(node) {
             return false;
         }
+        // The one member of a set of numbers a property holds of is a
+        // number, whatever sort the reading left it.
+        if let Some(own) = self.described_number(node) {
+            return own.built().is_some();
+        }
         // A point is a complex number.
         node.sort().is("number")
             || node.sort().is("point")
@@ -157,13 +163,15 @@ impl Writer<'_> {
                     Some(LetterType::Number(_))
                 ))
             // g⁻¹(y), (g ∘ f)(x) and a map applied, of functions of numbers,
-            // whose sort the checker leaves open, and f(i) of a function
-            // letter into numbers a quantifier binds.
+            // whose sort the checker leaves open, f(i) of a function letter
+            // into numbers a quantifier binds, and (f + g)(x).
             || (node.notation() == APPLICATION
                 && node.children().first().is_some_and(|f| {
-                    self.inverse_of_function(f).is_some()
-                        || ((matches!(f.notation(), COMPOSITION | DERIVATIVE | NTH_DERIVATIVE)
-                            || MapRule::of(f).is_some())
+                    (Pointwise::of(f).is_some() && self.applied(node).built().is_some())
+                        || self.inverse_of_function(f).is_some()
+                        || ((f.notation() == COMPOSITION
+                            || MapRule::of(f).is_some()
+                            || self.symbol_applied(f).is_some())
                             && self.function_type(f).built().is_some())
                         || (f.is_name()
                             && self.library_function(node).is_none()
@@ -182,7 +190,7 @@ impl Writer<'_> {
             Route::Built(n)
                 if !self.reals.is_empty()
                     && self.said_integer(node).is_none()
-                    && self.reals.contains(&self.grammar.print(node)) =>
+                    && self.reals.iter().any(|r| r.spelt_alike(node)) =>
             {
                 Route::Built(n.max(Num::Real))
             }
@@ -225,15 +233,15 @@ impl Writer<'_> {
         if let Some(value) = self.map_number(node) {
             return value.map(|(_, own)| own);
         }
-        // A series is a limit, of real numbers as the series-sum item
-        // states it.
-        if matches!(node.notation(), SERIES | INTEGRAL) {
-            return Route::Built(Num::Real);
-        }
         // A polynomial's degree is a natural number, computed in ℤ as a
         // count is.
         if degree_of(node).is_some() {
             return Route::Built(Num::Int);
+        }
+        // The one member of a set of numbers a property holds of is a
+        // number of the set's type (`description`).
+        if let Some(own) = self.described_number(node) {
+            return own.map(|n| n.max(Num::Int));
         }
         // A least upper bound is a number of its set's type (`supremum`).
         if let Some(set) = supremum_of(node) {
@@ -350,13 +358,22 @@ impl Writer<'_> {
         let Some(f) = node.children().first() else {
             return Route::no("an application of nothing");
         };
+        self.function_applied(f)
+    }
+
+    /// What the function `f` takes and gives, as `applied` asks it of the
+    /// function an application applies: a map letter's or a member's of a set
+    /// of functions, a composition's of these (`map_types`), a function's of
+    /// numbers, or what the functions a combination at each point combines
+    /// take and give (`pointwise_applied`).
+    pub(super) fn function_applied(&self, f: &Node) -> Route<Applied> {
+        if let Some(p) = Pointwise::of(f) {
+            return self.pointwise_applied(&p);
+        }
         if let Some(MapTypes {
             from,
             to: Members::Numbers(gives),
-        }) = self
-            .letters
-            .get(f.text().as_str())
-            .and_then(LetterType::map_of_one)
+        }) = self.map_types(f)
         {
             return Route::Built(Applied { takes: from, gives });
         }
@@ -372,6 +389,25 @@ impl Writer<'_> {
     /// The types a function takes and gives: a function letter's, or a
     /// composite's, g ∘ f taking what f takes and giving what g gives.
     pub fn function_type(&self, f: &Node) -> Route<FunctionTypes> {
+        // Functions combined at each point, of numbers, take and give what
+        // they combine.
+        if let Some(p) = Pointwise::of(f) {
+            return match self.pointwise_applied(&p) {
+                Route::Built(Applied {
+                    takes: Members::Numbers(from),
+                    gives,
+                }) => Route::Built(FunctionTypes { from, to: gives }),
+                Route::Built(_) => {
+                    Route::no("functions of things combined at each point")
+                }
+                Route::Declined(d) => Route::Declined(d),
+            };
+        }
+        // A symbol a define gives by recursion, `f♯⁽ᵏ⁾`, is a function of the
+        // type of the function in its slot.
+        if let Some(applied) = self.symbol_applied(f) {
+            return self.function_type(applied.slot);
+        }
         // A map takes the numbers its set holds, as a letter of that set is
         // typed, and gives what its rule is computed in.
         if let Some(map) = MapRule::of(f) {
@@ -415,25 +451,6 @@ impl Writer<'_> {
                 }
             };
         }
-        // f′ of a function of reals into ℝ, Mathlib's `deriv f`, is one too,
-        // and so is f^(n), `iteratedDeriv`.
-        if let (DERIVATIVE, [g]) | (NTH_DERIVATIVE, [g, _]) =
-            (f.notation(), f.children())
-        {
-            return match self.function_type(g) {
-                Route::Built(FunctionTypes {
-                    from: Num::Real,
-                    to: Num::Real,
-                }) => Route::Built(FunctionTypes {
-                    from: Num::Real,
-                    to: Num::Real,
-                }),
-                Route::Built(_) => {
-                    Route::no("a derivative of a function not from ℝ to ℝ")
-                }
-                Route::Declined(d) => Route::Declined(d),
-            };
-        }
         let [g, inner] = f.children() else {
             return Route::no("a function that is no letter or composite");
         };
@@ -452,6 +469,64 @@ impl Writer<'_> {
             return Route::no("a composite of functions whose types do not meet");
         }
         Route::Built(FunctionTypes { from, to })
+    }
+
+    /// The number type of `the x ∈ A such that P`, the one member of A
+    /// that P holds of: the type of A's numbers (`description`), declined
+    /// where A holds no numbers. None for any other term.
+    pub(super) fn described_number(&self, node: &Node) -> Option<Route<Num>> {
+        let (THE_ONE_SUCH_THAT, [_, set, _]) = (node.notation(), node.children())
+        else {
+            return None;
+        };
+        Some(match self.set_members(set) {
+            Some(Members::Numbers(n)) => Route::Built(n),
+            _ => Route::no("the one member of a set of no numbers"),
+        })
+    }
+
+    /// A symbol a define gives by recursion as a term writes it, `f♯⁽ᵏ⁾`,
+    /// taken apart; None for any other term.
+    pub fn symbol_applied<'n>(&self, f: &'n Node) -> Option<SymbolApplied<'n, '_>> {
+        let symbol = self.symbols.get(f.notation_name().as_ref())?;
+        let [slot, index] = f.children() else {
+            return None;
+        };
+        Some(SymbolApplied {
+            slot,
+            index,
+            symbol,
+        })
+    }
+
+    /// The pair a symbol a define gives by recursion is at its index, of
+    /// the function it is there and that function's domain set
+    /// (`lean::theorem::symbols`): its define's function at the function in
+    /// the slot, that function's domain set where the symbol is written
+    /// (`the_domain`), and the index, `repeatedShift f D k`. Declined for
+    /// any other term.
+    pub fn symbol_pair(&self, f: &Node) -> Route<Printed> {
+        let Some(SymbolApplied {
+            slot,
+            index,
+            symbol,
+        }) = self.symbol_applied(f)
+        else {
+            return Route::no("a pair of a term that is no symbol given by recursion");
+        };
+        let domain = match self.the_domain(slot) {
+            Route::Built(p) => p,
+            declined => return declined,
+        };
+        let slot = match self.function_printed(slot) {
+            Route::Built(p) => p,
+            declined => return declined,
+        };
+        let index = match self.number_fixed(index, Num::Int) {
+            Route::Built(p) => p,
+            declined => return declined,
+        };
+        Route::Built(symbols::SymbolNames::of(symbol).pair(slot, domain, index))
     }
 
     /// The function letter a term is the inverse of, g of g⁻¹, with the
@@ -475,10 +550,27 @@ impl Writer<'_> {
     }
 
     /// A function as Lean writes it, a citation's value as well: a letter,
-    /// a map `(fun y : ℝ => y + 1)`, `(g ∘ f)`, `(deriv f)` or the inverse
+    /// a map `(fun y : ℝ => y + 1)`, `(g ∘ f)` or the inverse
     /// of a map on its domain, each but a letter in brackets. Declined
-    /// where a map's rule is no number Lean writes.
+    /// where a map's rule is no number Lean writes, and where the function
+    /// is none of these.
     pub fn function_printed(&self, f: &Node) -> Route<Printed> {
+        // Functions combined at each point, `(f + g)` (`pointwise_printed`).
+        if let Some(p) = Pointwise::of(f) {
+            return self.pointwise_printed(&p);
+        }
+        // A symbol a define gives by recursion, `f♯⁽ᵏ⁾`: the first half of
+        // the pair the define's module gives, `(repeatedShift f D k).1`
+        // (`symbol_pair`).
+        if let Some(applied) = self.symbol_applied(f) {
+            let ty = match self.function_printed(applied.slot) {
+                Route::Built(p) => p.ty,
+                declined => return declined,
+            };
+            return self
+                .symbol_pair(f)
+                .map(|pair| symbols::half(pair, symbols::Half::Function, ty));
+        }
         // A map, `(fun y : ℝ => y + 1)`: its rule in what it gives
         // (`function_type`), its letter of the type it takes.
         if let Some(map) = MapRule::of(f) {
@@ -529,52 +621,8 @@ impl Writer<'_> {
             };
             return Route::Built(paren(inverse));
         }
-        // f^(n), the n-th derivative: Mathlib's `iteratedDeriv` at the
-        // order as a natural number, n.toNat of an integer letter of ℕ₀.
-        if let (NTH_DERIVATIVE, [g, n]) = (f.notation(), f.children()) {
-            let (inner, order) =
-                match (self.function_printed(g), self.number(n, Num::Nat)) {
-                    (Route::Built(p), Route::Built(k)) => (p, k),
-                    (Route::Declined(d), _) | (_, Route::Declined(d)) => {
-                        return Route::Declined(d)
-                    }
-                };
-            let ty = inner.ty.clone();
-            return Route::Built(paren(Printed {
-                kind: super::super::doc::TermKind::App {
-                    head: Box::new(Printed::head(
-                        "iteratedDeriv",
-                        super::super::doc::Source::Mathlib,
-                    )),
-                    args: vec![
-                        super::super::doc::Arg::Explicit(order),
-                        super::super::doc::Arg::Explicit(inner),
-                    ],
-                    explicit: false,
-                },
-                ty,
-            }));
-        }
-        if let (DERIVATIVE, [g]) = (f.notation(), f.children()) {
-            let inner = match self.function_printed(g) {
-                Route::Built(p) => p,
-                declined => return declined,
-            };
-            let ty = inner.ty.clone();
-            return Route::Built(paren(Printed {
-                kind: super::super::doc::TermKind::App {
-                    head: Box::new(Printed::head(
-                        "deriv",
-                        super::super::doc::Source::Mathlib,
-                    )),
-                    args: vec![super::super::doc::Arg::Explicit(inner)],
-                    explicit: false,
-                },
-                ty,
-            }));
-        }
         match f.children() {
-            [g, inner] => {
+            [g, inner] if f.notation() == COMPOSITION => {
                 let outer = match self.function_printed(g) {
                     Route::Built(p) => p,
                     declined => return declined,
@@ -593,26 +641,76 @@ impl Writer<'_> {
                     ty,
                 }))
             }
-            _ => Route::Built(self.function_letter(&f.text())),
+            _ if f.is_name() => Route::Built(self.function_letter(&f.text())),
+            // A phrase naming a function is written out as its meaning
+            // before the writer meets it (`checker::written`); one that
+            // reaches here unwritten has no Lean form, and is no letter.
+            _ => {
+                Route::no("a function named by no letter, map, inverse or composition")
+            }
         }
     }
 
     /// The number system a map's letter runs over: its set, where that is
-    /// one, ℕ a positive integer as a letter of ℕ is; else the type of its
-    /// set's numbers, ℝ of S ⊆ ℝ. None where its set holds no numbers.
+    /// one, ℕ a positive integer as a letter of ℕ is; what a range says of
+    /// its letter, ℕ₀ of {0, …, n}, as a sum's index is; else the type of
+    /// its set's numbers, ℝ of S ⊆ ℝ. None where its set holds no numbers.
     fn map_over(&self, map: &MapRule) -> Option<System> {
+        if map.set.notation() == INTEGER_RANGE {
+            return Some(super::range_letter_system(map.set));
+        }
         system_of(map.set).or_else(|| match self.set_members(map.set)? {
             Members::Numbers(n) => Some(System::Type(n)),
             _ => None,
         })
     }
 
+    /// A map given by its values, for a letter whose functions take `from`
+    /// and give `to`: `(fun k : ℤ => 1 / 2 ^ k.toNat)`, its rule computed in
+    /// `to` from the start, as a statement writes its value there, and not
+    /// in what the rule alone needs and cast up. None where `f` is no map,
+    /// or its letter's numbers are not `from`.
+    pub fn map_into(&self, f: &Node, from: Num, to: Num) -> Option<Route<Printed>> {
+        let map = MapRule::of(f)?;
+        let over = self.map_over(&map)?;
+        if super::letter_type(over) != from {
+            return None;
+        }
+        let inner = self.map_rule_writer(&map, over);
+        Some(inner.number(map.rule, to).map(|body| {
+            paren(Printed::of(
+                super::super::doc::TermKind::Quantified {
+                    quant: super::super::doc::Quant::Fun,
+                    letter: super::super::names::letter(&map.letter.text()),
+                    letter_ty: LeanType::Num(from),
+                    guard: None,
+                    body: Box::new(body),
+                    bounded: false,
+                },
+                LeanType::Fun {
+                    from: Box::new(LeanType::Num(from)),
+                    to: Box::new(LeanType::Num(to)),
+                },
+            ))
+        }))
+    }
+
     /// The writer a map's rule is read with: the outer letters, and the
     /// map's own letter introduced in `over` (`map_over`), shadowing any
-    /// letter of the same name outside.
+    /// letter of the same name outside, within the ends of the range it runs
+    /// over as a sum's index is (`summed`), so that the terms of a sum are
+    /// written alike in the sum and in the map a citation gives for them.
     fn map_rule_writer(&self, map: &MapRule, over: System) -> Writer<'_> {
         let mut inner = self.with_letters(self.letters.clone());
+        inner.wholes.shift_remove(&*map.letter.text());
         inner.introduce(&map.letter.text(), over);
+        if let (INTEGER_RANGE, [from, to]) = (map.set.notation(), map.set.children()) {
+            inner.bounds = bounds::inside_sum(
+                self,
+                map.letter,
+                Some(bounds::RangeEnds { from, to }),
+            );
+        }
         inner
     }
 
@@ -634,11 +732,7 @@ impl Writer<'_> {
         match node.notation() {
             NAME => true,
             NUMERAL => false,
-            _ if is_big_operator(node)
-                || matches!(node.notation(), SERIES | INTEGRAL) =>
-            {
-                true
-            }
+            _ if is_big_operator(node) => true,
             APPLICATION | APPLICATION_TO_PAIR
                 if self.library_function(node).is_none() =>
             {

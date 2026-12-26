@@ -1,5 +1,7 @@
 import definition         stdlib/divisibility/divides
 import definition         stdlib/divisibility/even
+import mundane theorem    stdlib/divisibility/even-form
+import definition         stdlib/divisibility/odd
 import mundane theorem    stdlib/divisibility/even-or-odd
 
 theorem odd-from-square
@@ -19,7 +21,7 @@ theorem odd-from-square
     assume a is even                                                  (C1)
 
     2.1.  k ∈ ℤ. a = 2k.
-          obtain k: def:even, from C1
+          obtain k: mun:even-form, from C1
 
     2.2.  a² = 4·k²
           algebra, from 2.1

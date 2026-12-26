@@ -3,6 +3,7 @@ module
 public import Functions
 public import Matrices
 public import Sets
+public import Sums
 public import Batteries.Util.ExtendedBinder
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
@@ -21,7 +22,6 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.Data.Nat.Notation
-public import Mathlib.Data.Set.CoeSort
 public import Mathlib.Data.Set.Defs
 public import Mathlib.Data.Set.Function
 public import Mathlib.Data.Set.Operations
@@ -74,14 +74,14 @@ theorem determinant_of_a_linear_matrix (m : ℤ) (hH1 : 0 < m) (P : Matrix (Fins
     exact trivial
   -- 3. induction on Y starting at ∅
   have r64_1 : (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)).Finite := by exact s1
-  have s3 : ∀ Y ∈ 𝒫 (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ∃ c : ℤ → ℝ, Set.MapsTo c (Set.Icc (0 : ℤ) m : Set ℤ) (Set.univ : Set ℝ) ∧ (∀ t : ℝ, (∑ᶠ τ ∈ Y, ((LeanBridges.Functions.sgn τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℝ)) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ))) := by
+  have s3 : ∀ Y ∈ 𝒫 (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ∃ c : ℤ → ℝ, Set.MapsTo c (Set.Icc (0 : ℤ) m : Set ℤ) (Set.univ : Set ℝ) ∧ (∀ t : ℝ, (∑ᶠ τ ∈ Y, ((LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (τ x) : ℝ)) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ))) := by
     refine LeanBridges.Sets.subset_induction s1 ?_ ?_
     · skip
       set z : ℤ → ℝ := fun k : ℤ => (0 : ℝ) with hD1
       -- 3.1. membership, from D1
       -- 3.2. mun:function-into, from 3.1
       -- 3.3. proof
-      have s3_3 : ∀ t : ℝ, (∑ᶠ τ ∈ (∅ : Set (↥((Set.Icc (1 : ℤ) m : Set ℤ)) → ℤ)), ((LeanBridges.Functions.sgn τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℝ)) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (z k * t ^ k.toNat : ℝ)) := by
+      have s3_3 : ∀ t : ℝ, (∑ᶠ τ ∈ (∅ : Set (ℤ → ℤ)), ((LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (τ x) : ℝ)) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (z k * t ^ k.toNat : ℝ)) := by
         intro t
         -- 3.3.1. proof
         have s3_3_1 : ∀ k : ℤ, k ∈ Finset.Icc 0 m → z k * t ^ k.toNat = 0 := by
@@ -98,7 +98,7 @@ theorem determinant_of_a_linear_matrix (m : ℤ) (hH1 : 0 < m) (P : Matrix (Fins
         have s3_3_3 : ∀ τ ∈ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ), True := by intro τ h_τ; exact (s2 t τ h_τ)
         -- 3.3.4. calculation
         have r108_1 : 0 ≤ m := by linarith only [hH1]
-        calc (∑ᶠ τ ∈ (∅ : Set (↥((Set.Icc (1 : ℤ) m : Set ℤ)) → ℤ)), ((LeanBridges.Functions.sgn τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℝ)) : ℝ)) = 0 := by exact (Parley.Items.Stdlib.Sums.mun_sum_empty_set (X := LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)) (t := (fun τ : ↥((Set.Icc (1 : ℤ) m : Set ℤ)) → ℤ => (LeanBridges.Functions.sgn τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℝ)))))
+        calc (∑ᶠ τ ∈ (∅ : Set (ℤ → ℤ)), ((LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (τ x) : ℝ)) : ℝ)) = 0 := by exact (Parley.Items.Stdlib.Sums.mun_sum_empty_set (X := LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)) (t := (fun τ : ℤ → ℤ => (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (τ x) : ℝ)))))
           _ = ((m : ℝ) - 0 + 1) * 0 := by
               refine (show 0 = ((m : ℝ) - 0 + 1) * 0 ↔ 0 = ((m : ℝ) + 1) * 0 by simp only [sub_zero]).mpr ?_
               ring1
@@ -117,85 +117,79 @@ theorem determinant_of_a_linear_matrix (m : ℤ) (hH1 : 0 < m) (P : Matrix (Fins
       -- 3.7. obtain c from IH
       obtain ⟨c, _, s3_7⟩ := hIH
       -- 3.8. proof
-      have s3_8 : ∀ x : ℤ, x ∈ Finset.Icc 1 m → LeanBridges.Functions.valueOf a x ∈ Finset.Icc (1 : ℤ) m := by
+      have s3_8 : ∀ x : ℤ, x ∈ Finset.Icc 1 m → a x ∈ Finset.Icc (1 : ℤ) m := by
         intro x hK7
         have hK7_bounds := Finset.mem_Icc.mp hK7
         -- 3.8.1. mun:permutation-value n := m, σ := a, from K7, 3.5
         exact (Parley.Items.Stdlib.Matrices.mun_permutation_value (n := m) (le_of_lt hH1) (σ := a) s3_5.1 (x := x) hK7)
-      set p : ℤ → ℝ := fun x : ℤ => LeanBridges.Matrices.entry P x (LeanBridges.Functions.valueOf a x) with hD2
-      set q : ℤ → ℝ := fun x : ℤ => LeanBridges.Matrices.entry Q x (LeanBridges.Functions.valueOf a x) with hD3
-      -- 3.9. membership, from D2
-      -- 3.10. mun:function-into, from 3.9
-      -- 3.11. membership, from D3
-      -- 3.12. mun:function-into, from 3.11
-      -- 3.13. thm:product-of-linear-factors, from 3.10, 3.12
-      have s3_13 : ∃ g : ℤ → ℝ, Set.MapsTo g (Set.Icc (0 : ℤ) m : Set ℤ) (Set.univ : Set ℝ) ∧ (∀ t : ℝ, (∏ x ∈ Finset.Icc (1 : ℤ) m, (t * p x - q x : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (g k * t ^ k.toNat : ℝ))) := by exact (Parley.Stdlib.Polynomials.ProductOfLinearFactors.product_of_linear_factors (m := m) (le_of_lt hH1) (p := p) (q := q))
-      -- 3.14. obtain g from line 3.13
-      obtain ⟨g, _, s3_14⟩ := s3_13
-      -- 3.15. mun:sign n := m, σ := a, from 3.5
-      set d : ℤ → ℝ := fun k : ℤ => c k + (LeanBridges.Functions.sgn a : ℝ) * g k with hD4
-      -- 3.16. membership, from D4, 3.7, 3.14, 3.15
-      -- 3.17. mun:function-into, from 3.16
-      -- 3.18. proof
-      have s3_18 : ∀ t : ℝ, (∑ᶠ τ ∈ (Y ∪ ({a} : Set (↥((Set.Icc (1 : ℤ) m : Set ℤ)) → ℤ))), ((LeanBridges.Functions.sgn τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℝ)) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (d k * t ^ k.toNat : ℝ)) := by
+      set p : ℤ → ℝ := fun x : ℤ => LeanBridges.Matrices.entry P x (a x) with hD2
+      set q : ℤ → ℝ := fun x : ℤ => LeanBridges.Matrices.entry Q x (a x) with hD3
+      -- 3.9. thm:product-of-linear-factors
+      have s3_9 : ∃ g : ℤ → ℝ, Set.MapsTo g (Set.Icc (0 : ℤ) m : Set ℤ) (Set.univ : Set ℝ) ∧ (∀ t : ℝ, (∏ x ∈ Finset.Icc (1 : ℤ) m, (t * p x - q x : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (g k * t ^ k.toNat : ℝ))) := by exact (Parley.Stdlib.Polynomials.ProductOfLinearFactors.product_of_linear_factors (m := m) (le_of_lt hH1) (p := p) (q := q))
+      -- 3.10. obtain g from line 3.9
+      obtain ⟨g, _, s3_10⟩ := s3_9
+      -- 3.11. mun:sign n := m, σ := a, from 3.5
+      set d : ℤ → ℝ := fun k : ℤ => c k + (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ) * g k with hD4
+      -- 3.12. membership, from D4, 3.7, 3.10, 3.11
+      -- 3.13. mun:function-into, from 3.12
+      -- 3.14. proof
+      have s3_14 : ∀ t : ℝ, (∑ᶠ τ ∈ (Y ∪ ({a} : Set (ℤ → ℤ))), ((LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (τ x) : ℝ)) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (d k * t ^ k.toNat : ℝ)) := by
         intro t
-        -- 3.18.1. instantiate t := t in line 3.7
-        have s3_18_1 : (∑ᶠ τ ∈ Y, ((LeanBridges.Functions.sgn τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℝ)) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ)) := by exact (s3_7 t)
-        -- 3.18.2. instantiate t := t in line 3.14
-        have s3_18_2 : (∏ x ∈ Finset.Icc (1 : ℤ) m, (t * p x - q x : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (g k * t ^ k.toNat : ℝ)) := by exact (s3_14 t)
-        -- 3.18.3. proof
-        have s3_18_3 : ∀ x : ℤ, x ∈ Finset.Icc 1 m → LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf a x) = t * p x - q x := by
+        -- 3.14.1. instantiate t := t in line 3.7
+        have s3_14_1 : (∑ᶠ τ ∈ Y, ((LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (τ x) : ℝ)) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ)) := by exact (s3_7 t)
+        -- 3.14.2. instantiate t := t in line 3.10
+        have s3_14_2 : (∏ x ∈ Finset.Icc (1 : ℤ) m, (t * p x - q x : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (g k * t ^ k.toNat : ℝ)) := by exact (s3_10 t)
+        -- 3.14.3. proof
+        have s3_14_3 : ∀ x : ℤ, x ∈ Finset.Icc 1 m → LeanBridges.Matrices.entry (t • P - Q) x (a x) = t * p x - q x := by
           intro x hK9
           have hK9_bounds := Finset.mem_Icc.mp hK9
-          -- 3.18.3.1. instantiate x := x in line 3.8, from K9
-          have s3_18_3_1 : LeanBridges.Functions.valueOf a x ∈ Finset.Icc (1 : ℤ) m := by exact (s3_8 x hK9)
-          -- 3.18.3.2. D2, from K9
-          have s3_18_3_2 : p x = LeanBridges.Matrices.entry P x (LeanBridges.Functions.valueOf a x) := by simp (disch := omega) only [hD2]
-          -- 3.18.3.3. D3, from K9
-          have s3_18_3_3 : q x = LeanBridges.Matrices.entry Q x (LeanBridges.Functions.valueOf a x) := by simp (disch := omega) only [hD3]
-          -- 3.18.3.4. calculation
-          calc LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf a x) = t * LeanBridges.Matrices.entry P x (LeanBridges.Functions.valueOf a x) - LeanBridges.Matrices.entry Q x (LeanBridges.Functions.valueOf a x) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_combination (n := m) hH1 (m := m) hH1 (c := t) (X := P) (Y := Q) (i := x) hK9 (j := LeanBridges.Functions.valueOf a x) s3_18_3_1)
-            _ = t * p x - LeanBridges.Matrices.entry Q x (LeanBridges.Functions.valueOf a x) := congrArg (fun u : ℝ => t * u - LeanBridges.Matrices.entry Q x (LeanBridges.Functions.valueOf a x)) s3_18_3_2.symm
-            _ = t * p x - q x := congrArg (fun u : ℝ => t * p x - u) s3_18_3_3.symm
-        -- 3.18.4. instantiate t := t in line 2
-        have s3_18_4 : ∀ τ ∈ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ), True := by intro τ h_τ; exact (s2 t τ h_τ)
-        -- 3.18.5. mun:product-termwise a := 1, b := m, from 3.18.3
-        have s3_18_5 : (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf a x) : ℝ)) = (∏ x ∈ Finset.Icc (1 : ℤ) m, (t * p x - q x : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_product_termwise (t := (fun x : ℤ => LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf a x))) (u := (fun x : ℤ => t * p x - q x)) (X := Set.univ) (Z := Set.univ) (Y := Set.univ) (W := Set.univ) (a := (1 : ℤ)) (b := m) s3_18_3 (Set.mapsTo_univ _ _) (Set.mapsTo_univ _ _))
-        -- 3.18.6. mun:sum-scaled a := 0, b := m, c := sgn(a), from 3.15
-        have s3_18_6 : (LeanBridges.Functions.sgn a : ℝ) * (∑ k ∈ Finset.Icc (0 : ℤ) m, (g k * t ^ k.toNat : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Functions.sgn a : ℝ) * (g k * t ^ k.toNat) : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_scaled (t := (fun k : ℤ => g k * t ^ k.toNat)) (a := (0 : ℤ)) (b := m) (c := (LeanBridges.Functions.sgn a : ℝ)))
-        -- 3.18.7. proof
-        have s3_18_7 : ∀ k : ℤ, k ∈ Finset.Icc 0 m → c k * t ^ k.toNat + (LeanBridges.Functions.sgn a : ℝ) * (g k * t ^ k.toNat) = d k * t ^ k.toNat := by
+          -- 3.14.3.1. instantiate x := x in line 3.8, from K9
+          have s3_14_3_1 : a x ∈ Finset.Icc (1 : ℤ) m := by exact (s3_8 x hK9)
+          -- 3.14.3.2. D2, from K9
+          have s3_14_3_2 : p x = LeanBridges.Matrices.entry P x (a x) := by simp (disch := omega) only [hD2]
+          -- 3.14.3.3. D3, from K9
+          have s3_14_3_3 : q x = LeanBridges.Matrices.entry Q x (a x) := by simp (disch := omega) only [hD3]
+          -- 3.14.3.4. calculation
+          calc LeanBridges.Matrices.entry (t • P - Q) x (a x) = t * LeanBridges.Matrices.entry P x (a x) - LeanBridges.Matrices.entry Q x (a x) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_combination (n := m) hH1 (m := m) hH1 (c := t) (X := P) (Y := Q) (i := x) hK9 (j := a x) s3_14_3_1)
+            _ = t * p x - LeanBridges.Matrices.entry Q x (a x) := congrArg (fun u : ℝ => t * u - LeanBridges.Matrices.entry Q x (a x)) s3_14_3_2.symm
+            _ = t * p x - q x := congrArg (fun u : ℝ => t * p x - u) s3_14_3_3.symm
+        -- 3.14.4. instantiate t := t in line 2
+        have s3_14_4 : ∀ τ ∈ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ), True := by intro τ h_τ; exact (s2 t τ h_τ)
+        -- 3.14.5. mun:product-termwise a := 1, b := m, from 3.14.3
+        have s3_14_5 : (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (a x) : ℝ)) = (∏ x ∈ Finset.Icc (1 : ℤ) m, (t * p x - q x : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_product_termwise (t := (fun x : ℤ => LeanBridges.Matrices.entry (t • P - Q) x (a x))) (u := (fun x : ℤ => t * p x - q x)) (X := Set.univ) (Z := Set.univ) (Y := Set.univ) (W := Set.univ) (a := (1 : ℤ)) (b := m) s3_14_3 (Set.mapsTo_univ _ _) (Set.mapsTo_univ _ _))
+        -- 3.14.6. mun:sum-scaled a := 0, b := m, c := sgn(a), from 3.11
+        have s3_14_6 : (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ) * (∑ k ∈ Finset.Icc (0 : ℤ) m, (g k * t ^ k.toNat : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ) * (g k * t ^ k.toNat) : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_scaled (t := (fun k : ℤ => g k * t ^ k.toNat)) (a := (0 : ℤ)) (b := m) (c := (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ)))
+        -- 3.14.7. proof
+        have s3_14_7 : ∀ k : ℤ, k ∈ Finset.Icc 0 m → c k * t ^ k.toNat + (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ) * (g k * t ^ k.toNat) = d k * t ^ k.toNat := by
           intro k hK10
           have hK10_bounds := Finset.mem_Icc.mp hK10
-          -- 3.18.7.1. D4, from K10
-          have s3_18_7_1 : d k = c k + (LeanBridges.Functions.sgn a : ℝ) * g k := by simp (disch := omega) only [hD4]
-          -- 3.18.7.2. calculation
-          calc c k * t ^ k.toNat + (LeanBridges.Functions.sgn a : ℝ) * (g k * t ^ k.toNat) = (c k + (LeanBridges.Functions.sgn a : ℝ) * g k) * t ^ k.toNat := by ring1
-            _ = d k * t ^ k.toNat := congrArg (fun u : ℝ => u * t ^ k.toNat) s3_18_7_1.symm
-        -- 3.18.8. proof
+          -- 3.14.7.1. D4, from K10
+          have s3_14_7_1 : d k = c k + (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ) * g k := by simp (disch := omega) only [hD4]
+          -- 3.14.7.2. calculation
+          calc c k * t ^ k.toNat + (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ) * (g k * t ^ k.toNat) = (c k + (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ) * g k) * t ^ k.toNat := by ring1
+            _ = d k * t ^ k.toNat := congrArg (fun u : ℝ => u * t ^ k.toNat) s3_14_7_1.symm
+        -- 3.14.8. proof
         -- what this block shows, Lean's types give
-        -- 3.18.9. calculation
-        calc (∑ᶠ τ ∈ (Y ∪ ({a} : Set (↥((Set.Icc (1 : ℤ) m : Set ℤ)) → ℤ))), ((LeanBridges.Functions.sgn τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℝ)) : ℝ)) = (∑ᶠ τ ∈ Y, ((LeanBridges.Functions.sgn τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℝ)) : ℝ)) + (LeanBridges.Functions.sgn a : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf a x) : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_add_one (t := (fun τ : ↥((Set.Icc (1 : ℤ) m : Set ℤ)) → ℤ => (LeanBridges.Functions.sgn τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℝ)))) (X := LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)) (Y := Y) (a := a) hK s3_6 s3_5.1 s3_5.2)
-          _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ)) + (LeanBridges.Functions.sgn a : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf a x) : ℝ)) := congrArg (fun u : ℝ => u + (LeanBridges.Functions.sgn a : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf a x) : ℝ))) s3_18_1
-          _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ)) + (LeanBridges.Functions.sgn a : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (t * p x - q x : ℝ)) := congrArg (fun u : ℝ => (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ)) + (LeanBridges.Functions.sgn a : ℝ) * u) s3_18_5
-          _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ)) + (LeanBridges.Functions.sgn a : ℝ) * (∑ k ∈ Finset.Icc (0 : ℤ) m, (g k * t ^ k.toNat : ℝ)) := congrArg (fun u : ℝ => (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ)) + (LeanBridges.Functions.sgn a : ℝ) * u) s3_18_2
-          _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ)) + (∑ k ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Functions.sgn a : ℝ) * (g k * t ^ k.toNat) : ℝ)) := congrArg (fun u : ℝ => (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ)) + u) s3_18_6
-          _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat + (LeanBridges.Functions.sgn a : ℝ) * (g k * t ^ k.toNat) : ℝ)) := by
-              have hI : (∑ d ∈ Finset.Icc (0 : ℤ) m, (c d * t ^ d.toNat + (LeanBridges.Functions.sgn a : ℝ) * (g d * t ^ d.toNat) : ℝ)) = (∑ d ∈ Finset.Icc (0 : ℤ) m, (c d * t ^ d.toNat : ℝ)) + (∑ d ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Functions.sgn a : ℝ) * (g d * t ^ d.toNat) : ℝ)) := by exact ((Parley.Items.Stdlib.Sums.mun_sum_add (t := (fun k : ℤ => c k * t ^ k.toNat)) (u := (fun k : ℤ => (LeanBridges.Functions.sgn a : ℝ) * (g k * t ^ k.toNat))) (a := (0 : ℤ)) (b := m)))
-              exact hI.symm
-          _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (d k * t ^ k.toNat : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => c k * t ^ k.toNat + (LeanBridges.Functions.sgn a : ℝ) * (g k * t ^ k.toNat))) (u := (fun k : ℤ => d k * t ^ k.toNat)) (a := (0 : ℤ)) (b := m) s3_18_7)
-      -- 3.19. exhibit, from 3.17, 3.18
-      exact ⟨d, Set.mapsTo_univ _ _, s3_18⟩
+        -- 3.14.9. calculation
+        calc (∑ᶠ τ ∈ (Y ∪ ({a} : Set (ℤ → ℤ))), ((LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (τ x) : ℝ)) : ℝ)) = (∑ᶠ τ ∈ Y, ((LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (τ x) : ℝ)) : ℝ)) + (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (a x) : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_add_one (t := (fun τ : ℤ → ℤ => (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (τ x) : ℝ)))) (X := LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)) (Y := Y) (a := a) hK s3_6 s3_5.1 s3_5.2)
+          _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ)) + (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (a x) : ℝ)) := congrArg (fun u : ℝ => u + (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (a x) : ℝ))) s3_14_1
+          _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ)) + (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (t * p x - q x : ℝ)) := congrArg (fun u : ℝ => (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ)) + (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ) * u) s3_14_5
+          _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ)) + (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ) * (∑ k ∈ Finset.Icc (0 : ℤ) m, (g k * t ^ k.toNat : ℝ)) := congrArg (fun u : ℝ => (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ)) + (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ) * u) s3_14_2
+          _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ)) + (∑ k ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ) * (g k * t ^ k.toNat) : ℝ)) := congrArg (fun u : ℝ => (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ)) + u) s3_14_6
+          _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat + (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ) * (g k * t ^ k.toNat) : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_add (t := (fun k : ℤ => c k * t ^ k.toNat)) (u := (fun k : ℤ => (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ) * (g k * t ^ k.toNat))) (a := (0 : ℤ)) (b := m)).symm
+          _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (d k * t ^ k.toNat : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => c k * t ^ k.toNat + (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ) * (g k * t ^ k.toNat))) (u := (fun k : ℤ => d k * t ^ k.toNat)) (a := (0 : ℤ)) (b := m) s3_14_7)
+      -- 3.15. exhibit, from 3.13, 3.14
+      exact ⟨d, Set.mapsTo_univ _ _, s3_14⟩
   -- 4. instantiate Y := the permutations of {1, …, m} in line 3
-  have r255_1 : LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ) ⊆ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)))
-  have s4 : ∃ c : ℤ → ℝ, Set.MapsTo c (Set.Icc (0 : ℤ) m : Set ℤ) (Set.univ : Set ℝ) ∧ (∀ t : ℝ, (∑ᶠ τ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ((LeanBridges.Functions.sgn τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℝ)) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ))) := by exact (s3 (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)) r255_1)
+  have r241_1 : LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ) ⊆ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)))
+  have s4 : ∃ c : ℤ → ℝ, Set.MapsTo c (Set.Icc (0 : ℤ) m : Set ℤ) (Set.univ : Set ℝ) ∧ (∀ t : ℝ, (∑ᶠ τ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ((LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (τ x) : ℝ)) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ))) := by exact (s3 (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)) r241_1)
   -- 5. obtain c from line 4
   obtain ⟨c, _, s5⟩ := s4
   -- 6. proof
   have s6 : ∀ t : ℝ, Matrix.det (t • P - Q) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ)) := by
     intro t
     -- 6.1. calculation
-    calc Matrix.det (t • P - Q) = (∑ᶠ τ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ((LeanBridges.Functions.sgn τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℝ)) : ℝ)) := by exact (Parley.Items.Stdlib.Matrices.def_determinant (n := m) hH1 (A := t • P - Q))
+    calc Matrix.det (t • P - Q) = (∑ᶠ τ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ((LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (τ x) : ℝ)) : ℝ)) := by exact (Parley.Items.Stdlib.Matrices.def_determinant (n := m) hH1 (A := t • P - Q))
       _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ)) := by exact (s5 t)
   -- 7. exhibit, from 5, 6
   exact ⟨c, Set.mapsTo_univ _ _, s6⟩

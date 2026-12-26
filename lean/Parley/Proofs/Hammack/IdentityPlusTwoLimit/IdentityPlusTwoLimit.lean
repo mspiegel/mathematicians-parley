@@ -6,10 +6,9 @@ public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Set.Defs
-public import Mathlib.Data.Set.Operations
 public import Mathlib.Order.Basic
-public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Finset.Defs
+public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
@@ -23,13 +22,10 @@ public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.SetNotationForOrder
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
-public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Functions
+public import Parley.Items.Stdlib.Limits
 public import Parley.Items.Stdlib.Numbers
-public import Parley.Items.Stdlib.Sets
+public import Parley.Stdlib.Limits.PuncturedIntervalReal
 
 /-! Written from proofs/hammack/identity-plus-two-limit.proof by parley build lean. -/
 
@@ -38,13 +34,13 @@ public section
 namespace Parley.Proofs.Hammack.IdentityPlusTwoLimit.IdentityPlusTwoLimit
 
 theorem identity_plus_two_limit (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = x + 2) :
-    Filter.Tendsto f (nhdsWithin 0 ((Set.univ : Set ℝ) \ {0})) (nhds 2) := by
+    (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (0 - δ) (0 + δ) : Set ℝ) \ ({(0 : ℝ)} : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - 0) ∧ abs (x - 0) < δ → abs (f x - 2) < ε))) := by
   -- the theorem. proof
-  have hG : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, x ≠ 0 ∧ abs x < δ → abs (f x - 2) < ε)) := by
+  have hG : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (0 - δ) (0 + δ) : Set ℝ) \ ({(0 : ℝ)} : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs x ∧ abs x < δ → abs (f x - 2) < ε)) := by
     intro ε
     intro hA1
     -- 1. proof
-    have s1 : ∀ x : ℝ, x ≠ 0 ∧ abs x < ε → abs (f x - 2) < ε := by
+    have s1 : ∀ x : ℝ, 0 < abs x ∧ abs x < ε → abs (f x - 2) < ε := by
       intro x
       intro hA2
       -- 1.1. instantiate x := x in H2
@@ -63,10 +59,11 @@ theorem identity_plus_two_limit (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = x + 
       have s1_7 : 2 - ε < f x ∧ f x < 2 + ε := ⟨s1_4, s1_6⟩
       -- 1.8. mun:abs-difference-lt x := f(x), c := 2, δ := ε, from 1.7
       exact ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := f x) (c := (2 : ℝ)) (δ := ε))).mpr ⟨s1_7.1, s1_7.2⟩
-    -- 2. exhibit, from A1, 1
-    exact ⟨ε, ⟨hA1, s1⟩⟩
-  -- the suffices line. def:limit-at D := ℝ, c := 0, L := 2, from G
-  have r12_1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
-  exact ((Parley.Items.Stdlib.Calculus.def_limit_at (f := f) (D := (Set.univ : Set ℝ)) r12_1 (c := (0 : ℝ)) (L := (2 : ℝ)))).mpr (by simpa only [gt_iff_lt, Set.mem_univ, forall_const, sub_zero] using hG)
+    -- 2. mun:punctured-interval-real a := 0, δ := ε
+    have s2 : (Set.Ioo (0 - ε) (0 + ε) : Set ℝ) \ ({(0 : ℝ)} : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Stdlib.Limits.PuncturedIntervalReal.punctured_interval_real (f := f) (a := (0 : ℝ)) (δ := ε))
+    -- 3. exhibit, from A1, 1, 2
+    exact ⟨ε, ⟨⟨hA1, s2⟩, s1⟩⟩
+  -- the suffices line. def:limit a := 0, L := 2, from G
+  exact by simpa only [sub_zero] using hG
 
 end Parley.Proofs.Hammack.IdentityPlusTwoLimit.IdentityPlusTwoLimit

@@ -1,3 +1,6 @@
+import mundane theorem    stdlib/numbers/nat-minus-one
+import mundane theorem    stdlib/numbers/abs-bounds
+import mundane theorem    stdlib/numbers/abs-difference-le
 import mundane theorem    stdlib/counting/finite-part
 import definition         stdlib/sets/difference
 import mundane theorem    stdlib/sets/subset-self
@@ -59,7 +62,7 @@ mundane theorem product-integer-terms
           mun:product-add-one, from K, 1.3, 1.4
 
     1.6.  t(a) ∈ ℤ
-          mun:function-value f := t, D := X, E := ℤ, x := a, from H3, 1.3
+          mun:function-value f := t, D := X, E := ℤ, x := a, from 1.3
 
     1.7.  ∏(x ∈ Y ∪ {a}) t(x) ∈ ℤ
           membership, from IH, 1.5, 1.6
@@ -92,12 +95,12 @@ mundane theorem product-constant
     2.1.  ∏(x ∈ ∅) c = 1
           mun:product-empty
 
-    2.2.  c^0 = 1
+    2.2.  c⁰ = 1
           algebra
 
     2.3.  c^|∅| = 1
           substitute
-            c^0 = 1        2.2
+            c⁰ = 1         2.2
             c^|∅| = 1      mun:card-empty
           requires |∅| = 0: mun:card-empty
 
@@ -354,3 +357,233 @@ mundane theorem range-or-outside
 
     3.4.  n < a or n ∈ {a, …, b} or b < n
           mun:or-left P := n < a or n ∈ {a, …, b}, Q := b < n, from 3.3
+
+theorem sum-of-steps-to-the-next
+  note        Counted from 0, the sum of u(k) over the later ends is the sum
+              over the earlier ends less u(0) and with u(m + 1) more.
+  let m ∈ ℕ₀                                                          (H1)
+  let u : {0, …, m + 1} → ℝ                                           (H2)
+  then Σ(k = 1 to m + 1) (u(k) − u(k − 1)) = u(m + 1) − u(0)
+
+1.  For all k ∈ {1, …, m + 1}, u(k) ∈ ℝ.
+    proof
+    let k ∈ {1, …, m + 1}                                             (K1)
+
+    1.1.  1 ≤ k and k ≤ m + 1
+          mun:range-bounds, from K1
+
+    1.2.  k ∈ {0, …, m + 1}
+          def:range-between, from 1.1
+          requires 0 ≤ k: inequalities, from 1.1
+
+    1.3.  u(k) ∈ ℝ
+          membership, from H2, 1.2
+
+2.  For all k ∈ {1, …, m + 1}, u(k − 1) ∈ ℝ.
+    proof
+    let k ∈ {1, …, m + 1}                                             (K2)
+
+    2.1.  1 ≤ k and k ≤ m + 1
+          mun:range-bounds, from K2
+
+    2.2.  k − 1 ∈ {0, …, m + 1}
+          def:range-between
+          requires 0 ≤ k − 1: inequalities, from 2.1
+          requires k − 1 ≤ m + 1: inequalities, from 2.1
+
+    2.3.  u(k − 1) ∈ ℝ
+          membership, from H2, 2.2
+
+3.  For all k ∈ {0, …, m}, u(k) ∈ ℝ.
+    proof
+    let k ∈ {0, …, m}                                                 (K3)
+
+    3.1.  0 ≤ k and k ≤ m
+          mun:range-bounds, from K3
+
+    3.2.  k ∈ {0, …, m + 1}
+          def:range-between, from 3.1
+          requires k ≤ m + 1: inequalities, from 3.1
+
+    3.3.  u(k) ∈ ℝ
+          membership, from H2, 3.2
+
+4.  m + 1 ∈ {0, …, m + 1}
+    def:range-between
+    requires 0 ≤ m + 1: inequalities, from H1
+    requires m + 1 ≤ m + 1: inequalities
+
+5.  0 ∈ {0, …, m + 1}
+    def:range-between
+    requires 0 ≤ m + 1: inequalities, from H1
+
+6.  Σ(k = 0 to m) u(k) = Σ(k = 1 to m + 1) u(k − 1)
+    mun:sum-shift a := 0, b := m, c := 1, t := u, from 3
+
+7.  Σ(k = 0 to m + 1) u(k) = Σ(k = 0 to m) u(k) + u(m + 1)
+    mun:sum-last n := m, t := u
+
+8.  Σ(k = 0 to m + 1) u(k) = u(0) + Σ(k = 1 to m + 1) u(k)
+    mun:sum-first n := m + 1, t := u
+
+9.  Σ(k = 1 to m + 1) (u(k) − u(k − 1)) = u(m + 1) − u(0)
+    calculation
+      Σ(k = 1 to m + 1) (u(k) − u(k − 1)) = Σ(k = 1 to m + 1) u(k) − Σ(k = 1 to m + 1) u(k − 1)      mun:sum-difference a := 1, b := m + 1, from 1, 2
+                                          = Σ(k = 1 to m + 1) u(k) − Σ(k = 0 to m) u(k)              substitute line 6
+                                          = u(m + 1) − u(0)                                          algebra, from 7, 8
+    requires Σ(k = 1 to m + 1) u(k) ∈ ℝ: mun:sum-real a := 1, b := m + 1, from 1
+    requires Σ(k = 0 to m) u(k) ∈ ℝ: mun:sum-real a := 0, b := m, from 3
+    requires u(0) ∈ ℝ: from H2, 5
+    requires u(m + 1) ∈ ℝ: from H2, 4
+
+theorem sum-of-steps
+  note        The steps from u(0) to u(1), and so on up to u(n), add up to the
+              whole way from u(0) to u(n).
+  let n ∈ ℕ                                                           (H1)
+  let u : {0, …, n} → ℝ                                               (H2)
+  then Σ(k = 1 to n) (u(k) − u(k − 1)) = u(n) − u(0)
+
+1.  n − 1 ∈ ℕ₀
+    mun:nat-minus-one
+
+2.  n = n − 1 + 1
+    algebra
+
+3.  There is m ∈ ℕ₀ with n = m + 1.
+    exhibit, from 1, 2
+
+4.  m ∈ ℕ₀. n = m + 1.
+    obtain m from line 3
+
+5.  u : {0, …, m + 1} → ℝ
+    substitute n = m + 1 (line 4) into H2
+
+6.  Σ(k = 1 to m + 1) (u(k) − u(k − 1)) = u(m + 1) − u(0)
+    thm:sum-of-steps-to-the-next, from 5
+
+7.  Σ(k = 1 to n) (u(k) − u(k − 1)) = u(n) − u(0)
+    substitute n = m + 1 (line 4) into line 6
+
+theorem sum-abs-at-most
+  note        A sum whose every term is at most another's in size is at most
+              the other sum in size.
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let t : {a, …, b} → ℝ                                               (H3)
+  let u : {a, …, b} → ℝ                                               (H4)
+  assume for all k ∈ {a, …, b}, |t(k)| ≤ u(k)                         (H5)
+  then |Σ(k = a to b) t(k)| ≤ Σ(k = a to b) u(k)
+
+1.  For all k ∈ {a, …, b}, t(k) ≤ u(k).
+    proof
+    let k ∈ {a, …, b}                                                 (K1)
+
+    1.1.  |t(k)| ≤ u(k)
+          instantiate k := k in H5, from K1
+
+    1.2.  t(k) ≤ |t(k)|
+          mun:abs-bounds x := t(k)
+          requires t(k) ∈ ℝ: from H3, K1
+
+    1.3.  t(k) ≤ u(k)
+          transitivity, from 1.1, 1.2
+          requires t(k) ∈ ℝ: from H3, K1
+          requires u(k) ∈ ℝ: from H4, K1
+
+2.  For all k ∈ {a, …, b}, (−1)·u(k) ≤ t(k).
+    proof
+    let k ∈ {a, …, b}                                                 (K2)
+
+    2.1.  |t(k)| ≤ u(k)
+          instantiate k := k in H5, from K2
+
+    2.2.  −t(k) ≤ |t(k)|
+          mun:abs-bounds x := t(k)
+          requires t(k) ∈ ℝ: from H3, K2
+
+    2.3.  −t(k) ≤ u(k)
+          transitivity, from 2.1, 2.2
+          requires t(k) ∈ ℝ: from H3, K2
+          requires u(k) ∈ ℝ: from H4, K2
+
+    2.4.  (−1)·u(k) ≤ t(k)
+          inequalities
+            −t(k) ≤ u(k)              2.3
+            t(k) ≥ (−1)·u(k)          multiplying by −1
+            (−1)·u(k) ≤ t(k)          restate
+          requires t(k) ∈ ℝ: from H3, K2
+          requires u(k) ∈ ℝ: from H4, K2
+
+3.  For all k ∈ {a, …, b}, (−1)·u(k) ∈ ℝ.
+    proof
+    let k ∈ {a, …, b}                                                 (K3)
+
+    3.1.  (−1)·u(k) ∈ ℝ
+          membership, from H4, K3
+
+4.  Σ(k = a to b) t(k) ≤ Σ(k = a to b) u(k)
+    mun:sum-le, from 1
+
+5.  Σ(k = a to b) (−1)·u(k) ≤ Σ(k = a to b) t(k)
+    mun:sum-le t := (k ∈ {a, …, b} ↦ (−1)·u(k)), u := t, from 2
+    requires (k ∈ {a, …, b} ↦ (−1)·u(k)) : {a, …, b} → ℝ: mun:function-into, from 3
+
+6.  (−1)·Σ(k = a to b) u(k) = Σ(k = a to b) (−1)·u(k)
+    mun:sum-scaled c := −1, t := u
+
+7.  0 − Σ(k = a to b) u(k) ≤ Σ(k = a to b) t(k)
+    calculation
+      0 − Σ(k = a to b) u(k) = (−1)·Σ(k = a to b) u(k)      algebra
+                             = Σ(k = a to b) (−1)·u(k)      6
+                             ≤ Σ(k = a to b) t(k)           5
+
+8.  Σ(k = a to b) t(k) ≤ 0 + Σ(k = a to b) u(k)
+    inequalities, from 4
+
+9.  |Σ(k = a to b) t(k) − 0| ≤ Σ(k = a to b) u(k)
+    mun:abs-difference-le x := Σ(k = a to b) t(k), c := 0, δ := Σ(k = a to b) u(k), from 7, 8
+
+10. Σ(k = a to b) t(k) − 0 = Σ(k = a to b) t(k)
+    algebra
+
+11. |Σ(k = a to b) t(k)| ≤ Σ(k = a to b) u(k)
+    substitute Σ(k = a to b) t(k) − 0 = Σ(k = a to b) t(k) (line 10) into line 9
+
+mundane theorem step-ends
+  note        The k-th step of n goes from k − 1 to k, both counted from 0.
+  let n ∈ ℕ                                                           (H1)
+  let k ∈ {1, …, n}                                                   (H2)
+  then k ∈ {0, …, n}. k − 1 ∈ {0, …, n}.
+
+1.  1 ≤ k and k ≤ n
+    mun:range-bounds, from H2
+
+2.  k ∈ {0, …, n}
+    def:range-between, from 1
+    requires 0 ≤ k: inequalities, from 1
+
+3.  k − 1 ∈ {0, …, n}
+    def:range-between
+    requires 0 ≤ k − 1: inequalities, from 1
+    requires k − 1 ≤ n: inequalities, from 1
+
+4.  k ∈ {0, …, n}. k − 1 ∈ {0, …, n}.
+    join 2, 3
+
+mundane theorem first-and-last
+  note        A division of n steps has a 0-th point and an n-th.
+  let n ∈ ℕ                                                           (H1)
+  then 0 ∈ {0, …, n}. n ∈ {0, …, n}.
+
+1.  0 ≤ n
+    inequalities, from H1
+
+2.  0 ∈ {0, …, n}
+    def:range-between, from 1
+
+3.  n ∈ {0, …, n}
+    def:range-between, from 1
+    requires n ≤ n: inequalities
+
+4.  0 ∈ {0, …, n}. n ∈ {0, …, n}.
+    join 2, 3

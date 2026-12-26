@@ -1,5 +1,6 @@
-import theorem            stdlib/calculus/monotone-limit
-import theorem            stdlib/calculus/limit-at-most
+import definition         stdlib/sequences/sequence-limit
+import theorem            stdlib/sequences/monotone-limit
+import theorem            stdlib/sequences/limit-at-most
 import mundane theorem    stdlib/functions/function-into
 
 define u(n) := 1/n, for n ∈ ℕ                                         (D0)
@@ -11,13 +12,13 @@ theorem a-limit-of-a-map
   assume For all n ∈ ℕ, u(n) ≤ u(n + 1).                              (H1)
   assume For all n ∈ ℕ, u(n) ≤ 1.                                     (H2)
   assume For all n ∈ ℕ, u(n) ∈ ℝ.                                     (H3)
-  then there is L ∈ ℝ with u(n) → L as n → ∞
+  then there is L ∈ ℝ with lim(n → ∞) u(n) = L
 
-1.  L ∈ ℝ. u(n) → L as n → ∞.
+1.  L ∈ ℝ. lim(n → ∞) u(n) = L.
     obtain L: thm:monotone-limit x := (n ∈ ℕ ↦ u(n)), B := 1, from H1, H2
     requires (n ∈ ℕ ↦ u(n)) : ℕ → ℝ: mun:function-into, from H3
 
-2.  There is L ∈ ℝ with u(n) → L as n → ∞.
+2.  There is L ∈ ℝ with lim(n → ∞) u(n) = L.
     exhibit, from 1
 
 theorem a-late-bound-over-another-letter
@@ -25,7 +26,7 @@ theorem a-late-bound-over-another-letter
               its limit is: each hypothesis binds a letter of its own.
   let L ∈ ℝ                                                           (H1)
   i ranges over ℕ
-  assume u(n) → L as n → ∞                                            (H2)
+  assume lim(n → ∞) u(n) = L                                          (H2)
   assume For all i ≥ 1, u(i) ≤ 1.                                     (H3)
   assume For all n ∈ ℕ, u(n) ∈ ℝ.                                     (H4)
   then L ≤ 1
@@ -38,7 +39,7 @@ theorem a-late-bound-of-a-letter
   let y : ℕ → ℝ                                                       (H1)
   let L ∈ ℝ                                                           (H2)
   i ranges over ℕ
-  assume y(n) → L as n → ∞                                            (H3)
+  assume lim(n → ∞) y(n) = L                                          (H3)
   assume For all i ≥ 1, y(i) ≤ 1.                                     (H4)
   then L ≤ 1
 

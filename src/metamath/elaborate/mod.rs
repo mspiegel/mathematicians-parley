@@ -241,6 +241,9 @@ enum How {
     Named(Method),
     /// A define, cited by its label.
     Define,
+    /// A symbol a define gives by recursion, cited by the define's label,
+    /// whose value the checker recorded (`CheckedTheorem::recursion_steps`).
+    SymbolValue,
     TakeDefinition,
     Reading(Way),
     UnfoldEquation,
@@ -594,6 +597,9 @@ enum Toward {
     /// An equation claimed the other way round, turned back
     /// (`turned_proof`).
     Turned,
+    /// The claim with an equation inside it turned round, where the record
+    /// places it (`Meeting::turns`).
+    TurnedInside,
     /// The claim in the other form the record notes (`rules::OTHER_FORMS`),
     /// carried back by the row of its family.
     OtherForm(&'static rules::SaidOtherwise),

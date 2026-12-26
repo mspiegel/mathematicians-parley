@@ -50,7 +50,7 @@ theorem power_above_one (A : ℝ) (hH2 : 1 < A) (n : ℤ) (hH3 : 0 < n) :
       have s2 : 1 ≤ A ^ k.toNat := by linarith only [hIH]
       -- 3. inequalities, from H2
       have s3 : 0 < A := by linarith only [hH2]
-      -- 4. mun:multiply-le x := 1, y := A^k, c := A, from 2, 3
+      -- 4. mun:multiply-le x := 1, y := Aᵏ, c := A, from 2, 3
       have s4 : A * 1 ≤ A * A ^ k.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := (1 : ℝ)) (y := A ^ k.toNat) (c := A) s2 s3)
       -- 5. inequalities
       have s5 : A ≤ A * A ^ k.toNat := by linarith only [(show A ≤ A * A ^ k.toNat by simpa only [mul_one] using s4)]

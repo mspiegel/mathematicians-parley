@@ -47,7 +47,7 @@ impl<'a> Elaborator<'a> {
     /// would go under a binder whose letter the scope spells: the lemma that
     /// carries a change under a binder keeps its letter apart from the
     /// scope. Each side's letter at `place` is moved to one nothing holds,
-    /// closed (`renaming` for a statement, `class_alpha` for a class), the
+    /// closed, with the letters bound inside it (`rebound_proof`), the
     /// two are walked there, and the result is moved back.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn over_spare_letter(
@@ -113,20 +113,8 @@ impl<'a> Elaborator<'a> {
             self.binding.remove(&v);
         }
         let walked = take!(walked?);
-        let (there, back) = if wff {
-            (
-                self.renaming(given, &moved)?,
-                self.renaming(&moved_want, want)?,
-            )
-        } else {
-            (
-                self.class_alpha(given, &moved)?,
-                self.class_alpha(&moved_want, want)?,
-            )
-        };
-        let (Some(there), Some(back)) = (there, back) else {
-            return Ok(Route::no("the binder is not renamed apart from the scope"));
-        };
+        let there = take!(self.rebound_proof(given, &moved)?);
+        let back = take!(self.rebound_proof(&moved_want, want)?);
         let join = if wff { "wb" } else { "wceq" };
         let (a, b) = (self.rpn(given), self.rpn(&moved));
         let (c, d) = (self.rpn(&moved_want), self.rpn(want));
@@ -192,7 +180,8 @@ impl<'a> Elaborator<'a> {
         // are both moved to one letter nothing holds and walked there; two
         // that differ in their letters alone are a renaming, which the leaf
         // takes.
-        if let Some(place) = lookup(rules::LETTER_PLACE, &label) {
+        let spare = rules::binder(&label).filter(|b| b.over_spare_letter);
+        if let Some(place) = spare.and_then(|b| b.letter) {
             let letters =
                 |t: &Rpn| t.alone().filter(|n| self.is_setvar(&self.float_of(n)));
             if g[place] != w[place]
@@ -291,40 +280,16 @@ impl<'a> Elaborator<'a> {
                 &[&moved, &made],
             )));
         }
-        // An integral's integrand is carried under its letter's membership
-        // of [a, b], the integral running forward (`gditgeq3d`): the
-        // integral sees its integrand only between its ends, and a define
-        // read at the letter is its rule only inside its domain.
-        if label == "cdit" && g[..3] == w[..3] && g[3] != w[3] {
-            let kids = given.children();
-            let (name, low, high, body) =
-                (g[0].clone(), g[1].clone(), g[2].clone(), &kids[3]);
-            if name.alone().is_some_and(|n| scope.has(n)) {
-                return self
-                    .over_spare_letter(given, want, 0, scope, facts, step, leaf);
-            }
-            let forward = t!(low, high, "cle", "wbr");
-            let ordered = match self.held(facts, &forward, scope)? {
-                Some(p) => p,
-                None => take!(self.prove_numeral(&forward, scope, facts)?),
-            };
-            let member = t!(name, "cv", t!(low, high, "cicc", "co"), "wcel");
-            let other = want.children()[3].clone();
-            let made = self.frames_kept(|me| {
-                let (inner, lifted) = me.widen(scope, facts, &member, None);
-                me.congruence(body, &other, &inner, &lifted, step, leaf)
-            })?;
-            let made = take!(made);
-            return Ok(Built(self.b.ap(
-                "gditgeq3d",
-                &binds! {"ph" => scope, "A" => &low, "B" => &high, "S" => self.rpn(body),
-                "T" => self.rpn(&other), "x" => &name},
-                &[&ordered, &made],
-            )));
-        }
-        // A set-builder's condition is carried the same way, under its
-        // letter's membership of the domain.
-        if label == "crab" && g[1] == w[1] && g[2] == w[2] && g[0] != w[0] {
+        // A set-builder's condition, or a description's, is carried the
+        // same way, under its letter's membership of the domain.
+        let described = match label.as_str() {
+            "crab" => Some("rabbidva"),
+            "crio" => Some("riotabidva"),
+            _ => None,
+        };
+        if let Some(lemma) =
+            described.filter(|_| g[1] == w[1] && g[2] == w[2] && g[0] != w[0])
+        {
             let kids = given.children();
             let (body, name, runs) = (&kids[0], g[1].clone(), g[2].clone());
             if name.alone().is_some_and(|n| scope.has(n)) {
@@ -342,10 +307,24 @@ impl<'a> Elaborator<'a> {
             })?;
             let made = take!(made);
             return Ok(Built(self.b.ap(
-                "rabbidva",
+                lemma,
                 &binds! {"ph" => scope, "ps" => self.rpn(body), "ch" => self.rpn(&other), "x" => &name, "A" => &runs},
                 &[&made],
             )));
+        }
+        // A map whose domain changes, its rule changing with it or a domain
+        // spelling its letter (`domain_holding`): `mpteq12dv` keeps the
+        // letter apart from the scope, so it is carried over a spare where
+        // the scope spells it, as a line in scope writing f′ spells the
+        // letter of f′'s map.
+        if label == "cmpt"
+            && g[0] == w[0]
+            && g[1] != w[1]
+            && g[0].alone().is_some_and(|n| {
+                scope.has(n) && (g[2] != w[2] || g[1].has(n) || w[1].has(n))
+            })
+        {
+            return self.over_spare_letter(given, want, 0, scope, facts, step, leaf);
         }
         // A map's rule is carried the same way, under its letter's
         // membership of the domain (`mpteq2dva`): a map applied inside a
@@ -568,7 +547,7 @@ impl<'a> Elaborator<'a> {
         };
         // The lemmas that carry a change under a binder keep its letter
         // apart from the scope.
-        if lookup(rules::BOUND, &label).is_some()
+        if rules::binder(&label).is_some_and(|b| b.renamed_by_parts)
             && g.len() >= 2
             && g[1].alone().is_some_and(|n| scope.has(n))
         {

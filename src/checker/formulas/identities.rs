@@ -18,8 +18,8 @@
 
 use super::super::citations;
 use super::super::record::{
-    Cited, DroppedIn, Exhibit, IdentityDropped, Instantiated, NotZero, ObtainedPart,
-    ReadWithout, Restated, Substituted, SuppliedBy, Unfolded,
+    Chain, Cited, DefineAt, DroppedIn, Exhibit, IdentityDropped, Instantiated, NotZero,
+    ObtainedPart, ReadWithout, Restated, Substituted, Supplied, SuppliedBy, Unfolded,
 };
 use super::*;
 use crate::citing::{self, filled, under_claim_binders};
@@ -91,6 +91,10 @@ struct Dropping {
     read: DroppedIn,
     formula: Node,
     drops: Vec<DroppedAt>,
+    /// Whether the reason met the formula as it is written, no element
+    /// dropped (`met_as_written`): what a drop leaves is then recorded where
+    /// it is shown a number, and owed by nothing where it is not.
+    as_written: bool,
 }
 
 impl Dropping {
@@ -101,6 +105,7 @@ impl Dropping {
             read,
             formula,
             drops,
+            as_written: false,
         }
     }
 }
@@ -197,8 +202,9 @@ impl IdentitiesRead {
             read.extend(requires_read(step, known));
         }
         read.extend(rows_read(thm, step, known));
-        read.extend(chain_ends_read(thm, step, known));
+        read.extend(chain_read(thm, step, known));
         read.extend(meetings.links_read(thm, step, known));
+        read.extend(meetings.defines_read(thm, step, known));
         let met = MetAt {
             reason: step.just.line,
             restated: step.just.line,
@@ -216,7 +222,7 @@ impl IdentitiesRead {
         self.ask(&whole, step.just.line, read, known, library);
         self.ask_obtained(step, obtained, known, library);
         self.ask_ended(thm, step, known, library);
-        let carried = row_reasons(step, &thm.path);
+        let carried = row_reasons(step, &thm.path, known.rows_met());
         let reasons = step
             .requires
             .iter()
@@ -259,8 +265,9 @@ impl IdentitiesRead {
 /// Whether `step`, read as `restate` of the lines it cites with no
 /// requires line, meets them by dropping an identity element whose
 /// leftover nothing says once is a number, so that the walk would refuse
-/// it (`identities_read`). Such a step is written with a method that takes
-/// a requires line.
+/// it (`identities_read`), or by reading a map at a value nothing it names
+/// says is in the map's domain (`citations::map_domains_unsaid`). Such a
+/// step is written with a method that takes a requires line.
 pub fn restate_refused(step: &Step, known: &Known, library: &Library) -> bool {
     let mut as_restate = step.clone();
     as_restate.just.head = Head::Method(Method::Restate);
@@ -268,6 +275,9 @@ pub fn restate_refused(step: &Step, known: &Known, library: &Library) -> bool {
     let Some(restated) = citations::restated_by(&as_restate, known, library) else {
         return false;
     };
+    if !citations::map_domains_unsaid(&as_restate, known, library).is_empty() {
+        return true;
+    }
     let line = step.just.line;
     let meetings = Meetings {
         instantiated: IndexMap::new(),
@@ -277,6 +287,8 @@ pub fn restate_refused(step: &Step, known: &Known, library: &Library) -> bool {
         exhibited: IndexMap::new(),
         obtained: IndexMap::new(),
         links: LinkPlaces::default(),
+        define_links: IndexMap::new(),
+        chains: IndexMap::new(),
     };
     let met = MetAt {
         reason: line,
@@ -312,6 +324,14 @@ struct Meetings {
     /// Each calculation link citing a line, where it stands in that line
     /// and how the two met, by the link's line (`link_places`).
     links: LinkPlaces,
+    /// How the sides of each equation a step or a link citing a define
+    /// claims meet, by the step's reason line or the link's line
+    /// (`define_link_meetings`).
+    define_links: IndexMap<usize, Option<Meeting>>,
+    /// Each `transitivity` step's chain, by the step's reason line
+    /// (`relations::transitivity_links`), whose links citing a define say
+    /// how their sides met (`ChainLink::define_met`).
+    chains: IndexMap<usize, Chain>,
 }
 
 /// Where a reason's meetings are recorded, and what it claims: a step's
@@ -338,6 +358,8 @@ impl Meetings {
             exhibited: citations::exhibit_values(thm, library, known),
             obtained: citations::obtained_parts(thm, library, known).parts,
             links: link_places(thm, library, known),
+            define_links: define_link_meetings(thm, known),
+            chains: relations::transitivity_links(thm, known, library),
         }
     }
 
@@ -363,6 +385,50 @@ impl Meetings {
                 let read = DroppedIn::LinkLine { line, cited };
                 out.extend(met_drops(read, tree, changes, known.ctx));
             }
+        }
+        out
+    }
+
+    /// What `step` drops where the sides of an equation citing a define
+    /// meet, the define read out (`DroppedIn::DefineEquation`): the step's
+    /// claim where its reason is a define, each calculation link citing
+    /// one, and each link of its `transitivity` chain citing one, each side
+    /// as written.
+    fn defines_read(&self, thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
+        let mut equations: Vec<(usize, Node)> = Vec::new();
+        if step.just.head == Head::Define {
+            if let Some(claim) = known.whole_as_written(&step.claim) {
+                equations.push((step.just.line, claim));
+            }
+        }
+        for link in chain_links(&step.just, &thm.path) {
+            if let Some(claim) = link.claim(known) {
+                equations.push((link.line.line, claim));
+            }
+        }
+        let mut out = Vec::new();
+        for (line, claim) in &equations {
+            let Some(Some(met)) = self.define_links.get(line) else {
+                continue;
+            };
+            let at = DefineAt {
+                line: *line,
+                in_chain: None,
+            };
+            out.extend(define_equation_drops(at, claim, met, known));
+        }
+        // A `transitivity` chain's link citing a define, the equation it
+        // makes between its neighbours (`ChainLink::define_met`).
+        let links = self.chains.get(&step.just.line).map(|c| &c.links);
+        for (index, link) in links.into_iter().flatten().enumerate() {
+            let Some(met) = &link.define_met else {
+                continue;
+            };
+            let at = DefineAt {
+                line: step.just.line,
+                in_chain: Some(index),
+            };
+            out.extend(define_equation_drops(at, &link.said, met, known));
         }
         out
     }
@@ -455,6 +521,26 @@ impl Meetings {
                 &inst.meeting.second,
                 ctx,
             ));
+            for (index, c) in inst.conditions.iter().enumerate() {
+                let read = |line| DroppedIn::Condition { index, line };
+                out.extend(supplied_drops(
+                    read,
+                    &c.read,
+                    &c.by,
+                    c.meeting.as_ref(),
+                    ctx,
+                ));
+            }
+            for (index, g) in inst.guards.iter().enumerate() {
+                let read = |line| DroppedIn::Guard { index, line };
+                out.extend(supplied_drops(
+                    read,
+                    &g.read,
+                    &g.by,
+                    g.meeting.as_ref(),
+                    ctx,
+                ));
+            }
         }
         let stated = match self.restated.get(&at.restated) {
             Some(Restated::Stated {
@@ -497,6 +583,27 @@ impl Meetings {
     }
 }
 
+/// What `met`, the meeting of `claim`'s sides with a define read out, drops
+/// from each side as written (`DroppedIn::DefineEquation`).
+fn define_equation_drops(
+    at: DefineAt,
+    claim: &Node,
+    met: &Meeting,
+    known: &Known,
+) -> Vec<Dropping> {
+    let Some(EquationSides { left, right }) = equation_sides(claim) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for (tree, changes, right) in
+        [(left, &met.first, false), (right, &met.second, true)]
+    {
+        let read = DroppedIn::DefineEquation { at, right };
+        out.extend(met_drops(read, tree, changes, known.ctx));
+    }
+    out
+}
+
 /// What a substitution makes: its equation's one side put into what it
 /// starts from at the places it records, as `citations::put_found` made it
 /// before meeting the claim.
@@ -509,6 +616,25 @@ fn made_by(sub: &Substituted) -> Node {
         false => right,
     };
     matching::put_at_places(&sub.start, &sub.put.places, now)
+}
+
+/// What dropping identity elements let a line meet what an instantiation
+/// asks, `asked`: from the asked fact, and from the line's as it writes it,
+/// each named by `read`, given whether it is the line's. Empty where no
+/// line writes what supplies it.
+fn supplied_drops(
+    read: impl Fn(bool) -> DroppedIn,
+    asked: &Node,
+    by: &SuppliedBy,
+    meeting: Option<&Meeting>,
+    ctx: &Context,
+) -> Vec<Dropping> {
+    let (Some(meeting), SuppliedBy::Line(at)) = (meeting, by) else {
+        return Vec::new();
+    };
+    let mut out = met_drops(read(false), asked, &meeting.first, ctx);
+    out.extend(met_drops(read(true), &at.written, &meeting.second, ctx));
+    out
 }
 
 /// What a meeting drops from one of its trees (`met_by`): each fact read
@@ -525,6 +651,7 @@ fn met_drops(
             read: read.clone(),
             formula: used.fact,
             drops: used.drops,
+            as_written: false,
         })
         .collect()
 }
@@ -614,6 +741,7 @@ fn add_handed_back(read: &mut Vec<Dropping>, reason: &Step, known: &Known) {
             read: DroppedIn::Fact,
             formula: used.fact,
             drops: used.drops,
+            as_written: false,
         });
     }
 }
@@ -638,13 +766,22 @@ fn reason_read(
         if bare {
             out.push(Dropping::of(DroppedIn::Claim, read.claimed.clone(), known));
         }
-        out.extend(lines_read(at, &read, known));
+        let mut lines = lines_read(at, &read, known);
+        if let (false, Some(cited)) = (bare, cited) {
+            for d in &mut lines {
+                d.as_written = matches!(&d.read, DroppedIn::Cited { line } if line_met_as_written(cited, line));
+            }
+        }
+        out.extend(lines);
     }
     if let Some(cited) = cited {
         let binding = cited.binding_with_written();
         for (index, supplied) in cited.supplied.iter().enumerate() {
             let asked = filled(&supplied.want, &binding, known.ctx);
-            out.push(Dropping::of(DroppedIn::Hypothesis { index }, asked, known));
+            out.push(Dropping {
+                as_written: met_as_written(supplied),
+                ..Dropping::of(DroppedIn::Hypothesis { index }, asked, known)
+            });
         }
         // Where each sentence the citation takes met the claim, what that
         // dropped from either: `C(0 − 0, 0)` met with `C(0, 0)`.
@@ -688,6 +825,27 @@ fn reason_read(
         }
     }
     out
+}
+
+/// Whether one line the citation names says the hypothesis, and the two met
+/// with no identity element dropped from either: "for all x ∈ ℝ, w(x) =
+/// v(x) − 1·s(x)" cited of a theorem that assumes it so.
+fn met_as_written(supplied: &Supplied) -> bool {
+    matches!(supplied.by, SuppliedBy::Line(_) | SuppliedBy::SaidOnce(_))
+        && supplied
+            .meeting
+            .as_ref()
+            .is_some_and(|m| !m.drops_identity())
+}
+
+/// Whether all the citation takes from the line `line` names is hypotheses
+/// it says as they are written (`met_as_written`).
+fn line_met_as_written(cited: &Cited, line: &str) -> bool {
+    let names = |by: &SuppliedBy| matches!(by, SuppliedBy::Line(at) if at.line == line);
+    let mut says = cited.supplied.iter().filter(|s| names(&s.by)).peekable();
+    says.peek().is_some()
+        && says.all(met_as_written)
+        && !cited.firsts.iter().flatten().any(|first| names(&first.by))
 }
 
 /// The facts of `parts` in order, each witness's membership then its
@@ -762,7 +920,7 @@ fn rows_read(thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
             }
         }
     }
-    if let Some(Ok(rows)) = substitute_rows(&step.just, &thm.path) {
+    if let Some(Ok(rows)) = substitute_rows(&step.just, &thm.path, known.rows_met()) {
         let trees: Vec<Option<Node>> = rows.iter().map(|r| read(&r.formula)).collect();
         let mut drops: Vec<Vec<DroppedAt>> = vec![Vec::new(); rows.len()];
         for i in 1..rows.len() {
@@ -782,6 +940,7 @@ fn rows_read(thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
                     read: DroppedIn::Row { line: row.line },
                     formula,
                     drops,
+                    as_written: false,
                 });
             }
         }
@@ -830,9 +989,11 @@ fn ended_read(thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
 }
 
 /// What a `transitivity` step drops where its chain's ends meet its
-/// claim's sides (`relations::chain_ends_met`): `n·1` of a chain from
-/// `n·1 ≤ n·n` read as the claim's `n`.
-fn chain_ends_read(thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
+/// claim's sides (`relations::chain_ends_met`), `n·1` of a chain from
+/// `n·1 ≤ n·n` read as the claim's `n`, and where each link of it meets the
+/// one before (`relations::faced`), `c/1` of `b ≤ c/1` read as the `c` of
+/// `c ≤ d`.
+fn chain_read(thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
     if !step.just.head.is(Method::Transitivity) {
         return Vec::new();
     }
@@ -849,6 +1010,22 @@ fn chain_ends_read(thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
             (&end.end, &end.meeting.second, false),
         ] {
             let read = DroppedIn::ChainEnd { last, claim };
+            out.extend(met_drops(read, tree, changes, known.ctx));
+        }
+    }
+    let Ok(chain) = relations::faced(thm, step, &links, known) else {
+        return out;
+    };
+    for (i, met) in chain.windows(2).enumerate() {
+        let (left, right) = (&met[0].right, &met[1].left);
+        let Some(joint) = known.alike_how(left, right) else {
+            continue;
+        };
+        for (tree, changes, before) in
+            [(left, &joint.first, true), (right, &joint.second, false)]
+        {
+            let link = i + 1;
+            let read = DroppedIn::ChainJoint { link, before };
             out.extend(met_drops(read, tree, changes, known.ctx));
         }
     }
@@ -1033,8 +1210,12 @@ impl IdentitiesRead {
             if quotients.is_empty() {
                 continue;
             }
-            let bound =
-                methods_membership::bound_systems(&d.formula, known.ctx, &letters);
+            let bound = methods_membership::bound_systems(
+                &d.formula,
+                known.ctx,
+                &letters,
+                &held.facts,
+            );
             let more =
                 relations::nonzero_bound_in(at, &quotients, &bound, known, library);
             let parts = self.divided.entry(line).or_default();
@@ -1061,11 +1242,16 @@ impl IdentitiesRead {
             read,
             formula,
             drops,
+            as_written,
         } in read
         {
             let mut given = given();
-            let bound =
-                methods_membership::bound_systems(&formula, known.ctx, &given.letters);
+            let bound = methods_membership::bound_systems(
+                &formula,
+                known.ctx,
+                &given.letters,
+                given.facts,
+            );
             given.letters.extend(bound);
             let mut asked: Vec<(Node, Option<methods_membership::Shown>)> = Vec::new();
             let mut shown_drops = Vec::new();
@@ -1081,17 +1267,31 @@ impl IdentitiesRead {
                         }
                     };
                 let Some(shown) = shown else {
-                    if let (false, Some(refusal)) = (refused, refusal) {
+                    if let (false, false, Some(refusal)) =
+                        (as_written, refused, refusal)
+                    {
                         refused = true;
                         self.unshown.push(refusal(&d.left));
                     }
                     continue;
                 };
+                let bound_inside = methods_membership::bound_inside(
+                    &formula,
+                    &d.left,
+                    known.ctx,
+                    given.facts,
+                );
                 shown_drops.push(IdentityDropped {
+                    bound: matching::letters_bound_around(
+                        &formula,
+                        &d.at,
+                        &known.env.g.binders(),
+                    ),
                     at: d.at,
                     dropped: d.dropped,
                     left: d.left,
                     shown,
+                    bound_inside,
                 });
             }
             if !shown_drops.is_empty() {
@@ -1124,6 +1324,7 @@ impl IdentitiesRead {
                 read: DroppedIn::Fact,
                 formula: used.fact,
                 drops: used.drops,
+                as_written: false,
             })
             .collect();
         let Some(first) = thm.steps.first().filter(|_| !read.is_empty()) else {

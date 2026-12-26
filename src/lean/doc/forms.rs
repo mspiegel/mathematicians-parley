@@ -7,14 +7,17 @@
 //! another. Any other parting, a sentence the item says otherwise than the
 //! line, is no question of form and is not reported.
 
+use super::super::sets::{is_same_function, is_univ};
 use std::collections::{BTreeMap, BTreeSet};
 use std::mem;
 
 use indexmap::IndexMap;
 
-use super::term::{Arg, BoundForm, CountForm, LeanType, Op, Term, TermKind};
+use super::bridges::BridgeModule;
+use super::term::{Arg, BoundForm, CountForm, LeanType, Op, Source, Term, TermKind};
 use crate::lean::casts;
 use crate::lean::casts::NUMERAL_CASTS;
+use crate::lean::sets::SAME_FUNCTION;
 use crate::lean::templates::Num;
 
 /// One place two statements write a term in different forms.
@@ -399,6 +402,49 @@ pub fn cast_unit_lemmas(term: &Term) -> Vec<&'static str> {
     out
 }
 
+/// The term with each intersection that is one of its two sets taken as that
+/// set, everywhere, as `simp only` with the lemmas put in `by` takes it:
+/// `D ∩ D` by `Set.inter_self`, and `D ∩ Set.univ` by `Set.inter_univ`. The
+/// writer writes the domain of functions combined at each point as the
+/// common part of theirs (`Writer::the_domain`), and an item's function
+/// letter by the set its `let` types it on, so the two write one set two
+/// ways where the functions combined share a domain, or one is on all of ℝ.
+fn with_intersections_dropped(term: &Term, by: &mut Vec<&'static str>) -> Term {
+    let mut out = term.clone();
+    for child in out.children_mut() {
+        *child = with_intersections_dropped(child, by);
+    }
+    let TermKind::Infix { op, lhs, rhs } = &out.kind else {
+        return out;
+    };
+    if op.symbol != "∩" {
+        return out;
+    }
+    let (kept, lemma) = if bare(lhs).text() == bare(rhs).text() {
+        (lhs, "Set.inter_self")
+    } else if is_univ(bare(rhs)) {
+        (lhs, "Set.inter_univ")
+    } else if is_univ(bare(lhs)) {
+        (rhs, "Set.univ_inter")
+    } else {
+        return out;
+    };
+    if !by.contains(&lemma) {
+        by.push(lemma);
+    }
+    bare(kept).clone()
+}
+
+/// The lemmas that make the two one term by taking each `D ∩ D` and `D ∩
+/// Set.univ` in them as `D`, where they are one so, as Lean compares terms:
+/// `(0 : ℝ)` and a `0` of ℝ are one, however each is printed. None where
+/// they are not, or hold no such intersection.
+pub fn one_once_intersected(a: &Term, b: &Term) -> Option<Vec<&'static str>> {
+    let mut by = Vec::new();
+    let [a, b] = [a, b].map(|t| with_intersections_dropped(t, &mut by));
+    (!by.is_empty() && one_term_once_set(&a, &b, &Values::new())).then_some(by)
+}
+
 /// The term with each identity element the rewrites `lemmas` drop taken
 /// out, everywhere, as `simp only` with them takes it: `x - 0` as `x` by
 /// `sub_zero`, `0 + x` as `x` by `zero_add`, and so for `add_zero`,
@@ -712,11 +758,6 @@ pub enum Meets {
     /// types, a line in ℤ for a statement in ℚ, which `exact_mod_cast`
     /// takes up.
     Casts { through: Vec<String>, lift: bool },
-    /// Alike once each integer's `toNat` of a natural number cast up is
-    /// read as that number (`naturals_read`), σ of `((a : ℤ) * (b :
-    /// ℤ)).toNat` as σ of `a * b`, which `exact_mod_cast` reads so by
-    /// `Int.toNat_natCast`.
-    Naturals,
 }
 
 /// The type a statement's relation is stated in, `ℚ` of `(a : ℚ) ≤ b`, its
@@ -782,6 +823,36 @@ pub fn relation_types_apart(a: &Term, b: &Term) -> bool {
     )
 }
 
+/// Whether two statements of one shape state a relation inside them, under
+/// a "for all", an "and" or an "if", in two types: `∀ n, a n ≤ b n` in ℚ
+/// beside it in ℝ, which are written alike and are not one to Lean.
+pub fn relations_inside_apart(a: &Term, b: &Term) -> bool {
+    match (&a.kind, &b.kind) {
+        (TermKind::Paren(a), _) => relations_inside_apart(a, b),
+        (_, TermKind::Paren(b)) => relations_inside_apart(a, b),
+        (TermKind::Not(a), TermKind::Not(b)) => relations_inside_apart(a, b),
+        (
+            TermKind::Quantified { body: a, .. },
+            TermKind::Quantified { body: b, .. },
+        ) => relations_inside_apart(a, b),
+        (
+            TermKind::Infix {
+                op,
+                lhs: a_lhs,
+                rhs: a_rhs,
+            },
+            TermKind::Infix {
+                lhs: b_lhs,
+                rhs: b_rhs,
+                ..
+            },
+        ) if matches!(op.symbol, "∧" | "∨" | "→" | "↔") => {
+            relations_inside_apart(a_lhs, b_lhs) || relations_inside_apart(a_rhs, b_rhs)
+        }
+        _ => relation_types_apart(a, b),
+    }
+}
+
 /// How `given` stands to `line` (`Meets`), each letter of `values` read as
 /// its value; None where they differ in more.
 pub fn meets(given: &Term, line: &Term, values: &Values) -> Option<Meets> {
@@ -801,11 +872,15 @@ pub fn meets(given: &Term, line: &Term, values: &Values) -> Option<Meets> {
         }
         return casts_alike(given_written, line_written, values, true);
     }
+    // Alike as written, they are one to Lean only in one type.
+    let in_one_type = |met: Meets| {
+        (!relations_inside_apart(given_written, line_written)).then_some(met)
+    };
     let (given, line) = (given.untyped(), line.untyped());
     if given == line
         || ascriptions_dropped(given_written) == ascriptions_dropped(line_written)
     {
-        return Some(Meets::Same);
+        return in_one_type(Meets::Same);
     }
     let read = |t: &Term| {
         let unfolded = unfolded(&reduced(&with_values(t, values, 8)));
@@ -813,7 +888,7 @@ pub fn meets(given: &Term, line: &Term, values: &Values) -> Option<Meets> {
     };
     let (given, line) = (read(given_written), read(line_written));
     if given == line {
-        return Some(Meets::Unfolded);
+        return in_one_type(Meets::Unfolded);
     }
     match (&given.kind, &line.kind) {
         (TermKind::Not(a), TermKind::Not(b)) if turned_pair(a, b) => {
@@ -857,9 +932,12 @@ pub fn meets(given: &Term, line: &Term, values: &Values) -> Option<Meets> {
     let ((given_whole, given_changed), (line_whole, line_changed)) =
         (whole(&given), whole(&line));
     if given_changed || line_changed {
+        // Alike with every identity element kept, none is dropped: the 0 − 0
+        // both write of a constant 0.
         let mut used = BTreeSet::new();
-        if identities_dropped(&given_whole, &mut used)
-            == identities_dropped(&line_whole, &mut used)
+        if given_whole == line_whole
+            || identities_dropped(&given_whole, &mut used)
+                == identities_dropped(&line_whole, &mut used)
         {
             return Some(Meets::Universe {
                 rules: universe_rules(given_written, line_written, values, used),
@@ -869,16 +947,6 @@ pub fn meets(given: &Term, line: &Term, values: &Values) -> Option<Meets> {
     }
     casts_alike(given_written, line_written, values, false)
         .or_else(|| casts_opened(given_written, line_written, values))
-        .or_else(|| naturals_alike(given_written, line_written, values))
-}
-
-/// `Meets::Naturals` where the two are alike once each `toNat` of a
-/// natural number cast up is read as that number, and one of them has
-/// such a `toNat`; None otherwise.
-fn naturals_alike(given: &Term, line: &Term, values: &Values) -> Option<Meets> {
-    let (given_read, line_read) = (naturals_read(given), naturals_read(line));
-    let read = given_read != *given || line_read != *line;
-    (read && alike_once_set(&given_read, &line_read, values)).then_some(Meets::Naturals)
 }
 
 /// The rewrites that read the whole of a type away where `given` or `line`
@@ -1395,8 +1463,8 @@ pub fn bound_renamed(term: &Term) -> Term {
 
 /// The term with each letter a binder binds renamed in the order the
 /// binders stand, `∑ j ∈ s, f j` and `∑ k ∈ s, f k` alike: a quantifier's
-/// letter, and the letter a notation binds after its mark, `∑`, `∏`, `∫`,
-/// `∀`, `∃` or a set-builder's `{`.
+/// letter, the letters of a `fun`, and the letter a notation binds after
+/// its mark, `∑`, `∏`, `∀`, `∃` or a set-builder's `{`.
 fn renamed_bound(term: &Term, next: &mut usize) -> Term {
     let fresh = |next: &mut usize| {
         *next += 1;
@@ -1463,6 +1531,28 @@ fn renamed_bound(term: &Term, next: &mut usize) -> Term {
                 ty: term.ty.clone(),
             }
         }
+        // A function whose letters Lean finds the types of, `fun y => …`,
+        // as a `fun y : ℝ => …` is: each letter in order.
+        TermKind::Lambda { letters, body } => {
+            let mut body = (**body).clone();
+            let mut renamed = Vec::with_capacity(letters.len());
+            for letter in letters {
+                let new = fresh(next);
+                let as_new = Term {
+                    kind: TermKind::Letter(new.clone()),
+                    ty: None,
+                };
+                body = substituted(&body, letter, &as_new);
+                renamed.push(new);
+            }
+            Term {
+                kind: TermKind::Lambda {
+                    letters: renamed,
+                    body: Box::new(renamed_bound(&body, next)),
+                },
+                ty: term.ty.clone(),
+            }
+        }
         _ => {
             let mut out = term.clone();
             for c in out.children_mut() {
@@ -1489,8 +1579,9 @@ pub fn casts_dropped(term: &Term) -> Term {
     out.untyped()
 }
 
-/// The term untyped, with no bracket the writer kept and no ascription of
-/// a term to its own type, `(2 : ℝ)` of a real 2: what Lean reads alike.
+/// The term untyped, with no bracket the writer kept or a sum's set would
+/// need, and no ascription of a term to its own type, `(2 : ℝ)` of a real 2:
+/// what Lean reads alike.
 pub fn ascriptions_dropped(term: &Term) -> Term {
     match &term.kind {
         TermKind::Paren(inner) => return ascriptions_dropped(inner),
@@ -1502,6 +1593,15 @@ pub fn ascriptions_dropped(term: &Term) -> Term {
     let mut out = term.clone();
     for c in out.children_mut() {
         *c = ascriptions_dropped(c);
+    }
+    // What brackets the set a sum runs over would need is how it is laid
+    // out: ∅ put for a letter there reads as ∅ written there.
+    if let TermKind::Bound {
+        form: BoundForm::BigOp { need, .. },
+        ..
+    } = &mut out.kind
+    {
+        *need = 0;
     }
     out.untyped()
 }
@@ -1579,20 +1679,39 @@ fn arithmetic_rules(symbol: &str) -> &'static [&'static str] {
     }
 }
 
+/// Whether Lean takes the one statement for the other as it is: alike but
+/// for type ascriptions, or once each letter a `set` names is read as its
+/// value, bound letters renamed.
+pub fn taken_as_is(given: &Term, line: &Term, values: &Values) -> bool {
+    if written_alike(given, line) {
+        return true;
+    }
+    let valued = |t: &Term| {
+        renamed_bound(&unfolded(&reduced(&with_values(t, values, 8))), &mut 0).untyped()
+    };
+    valued(given) == valued(line)
+}
+
+/// Whether the term casts a numeral up to ℝ or ℂ, `((0 : ℤ) : ℝ)`: a cast
+/// Lean does not work out when it compares two terms, as it works out
+/// `(0 : ℤ).toNat`, since the reals' operations are not unfolded.
+pub fn casts_numeral_to_reals(term: &Term) -> bool {
+    term.walk().iter().any(|n| match &n.kind {
+        TermKind::Cast { inner, to } => {
+            matches!(to, LeanType::Num(Num::Real | Num::Complex))
+                && matches!(&bare(inner).kind, TermKind::Numeral(_))
+                && inner.ty.as_ref() != Some(to)
+        }
+        _ => false,
+    })
+}
+
 /// Where the two differ only in how the writer placed their casts: the
 /// `set` equations to rewrite by first, and whether the one is in a
 /// narrower type than the other. None where they are written alike, or
 /// differ in more than casts.
 pub fn casts_differ(given: &Term, line: &Term, values: &Values) -> Option<CastsApart> {
-    if ascriptions_dropped(given) == ascriptions_dropped(line) {
-        return None;
-    }
-    // Alike once each letter a `set` names is read as its value, bound
-    // letters renamed: Lean takes the one for the other as it is.
-    let valued = |t: &Term| {
-        renamed_bound(&unfolded(&reduced(&with_values(t, values, 8))), &mut 0).untyped()
-    };
-    if valued(given) == valued(line) {
+    if taken_as_is(given, line, values) {
         return None;
     }
     let lift = relation_types_apart(given, line);
@@ -1632,8 +1751,8 @@ pub struct CastsApart {
     pub lift: bool,
 }
 
-/// A statement turned round: an equation's sides swapped, a congruence's,
-/// or those of the equation a negation denies.
+/// A statement turned round: an equation's sides swapped, one of functions
+/// on sets among them (`SameFunction`), a congruence's, or those of the equation a negation denies.
 pub fn turned_statement(term: &Term) -> Term {
     match &term.kind {
         TermKind::Paren(inner) => turned_statement(inner),
@@ -1646,8 +1765,21 @@ pub fn turned_statement(term: &Term) -> Term {
             },
             ty: term.ty.clone(),
         },
+        TermKind::App { .. } if is_same_function(term) => same_function_turned(term),
         _ => turned(term),
     }
+}
+
+/// `SameFunction f g A B` turned round, `SameFunction g f B A`, as its
+/// `.symm` states it: each function goes with its own domain.
+fn same_function_turned(term: &Term) -> Term {
+    let mut out = term.clone();
+    if let TermKind::App { args, .. } = &mut out.kind {
+        for pair in args.as_chunks_mut::<2>().0 {
+            pair.swap(0, 1);
+        }
+    }
+    out
 }
 
 /// The statements an "and", an "or", an "if", an "if and only if" or a "not"
@@ -1796,6 +1928,26 @@ pub fn casts_set_letter(term: &Term, values: &Values) -> bool {
             .any(|n| matches!(&n.kind, TermKind::Letter(l) if values.contains_key(l))),
         _ => false,
     })
+}
+
+/// Whether a function a `set` names, read at its argument, casts that
+/// argument whole, a sum or a product of letters or a numeral: `((n + 1 : ℤ)
+/// : ℝ)` of `d (n + 1)` and `((0 : ℤ) : ℝ)` of `d 0`, d a function whose
+/// rule casts its letter.
+pub fn casts_an_argument(term: &Term, values: &Values) -> bool {
+    let compound = |t: &Term| {
+        t.walk().iter().any(|n| match &n.kind {
+            TermKind::Cast { inner, to } => {
+                inner.ty.as_ref() != Some(to)
+                    && matches!(
+                        &bare(inner).kind,
+                        TermKind::Infix { .. } | TermKind::Numeral(_)
+                    )
+            }
+            _ => false,
+        })
+    };
+    !compound(term) && compound(&reduced(&with_values(term, values, 8)))
 }
 
 /// Whether Lean writes the two alike, an ascription of a term to its own
@@ -2301,6 +2453,168 @@ fn filled_by(says: &Term, wanted: &Term) -> bool {
         && xs.into_iter().zip(ys).all(|(x, y)| filled_by(x, y))
 }
 
+/// The functions from X to Y, in the bridges.
+pub const FUNCTIONS_FROM: &str = "LeanBridges.Functions.functions_from";
+
+/// The bridges' function f held to X, `heldTo f X`: the one of a set of
+/// functions on X that f is.
+pub const HELD_TO: &str = "LeanBridges.Functions.heldTo";
+
+/// `heldTo f X`, and what it is applied to where it is, taken apart.
+struct Held<'t> {
+    function: &'t Term,
+    on: &'t Term,
+    applied_to: &'t [Arg],
+}
+
+/// A function held to a set, `heldTo f X` or `heldTo f X x`; None for any
+/// other term.
+fn held(term: &Term) -> Option<Held<'_>> {
+    let TermKind::App { head, args, .. } = &bare(term).kind else {
+        return None;
+    };
+    if let (
+        TermKind::Const(c),
+        [Arg::Explicit(function), Arg::Explicit(on), rest @ ..],
+    ) = (&head.kind, args.as_slice())
+    {
+        return (c.name == HELD_TO).then_some(Held {
+            function,
+            on,
+            applied_to: rest,
+        });
+    }
+    let inner = held(head)?;
+    inner.applied_to.is_empty().then_some(Held {
+        applied_to: args,
+        ..inner
+    })
+}
+
+/// Two functions on one set X, `SameFunction f g X X`, with each side of an
+/// equation of the two as members of the functions on X.
+pub struct HeldEquation<'t> {
+    /// f, and whether the equation writes it held, `heldTo f X`.
+    pub left: (&'t Term, bool),
+    /// g, and whether the equation writes it held.
+    pub right: (&'t Term, bool),
+}
+
+/// `says`, `SameFunction f g X X`, and `wanted`, `f = heldTo g X`, one
+/// equation of functions on X said of functions and of members of a set of
+/// them; None for any other two.
+pub fn held_equation<'t>(says: &'t Term, wanted: &Term) -> Option<HeldEquation<'t>> {
+    let TermKind::App { head, args, .. } = &bare(says).kind else {
+        return None;
+    };
+    let (
+        TermKind::Const(c),
+        [Arg::Explicit(f), Arg::Explicit(g), Arg::Explicit(a), Arg::Explicit(b)],
+    ) = (&head.kind, args.as_slice())
+    else {
+        return None;
+    };
+    let TermKind::Infix { op, lhs, rhs } = &bare(wanted).kind else {
+        return None;
+    };
+    if c.name != SAME_FUNCTION || op.symbol != "=" || !alike(a, b) {
+        return None;
+    }
+    let side = |function: &'t Term, written: &Term| match held(written) {
+        Some(h) if h.applied_to.is_empty() => {
+            (alike(h.function, function) && alike(h.on, a)).then_some((function, true))
+        }
+        _ => alike(function, written).then_some((function, false)),
+    };
+    Some(HeldEquation {
+        left: side(f, lhs)?,
+        right: side(g, rhs)?,
+    })
+}
+
+/// The sets X and Y of `functions_from X Y`; None for any other term.
+fn functions_between(term: &Term) -> Option<[&Term; 2]> {
+    let TermKind::App { head, args, .. } = &bare(term).kind else {
+        return None;
+    };
+    match (&head.kind, args.as_slice()) {
+        (TermKind::Const(c), [Arg::Explicit(from), Arg::Explicit(to)])
+            if c.name == FUNCTIONS_FROM =>
+        {
+            Some([from, to])
+        }
+        _ => None,
+    }
+}
+
+/// The term with each function held to a set read as the function, `heldTo f
+/// X` as f; its membership of the functions from X to Y as Lean says it of
+/// f, `Set.MapsTo f X Y`; and two so held equal as `SameFunction f g X X`:
+/// what the bridge's `reads_held` makes of it. None where it holds no
+/// function so.
+pub fn held_read(term: &Term) -> Option<Term> {
+    term.walk()
+        .into_iter()
+        .any(|t| held(t).is_some())
+        .then(|| functions_unheld(term))
+}
+
+fn functions_unheld(term: &Term) -> Term {
+    if let TermKind::Infix { op, lhs, rhs } = &term.kind {
+        match (op.symbol, held(lhs), held(rhs), functions_between(rhs)) {
+            ("∈", Some(f), _, Some([from, to])) if f.applied_to.is_empty() => {
+                return Term::applied(
+                    "Set.MapsTo",
+                    Source::Mathlib,
+                    [f.function, from, to].map(functions_unheld).to_vec(),
+                    LeanType::Prop,
+                );
+            }
+            ("=", Some(f), Some(g), _)
+                if f.applied_to.is_empty() && g.applied_to.is_empty() =>
+            {
+                return Term::applied(
+                    SAME_FUNCTION,
+                    Source::Bridge(BridgeModule::Functions),
+                    [f.function, g.function, f.on, g.on]
+                        .map(functions_unheld)
+                        .to_vec(),
+                    LeanType::Prop,
+                );
+            }
+            _ => {}
+        }
+    }
+    let mut out = term.clone();
+    if let Some(f) = held(term) {
+        let function = functions_unheld(f.function);
+        if f.applied_to.is_empty() {
+            return function;
+        }
+        out.kind = TermKind::App {
+            head: Box::new(function),
+            args: f.applied_to.to_vec(),
+            explicit: false,
+        };
+        for c in out.children_mut().into_iter().skip(1) {
+            *c = functions_unheld(c);
+        }
+        return out;
+    }
+    for c in out.children_mut() {
+        *c = functions_unheld(c);
+    }
+    out
+}
+
+/// Whether two statements are one once each function held to a set is read
+/// as the function (`held_read`), the one holding more so than the other.
+pub fn alike_once_held(a: &Term, b: &Term) -> bool {
+    let holds = |t: &Term| t.walk().into_iter().filter(|n| held(n).is_some()).count();
+    let read = |t: &Term| held_read(t).unwrap_or_else(|| t.clone());
+    holds(a) != holds(b) && alike(&read(a), &read(b))
+}
+
 /// Whether two terms are one term but for their forms: alike once every
 /// cast, `toNat` and spare bracket is taken off, with a count alike in
 /// either form, bound letters as any others, `{x ∈ V | …}` as `{b ∈ V | …}`,
@@ -2329,6 +2643,8 @@ fn written_alike_but_forms(a: &Term, b: &Term) -> bool {
         (TermKind::Const(x), TermKind::Const(y)) => x == y,
         (TermKind::Infix { op: x, .. }, TermKind::Infix { op: y, .. }) => x == y,
         (TermKind::Count { .. }, TermKind::Count { .. }) => true,
+        // A pair's halves are two terms: f⁽ᵏ⁾ is `p.1`, and its domain `p.2`.
+        (TermKind::Field { field: x, .. }, TermKind::Field { field: y, .. }) => x == y,
         (x, y) => mem::discriminant(x) == mem::discriminant(y),
     };
     let (xs, ys) = (children(&a), children(&b));

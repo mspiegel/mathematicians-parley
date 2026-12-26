@@ -33,7 +33,7 @@ namespace Parley.Tests.Stdlib.Counting.BinomialCoefficient
 theorem binomial_coefficient (n : ℤ) (hH1 : 0 ≤ n) (k : ℤ) (hH3 : k ∈ Finset.Icc (0 : ℤ) n) :
     (LeanBridges.Counting.choose n k : ℚ) = (LeanBridges.Counting.factorial n : ℚ) / ((LeanBridges.Counting.factorial (n - k) : ℚ) * (LeanBridges.Counting.factorial k : ℚ)) := by
   -- 1. def:C, from H3
-  have r93_1 : 0 ≤ n - k := by exact (Parley.Items.Stdlib.Sums.mun_range_difference (a := (0 : ℤ)) (n := n) (k := k) hH3)
+  have r94_1 : 0 ≤ n - k := by exact (Parley.Items.Stdlib.Sums.mun_range_difference (a := (0 : ℤ)) (n := n) (k := k) hH3)
   exact (Parley.Items.Stdlib.Counting.def_C_2 (n := n) hH1 (k := k)) hH3
 
 end Parley.Tests.Stdlib.Counting.BinomialCoefficient

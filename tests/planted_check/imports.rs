@@ -213,14 +213,14 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "cite an axiom as a theorem",
             vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("obtain c: axi:completeness".to_string()), "obtain c: thm:completeness".to_string()),
+                edit("proofs/wiedijk/reals-uncountable.proof", Some("obtain c: axi:completeness".to_string()), "obtain c: thm:completeness".to_string()),
             ],
             "thm:completeness names an axiom",
         ),
         case(
             "cite another proof file's lemma without importing it",
             vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()), "".to_string()),
+                edit("proofs/setmm/bounded-by-square.proof", Some("import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()), "".to_string()),
             ],
             "lem:abs-bounds is neither imported nor a theorem of this file",
         ),
@@ -228,14 +228,14 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "import without saying what is imported",
             vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()), "import proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()),
+                edit("proofs/setmm/bounded-by-square.proof", Some("import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()), "import proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()),
             ],
             "an import says `import <kind> <file>/<name>`",
         ),
         case(
             "import a whole proof file",
             vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()), "import proof proofs/wiedijk/triangle-inequality\n".to_string()),
+                edit("proofs/setmm/bounded-by-square.proof", Some("import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()), "import proof proofs/wiedijk/triangle-inequality\n".to_string()),
             ],
             "import proof: an import says the header of the item it names",
         ),
@@ -324,7 +324,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "import a proof's lemma as a library kind",
             vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()), "import mundane lemma proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()),
+                edit("proofs/setmm/bounded-by-square.proof", Some("import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()), "import mundane lemma proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()),
             ],
             "proofs/wiedijk/triangle-inequality/abs-bounds is a lemma",
         ),
@@ -366,7 +366,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "import the same item twice",
             vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()), "import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\nimport lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()),
+                edit("proofs/setmm/bounded-by-square.proof", Some("import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()), "import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\nimport lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()),
             ],
             "proofs/wiedijk/triangle-inequality/abs-bounds is imported twice",
         ),
@@ -440,7 +440,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "two proof files that import each other",
             vec![
-                edit("proofs/wiedijk/triangle-inequality.proof", Some("lemma abs-bounds\n".to_string()), "import theorem proofs/wiedijk/intermediate-value/intermediate-value\n\nlemma abs-bounds\n".to_string()),
+                edit("proofs/wiedijk/triangle-inequality.proof", Some("lemma abs-bounds\n".to_string()), "import theorem proofs/setmm/bounded-by-square/bounded-by-square\n\nlemma abs-bounds\n".to_string()),
             ],
             "closes a cycle",
         ),
@@ -506,7 +506,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "cite a lemma as a theorem",
             vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("lem:abs-bounds x := f(x₁) − f(c)".to_string()), "thm:abs-bounds x := f(x₁) − f(c)".to_string()),
+                edit("proofs/setmm/bounded-by-square.proof", Some("lem:abs-bounds x := A".to_string()), "thm:abs-bounds x := A".to_string()),
             ],
             "thm:abs-bounds names a lemma",
         ),
@@ -520,7 +520,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "import a lemma as a theorem",
             vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()), "import theorem            proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()),
+                edit("proofs/setmm/bounded-by-square.proof", Some("import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()), "import theorem            proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()),
             ],
             "import theorem proofs/wiedijk/triangle-inequality/abs-bounds: proofs/wiedijk/triangle-inequality/abs-bounds is a lemma; import it as `import lemma proofs/wiedijk/triangle-inequality/abs-bounds`",
         ),

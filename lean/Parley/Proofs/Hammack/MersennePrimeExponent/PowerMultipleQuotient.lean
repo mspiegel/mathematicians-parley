@@ -59,7 +59,7 @@ lemma power_multiple_quotient (d : ℤ) (hH1 : 0 < d) (m : ℤ) (hH2 : 0 < m) :
       have s1_4 : d * (j + 1) = d * j + d := by ring1
       -- 1.5. calculation
       have s1_5 : (2 ^ (d * (j + 1)).toNat : ℤ) = 2 ^ (d * j).toNat * 2 ^ d.toNat := by
-        calc (2 ^ (d * (j + 1)).toNat : ℤ) = 2 ^ (d * j + d).toNat := by (have h := congrArg (fun t : ℤ => 2 ^ t.toNat) s1_4; push_cast at h ⊢; exact_mod_cast h)
+        calc (2 ^ (d * (j + 1)).toNat : ℤ) = 2 ^ (d * j + d).toNat := by (have h := congrArg (fun t : ℤ => ((2 ^ t.toNat) : ℤ)) s1_4; push_cast at h ⊢; exact_mod_cast h)
           _ = 2 ^ (d * j).toNat * 2 ^ d.toNat := by exact (Parley.Proofs.Hammack.MersennePrimeExponent.TwoPowerAdd.two_power_add (a := d * j) (mul_nonneg (le_of_lt hH1) (le_of_lt (lt_of_lt_of_le zero_lt_one hK))) (b := d) (le_of_lt hH1))
       -- 1.6. calculation
       have s1_6 : 2 ^ (d * (j + 1)).toNat - 1 = (2 ^ d.toNat - 1) * (2 ^ d.toNat * q + 1) := by
@@ -73,7 +73,7 @@ lemma power_multiple_quotient (d : ℤ) (hH1 : 0 < d) (m : ℤ) (hH2 : 0 < m) :
       have s1_8 : d + 1 ≥ 1 := by linarith only [hH1]
       -- 1.9. transitivity, from 1.7, 1.8
       have s1_9 : (2 ^ d.toNat : ℤ) ≥ 1 := by exact le_trans s1_8 s1_7
-      -- 1.10. mun:multiply-le x := 1, y := 2^d, c := q, from 1.9
+      -- 1.10. mun:multiply-le x := 1, y := 2ᵈ, c := q, from 1.9
       have r134_1 : q > 0 := by linarith only [s1_3a]
       have s1_10 : q * 1 ≤ q * 2 ^ d.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := (1 : ℤ)) (y := (2 ^ d.toNat : ℤ)) (c := q) s1_9 r134_1)
       -- 1.11. algebra

@@ -1,4 +1,4 @@
-import definition         stdlib/calculus/tends-to
+import definition         stdlib/sequences/sequence-limit
 import theorem            stdlib/numbers/archimedean
 import lemma              proofs/setmm/limit-lemmas/scaled-small
 import definition         stdlib/numbers/abs
@@ -14,7 +14,7 @@ theorem a-over-n-tends-to-zero
   ε ranges over ℝ
   n ranges over ℕ
   let A ∈ ℝ                                                           (H1)
-  then A/n → 0 as n → ∞
+  then lim(n → ∞) A/n = 0
 
 1.  |A| ≥ 0
     mun:abs-nonneg x := A
@@ -79,5 +79,5 @@ theorem a-over-n-tends-to-zero
     4.4.  There exists N ∈ ℕ such that |A/n| < ε for all n ≥ N.
           exhibit, from 4.3
 
-5.  A/n → 0 as n → ∞
-    def:tends-to L := 0, from 4
+5.  lim(n → ∞) A/n = 0
+    def:sequence-limit x := (n ∈ ℕ ↦ A/n), L := 0, from 4

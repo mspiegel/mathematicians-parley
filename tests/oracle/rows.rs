@@ -315,7 +315,16 @@ pub fn transitivity(r: &mut Random, g: &Grammar) -> Drawn {
                 value += BigRational::one();
             }
         }
-        terms.push(valued(r, &p, &value));
+        // A term the chain has not been through: a link back to one, `y = y`
+        // among them, is a line the claim holds without, which the checker
+        // reports.
+        let next = loop {
+            let next = valued(r, &p, &value);
+            if !terms.contains(&next) {
+                break next;
+            }
+        };
+        terms.push(next);
         rels.push(rel);
     }
     let mut header = header();

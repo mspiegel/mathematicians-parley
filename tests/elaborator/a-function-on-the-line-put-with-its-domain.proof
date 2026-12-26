@@ -1,0 +1,42 @@
+import definition         stdlib/derivatives/nth-derivative
+
+theorem a-function-on-the-line-put-with-its-domain
+  note        Lean's f is defined everywhere, and its f⁽⁰⁾ has a domain of its
+              own: the substitution puts the one's domain for the other's
+              where it puts the function.
+  let f : ℝ → ℝ                                                       (H1)
+  let x ∈ ℝ                                                           (H2)
+  assume x ∈ the domain of f and f(x) = 5                             (H3)
+  then x ∈ the domain of f⁽⁰⁾ and f⁽⁰⁾(x) = 5
+
+1.  f⁽⁰⁾ = f
+    def:nth-derivative
+
+2.  x ∈ the domain of f⁽⁰⁾ and f⁽⁰⁾(x) = 5
+    substitute f⁽⁰⁾ = f (line 1) into H3
+
+theorem a-function-put-in-two-sentences
+  note        The claim's two sentences are one conjunction.
+  let f : ℝ → ℝ                                                       (H1)
+  let x ∈ ℝ                                                           (H2)
+  assume x ∈ the domain of f and f(x) = 5                             (H3)
+  then x ∈ the domain of f⁽⁰⁾ and f⁽⁰⁾(x) = 5
+
+1.  f⁽⁰⁾ = f
+    def:nth-derivative
+
+2.  x ∈ the domain of f⁽⁰⁾. f⁽⁰⁾(x) = 5.
+    substitute f⁽⁰⁾ = f (line 1) into H3
+
+theorem a-function-put-in-a-sentence-turned-round
+  note        The second sentence is the line's with its sides turned round.
+  let f : ℝ → ℝ                                                       (H1)
+  let x ∈ ℝ                                                           (H2)
+  assume x ∈ the domain of f and f(x) = 5                             (H3)
+  then x ∈ the domain of f⁽⁰⁾ and 5 = f⁽⁰⁾(x)
+
+1.  f⁽⁰⁾ = f
+    def:nth-derivative
+
+2.  x ∈ the domain of f⁽⁰⁾. 5 = f⁽⁰⁾(x).
+    substitute f⁽⁰⁾ = f (line 1) into H3

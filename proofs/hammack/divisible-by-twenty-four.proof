@@ -5,11 +5,11 @@ import mundane theorem    stdlib/divisibility/divides-sum
 import mundane theorem    stdlib/numbers/exponent-sum
 
 theorem divisible-by-twenty-four
-  note        By induction on n: 5^(2(m + 1)) − 1 is 25·(5^(2m) − 1) + 24, and
+  note        By induction on n: 5²⁽ᵐ⁺¹⁾ − 1 is 25·(5²ᵐ − 1) + 24, and
               24 divides both parts.
   let n ∈ ℕ₀                                                          (H1)
-  then        24 divides 5^(2n) − 1
-  suffices    for all m ∈ ℕ₀, 24 divides 5^(2m) − 1                   (G)
+  then        24 divides 5²ⁿ − 1
+  suffices    for all m ∈ ℕ₀, 24 divides 5²ᵐ − 1                      (G)
               instantiate m := n in G
   by          induction on m starting at 0
 
@@ -27,21 +27,21 @@ assume G is true for m, the induction hypothesis                      (IH)
 3.  2(m + 1) = 2m + 2
     algebra
 
-4.  5^(2(m + 1)) = 5^(2m)·5^2
+4.  5²⁽ᵐ⁺¹⁾ = 5²ᵐ·5²
     calculation
-      5^(2(m + 1)) = 5^(2m + 2)      substitute line 3
-                   = 5^(2m)·5^2      mun:exponent-sum a := 5, m := 2m, n := 2
+      5²⁽ᵐ⁺¹⁾ = 5²ᵐ⁺²      substitute line 3
+                   = 5²ᵐ·5²       mun:exponent-sum a := 5, m := 2m, n := 2
 
-5.  24 divides (5^(2m) − 1)·25
-    mun:divides-multiple e := 24, a := 5^(2m) − 1, x := 25, from IH
+5.  24 divides (5²ᵐ − 1)·25
+    mun:divides-multiple e := 24, a := 5²ᵐ − 1, x := 25, from IH
 
 6.  24 divides 24
     mun:divides-self n := 24
 
-7.  24 divides (5^(2m) − 1)·25 + 24
-    mun:divides-sum d := 24, a := (5^(2m) − 1)·25, b := 24, from 5, 6
+7.  24 divides (5²ᵐ − 1)·25 + 24
+    mun:divides-sum d := 24, a := (5²ᵐ − 1)·25, b := 24, from 5, 6
 
-8.  24 divides 5^(2(m + 1)) − 1
+8.  24 divides 5²⁽ᵐ⁺¹⁾ − 1
     substitute
-      24 divides (5^(2m) − 1)·25 + 24      7
-      24 divides 5^(2(m + 1)) − 1          algebra, from 4
+      24 divides (5²ᵐ − 1)·25 + 24      7
+      24 divides 5²⁽ᵐ⁺¹⁾ − 1          algebra, from 4

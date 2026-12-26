@@ -14,26 +14,30 @@ use indexmap::IndexMap;
 use regex::escape;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::iter;
 use std::ptr;
 use std::rc::Rc;
 
+use super::matcher::binds_somewhere;
 use super::state::{Elaborator, PhraseMeaning, SPARE_VARS};
 use crate::checker::record::Cited;
 use crate::checker::shapes::{ShapeReading, Shapes, WrittenAt};
+use crate::checker::written;
 use crate::corpus::proof::{visible, Visible};
-use crate::corpus::{DefineLine, Intro, Item, RecordKind, ScopeId, Step, Theorem};
+use crate::corpus::{DefineLine, Intro, Item, ScopeId, Step, Theorem};
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::{
     conjoined, filled, made, made_as, template, Sentence, Written,
 };
 use crate::formula::symbol::Symbol;
 use crate::formula::{fits, Binds, Node};
-use crate::matching::{substitute_apart_by, Binding, Defined, Definitions, FxIndexMap};
+use crate::matching::{
+    self, substitute_apart_by, Binding, Defined, Definitions, FxIndexMap,
+};
 use crate::metamath::state;
 use crate::metamath::Kind;
 use crate::notations::{
-    AND, APPLICATION, APPLICATION_TO_SEVERAL, BICONDITIONAL, MEMBERSHIP, NUMERAL,
-    SUBGROUP,
+    AND, APPLICATION, APPLICATION_TO_SEVERAL, MEMBERSHIP, NUMERAL, SUBGROUP,
 };
 use crate::outcome::Checked;
 use crate::rules::NUMERALS;
@@ -50,6 +54,17 @@ pub const CLASS_NAMES: [&str; 26] = [
     "cO", "cP", "cQ", "cR", "cS", "cT", "cU", "cV", "cW", "cX", "cY", "cZ",
 ];
 
+/// What follows a binder's letter in the name its letter takes in a hole
+/// outside the binder's body (`Elaborator::bound_apart`): no page name ends
+/// so, as `·` is multiplication.
+const APART: &str = "·apart";
+
+/// The letter the page writes for `name`: the letter itself where `name` is
+/// the one a binder's letter is moved apart to (`APART`).
+pub(super) fn page_letter(name: &str) -> &str {
+    name.strip_suffix(APART).unwrap_or(name)
+}
+
 /// Whether a hypothesis says a group has a subgroup: `H is a subgroup of G`.
 pub fn is_subgroup(said: &Node) -> bool {
     said.notation() == SUBGROUP
@@ -58,6 +73,26 @@ pub fn is_subgroup(said: &Node) -> bool {
 /// A term already in kernel form, standing in a tree.
 pub fn literal(rpn: &Rpn) -> Node {
     Node::literal(rpn)
+}
+
+/// A phrase a define gives, as the checker read its definition record
+/// (`Elaborator::phrases_read`).
+struct PhraseRead {
+    /// The letters in its slots, in the order the phrase writes them.
+    slots: Vec<Symbol>,
+    /// The meaning, its letters the record's.
+    meaning: Node,
+}
+
+/// The kernel variables a phrase's meaning binds
+/// (`Elaborator::phrase_letters`).
+#[derive(Clone, Default)]
+struct PhraseLetters {
+    /// Each letter the meaning binds, with its variable.
+    own: BTreeMap<Symbol, String>,
+    /// Those variables, and every variable a phrase the meaning writes
+    /// binds, at any depth.
+    within: BTreeSet<String>,
 }
 
 /// `node` with each letter of `own` the kernel variable it gives it: at a
@@ -135,8 +170,7 @@ impl<'a> Elaborator<'a> {
     /// `let x be an element` then says nothing of it: `x = x`, which
     /// introduces x as a hypothesis line does and claims nothing. A function
     /// with a property has both its type and the property: an image under f
-    /// asks the type (`fex`), a one-to-one lemma the property; so has a
-    /// polynomial, its type and that it is one. A part, a function on a
+    /// asks the type (`fex`), a one-to-one lemma the property. A part, a function on a
     /// set, a matrix and a vector say what they assert
     /// (`Introduction::asserted`).
     pub fn hypothesis_node(&self, kind: Intro, body: &Written) -> Checked<Node> {
@@ -164,12 +198,9 @@ impl<'a> Elaborator<'a> {
             }
             Form::FunctionBeing { typed, .. } => {
                 let typed = named(typed)?;
-                let mut being = asserted()?;
-                Ok(both(typed, being.remove(0)))
-            }
-            Form::Polynomial { typed, .. } => {
-                let typed = named(typed)?;
-                Ok(both(typed, asserted()?.remove(0)))
+                // The property, after the type where the two are apart.
+                let being = asserted()?.pop().expect("what `be` says");
+                Ok(both(typed, being))
             }
             Form::Part { .. }
             | Form::FunctionOn { .. }
@@ -364,9 +395,40 @@ impl<'a> Elaborator<'a> {
             .slots
             .iter()
             .copied()
-            .zip(node.children().iter().cloned())
+            .zip(node.children().iter().map(|c| self.function_as_map(c)))
             .collect();
         Some(substitute_apart_by(&said.meaning, &put, &self.g.binders()))
+    }
+
+    /// The map a definition from outside the theorem says a function is,
+    /// each argument over its domain.
+    fn defined_as_map(&self, rule: &matching::Rule) -> Node {
+        let pattern = match rule.params.len() {
+            1 => "the map sending _ ∈ _ to _",
+            _ => "the map sending _ ∈ _, _ ∈ _ to _",
+        };
+        let mut held = Vec::new();
+        for p in &rule.read {
+            held.push(p.name.clone());
+            held.push(p.domain.clone());
+        }
+        held.push(rule.body.clone());
+        made_as(self.g, pattern, held).expect("the map notations")
+    }
+
+    /// What fills a phrase's slot, a function a definition from outside the
+    /// theorem gives written as its map. A phrase about q, "lim(x → c) q(x)
+    /// = L", applies q where nothing yet says the argument is in q's
+    /// domain, so its meaning holds the map applied, and not q's rule at the
+    /// argument.
+    fn function_as_map(&self, slot: &Node) -> Node {
+        if !slot.is_name() {
+            return slot.clone();
+        }
+        match self.from_outside.get(slot.text().as_str()) {
+            Some(Defined::Rule(rule)) => self.defined_as_map(rule),
+            _ => slot.clone(),
+        }
     }
 
     /// The kernel variables the meanings of the phrases the theorem meets
@@ -389,13 +451,25 @@ impl<'a> Elaborator<'a> {
                     Defined::Term(node) => node,
                     Defined::Rule(rule) => &rule.body,
                 });
-            let written: BTreeSet<NotationId> = self
+            let nodes: Vec<Node> = self
                 .checked
                 .page
                 .entries()
                 .map(|(_, node)| node)
                 .chain(defined)
                 .flat_map(|node| node.walk())
+                .collect();
+            // A symbol given by recursion is written as its function, whose
+            // rules' values write their phrases with it (`symbol_function`).
+            let symbols = &self.library_read.symbol_recursions;
+            let in_rules: Vec<Node> = nodes
+                .iter()
+                .filter_map(|n| symbols.get(n.notation_name().as_ref()))
+                .flat_map(|s| s.values.iter().flat_map(|v| v.walk()))
+                .collect();
+            let written: BTreeSet<NotationId> = nodes
+                .iter()
+                .chain(&in_rules)
                 .map(|n| n.notation())
                 .collect();
             table
@@ -411,11 +485,24 @@ impl<'a> Elaborator<'a> {
     /// phrase writes them, and its negation folded: so a term the meaning
     /// makes is said back as the phrase (`reading_table`), as a database
     /// notation's is. The build itself writes a phrase out where it stands
-    /// (`phrase_written_out`), with the same bound letters.
+    /// (`phrase_written_out`), with the same bound letters. A meaning that
+    /// writes a symbol given by recursion has no target: the symbol's
+    /// function is built from the term in its slot (`symbol_function`),
+    /// which a hole is not, and such a term is said back in the kernel's
+    /// spelling.
     pub fn phrase_targets(&mut self) -> Checked<()> {
         let table =
             Rc::clone(self.phrases.get_or_init(|| Rc::new(self.phrase_meanings())));
         for (id, said) in table.iter() {
+            let symbols = &self.library_read.symbol_recursions;
+            if said
+                .meaning
+                .walk()
+                .iter()
+                .any(|n| symbols.contains_key(n.notation_name().as_ref()))
+            {
+                continue;
+            }
             let made = self.aside(|me| {
                 for (at, slot) in said.slots.iter().enumerate() {
                     me.names
@@ -429,16 +516,86 @@ impl<'a> Elaborator<'a> {
     }
 
     /// What each phrase a define gives means, read off the definition record
-    /// the define stands for, whose statement is the phrase, `↔` and the
-    /// meaning: the phrase's notation, the letters in its slots, and the
-    /// meaning (`corpus::phrases`).
+    /// the define stands for, whose one statement is the phrase, `↔` or `=`
+    /// and the meaning: the phrase's notation, the letters in its slots, and
+    /// the meaning (`corpus::phrases`). A phrase naming a value is written
+    /// out as a statement's is, so `the average of x and y` is
+    /// `( ( x + y ) / 2 )` in set.mm. A symbol given by recursion states one
+    /// equation for each rule, and is no phrase written out.
     fn phrase_meanings(&self) -> FxIndexMap<NotationId, PhraseMeaning> {
+        let read = self.phrases_read();
+        let mut letters = FxIndexMap::default();
         let mut out = FxIndexMap::default();
-        let made = self
-            .records
+        for (id, phrase) in &read {
+            let PhraseLetters { own, within } =
+                self.phrase_letters(*id, &read, &mut letters);
+            out.insert(
+                *id,
+                PhraseMeaning {
+                    meaning: with_own_letters(&phrase.meaning, &own, &self.binders),
+                    own: within,
+                    slots: phrase.slots.clone(),
+                },
+            );
+        }
+        out
+    }
+
+    /// The kernel variables a phrase's meaning binds (`phrase_own_letters`),
+    /// kept apart from those of every phrase its meaning writes, at any
+    /// depth: a letter the meaning binds may fill a slot of a phrase inside
+    /// it, as the L of `the L ∈ ℝ such that f has derivative L at c` fills
+    /// one of `has derivative`, and one variable for both would put it under
+    /// that phrase's own binder and catch it there. Made once for each
+    /// phrase, in `done`.
+    fn phrase_letters(
+        &self,
+        id: NotationId,
+        read: &FxIndexMap<NotationId, PhraseRead>,
+        done: &mut FxIndexMap<NotationId, PhraseLetters>,
+    ) -> PhraseLetters {
+        if let Some(letters) = done.get(&id) {
+            return letters.clone();
+        }
+        let Some(phrase) = read.get(&id) else {
+            return PhraseLetters::default();
+        };
+        // Marked before the phrases inside are asked, so that a meaning
+        // writing its own phrase asks nothing further.
+        done.insert(id, PhraseLetters::default());
+        // A symbol given by recursion the meaning writes is its function,
+        // whose rules' values write their phrases with it.
+        let nodes = phrase.meaning.walk();
+        let symbols = &self.library_read.symbol_recursions;
+        let in_rules: Vec<Node> = nodes
             .iter()
-            .filter(|r| r.phrase.is_some() && r.kind == RecordKind::Definition);
-        for r in made {
+            .filter_map(|n| symbols.get(n.notation_name().as_ref()))
+            .flat_map(|s| s.values.iter().flat_map(|v| v.walk()))
+            .collect();
+        let inside: BTreeSet<NotationId> = nodes
+            .iter()
+            .chain(&in_rules)
+            .map(|n| n.notation())
+            .filter(|n| *n != id && read.contains_key(n))
+            .collect();
+        let mut taken = BTreeSet::new();
+        for n in inside {
+            taken.extend(self.phrase_letters(n, read, done).within);
+        }
+        let own = self.phrase_own_letters(&phrase.meaning, &phrase.slots, &taken);
+        let mut within = taken;
+        within.extend(own.values().cloned());
+        let letters = PhraseLetters { own, within };
+        done.insert(id, letters.clone());
+        letters
+    }
+
+    /// Each phrase a define gives, by its notation, with the letters in its
+    /// slots and its meaning as the checker read it, the phrases a theorem's
+    /// page is written out with (`written::define_phrase`).
+    fn phrases_read(&self) -> FxIndexMap<NotationId, PhraseRead> {
+        let mut out = FxIndexMap::default();
+        for r in self.records {
             for written in r.stated() {
                 let Ok(sentence) = written.formula() else {
                     continue;
@@ -446,25 +603,15 @@ impl<'a> Elaborator<'a> {
                 let Some(Ok(read)) = self.checked.items.get(&sentence) else {
                     continue;
                 };
-                let [phrase, meaning] = read.children() else {
-                    continue;
-                };
-                if read.notation() != BICONDITIONAL
-                    || !phrase.children().iter().all(Node::is_name)
-                {
-                    continue;
+                if let Some((notation, phrase)) = written::define_phrase(r, read) {
+                    out.insert(
+                        notation,
+                        PhraseRead {
+                            meaning: phrase.meaning,
+                            slots: phrase.slots,
+                        },
+                    );
                 }
-                let slots: Vec<Symbol> =
-                    phrase.children().iter().map(|c| c.text()).collect();
-                let own = self.phrase_own_letters(meaning, &slots);
-                out.insert(
-                    phrase.notation(),
-                    PhraseMeaning {
-                        meaning: with_own_letters(meaning, &own, &self.binders),
-                        own: own.into_values().collect(),
-                        slots,
-                    },
-                );
             }
         }
         out
@@ -473,15 +620,17 @@ impl<'a> Elaborator<'a> {
     /// The kernel variable each letter a phrase's meaning binds is, by the
     /// letter: its own setvar, as `vi` for i, and for a letter with none, or
     /// whose own another letter of the meaning has, the first spare the
-    /// meaning has not given. It depends on the meaning alone, so a phrase
-    /// is one formula in every theorem.
+    /// meaning has not given; none of them one of `taken`. It depends on
+    /// the meaning and the phrases it writes alone, so a phrase is one
+    /// formula in every theorem.
     fn phrase_own_letters(
         &self,
         meaning: &Node,
         slots: &[Symbol],
+        taken: &BTreeSet<String>,
     ) -> BTreeMap<Symbol, String> {
         let mut own = BTreeMap::new();
-        let mut given: BTreeSet<String> = BTreeSet::new();
+        let mut given: BTreeSet<String> = taken.clone();
         let bound: BTreeSet<String> = meaning
             .walk()
             .iter()
@@ -533,11 +682,28 @@ impl<'a> Elaborator<'a> {
         let head = node.children()[0].text().as_str();
         let f = self.g.functions.get(head)?;
         let own = self.names.contains_key(head) || self.from_outside.contains_key(head);
-        let in_scope = self.sorts_now.imported.contains(head);
+        let in_scope =
+            self.sorts_now.imported.contains(head) || self.phrase_applies(head);
         if own || !in_scope || f.arity + 1 != node.children().len() {
             return None;
         }
         Some((f.builds.clone(), &node.children()[1..]))
+    }
+
+    /// Whether a phrase's meaning applies the library function `head`, as
+    /// "n is perfect" applies σ: the define's own file imports it, where
+    /// the checker read the meaning, and the meaning written out carries
+    /// it to every theorem that writes the phrase.
+    fn phrase_applies(&self, head: &str) -> bool {
+        let table = self.phrases.get_or_init(|| Rc::new(self.phrase_meanings()));
+        table.values().any(|p| {
+            p.meaning.walk().iter().any(|n| {
+                matches!(n.notation(), APPLICATION | APPLICATION_TO_SEVERAL)
+                    && n.children()
+                        .first()
+                        .is_some_and(|f| f.is_name() && f.text() == head)
+            })
+        })
     }
 
     /// Whether every name `node` writes is one `term` has a kernel term for
@@ -554,8 +720,39 @@ impl<'a> Elaborator<'a> {
         if let Some(rpn) = node.rpn() {
             return Ok(rpn.clone());
         }
+        // A symbol a define gives by recursion, `f♯⁽ᵏ⁾`, is its function's
+        // value at the index (`symbol_function`); within its own rules, a
+        // call of the recursion being built.
+        let notation = node.notation_name();
+        if let Some(symbol) = self.library_read.symbol_recursions.get(notation.as_ref())
+        {
+            let [slot, index] = node.children() else {
+                return Err(self.unreached(self.at, "a symbol of other than two parts"));
+            };
+            let at = self.term(index)?;
+            let calling = self
+                .recurring
+                .clone()
+                .filter(|calls| calls.symbol.as_deref() == Some(notation.as_ref()));
+            if let Some(calls) = calling {
+                if let Some(call) = calls.call(&symbol.recursion.names[0], &[at]) {
+                    return Ok(call);
+                }
+                return Err(self.unreached(self.at, "a symbol's call of no name"));
+            }
+            let function = self.symbol_function(notation.as_ref(), symbol, slot)?;
+            return Ok(t!(at, function, "cfv"));
+        }
         if let Some(meaning) = self.phrase_written_out(node) {
-            return self.term(&meaning);
+            let said = self.term(&meaning)?;
+            // A phrase read at the holes of its own pattern
+            // (`phrase_targets`) is no term of the page.
+            let holed = said.tokens().iter().any(|t| t.starts_with('_'));
+            if said.ends_with(&["cmpt"]) && !holed {
+                let map = self.side_key(&self.to_term(&said));
+                self.phrase_maps.insert(map);
+            }
+            return Ok(said);
         }
         let applies_name =
             matches!(node.notation(), APPLICATION | APPLICATION_TO_SEVERAL)
@@ -605,18 +802,7 @@ impl<'a> Elaborator<'a> {
             if let Some(Defined::Rule(rule)) =
                 self.from_outside.get(node.text().as_str())
             {
-                let rule = rule.clone();
-                let pattern = match rule.params.len() {
-                    1 => "the map sending _ ∈ _ to _",
-                    _ => "the map sending _ ∈ _, _ ∈ _ to _",
-                };
-                let mut held = Vec::new();
-                for p in &rule.read {
-                    held.push(p.name.clone());
-                    held.push(p.domain.clone());
-                }
-                held.push(rule.body.clone());
-                let map = made_as(self.g, pattern, held).expect("the map notations");
+                let map = self.defined_as_map(rule);
                 return self.term(&map);
             }
             return match self.names.get(node.text().as_str()) {
@@ -675,6 +861,7 @@ impl<'a> Elaborator<'a> {
             }
             Ok(holes)
         })?;
+        let holes = self.bound_apart(node, &bound, holes)?;
         let mut pattern = self.shaped(node, &self.pattern(node)?)?;
         // A list longer than the pattern writes builds each further element
         // on what the ones before it built (`repeats`).
@@ -688,6 +875,57 @@ impl<'a> Elaborator<'a> {
             pattern = targets::repeated(&pattern, r, holes.len());
         }
         Ok(targets::fill(&pattern, &holes))
+    }
+
+    /// A binder's `holes` with its own letter, where a hole outside its body
+    /// binds that letter again, moved to a letter of its own, in the body
+    /// with it: the function g on {c ∈ ℝ : P(c)} with g(c) = e is the map
+    /// of t over {c ∈ ℝ : P(c)} with rule e at t. set.mm keeps a map's
+    /// letter apart from its domain (`fvmptd3`, `mptex`); the domain is
+    /// spelt as it is wherever the page writes it alone, the set a cited
+    /// item's A is given as, and the map's letter is bound in the map
+    /// alone. The letter moved to is the theorem's for that letter
+    /// (`binder_var`), so the binder is written alike wherever it stands.
+    fn bound_apart(
+        &mut self,
+        node: &Node,
+        bound: &[usize],
+        mut holes: Vec<Rpn>,
+    ) -> Checked<Vec<Rpn>> {
+        let body = self
+            .binders
+            .get(&node.notation())
+            .map(|b| b.body_of(node))
+            .unwrap_or_default();
+        // A target's hole is no kernel term, and binds nothing.
+        let readable =
+            |rpn: &Rpn| !rpn.tokens().iter().any(|t| targets::is_hole(t.as_str()));
+        if !holes.iter().all(readable) {
+            return Ok(holes);
+        }
+        for &i in bound {
+            let Some(letter) = self.to_term(&holes[i]).variable().map(str::to_string)
+            else {
+                continue;
+            };
+            let rebound = (0..holes.len()).any(|j| {
+                !bound.contains(&j)
+                    && !body.contains(&j)
+                    && binds_somewhere(&self.to_term(&holes[j]), &letter)
+            });
+            if !rebound {
+                continue;
+            }
+            let name = format!("{}{APART}", node.children()[i].text());
+            let fresh = self.binder_var(&name)?;
+            let mut put = state::Binding::new();
+            put.insert(Symbol::of(&letter), self.var_of(&fresh));
+            for j in iter::once(i).chain(body.iter().copied()) {
+                let moved = self.to_term(&holes[j]).substitute(&put);
+                holes[j] = self.rpn(&moved);
+            }
+        }
+        Ok(holes)
     }
 
     /// `pattern` with each shape part it takes written in: `@rows1` as the
@@ -1163,12 +1401,27 @@ impl<'a> Elaborator<'a> {
     /// A `define` names a thing by a body that binds a name of its own, and
     /// the proof may go on to fix a name spelt the same way. Only the names
     /// the body binds are moved: a name the proof already holds keeps its
-    /// meaning.
+    /// meaning. A recursion's function in the body keeps its letters, spares
+    /// no name takes (`recurrence`), so that it is the one term it is
+    /// wherever else it stands and a step taken at it finds how it is built.
     pub fn apart(&mut self, rpn: &Rpn) -> Checked<Rpn> {
         let whole = self.to_term(rpn);
         let mut binding = state::Binding::new();
-        let holds = self.names_held();
-        for said in whole.names().iter() {
+        // The letters a phrase's meaning binds are no page letter's
+        // (`phrase_bound`), and stay, so that f′ in a define is the f′ a line
+        // writes.
+        let mut holds = self.names_held();
+        holds.extend(self.phrase_bound().iter().cloned());
+        let mut built = BTreeSet::new();
+        let mut rest = vec![whole.clone()];
+        while let Some(part) = rest.pop() {
+            if self.recursions.contains_key(&self.rpn(&part)) {
+                built.extend(part.names().iter().copied());
+                continue;
+            }
+            rest.extend(part.children().iter().cloned());
+        }
+        for said in whole.names().iter().filter(|n| !built.contains(*n)) {
             let Some(label) = self.b.flabel.get(said) else {
                 continue;
             };
@@ -1216,8 +1469,9 @@ impl<'a> Elaborator<'a> {
     }
 
     /// The setvar a binder's name stands for: the letter's own label where
-    /// it names a setvar no phrase the theorem meets binds (`phrase_bound`)
-    /// and no other name stands for (`written_as`), and a spare otherwise —
+    /// it names a setvar no phrase the theorem meets binds (`phrase_bound`),
+    /// no symbol's function does (`symbol_letters`) and no other name
+    /// stands for (`written_as`), and a spare otherwise —
     /// the same one every time, since the name is one name wherever the
     /// proof writes it.
     pub fn binder_var(&mut self, name: &str) -> Checked<String> {
@@ -1230,6 +1484,7 @@ impl<'a> Elaborator<'a> {
             Some(l)
                 if self.is_setvar(&l)
                     && !self.phrase_bound().contains(l.as_str())
+                    && !self.symbol_letters.iter().any(|drawn| *drawn == *l)
                     && self
                         .written_as
                         .get(l.as_str())
@@ -1247,10 +1502,12 @@ impl<'a> Elaborator<'a> {
     /// The variable a fixed name takes: its own letter where nothing else is
     /// holding it, because the claim the block states binds that letter and
     /// the two have to agree, and where no phrase the theorem meets binds
-    /// it (`phrase_bound`); a spare otherwise.
+    /// it (`phrase_bound`), nor a symbol's function (`symbol_letters`); a
+    /// spare otherwise.
     pub fn fixed_var(&mut self, name: &str, scope: &Rpn) -> Checked<String> {
         let mut held = self.names_held();
         held.extend(self.phrase_bound().iter().cloned());
+        held.extend(self.symbol_letters.iter().cloned());
         for t in scope.tokens() {
             if self
                 .b
@@ -1277,6 +1534,26 @@ impl<'a> Elaborator<'a> {
         Ok(own)
     }
 
+    /// The variable of the name a block's `let` line fixes, `node` what the
+    /// line says: the name's own (`fixed_var`), and where the set it is in
+    /// binds the name again, `t ∈ {t ∈ ℝ : P(t)}`, one apart from the
+    /// set's, as the claim the block proves reads its letter
+    /// (`bound_apart`).
+    pub fn let_var(&mut self, node: &Node, scope: &Rpn) -> Checked<String> {
+        let name = node.leftmost().text();
+        let rebound = node.children().iter().skip(1).any(|part| {
+            part.walk().iter().any(|n| {
+                self.bound_holes(n)
+                    .iter()
+                    .any(|&at| n.children()[at].text() == name)
+            })
+        });
+        match rebound {
+            true => self.fixed_var(&format!("{name}{APART}"), scope),
+            false => self.fixed_var(&name, scope),
+        }
+    }
+
     /// A kernel variable no name in this proof is already standing for.
     ///
     /// Running out is raised, not declined: it is the tool at its limit, a
@@ -1286,6 +1563,7 @@ impl<'a> Elaborator<'a> {
         held.extend(self.reserved.iter().cloned());
         held.extend(self.bound_as.values().cloned());
         held.extend(self.phrase_bound().iter().cloned());
+        held.extend(self.symbol_letters.iter().cloned());
         while !self.spare.is_empty() && held.contains(&self.spare[0]) {
             self.spare.remove(0);
         }

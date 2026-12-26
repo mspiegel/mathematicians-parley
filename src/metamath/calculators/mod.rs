@@ -39,6 +39,7 @@ use crate::term::Term;
 use crate::{binds, pf, t, take};
 
 pub(in crate::metamath) use matrices::SpaceHeld;
+pub use respelt::Respelling;
 pub(in crate::metamath) use respelt::Respelt;
 pub(in crate::metamath) use sums::{RecordedTerms, TermsBy};
 
@@ -342,6 +343,9 @@ struct LinesRead {
     letter: Option<String>,
     /// Whether identity elements are dropped (`without_identities`).
     bare: bool,
+    /// Whether every pair in no order is put in order, as it is where the
+    /// step writes one both ways round (`CheckedTheorem::commuted_by_lines`).
+    ordered: bool,
     /// The record's pairs each term of which is written as its pair's
     /// first, where the step writes one apart (`equals_written_out`).
     respelt: Option<Respelt>,

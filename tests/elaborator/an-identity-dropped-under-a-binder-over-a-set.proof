@@ -1,0 +1,29 @@
+import definition         stdlib/derivatives/has-derivative
+import theorem            stdlib/derivatives/derivative-linear
+import mundane theorem    stdlib/sets/in-subset
+
+theorem the-identity-has-derivative-one
+  note        Line 1 is read against derivative-linear's h(x) = m·x + b at
+              m := 1 and b := 0 with 1· and + 0 dropped, under a binder
+              over D: x is real by D ⊆ ℝ.
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let r ∈ ℝ                                                           (H4)
+  assume r > 0                                                        (H5)
+  assume (c − r, c + r) ⊆ D                                           (H6)
+  assume for all x ∈ D, h(x) = x                                      (H7)
+  then h has derivative 1 at c
+
+1.  For all x ∈ D, h(x) = 1·x + 0.
+    proof
+    let x ∈ D                                                         (K1)
+
+    1.1.  x ∈ ℝ
+          mun:in-subset, from H1, K1
+
+    1.2.  h(x) = 1·x + 0
+          algebra, from H7, 1.1
+
+2.  h has derivative 1 at c
+    thm:derivative-linear m := 1, b := 0, from H1, H5, H6, 1

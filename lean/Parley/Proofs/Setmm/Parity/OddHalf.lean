@@ -1,8 +1,6 @@
 module
 
 public import Mathlib.Algebra.Order.Field.Basic
-public import Mathlib.Algebra.Ring.Int.Defs
-public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Rat.Init
@@ -13,8 +11,8 @@ public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
@@ -29,13 +27,13 @@ public section
 namespace Parley.Proofs.Setmm.Parity.OddHalf
 
 theorem odd_half (N : ℤ) :
-    (Odd N ↔ (∃ m : ℤ, (m : ℚ) = ((N : ℚ) - 1) / 2)) := by
+    (True ∧ ¬ (2 : ℤ) ∣ N ↔ (∃ m : ℤ, (m : ℚ) = ((N : ℚ) - 1) / 2)) := by
   -- the theorem. both directions
   constructor
   · skip
     intro hD1
-    -- 1. obtain k: def:odd n := N, from D1
-    obtain ⟨k, s1⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := N))).mp hD1
+    -- 1. obtain k: mun:odd-form n := N, from D1
+    obtain ⟨k, s1⟩ := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := N))).mp hD1
     -- 2. algebra, from 1
     have s2 : ((N : ℚ) - 1) / 2 = (k : ℚ) := by
       have s1_w : (N : ℚ) = 2 * (k : ℚ) + 1 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s1; push_cast at h; linear_combination h
@@ -46,7 +44,7 @@ theorem odd_half (N : ℤ) :
     intro hD2
     -- 4. algebra
     have s4 : (N : ℚ) = 2 * (((N : ℚ) - 1) / 2) + 1 := by ring1
-    -- 5. def:odd n := N, from D2, 4
-    exact ((Parley.Items.Stdlib.Divisibility.def_odd (n := N))).mpr ⟨Classical.choose hD2, by have := Classical.choose_spec hD2; exact by (have h := s4; rw [← Classical.choose_spec hD2] at h; exact_mod_cast h)⟩
+    -- 5. mun:odd-form n := N, from D2, 4
+    exact ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := N))).mpr ⟨Classical.choose hD2, by have := Classical.choose_spec hD2; exact by (have h := s4; rw [← Classical.choose_spec hD2] at h; exact_mod_cast h)⟩
 
 end Parley.Proofs.Setmm.Parity.OddHalf

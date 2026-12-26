@@ -1,0 +1,53 @@
+import mundane theorem    stdlib/functions/number-times-function-domain
+
+theorem a-row-putting-a-domain-by-an-item
+  note        The rows part at f and c·f, and the item's equation is
+              between the domains enclosing them.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let P be a set                                                      (H4)
+  assume P ⊆ the domain of f                                          (H5)
+  then P ⊆ the domain of c·f
+
+1.  P ⊆ the domain of c·f
+    substitute
+      P ⊆ the domain of f      H5
+      P ⊆ the domain of c·f    mun:number-times-function-domain
+
+theorem a-row-putting-a-value-by-a-hypothesis
+  note        The rows part at f and g, and H3's equation is between the
+              values enclosing them.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let x ∈ D                                                           (H4)
+  let L ∈ ℝ                                                           (H5)
+  assume f(x) = g(x)                                                  (H6)
+  assume |f(x) − L| < 1                                               (H7)
+  then |g(x) − L| < 1
+
+1.  |g(x) − L| < 1
+    substitute
+      |f(x) − L| < 1      H7
+      |g(x) − L| < 1      substitute H6
+
+theorem rows-putting-two-values-by-turned-equations
+  note        Each row parts from the row above at f and g, and puts one
+              value for another by an equation written the other way round.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let x ∈ D                                                           (H4)
+  let c ∈ D                                                           (H5)
+  let ε ∈ ℝ                                                           (H6)
+  assume g(x) = f(x)                                                  (H7)
+  assume g(c) = f(c)                                                  (H8)
+  assume |f(x) − f(c)| < ε                                            (H9)
+  then |g(x) − g(c)| < ε
+
+1.  |g(x) − g(c)| < ε
+    substitute
+      |f(x) − f(c)| < ε      H9
+      |g(x) − f(c)| < ε      substitute H7
+      |g(x) − g(c)| < ε      substitute H8

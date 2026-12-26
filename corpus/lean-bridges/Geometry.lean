@@ -87,22 +87,11 @@ theorem collinear_rot_312 (P Q R : ℂ) :
     Collinear ℝ ({P, Q, R} : Set ℂ) ↔ Collinear ℝ ({R, P, Q} : Set ℂ) :=
   (collinear_swap_23 P Q R).trans (collinear_swap_12 P R Q)
 
-/-- `M is the midpoint of AB` in either order of the two ends, as the page
-reads it: the betweenness turned and each distance's two points exchanged. -/
-theorem midpoint_comm (M A B : ℂ) :
-    (Sbtw ℝ A M B ∧ dist A M = dist M B) ↔ (Sbtw ℝ B M A ∧ dist B M = dist M A) := by
-  rw [sbtw_comm, dist_comm A M, dist_comm M B, dist_comm B M, dist_comm M A]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, h2.symm⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, h2.symm⟩
-
-/-- The line through `A` and `B`, apart: the points `P` with `(P − A)/(B − A)`
-real. Of one point twice it is nothing, as it is no line, and the page says
-`A ≠ B` wherever it writes one. -/
+/-- The line through `A` and `B`: the points collinear with `A` and `B`, so that
+`P ∈ line A B` is `P is on line AB` as the page defines it. The page writes a line
+only where `A ≠ B` is said, so what it is of one point twice is never asked. -/
 @[expose] def line (A B : ℂ) : Set ℂ :=
-  {P | A ≠ B ∧ Complex.im ((P - A) / (B - A)) = 0}
+  {P | Collinear ℝ ({A, B, P} : Set ℂ)}
 
 /-- The ray from `A` through `B`, apart: the points `P` with `(P − A)/(B − A)`
 a real number at least 0. Of one point twice it is nothing, as for `line`. -/
@@ -111,11 +100,18 @@ a real number at least 0. Of one point twice it is nothing, as for `line`. -/
 
 /-- A point is on the line through two points apart exactly when the three are
 collinear (`def:stdlib/geometry/on-line`). -/
-theorem mem_line_iff_collinear (A B P : ℂ) (h : A ≠ B) :
-    P ∈ line A B ↔ Collinear ℝ ({A, B, P} : Set ℂ) := by
+theorem mem_line_iff_collinear (A B P : ℂ) (_h : A ≠ B) :
+    P ∈ line A B ↔ Collinear ℝ ({A, B, P} : Set ℂ) :=
+  Iff.rfl
+
+/-- A point is on the line through two points apart exactly when its step from
+the first over the line's direction `(P − A)/(B − A)` is real. -/
+theorem mem_line_iff_im (A B P : ℂ) (h : A ≠ B) :
+    P ∈ line A B ↔ Complex.im ((P - A) / (B - A)) = 0 := by
   have hBA : B - A ≠ 0 := sub_ne_zero.mpr (Ne.symm h)
-  simp only [line, Set.mem_ofPred_eq, h, true_and, ne_eq, not_false_eq_true]
+  show Collinear ℝ ({A, B, P} : Set ℂ) ↔ _
   rw [collinear_iff_of_mem (p₀ := A) (by simp)]
+  symm
   constructor
   · intro him
     refine ⟨B - A, ?_⟩
@@ -302,18 +298,17 @@ theorem same_side_turns_alike (A B C D : ℂ)
 /-- `mun:stdlib/geometry/right-angled-at-vertex`: a triangle right-angled at `R`
 has its right angle at `R`, since `R` is neither `P` nor `Q`. -/
 theorem right_angled_at_vertex (P Q R : ℂ) :
-    Triangle P Q R ∧ (R = P ∧ EuclideanGeometry.angle Q P R = Real.pi / 2 ∨
-      R = Q ∧ EuclideanGeometry.angle P Q R = Real.pi / 2 ∨
-      R = R ∧ EuclideanGeometry.angle P R Q = Real.pi / 2) ↔
+    Triangle P Q R ∧ ((R = P ∧ EuclideanGeometry.angle Q P R = (90 : ℝ) * Real.pi / 180 ∨
+      R = Q ∧ EuclideanGeometry.angle P Q R = (90 : ℝ) * Real.pi / 180) ∨
+      R = R ∧ EuclideanGeometry.angle P R Q = (90 : ℝ) * Real.pi / 180) ↔
     Triangle P Q R ∧ EuclideanGeometry.angle P R Q = (90 : ℝ) * Real.pi / 180 := by
-  rw [show (90 : ℝ) * Real.pi / 180 = Real.pi / 2 by ring]
   constructor
-  · rintro ⟨hT, ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h⟩⟩
+  · rintro ⟨hT, (⟨h, -⟩ | ⟨h, -⟩) | ⟨-, h⟩⟩
     · exact absurd h.symm hT.2.2.1
     · exact absurd h.symm hT.2.1
     · exact ⟨hT, h⟩
   · rintro ⟨hT, h⟩
-    exact ⟨hT, Or.inr (Or.inr ⟨rfl, h⟩)⟩
+    exact ⟨hT, Or.inr ⟨rfl, h⟩⟩
 
 /-- A point whose quotient by a direction is real is the base point plus that
 real multiple of the direction. -/
@@ -382,30 +377,17 @@ theorem mem_ray_iff (P A B : ℂ) (h1 : A ≠ B) :
 
 /-- `mun:stdlib/geometry/line-turned`: the line through `A` and `B` is the line
 through `B` and `A`. -/
-theorem line_turned (A B : ℂ) : line A B = line B A := by
+theorem line_turned (A B : ℂ) (_ : A ≠ B) : line A B = line B A := by
   ext P
-  simp only [line, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨h, him⟩
-    have hBA : B - A ≠ 0 := sub_ne_zero.mpr (Ne.symm h)
-    have hAB : A - B ≠ 0 := sub_ne_zero.mpr h
-    refine ⟨Ne.symm h, ?_⟩
-    have : (P - B) / (A - B) = 1 - (P - A) / (B - A) := by field_simp; ring
-    rw [this, Complex.sub_im, him, Complex.one_im, sub_zero]
-  · rintro ⟨h, him⟩
-    have hBA : B - A ≠ 0 := sub_ne_zero.mpr h
-    have hAB : A - B ≠ 0 := sub_ne_zero.mpr (Ne.symm h)
-    refine ⟨Ne.symm h, ?_⟩
-    have : (P - A) / (B - A) = 1 - (P - B) / (A - B) := by field_simp; ring
-    rw [this, Complex.sub_im, him, Complex.one_im, sub_zero]
+  exact collinear_swap_12 A B P
 
 /-- `mun:stdlib/geometry/on-line-cases`: a point of line `QR` is `Q`, `R`, between
 them, or beyond one of them, as the real quotient `(P − Q)/(R − Q)` is 0, 1,
 between, above 1 or below 0. -/
-theorem on_line_cases (P Q R : ℂ) (h1 : Q ≠ R) (h2 : P ∈ line Q R) :
+theorem on_line_cases (P Q R : ℂ) (h1 : Q ≠ R) (h2 : Collinear ℝ ({Q, R, P} : Set ℂ)) :
     (((P = Q ∨ Sbtw ℝ Q P R) ∨ P = R) ∨ Sbtw ℝ Q R P) ∨ Sbtw ℝ P Q R := by
   have hRQ : R - Q ≠ 0 := sub_ne_zero.mpr h1.symm
-  have hP := eq_add_re_mul P Q R hRQ h2.2
+  have hP := eq_add_re_mul P Q R hRQ ((mem_line_iff_im Q R P h1).mp h2)
   set t := ((P - Q) / (R - Q)).re
   simp only [sbtw_iff_exists_real]
   rcases lt_trichotomy t 0 with ht | ht | ht
@@ -493,13 +475,15 @@ theorem midpoint_determines_end (A B C M : ℂ) (h1 : Sbtw ℝ A M B ∧ dist A 
 quotient exactly when the lines are one line or never meet. -/
 theorem parallel (A B C D : ℂ) (h1 : A ≠ B) (h2 : C ≠ D) :
     Complex.im ((B - A) / (D - C)) = 0 ↔ line A B = line C D ∨
-      ¬ (∃ X ∈ (Set.univ : Set ℂ), X ∈ line A B ∧ X ∈ line C D) := by
+      ¬ (∃ X ∈ (Set.univ : Set ℂ), Collinear ℝ ({A, B, X} : Set ℂ) ∧
+        Collinear ℝ ({C, D, X} : Set ℂ)) := by
+  simp only [← mem_line_iff_collinear A B _ h1, ← mem_line_iff_collinear C D _ h2]
   have hBA : B - A ≠ 0 := sub_ne_zero.mpr h1.symm
   have hDC : D - C ≠ 0 := sub_ne_zero.mpr h2.symm
-  have memAB : ∀ X, X ∈ line A B ↔ Complex.im ((X - A) / (B - A)) = 0 := by
-    intro X; simp [line, h1]
-  have memCD : ∀ X, X ∈ line C D ↔ Complex.im ((X - C) / (D - C)) = 0 := by
-    intro X; simp [line, h2]
+  have memAB : ∀ X, X ∈ line A B ↔ Complex.im ((X - A) / (B - A)) = 0 :=
+    fun X => mem_line_iff_im A B X h1
+  have memCD : ∀ X, X ∈ line C D ↔ Complex.im ((X - C) / (D - C)) = 0 :=
+    fun X => mem_line_iff_im C D X h2
   have split : ∀ X Y : ℂ, Complex.im ((X - Y) / (D - C)) =
       Complex.im ((X - C) / (D - C)) - Complex.im ((Y - C) / (D - C)) := by
     intro X Y
@@ -556,8 +540,7 @@ theorem collinear_by_coordinates (a b c d e f : ℝ) :
   by_cases hAB : Complex.mk a b = Complex.mk c d
   · obtain ⟨rfl, rfl⟩ : a = c ∧ b = d := by simpa using hAB
     simp [collinear_pair]
-  · rw [← mem_line_iff_collinear _ _ _ hAB]
-    simp only [line, Set.mem_ofPred_eq, ne_eq, hAB, not_false_eq_true, true_and]
+  · rw [← mem_line_iff_collinear _ _ _ hAB, mem_line_iff_im _ _ _ hAB]
     have hn : 0 < Complex.normSq (Complex.mk c d - Complex.mk a b) :=
       Complex.normSq_pos.mpr (sub_ne_zero.mpr (Ne.symm hAB))
     rw [Complex.div_im, ← sub_div, div_eq_zero_iff, or_iff_left hn.ne']
@@ -750,7 +733,7 @@ theorem angle_addition (A B C M : ℂ) (h1 : Triangle A B C) (h2 : Sbtw ℝ A M 
   have hzim : ((B - C) / (A - C)).im ≠ 0 := by
     intro h
     exact hcol ((collinear_rot_312 A B C).mpr
-      ((mem_line_iff_collinear C A B (Ne.symm hAC)).mp ⟨Ne.symm hAC, h⟩))
+      ((mem_line_iff_im C A B (Ne.symm hAC)).mpr h))
   have im1 : ((M - C) / (A - C)).im = t * ((B - C) / (A - C)).im := by
     rw [hq1]; simp
   have re1 : ((M - C) / (A - C)).re = (1 - t) + t * ((B - C) / (A - C)).re := by
@@ -816,10 +799,11 @@ theorem side_angle_side (P P' Q Q' R R' : ℂ) (_h1 : Triangle P Q R) (_h2 : Tri
 
 /-- `axi:stdlib/geometry/line-uniqueness`: two points of a line, apart, give that line. -/
 theorem line_uniqueness (A B C D : ℂ) (h1 : A ≠ B) (h2 : C ≠ D)
-    (h3 : A ∈ line C D) (h4 : B ∈ line C D) : line A B = line C D := by
+    (h3 : Collinear ℝ ({C, D, A} : Set ℂ)) (h4 : Collinear ℝ ({C, D, B} : Set ℂ)) :
+    line A B = line C D := by
   have hDC : D - C ≠ 0 := sub_ne_zero.mpr h2.symm
-  have hA := eq_add_re_mul A C D hDC h3.2
-  have hB := eq_add_re_mul B C D hDC h4.2
+  have hA := eq_add_re_mul A C D hDC ((mem_line_iff_im C D A h2).mp h3)
+  have hB := eq_add_re_mul B C D hDC ((mem_line_iff_im C D B h2).mp h4)
   obtain ⟨a, ha⟩ : ∃ a : ℝ, a = ((A - C) / (D - C)).re := ⟨_, rfl⟩
   obtain ⟨b, hb⟩ : ∃ b : ℝ, b = ((B - C) / (D - C)).re := ⟨_, rfl⟩
   rw [← ha] at hA
@@ -828,7 +812,7 @@ theorem line_uniqueness (A B C D : ℂ) (h1 : A ≠ B) (h2 : C ≠ D)
     intro h; apply h1; rw [hA, hB, show (b : ℂ) = a by linear_combination h]
   have hba' : b - a ≠ 0 := by exact_mod_cast hba
   ext X
-  simp only [line, Set.mem_ofPred_eq, h1, h2, ne_eq, not_false_eq_true, true_and]
+  rw [mem_line_iff_im A B X h1, mem_line_iff_im C D X h2]
   have hBA' : B - A = ((b - a : ℝ) : ℂ) * (D - C) := by rw [hA, hB]; push_cast; ring
   have hXA : X - A = ((X - C) / (D - C) - a) * (D - C) := by rw [hA]; field_simp; ring
   have : (X - A) / (B - A) = ((X - C) / (D - C) - a) / ((b - a : ℝ) : ℂ) := by
@@ -843,8 +827,8 @@ theorem three_points :
   refine ⟨0, trivial, 1, trivial, Complex.I, trivial, zero_ne_one, ?_, ?_, ?_⟩
   · intro h; have := congrArg Complex.im h; simp at this
   · intro h; have := congrArg Complex.im h; simp at this
-  · rw [← mem_line_iff_collinear 0 1 Complex.I zero_ne_one]
-    simp [line]
+  · rw [← mem_line_iff_collinear 0 1 Complex.I zero_ne_one, mem_line_iff_im 0 1 Complex.I zero_ne_one]
+    simp
 
 /-- The ruler along line `AB` (the real quotient by `B − A`, scaled by `|AB|`) is one to
 one and onto the reals, and measures distance along the line. -/
@@ -858,16 +842,18 @@ theorem ruler_props (A B : ℂ) (h1 : A ≠ B) :
   refine ⟨?_, ?_, ?_⟩
   · intro P hP Q hQ h
     have h' := mul_right_cancel₀ hd.ne' h
-    rw [eq_add_re_mul P A B hBA hP.2, eq_add_re_mul Q A B hBA hQ.2, h']
+    rw [eq_add_re_mul P A B hBA ((mem_line_iff_im A B P h1).mp hP),
+      eq_add_re_mul Q A B hBA ((mem_line_iff_im A B Q h1).mp hQ), h']
   · intro y _
-    refine ⟨A + ((y / dist A B : ℝ) : ℂ) * (B - A), ⟨h1, ?_⟩, ?_⟩
+    refine ⟨A + ((y / dist A B : ℝ) : ℂ) * (B - A), (mem_line_iff_im A B _ h1).mpr ?_, ?_⟩
     · rw [ratio_of_eq _ A B _ hBA rfl, Complex.ofReal_im]
     · simp only
       rw [ratio_of_eq _ A B _ hBA rfl, Complex.ofReal_re]
       field_simp
   · intro P hP Q hQ
     have e : P - Q = ((((P - A) / (B - A)).re - ((Q - A) / (B - A)).re : ℝ) : ℂ) * (B - A) := by
-      conv_lhs => rw [eq_add_re_mul P A B hBA hP.2, eq_add_re_mul Q A B hBA hQ.2]
+      conv_lhs => rw [eq_add_re_mul P A B hBA ((mem_line_iff_im A B P h1).mp hP),
+        eq_add_re_mul Q A B hBA ((mem_line_iff_im A B Q h1).mp hQ)]
       push_cast; ring
     rw [Complex.dist_eq, e, norm_mul, Complex.norm_real, Real.norm_eq_abs, ← Complex.dist_eq,
       dist_comm, ← sub_mul, abs_mul, abs_of_pos hd]
@@ -907,7 +893,7 @@ theorem line_eq_of_parallel (A B C P : ℂ) (h1 : A ≠ B) (h3 : P ≠ C)
   have hc0' : c ≠ 0 := by exact_mod_cast hc0
   have hCPc : C - P = c * (B - A) := by rw [← hc]; field_simp
   ext X
-  simp only [line, Set.mem_ofPred_eq, h3, ne_eq, not_false_eq_true, true_and]
+  rw [mem_line_iff_im P C X h3, Set.mem_ofPred_eq]
   have conv : Complex.im ((X - P) / (C - P)) = Complex.im ((X - P) / (B - A)) / c := by
     rw [hCPc, ← Complex.div_ofReal_im]; congr 1; field_simp
   rw [conv, div_eq_zero_iff]
@@ -915,19 +901,20 @@ theorem line_eq_of_parallel (A B C P : ℂ) (h1 : A ≠ B) (h3 : P ≠ C)
 
 /-- `axi:stdlib/geometry/parallel-uniqueness`: through a point off a line there is one
 parallel to it. -/
-theorem parallel_uniqueness (A B C D P : ℂ) (h1 : A ≠ B) (_h2 : ¬ P ∈ line A B) (h3 : P ≠ C)
+theorem parallel_uniqueness (A B C D P : ℂ) (h1 : A ≠ B)
+    (_h2 : ¬ Collinear ℝ ({A, B, P} : Set ℂ)) (h3 : P ≠ C)
     (h4 : P ≠ D) (h5 : Complex.im ((C - P) / (B - A)) = 0)
     (h6 : Complex.im ((D - P) / (B - A)) = 0) : line P C = line P D := by
   rw [line_eq_of_parallel A B C P h1 h3 h5, line_eq_of_parallel A B D P h1 h4 h6]
 
 /-- `axi:stdlib/geometry/plane-separation`: two points off a line are on one side of
 it or on opposite sides. -/
-theorem plane_separation (A B P Q : ℂ) (h1 : A ≠ B) (h2 : ¬ P ∈ line A B)
-    (h3 : ¬ Q ∈ line A B) :
+theorem plane_separation (A B P Q : ℂ) (h1 : A ≠ B)
+    (h2 : ¬ Collinear ℝ ({A, B, P} : Set ℂ)) (h3 : ¬ Collinear ℝ ({A, B, Q} : Set ℂ)) :
     0 < Complex.im ((P - A) / (B - A)) * Complex.im ((Q - A) / (B - A)) ∨
       Complex.im ((P - A) / (B - A)) * Complex.im ((Q - A) / (B - A)) < 0 := by
-  have hP : Complex.im ((P - A) / (B - A)) ≠ 0 := fun h => h2 ⟨h1, h⟩
-  have hQ : Complex.im ((Q - A) / (B - A)) ≠ 0 := fun h => h3 ⟨h1, h⟩
+  have hP : Complex.im ((P - A) / (B - A)) ≠ 0 := fun h => h2 ((mem_line_iff_im A B P h1).mpr h)
+  have hQ : Complex.im ((Q - A) / (B - A)) ≠ 0 := fun h => h3 ((mem_line_iff_im A B Q h1).mpr h)
   rcases lt_or_gt_of_ne (mul_ne_zero hP hQ) with h | h
   · exact Or.inr h
   · exact Or.inl h
@@ -956,7 +943,7 @@ theorem plane_separation_convex (A B P Q X : ℂ) (h1 : A ≠ B)
 opposite sides of a line meets the line. -/
 theorem plane_separation_crossing (A B P Q : ℂ) (h1 : A ≠ B)
     (h2 : Complex.im ((P - A) / (B - A)) * Complex.im ((Q - A) / (B - A)) < 0) :
-    ∃ X ∈ (Set.univ : Set ℂ), X ∈ line A B ∧ Sbtw ℝ P X Q := by
+    ∃ X ∈ (Set.univ : Set ℂ), Collinear ℝ ({A, B, X} : Set ℂ) ∧ Sbtw ℝ P X Q := by
   have hBA : B - A ≠ 0 := sub_ne_zero.mpr h1.symm
   obtain ⟨p, hp⟩ : ∃ p : ℝ, p = Complex.im ((P - A) / (B - A)) := ⟨_, rfl⟩
   obtain ⟨q, hq⟩ : ∃ q : ℝ, q = Complex.im ((Q - A) / (B - A)) := ⟨_, rfl⟩
@@ -968,7 +955,8 @@ theorem plane_separation_crossing (A B P Q : ℂ) (h1 : A ≠ B)
     intro h; have : p * (p - q) = 0 := by rw [h, mul_zero]
     nlinarith
   have hPQ : P ≠ Q := by rintro rfl; rw [← hq] at hp; rw [hp] at h2; nlinarith
-  refine ⟨P + ((p ^ 2 / (p ^ 2 - p * q) : ℝ) : ℂ) * (Q - P), trivial, ⟨h1, ?_⟩, ?_⟩
+  refine ⟨P + ((p ^ 2 / (p ^ 2 - p * q) : ℝ) : ℂ) * (Q - P), trivial,
+    (mem_line_iff_im A B _ h1).mpr ?_, ?_⟩
   · rw [ratio_along A B P Q _ _ hBA rfl, Complex.add_im, Complex.im_ofReal_mul, Complex.sub_im,
       ← hp, ← hq]
     field_simp; ring
@@ -986,7 +974,7 @@ theorem angle_construction (A B C : ℂ) (x : ℝ) (h2 : Triangle A B C)
   have hx0 : 0 < x := by linarith
   have hxpi : x < Real.pi := by linarith
   have hc : Complex.im ((C - A) / (B - A)) ≠ 0 :=
-    fun h => hcol ((mem_line_iff_collinear A B C hAB).mp ⟨hAB, h⟩)
+    fun h => hcol ((mem_line_iff_im A B C hAB).mpr h)
   have hsin := Real.sin_pos_of_pos_of_lt_pi hx0 hxpi
   obtain ⟨θ, hθ, habs, hsign⟩ : ∃ θ : ℝ, θ ∈ Set.Ioc (-Real.pi) Real.pi ∧ |θ| = x ∧
       0 < Real.sin θ * Complex.im ((C - A) / (B - A)) := by
@@ -1146,14 +1134,15 @@ theorem area_congruent (P P' Q Q' R R' : ℂ) (h1 : Triangle P Q R) (h2 : Triang
 
 /-- `axi:stdlib/geometry/area-base-height`: the area is half the base times the height,
 the distance from the opposite vertex to the foot of the perpendicular. -/
-theorem area_base_height (H P Q R : ℂ) (_h1 : Triangle P Q R) (h2 : H ∈ line Q R)
+theorem area_base_height (H P Q R : ℂ) (_h1 : Triangle P Q R)
+    (h2 : Collinear ℝ ({Q, R, H} : Set ℂ))
     (h3 : P ≠ H ∧ Q ≠ R ∧ Complex.re ((R - Q) / (H - P)) = 0) :
     1 / 2 * (dist Q R * dist P R) * abs (Real.sin (Complex.arg ((P - R) / (Q - R)))) =
       1 / 2 * dist Q R * dist P H := by
   obtain ⟨hPH, hQR, hre⟩ := h3
   have hRQ : R - Q ≠ 0 := sub_ne_zero.mpr hQR.symm
   have hHP : H - P ≠ 0 := sub_ne_zero.mpr (Ne.symm hPH)
-  have hH := eq_add_re_mul H Q R hRQ h2.2
+  have hH := eq_add_re_mul H Q R hRQ ((mem_line_iff_im Q R H hQR).mp h2)
   obtain ⟨t, ht⟩ : ∃ t : ℝ, t = ((H - Q) / (R - Q)).re := ⟨_, rfl⟩
   rw [← ht] at hH
   have hHre : H.re = Q.re + t * (R.re - Q.re) := by
@@ -1242,25 +1231,28 @@ theorem segment_point (A B : ℂ) (r : ℝ) (h2 : 0 < r) (h3 : r < dist A B) :
 
 /-- `mun:stdlib/geometry/triangle-off-line`: a point off line `QR` makes a triangle
 with `Q` and `R`. -/
-theorem triangle_off_line (P Q R : ℂ) (h1 : Q ≠ R) (h2 : ¬ P ∈ line Q R) : Triangle P Q R := by
-  have hc : ¬ Collinear ℝ ({Q, R, P} : Set ℂ) :=
-    fun h => h2 ((mem_line_iff_collinear Q R P h1).mpr h)
+theorem triangle_off_line (P Q R : ℂ) (h1 : Q ≠ R) (h2 : ¬ Collinear ℝ ({Q, R, P} : Set ℂ)) :
+    Triangle P Q R := by
+  have hc := h2
+  rw [← mem_line_iff_collinear Q R P h1, mem_line_iff_im Q R P h1] at h2
   refine ⟨?_, h1, ?_, fun h => hc ((collinear_rot_231 P Q R).mp h)⟩
-  · rintro rfl; exact h2 ⟨h1, by simp⟩
-  · rintro rfl; exact h2 ⟨h1, by simp [div_self (sub_ne_zero.mpr h1.symm)]⟩
+  · rintro rfl; exact h2 (by simp)
+  · rintro rfl; exact h2 (by simp [div_self (sub_ne_zero.mpr h1.symm)])
 
 /-- `mun:stdlib/geometry/perpendicular-along`: a line perpendicular to `CD` is
 perpendicular to the line through any two points of `CD`. -/
 theorem perpendicular_along (A B C D E F : ℂ)
-    (h1 : A ≠ B ∧ C ≠ D ∧ Complex.re ((D - C) / (B - A)) = 0) (h2 : E ∈ line C D)
-    (h3 : F ∈ line C D) (h4 : E ≠ F) :
+    (h1 : A ≠ B ∧ C ≠ D ∧ Complex.re ((D - C) / (B - A)) = 0) (hCD' : C ≠ D)
+    (h2 : Collinear ℝ ({C, D, E} : Set ℂ)) (h3 : Collinear ℝ ({C, D, F} : Set ℂ)) (h4 : E ≠ F) :
     A ≠ B ∧ E ≠ F ∧ Complex.re ((F - E) / (B - A)) = 0 := by
+  rw [← mem_line_iff_collinear C D E hCD', mem_line_iff_im C D E hCD'] at h2
+  rw [← mem_line_iff_collinear C D F hCD', mem_line_iff_im C D F hCD'] at h3
   obtain ⟨hAB, hCD, hre⟩ := h1
   have hDC : D - C ≠ 0 := sub_ne_zero.mpr hCD.symm
   refine ⟨hAB, h4, ?_⟩
   have e : (F - E) / (B - A) = ((((F - C) / (D - C)).re - ((E - C) / (D - C)).re : ℝ) : ℂ) *
       ((D - C) / (B - A)) := by
-    conv_lhs => rw [eq_add_re_mul F C D hDC h3.2, eq_add_re_mul E C D hDC h2.2]
+    conv_lhs => rw [eq_add_re_mul F C D hDC h3, eq_add_re_mul E C D hDC h2]
     push_cast; ring
   rw [e, Complex.re_ofReal_mul, hre, mul_zero]
 
@@ -1279,8 +1271,8 @@ theorem im_ratio_on_line (A B C D : ℂ) (h1 : A ≠ B) (h2 : C ≠ D) (h3 : C �
     ∃ t : ℝ, t ≠ 0 ∧ ∀ Y : ℂ,
       Complex.im ((Y - C) / (D - C)) = Complex.im ((Y - A) / (B - A)) / t := by
   have hBA : B - A ≠ 0 := sub_ne_zero.mpr h1.symm
-  have hC := eq_add_re_mul C A B hBA h3.2
-  have hD := eq_add_re_mul D A B hBA h4.2
+  have hC := eq_add_re_mul C A B hBA ((mem_line_iff_im A B C h1).mp h3)
+  have hD := eq_add_re_mul D A B hBA ((mem_line_iff_im A B D h1).mp h4)
   set c := ((C - A) / (B - A)).re
   set d := ((D - A) / (B - A)).re
   have hdc : d - c ≠ 0 := by
@@ -1298,7 +1290,7 @@ theorem im_ratio_on_line (A B C D : ℂ) (h1 : A ≠ B) (h2 : C ≠ D) (h3 : C �
 /-- `mun:stdlib/geometry/same-side-of-line`: which side a point is on belongs to the
 line, not to the two points that name it. -/
 theorem same_side_of_line (A B C D P Q : ℂ) (h1 : A ≠ B) (h2 : C ≠ D)
-    (h3 : C ∈ line A B) (h4 : D ∈ line A B)
+    (h3 : Collinear ℝ ({A, B, C} : Set ℂ)) (h4 : Collinear ℝ ({A, B, D} : Set ℂ))
     (h5 : 0 < Complex.im ((P - A) / (B - A)) * Complex.im ((Q - A) / (B - A))) :
     0 < Complex.im ((P - C) / (D - C)) * Complex.im ((Q - C) / (D - C)) := by
   obtain ⟨t, ht, e⟩ := im_ratio_on_line A B C D h1 h2 h3 h4
@@ -1308,7 +1300,7 @@ theorem same_side_of_line (A B C D P Q : ℂ) (h1 : A ≠ B) (h2 : C ≠ D)
 /-- `mun:stdlib/geometry/opposite-sides-of-line`: which side a point is on belongs to
 the line, not to the two points that name it. -/
 theorem opposite_sides_of_line (A B C D P Q : ℂ) (h1 : A ≠ B) (h2 : C ≠ D)
-    (h3 : C ∈ line A B) (h4 : D ∈ line A B)
+    (h3 : Collinear ℝ ({A, B, C} : Set ℂ)) (h4 : Collinear ℝ ({A, B, D} : Set ℂ))
     (h5 : Complex.im ((P - A) / (B - A)) * Complex.im ((Q - A) / (B - A)) < 0) :
     Complex.im ((P - C) / (D - C)) * Complex.im ((Q - C) / (D - C)) < 0 := by
   obtain ⟨t, ht, e⟩ := im_ratio_on_line A B C D h1 h2 h3 h4
@@ -1317,26 +1309,29 @@ theorem opposite_sides_of_line (A B C D P Q : ℂ) (h1 : A ≠ B) (h2 : C ≠ D)
 
 /-- `mun:stdlib/geometry/segment-off-line`: a segment from a point off a line to a
 point on it stays on the first point's side. -/
-theorem segment_off_line (A B P Q X : ℂ) (h1 : A ≠ B) (h2 : Q ∈ line A B)
-    (h3 : ¬ P ∈ line A B) (h4 : Sbtw ℝ P X Q) :
+theorem segment_off_line (A B P Q X : ℂ) (h1 : A ≠ B) (h2 : Collinear ℝ ({A, B, Q} : Set ℂ))
+    (h3 : ¬ Collinear ℝ ({A, B, P} : Set ℂ)) (h4 : Sbtw ℝ P X Q) :
     0 < Complex.im ((X - A) / (B - A)) * Complex.im ((P - A) / (B - A)) := by
+  rw [← mem_line_iff_collinear A B Q h1, mem_line_iff_im A B Q h1] at h2
+  rw [← mem_line_iff_collinear A B P h1, mem_line_iff_im A B P h1] at h3
   obtain ⟨-, s, hs0, hs1, hX⟩ := (sbtw_iff_exists_real P X Q).mp h4
   have hBA : B - A ≠ 0 := sub_ne_zero.mpr h1.symm
-  have hp : Complex.im ((P - A) / (B - A)) ≠ 0 := fun h => h3 ⟨h1, h⟩
-  rw [ratio_along A B P Q X s hBA hX, Complex.add_im, Complex.im_ofReal_mul, Complex.sub_im,
-    h2.2]
+  rw [ratio_along A B P Q X s hBA hX, Complex.add_im, Complex.im_ofReal_mul, Complex.sub_im, h2]
+  have hp : Complex.im ((P - A) / (B - A)) ≠ 0 := h3
   have hp2 : 0 < Complex.im ((P - A) / (B - A)) ^ 2 := by positivity
   nlinarith [mul_pos (sub_pos.mpr hs1) hp2]
 
 /-- `mun:stdlib/geometry/segment-across-line`: a segment through a point of a line,
 from a point off it, ends on the other side. -/
-theorem segment_across_line (A B M P Q : ℂ) (h1 : A ≠ B) (h2 : M ∈ line A B)
-    (h3 : ¬ P ∈ line A B) (h4 : Sbtw ℝ P M Q) :
+theorem segment_across_line (A B M P Q : ℂ) (h1 : A ≠ B) (h2 : Collinear ℝ ({A, B, M} : Set ℂ))
+    (h3 : ¬ Collinear ℝ ({A, B, P} : Set ℂ)) (h4 : Sbtw ℝ P M Q) :
     Complex.im ((P - A) / (B - A)) * Complex.im ((Q - A) / (B - A)) < 0 := by
+  rw [← mem_line_iff_collinear A B M h1, mem_line_iff_im A B M h1] at h2
+  rw [← mem_line_iff_collinear A B P h1, mem_line_iff_im A B P h1] at h3
   obtain ⟨-, s, hs0, hs1, hM⟩ := (sbtw_iff_exists_real P M Q).mp h4
   have hBA : B - A ≠ 0 := sub_ne_zero.mpr h1.symm
-  have hp : Complex.im ((P - A) / (B - A)) ≠ 0 := fun h => h3 ⟨h1, h⟩
-  have hm := h2.2
+  have hp : Complex.im ((P - A) / (B - A)) ≠ 0 := h3
+  have hm := h2
   rw [ratio_along A B P Q M s hBA hM, Complex.add_im, Complex.im_ofReal_mul,
     Complex.sub_im] at hm
   have hp2 : 0 < Complex.im ((P - A) / (B - A)) ^ 2 := by positivity
@@ -1348,14 +1343,17 @@ theorem segment_across_line (A B M P Q : ℂ) (h1 : A ≠ B) (h2 : M ∈ line A 
 
 /-- `mun:stdlib/geometry/segment-beyond-off-line`: a segment from a point of a line
 through a point off it goes on, past that point, on its side. -/
-theorem segment_beyond_off_line (A B P Q X : ℂ) (h1 : A ≠ B) (h2 : Q ∈ line A B)
-    (h3 : ¬ X ∈ line A B) (h4 : Sbtw ℝ P X Q) :
+theorem segment_beyond_off_line (A B P Q X : ℂ) (h1 : A ≠ B)
+    (h2 : Collinear ℝ ({A, B, Q} : Set ℂ)) (h3 : ¬ Collinear ℝ ({A, B, X} : Set ℂ))
+    (h4 : Sbtw ℝ P X Q) :
     0 < Complex.im ((P - A) / (B - A)) * Complex.im ((X - A) / (B - A)) := by
+  rw [← mem_line_iff_collinear A B Q h1, mem_line_iff_im A B Q h1] at h2
+  rw [← mem_line_iff_collinear A B X h1, mem_line_iff_im A B X h1] at h3
   obtain ⟨-, s, hs0, hs1, hX⟩ := (sbtw_iff_exists_real P X Q).mp h4
   have hBA : B - A ≠ 0 := sub_ne_zero.mpr h1.symm
-  have hx : Complex.im ((X - A) / (B - A)) ≠ 0 := fun h => h3 ⟨h1, h⟩
+  have hx : Complex.im ((X - A) / (B - A)) ≠ 0 := h3
   rw [ratio_along A B P Q X s hBA hX, Complex.add_im, Complex.im_ofReal_mul, Complex.sub_im,
-    h2.2] at hx ⊢
+    h2] at hx ⊢
   have hp : Complex.im ((P - A) / (B - A)) ≠ 0 := by
     intro h; rw [h] at hx; simp at hx
   have hp2 : 0 < Complex.im ((P - A) / (B - A)) ^ 2 := by positivity
@@ -1380,27 +1378,32 @@ theorem triangle_extension (P Q R S : ℂ) (h1 : Triangle P Q R) (h2 : Sbtw ℝ 
       tauto)
 
 /-- `mun:stdlib/geometry/off-line-through`: two lines through `R` meet only at `R`. -/
-theorem off_line_through (P R S X : ℂ) (h1 : ¬ S ∈ line R P) (h2 : X ∈ line R S)
-    (h3 : X ≠ R) : ¬ X ∈ line R P := by
-  rintro ⟨hRP, hX⟩
-  have hSR : S - R ≠ 0 := sub_ne_zero.mpr h2.1.symm
+theorem off_line_through (P R S X : ℂ) (hRP : R ≠ P) (hRS : R ≠ S)
+    (h1 : ¬ Collinear ℝ ({R, P, S} : Set ℂ)) (h2 : Collinear ℝ ({R, S, X} : Set ℂ))
+    (h3 : X ≠ R) : ¬ Collinear ℝ ({R, P, X} : Set ℂ) := by
+  rw [← mem_line_iff_collinear R P S hRP, mem_line_iff_im R P S hRP] at h1
+  rw [← mem_line_iff_collinear R S X hRS, mem_line_iff_im R S X hRS] at h2
+  rw [← mem_line_iff_collinear R P X hRP, mem_line_iff_im R P X hRP]
+  intro hX
+  have hSR : S - R ≠ 0 := sub_ne_zero.mpr hRS.symm
   have hPR : P - R ≠ 0 := sub_ne_zero.mpr hRP.symm
-  have e := eq_add_re_mul X R S hSR h2.2
+  have e := eq_add_re_mul X R S hSR h2
   set x := ((X - R) / (S - R)).re
   have hx : x ≠ 0 := by
     intro h0; apply h3; rw [e, h0]; simp
   have : (X - R) / (P - R) = (x : ℂ) * ((S - R) / (P - R)) := by
     rw [e]; field_simp; ring
   rw [this, Complex.im_ofReal_mul] at hX
-  exact h1 ⟨hRP, (mul_eq_zero.mp hX).resolve_left hx⟩
+  exact h1 ((mul_eq_zero.mp hX).resolve_left hx)
 
 /-- `mun:stdlib/geometry/line-crossing-between`: a point of a line through `R` on the
 far side of another line through `R` is beyond `R`. -/
-theorem line_crossing_between (P R S X : ℂ) (h1 : X ∈ line R S)
+theorem line_crossing_between (P R S X : ℂ) (h1 : Collinear ℝ ({R, S, X} : Set ℂ))
     (h2 : Complex.im ((S - R) / (P - R)) * Complex.im ((X - R) / (P - R)) < 0) :
     Sbtw ℝ S R X := by
-  have hSR : S - R ≠ 0 := sub_ne_zero.mpr h1.1.symm
-  have e := eq_add_re_mul X R S hSR h1.2
+  have hRS : R ≠ S := by rintro rfl; simp at h2
+  have hSR : S - R ≠ 0 := sub_ne_zero.mpr hRS.symm
+  have e := eq_add_re_mul X R S hSR ((mem_line_iff_im R S X hRS).mp h1)
   set x := ((X - R) / (S - R)).re
   have hq : (X - R) / (P - R) = (x : ℂ) * ((S - R) / (P - R)) := by
     rw [e]; ring
@@ -1425,11 +1428,12 @@ theorem line_crossing_between (P R S X : ℂ) (h1 : X ∈ line R S)
 
 /-- `mun:stdlib/geometry/angle-same-ray`: a point of line `PQ` on `Q`'s side of line
 `PR` is on the ray from `P` through `Q`, so it makes the same angle. -/
-theorem angle_same_ray (P Q R X : ℂ) (h1 : X ∈ line P Q)
+theorem angle_same_ray (P Q R X : ℂ) (h1 : Collinear ℝ ({P, Q, X} : Set ℂ))
     (h2 : 0 < Complex.im ((X - P) / (R - P)) * Complex.im ((Q - P) / (R - P))) :
     EuclideanGeometry.angle R P X = EuclideanGeometry.angle R P Q := by
-  have hQP : Q - P ≠ 0 := sub_ne_zero.mpr h1.1.symm
-  have e := eq_add_re_mul X P Q hQP h1.2
+  have hPQ : P ≠ Q := by rintro rfl; simp at h2
+  have hQP : Q - P ≠ 0 := sub_ne_zero.mpr hPQ.symm
+  have e := eq_add_re_mul X P Q hQP ((mem_line_iff_im P Q X hPQ).mp h1)
   set x := ((X - P) / (Q - P)).re
   have hq : (X - P) / (R - P) = (x : ℂ) * ((Q - P) / (R - P)) := by
     rw [e]; ring
@@ -1445,24 +1449,25 @@ theorem angle_same_ray (P Q R X : ℂ) (h1 : X ∈ line P Q)
 /-- `mun:stdlib/geometry/parallel-along`: being parallel belongs to the two lines, not
 to the points that name them. -/
 theorem parallel_along (A B C D E : ℂ) (h1 : Complex.im ((B - A) / (D - C)) = 0)
-    (h2 : A ≠ B) (h3 : E ∈ line A B) (_h4 : E ≠ A) :
+    (h2 : A ≠ B) (h3 : Collinear ℝ ({A, B, E} : Set ℂ)) (_h4 : E ≠ A) :
     Complex.im ((E - A) / (C - D)) = 0 := by
   have e : (E - A) / (C - D) = -(((E - A) / (B - A)).re : ℂ) * ((B - A) / (D - C)) := by
-    conv_lhs => rw [eq_add_re_mul E A B (sub_ne_zero.mpr h2.symm) h3.2]
+    conv_lhs => rw [eq_add_re_mul E A B (sub_ne_zero.mpr h2.symm) ((mem_line_iff_im A B E h2).mp h3)]
     rw [show C - D = -(D - C) by ring, div_neg]
     ring
   rw [e, neg_mul, Complex.neg_im, Complex.im_ofReal_mul, h1, mul_zero, neg_zero]
 
 /-- `mun:stdlib/geometry/ray-side-transfer`: a point on the ray from `R` through `P`
 is on `P`'s side of every line through `R` that `P` is off. -/
-theorem ray_side_transfer (P Q R S X : ℂ) (h1 : X ∈ line R P)
+theorem ray_side_transfer (P Q R S X : ℂ) (h1 : Collinear ℝ ({R, P, X} : Set ℂ))
     (h2 : 0 < Complex.im ((X - R) / (S - R)) * Complex.im ((P - R) / (S - R)))
-    (h3 : R ≠ Q) (h4 : ¬ P ∈ line R Q) :
+    (h3 : R ≠ Q) (h4 : ¬ Collinear ℝ ({R, Q, P} : Set ℂ)) :
     0 < Complex.im ((X - R) / (Q - R)) * Complex.im ((P - R) / (Q - R)) := by
-  have hX := eq_add_re_mul X R P (sub_ne_zero.mpr h1.1.symm) h1.2
+  have hRP : R ≠ P := by rintro rfl; simp at h2
+  have hX := eq_add_re_mul X R P (sub_ne_zero.mpr hRP.symm) ((mem_line_iff_im R P X hRP).mp h1)
   set t := ((X - R) / (P - R)).re
   have hXR : X - R = (t : ℂ) * (P - R) := by rw [hX]; ring
-  have hb : Complex.im ((P - R) / (Q - R)) ≠ 0 := fun h => h4 ⟨h3, h⟩
+  have hb : Complex.im ((P - R) / (Q - R)) ≠ 0 := fun h => h4 ((mem_line_iff_im R Q P h3).mpr h)
   rw [hXR, mul_div_assoc, Complex.im_ofReal_mul] at h2 ⊢
   have ht : 0 < t := by
     by_contra hn

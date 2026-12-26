@@ -166,9 +166,17 @@ impl<'a> Shapes<'a> {
         let conjunction =
             self.builds.get(&body.notation()).map(String::as_str) == Some("wa");
         if let ([bound, rest], true) = (body.children(), conjunction) {
-            let (Some(Span { to: gap_from, .. }), Some(Span { from: gap_to, .. })) =
-                (bound.span(), rest.span())
-            else {
+            // "q is a B" of a sentence "q is also a B" after the claim's is
+            // put first in the body and was read of a text of its own, so it
+            // is printed, not cut from this one.
+            let Some(Span { to: gap_from, .. }) = bound.span() else {
+                return Some(format!(
+                    "{}. {}",
+                    self.g.print(bound),
+                    rest.written(sentence)?
+                ));
+            };
+            let Some(Span { from: gap_to, .. }) = rest.span() else {
                 return body.written(sentence);
             };
             let between: String = sentence
@@ -354,10 +362,14 @@ pub fn restatements(records: &[Record], g: &Grammar) -> Checked<Restatements> {
             }
         };
         let mut ways: Vec<Restated> = Vec::new();
-        for (conclusion, at) in &r.conclusions {
-            let at = *at;
-            let claim = conclusion.split_whitespace().collect::<Vec<_>>().join(" ");
-            let said = Written::new(&claim, &r.path, r.line).sentences();
+        for conclusion in &r.conclusions {
+            let at = conclusion.line();
+            let claim = conclusion
+                .text()
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            let said = conclusion.sentences();
             let sides = match said.as_slice() {
                 [one] => shapes.parts(one, &sorts, "wb")?,
                 _ => None,

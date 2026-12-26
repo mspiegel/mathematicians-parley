@@ -1,14 +1,11 @@
 module
 
-public import Mathlib.Algebra.Field.Defs
+public import Reasoning
+public import Mathlib.Algebra.Group.DivInvMonoid
 public import Mathlib.Algebra.Group.Int.Defs
-public import Mathlib.Algebra.Module.Defs
+public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Group.Unbundled.Abs
-public import Mathlib.Algebra.Ring.Defs
-public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Order
-public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
@@ -34,9 +31,7 @@ public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
+public import Mathlib.Tactic.SetNotationForOrder
 public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Numbers
 public import Parley.Proofs.Wiedijk.Liouville.MeanValueBound
@@ -47,7 +42,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Liouville.NearARoot
 
-lemma near_a_root (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set ℝ)) (hH3 : ∀ x ∈ (Set.univ : Set ℝ), (Set.univ : Set ℝ) ∈ nhds x ∧ DifferentiableAt ℝ f x) (α : ℝ) (hH5 : f α = 0) (K : ℝ) (hH7 : K > 0) (hH8 : ∀ t ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ), abs ((deriv f) t) ≤ K) (x : ℝ) (hH10 : abs (α - x) ≤ 1) :
+lemma near_a_root (f : ℝ → ℝ) (hH2 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) ∧ (∀ c : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - c) < δ → abs (f x - f c) < ε)))) (hH3 : ∀ c : ℝ, ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))) (α : ℝ) (hH5 : f α = 0) (K : ℝ) (hH7 : K > 0) (hH8 : ∀ t ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ), abs ((fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) t) ≤ K) (x : ℝ) (hH10 : abs (α - x) ≤ 1) :
     abs (f x) ≤ K * abs (α - x) := by
   -- 1. mun:abs-difference-le x := α, c := x, δ := 1, from H10
   have s1 : x - 1 ≤ α ∧ α ≤ x + 1 := ⟨by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_le (x := α) (c := x) (δ := (1 : ℝ)))).mp hH10).1, by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_le (x := α) (c := x) (δ := (1 : ℝ)))).mp hH10).2⟩
@@ -56,7 +51,7 @@ lemma near_a_root (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set ℝ)) 
   -- 3. inequalities, from 1
   have s3 : x ≤ α + 1 := by linarith only [s1.1]
   -- 4. proof
-  have s4 : ∀ t ∈ (Set.Icc x α : Set ℝ), abs ((deriv f) t) ≤ K := by
+  have s4 : ∀ t ∈ (Set.Icc x α : Set ℝ), abs ((fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) t) ≤ K := by
     intro t hK1
     -- 4.1. def:interval a := x, b := α, x := t, from K1
     have s4_1 : (True ∧ x ≤ t) ∧ t ≤ α := ⟨⟨by trivial, by exact (((Parley.Items.Stdlib.Calculus.def_interval (x := t) (a := x) (b := α))).mp hK1).1.2⟩, by exact (((Parley.Items.Stdlib.Calculus.def_interval (x := t) (a := x) (b := α))).mp hK1).2⟩
@@ -65,13 +60,13 @@ lemma near_a_root (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set ℝ)) 
     -- 4.3. inequalities, from 4.1
     have s4_3 : t ≤ α + 1 := by linarith only [s4_1.2]
     -- 4.4. def:interval a := α − 1, b := α + 1, x := t
-    have r280_1 : α - 1 ≤ t := by exact s4_2
-    have r280_2 : t ≤ α + 1 := by exact s4_3
-    have s4_4 : t ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := t) (a := α - 1) (b := α + 1))).mpr ⟨⟨by trivial, r280_1⟩, r280_2⟩
+    have r376_1 : α - 1 ≤ t := by exact s4_2
+    have r376_2 : t ≤ α + 1 := by exact s4_3
+    have s4_4 : t ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := t) (a := α - 1) (b := α + 1))).mpr ⟨⟨by trivial, r376_1⟩, r376_2⟩
     -- 4.5. instantiate t := t in H8, from 4.4
     exact (hH8 t s4_4)
   -- 5. proof
-  have s5 : ∀ t ∈ (Set.Icc α x : Set ℝ), abs ((deriv f) t) ≤ K := by
+  have s5 : ∀ t ∈ (Set.Icc α x : Set ℝ), abs ((fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) t) ≤ K := by
     intro t hK2
     -- 5.1. def:interval a := α, b := x, x := t, from K2
     have s5_1 : (True ∧ α ≤ t) ∧ t ≤ x := ⟨⟨by trivial, by exact (((Parley.Items.Stdlib.Calculus.def_interval (x := t) (a := α) (b := x))).mp hK2).1.2⟩, by exact (((Parley.Items.Stdlib.Calculus.def_interval (x := t) (a := α) (b := x))).mp hK2).2⟩
@@ -80,9 +75,9 @@ lemma near_a_root (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set ℝ)) 
     -- 5.3. transitivity, from 5.1, 3
     have s5_3 : t ≤ α + 1 := by exact le_trans s5_1.2 s3
     -- 5.4. def:interval a := α − 1, b := α + 1, x := t
-    have r301_1 : α - 1 ≤ t := by exact s5_2
-    have r301_2 : t ≤ α + 1 := by exact s5_3
-    have s5_4 : t ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := t) (a := α - 1) (b := α + 1))).mpr ⟨⟨by trivial, r301_1⟩, r301_2⟩
+    have r397_1 : α - 1 ≤ t := by exact s5_2
+    have r397_2 : t ≤ α + 1 := by exact s5_3
+    have s5_4 : t ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := t) (a := α - 1) (b := α + 1))).mpr ⟨⟨by trivial, r397_1⟩, r397_2⟩
     -- 5.5. instantiate t := t in H8, from 5.4
     exact (hH8 t s5_4)
   -- 6. axi:trichotomy x := x − α
@@ -122,8 +117,8 @@ lemma near_a_root (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set ℝ)) 
       have hI : abs (α - x) ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (α : ℂ) - (x : ℂ))))
       exact hI
     -- 7.15. mun:product-nonneg x := K, y := |α − x|, from 7.14
-    have r372_1 : K ≥ 0 := by linarith only [hH7]
-    have s7_15 : K * abs (α - x) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonneg (x := K) (y := abs (α - x)) r372_1 s7_14)
+    have r468_1 : K ≥ 0 := by linarith only [hH7]
+    have s7_15 : K * abs (α - x) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonneg (x := K) (y := abs (α - x)) r468_1 s7_14)
     -- 7.16. transitivity, from 7.12, 7.13, 7.15
     exact Eq.trans_le (Eq.trans s7_12 (show (abs 0 : ℝ) = 0 by exact_mod_cast s7_13)) s7_15
   · skip

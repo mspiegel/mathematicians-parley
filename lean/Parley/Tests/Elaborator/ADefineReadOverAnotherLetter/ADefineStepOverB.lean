@@ -37,7 +37,7 @@ namespace Parley.Tests.Elaborator.ADefineReadOverAnotherLetter.ADefineStepOverB
 
 theorem a_define_step_over_b (m : ℤ) (hH1 : 0 < m) :
     True := by
-  -- 1. D0, from H1
+  -- 1. D0
   have s1 : (∑ k ∈ Finset.Icc (1 : ℤ) m, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ b ∈ Finset.Icc (1 : ℤ) m, (1 / 2 ^ LeanBridges.Counting.factorial b : ℚ)) := rfl
   -- 2. mun:sum-real a := 1, b := m
   -- 3. substitute Σ(b = 1 to m) 1/2^(b!) = s(m) (line 1) into line 2

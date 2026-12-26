@@ -26,18 +26,13 @@
 theorem remainder
   let p : ℂ → ℂ be a polynomial                                       (H1)
   let a ∈ ℂ                                                           (H2)
-  then        there is a polynomial q with p(x) = (x − a)·q(x) + p(a) for all x ∈ ℂ
+  then        there is q : ℂ → ℂ with p(x) = (x − a)·q(x) + p(a) for all x ∈ ℂ.
+              q is also a polynomial
   metamath-proof metamath-bridges/polynomials/gplyrem
+  metamath-hypotheses H1, H1, H2
   note        The remainder theorem: dividing p by x − a leaves a polynomial
               quotient and the constant remainder p(a).
   lean-proof  lean-bridges/polynomials/remainder
-
-mundane theorem polynomial-value
-  let p : ℂ → ℂ be a polynomial                                       (H1)
-  let x ∈ ℂ                                                           (H2)
-  then        p(x) ∈ ℂ
-  metamath-proof metamath-bridges/polynomials/gplyval
-  lean-proof  trivial
 
 theorem product-of-linear-factors
   let m ∈ ℕ₀                                                          (H1)
@@ -115,8 +110,8 @@ theorem bernoulli-difference
 theorem algebraic-root
   let α ∈ ℂ                                                           (H1)
   assume α is algebraic                                               (H2)
-  then        there is F : ℂ → ℂ with (F is a polynomial with integer
-              coefficients and deg(F) ∈ ℕ and F(α) = 0)
+  then        there is F : ℂ → ℂ with deg(F) ∈ ℕ and F(α) = 0.
+              F is also a polynomial with integer coefficients
   metamath-proof metamath-bridges/polynomials/galgroot
   metamath-hypotheses H2
   note        What being algebraic is: a root of a polynomial with integer
@@ -139,7 +134,7 @@ theorem integer-polynomial-at-a-fraction
   let q ∈ ℕ                                                           (H4)
   then        q^deg(F)·F(p/q) ∈ ℤ
   metamath-proof metamath-bridges/polynomials/gaalioulem1
-  metamath-hypotheses H2, H3, H4
+  metamath-hypotheses H1, H2, H3, H4
   note        Each term a·(p/q)^k of F(p/q), k at most the degree, times
               q^deg(F) is an integer, so the whole is.
   lean-proof  LeanBridges.Polynomials.integer_polynomial_at_a_fraction F h1 p q h3
@@ -150,8 +145,30 @@ mundane theorem integer-polynomial-real
   let x ∈ ℝ                                                           (H3)
   then        F(x) ∈ ℝ
   metamath-proof metamath-bridges/polynomials/gplyzre with F := F
-  metamath-hypotheses H2, H3
+  metamath-hypotheses H1, H2, H3
   lean-proof  LeanBridges.Polynomials.integer_polynomial_real F h1 x
+
+theorem power-sum-on-the-reals
+  let a : ℕ₀ → ℝ                                                      (H1)
+  let n ∈ ℕ₀                                                          (H2)
+  let h : ℝ → ℝ                                                       (H3)
+  assume for all x ∈ ℝ, h(x) = Σ(k = 0 to n + 1) a(k)·x^k            (H4)
+  then        h is differentiable on ℝ.
+              For all x ∈ ℝ, h′(x) = Σ(k = 0 to n) (k + 1)·a(k + 1)·x^k.
+  metamath-proof stdlib/polynomials/power-sum-on-the-reals
+  lean-proof  stdlib/polynomials/power-sum-on-the-reals
+
+theorem polynomial-on-the-reals
+  let F : ℂ → ℂ                                                       (H1)
+  assume F is a polynomial with integer coefficients                  (H2)
+  let f : ℝ → ℝ                                                       (H3)
+  assume for all x ∈ ℝ, f(x) = F(x)                                   (H4)
+  then        f is continuous on ℝ. f is differentiable on ℝ.
+              f′ : ℝ → ℝ. f′ is continuous on ℝ.
+  metamath-proof stdlib/polynomials/polynomial-on-the-reals
+  note        F on the real line: continuous, differentiable everywhere, and
+              its derivative is a sum of powers too, so continuous.
+  lean-proof  stdlib/polynomials/polynomial-on-the-reals
 
 theorem roots-isolated
   let F : ℂ → ℂ                                                       (H1)
@@ -164,20 +181,43 @@ theorem roots-isolated
   then        there exists δ > 0 such that r = α for all r ∈ ℝ with
               (|α − r| ≤ δ and F(r) = 0)
   metamath-proof metamath-bridges/polynomials/grootsiso
-  metamath-hypotheses H2, H3, H4, H5
+  metamath-hypotheses H1, H2, H3, H4, H5
   note        A polynomial other than 0 has finitely many roots, so the
               others lie some distance from α.
   lean-proof  LeanBridges.Polynomials.roots_isolated F h1 (by rw [← h3] at h2; exact_mod_cast h2) α
 
-theorem polynomial-on-the-reals
-  let F : ℂ → ℂ                                                       (H1)
-  assume F is a polynomial with integer coefficients                  (H2)
-  let f : ℝ → ℝ                                                       (H3)
-  assume for all x ∈ ℝ, f(x) = F(x)                                   (H4)
-  then        f is continuous on ℝ. f is differentiable on ℝ.
-              f′ : ℝ → ℝ. f′ is continuous on ℝ.
-  metamath-proof metamath-bridges/polynomials/gplyrecn, metamath-bridges/polynomials/gplyredv, metamath-bridges/polynomials/gplyredvf, metamath-bridges/polynomials/gplyredvcn
-  metamath-hypotheses gplyrecn: H2, H3, H4; gplyredv: H2, H3, H4; gplyredvcn: H2, H3, H4; gplyredvf: H2, H3, H4
-  note        F on the real line: continuous, differentiable everywhere, and
-              its derivative is a polynomial too, so continuous.
-  lean-proof  (LeanBridges.Polynomials.polynomial_on_the_reals F h1 f h2).1.continuousOn ; fun x _ => (LeanBridges.Polynomials.polynomial_on_the_reals F h1 f h2).2.1 x ; trivial ; (LeanBridges.Polynomials.polynomial_on_the_reals F h1 f h2).2.2.continuousOn
+mundane theorem descending-powers-step
+  let m ∈ ℕ₀                                                          (H1)
+  let a : ℕ₀ → ℝ                                                      (H2)
+  let t ∈ ℝ                                                           (H3)
+  then        Σ(j = 0 to m + 1) a(j)·t^((m + 1) − j) = t·(Σ(j = 0 to m) a(j)·t^(m − j)) + a(m + 1)
+  metamath-proof stdlib/polynomials/descending-powers-step
+  lean-proof  stdlib/polynomials/descending-powers-step
+  note        a(0)·t³ + a(1)·t² + a(2)·t + a(3) is t·(a(0)·t² + a(1)·t +
+              a(2)) + a(3): a polynomial written from its highest power
+              down gains a term at the end.
+
+theorem difference-of-polynomial-values
+  let a : ℕ₀ → ℝ                                                      (H1)
+  let t ∈ ℝ                                                           (H2)
+  let u ∈ ℝ                                                           (H3)
+  let m ∈ ℕ₀                                                          (H4)
+  then        Σ(j = 0 to m + 1) a(j)·t^((m + 1) − j) − Σ(j = 0 to m + 1) a(j)·u^((m + 1) − j) = (t − u)·(Σ(j = 0 to m) (Σ(l = 0 to j) a(l)·u^(j − l))·t^(m − j))
+  metamath-proof stdlib/polynomials/difference-of-polynomial-values
+  lean-proof  stdlib/polynomials/difference-of-polynomial-values
+  note        t − u divides p(t) − p(u), and what is left has for its
+              coefficients the numbers synthetic division by t − u writes:
+              for p(t) = t² + 3t + 5, p(t) − p(u) = (t − u)·(t + (u + 3)).
+
+theorem sum-of-roots
+  let m ∈ ℕ                                                           (H1)
+  let a : ℕ₀ → ℝ                                                      (H2)
+  let r : {1, …, m} → ℝ be one-to-one                                 (H3)
+  assume for all k ∈ {1, …, m}, Σ(j = 0 to m) a(j)·r(k)^(m − j) = 0   (H4)
+  then        a(0)·(Σ(k = 1 to m) r(k)) = −a(1)
+  metamath-proof stdlib/polynomials/sum-of-roots
+  lean-proof  stdlib/polynomials/sum-of-roots
+  note        A real polynomial a(0)·tᵐ + a(1)·tᵐ⁻¹ + … + a(m) with m
+              different real roots has them add up to −a(1)/a(0): t² − 5t +
+              6 has the roots 2 and 3. Said without dividing, it asks
+              nothing of a(0).

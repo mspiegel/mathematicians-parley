@@ -91,7 +91,8 @@ bridged on set.mm's side, and a proof reads as a mathematician writes it.
      `fvmptd3`), so a function a `define` introduced is evaluated where it
      is applied;
    - letters bound under other names are one claim by a renaming, and one
-     class by `rules.CLASS_BOUND` (`cbvmptv`, `cbvrabv`, `cbvsumv`,
+     class by the letter lemma `rules::BINDERS` gives a binder of a class
+     (`cbvmptv`, `cbvrabv`, `cbvsumv`,
      `cbvprodv`).
 
    The walk proves it at the smallest places the two differ. A lemma whose
@@ -434,9 +435,7 @@ elaborator's order and not the author's.
 Which letter a statement binds is no part of what it says, and a lemma's
 disjointness conditions are about letters, so the letters a lemma keeps apart
 from its scope are chosen by one rule rather than searched for. A hypothesis
-saying Σ(k = 1 to n) … → 1 as n → ∞ binds k and n in the theorem's own scope,
-and `sersumlim`, which `def:stdlib/calculus/series-sum`'s metamath-proof names, keeps both
-apart from any scope it is used under; `gpartsfin`, which
+may bind a letter in the theorem's own scope: `gpartsfin`, which
 `mun:stdlib/counting/parts-finite`'s metamath-proof names, keeps its y apart from a scope
 that may itself say "for all Y ∈ K", binding the same letter. So:
 
@@ -455,10 +454,20 @@ that may itself say "for all Y ∈ K", binding the same letter. So:
   whatever the binder — a "for all", a "there is", a union, a map, a
   set-builder or a sum — and however deep it stands. Every letter the fact
   binds is moved to one nothing holds, and renamed from there to the
-  claim's (`renaming_apart`), so no letter is caught on the way; a renamed
+  claim's (`rebound_proof`), so no letter is caught on the way; a renamed
   part is carried up through each constructor above it by the closed lemma
   for that place (`rules::RENAMED`, `rules::PREDICATE_LIFT`), and a class
-  renamed by the lemma for its binder (`rules::CLASS_BOUND`);
+  renamed by the letter lemma `rules::BINDERS` gives its binder. A part that is
+  the same in both terms and holds none of the letters bound above it is
+  left as it stands on both sides (`letters_fresh`): in `Σ(k = 0 to n)
+  f⁽ᵏ⁾(c)` against the same sum over p, the frecs term of f's derivatives is
+  not renamed, since it holds neither k nor p. Where a recursion does differ,
+  its step is renamed by `mpoeq3ia` and the change carried up by
+  `gfrecseq3i`. Where a "for all g" is renamed over g⁽ⁿ⁾, the recursion's
+  rules hold g itself, and the change of g is carried through them by
+  `mpoeq3dv` and the bridge `gfrecseq3d`. The functions of one symbol at
+  different slots bind the same letters, and no letter the page binds or
+  fixes is given one of those;
 - the claim's own bound letters are moved to such letters, the claim proved
   over them, and `respelt` carries it back (`over_other_letters`);
 - a definition's lemma in deduction form is unfolded at the innermost scope
@@ -757,15 +766,28 @@ statement is a defect where it is written, since there is nothing for the
 name to be equal to. A function's define does too: each of its values is a
 thing, so Q(x) = x < 1 is the same defect.
 
-A define of a phrase is the one whose meaning is a statement, and it names
-no thing: wherever its phrase stands the build reads the meaning, each slot
-put in its place, and the meaning's own bound letters kept apart from what
-is put there and from every name the proof holds, as the s of upper bound
-is where the file defines s(a) (`Elaborator::phrase_written_out`). So set.mm
-never sees the phrase. A message saying a term back says the phrase where
-the term is its meaning (`phrase_targets`). Its definition item's lemma is
-`biid`, as the database's definitions whose notation is the formula they
-define are.
+A define of a phrase names no thing: wherever its phrase stands the build
+reads the meaning, each slot put in its place, and the meaning's own bound
+letters kept apart from what is put there and from every name the proof
+holds, as the s of upper bound is where the file defines s(a)
+(`Elaborator::phrase_written_out`). A phrase naming a value is written out
+the same way as one naming a statement: `f′` is the map D8's meaning gives,
+with f in its place. So set.mm never sees the phrase. Each phrase's bound
+letters are kept apart from those of every phrase its meaning writes, at
+any depth (`phrase_letters`): the L of `the L ∈ ℝ such that f has
+derivative L at c` fills a slot of `has derivative`, and one variable for
+both would put L under that phrase's own δ. A message saying a term back
+says the phrase where the term is its meaning (`phrase_targets`). Its
+definition item's lemma is `biid` for a statement and `eqid` for a value,
+as the database's definitions whose notation is the formula they define
+are. Which phrases are written out is the checker's to say
+(`written::define_phrase`), so the two backends write the same ones.
+
+`the x ∈ A such that P` is set.mm's restricted description, `crio`.
+`the-one` is the bridge `griota` in `reasoning.bridge`: `riota5` given its
+uniqueness line through an implicit substitution, as `gcntsuc` takes one. A
+description is renamed in its bound letter by `cbvriotavw`, as a set builder
+is by `cbvrabv`.
 
 A define is not a sort: a step that uses what it says cites it (`SYNTAX.md`),
 and R1 refuses one that rests on a define it does not cite. The standard form
@@ -784,8 +806,8 @@ cases, each case is taken by `iftrue` where `settle` finds its condition among
 what the step names, or by `iffalse` where it finds the negation. `same`
 carries what is left to the other side, and `eqtrd` joins them.
 
-**A definition is a theorem, not a replacement.** `def:stdlib/divisibility/odd`'s metamath-proof gives `2 ∥ n`
-negated, so unfolding it is citing a set.mm theorem — it costs a step and it
+**A definition is a theorem, not a replacement.** `def:stdlib/divisibility/divides`'s metamath-proof is set.mm's
+`divides`, so unfolding it is citing a set.mm theorem — it costs a step and it
 can fail, where a definitional replacement could not.
 
 A definition is read whichever of three ways the claim asks for: it may reach
@@ -800,9 +822,8 @@ the two is decided once, by whether a cited line states the existence
 (`reading`). A definition stated in clauses names one theorem per clause, as
 `def:stdlib/numbers/abs` names `absid, absnid`.
 
-**The kernel writes equations the other way round.** `odd2np1` writes
-`( 2 x. n ) + 1 = N` where the corpus writes `n = 2k + 1`, and `divides` does
-the same. Each use pays a flip and a commutation — `eqcomd` and `mulcomd` —
+**The kernel writes equations the other way round.** `divides` writes
+`( k x. d ) = n` where the corpus writes `n = d·k`. Each use pays a flip and a commutation — `eqcomd` and `mulcomd` —
 that appear nowhere in the readable proof. Its record's `metamath-reads` says
 `turned` (`DATABASE.md`).
 
@@ -848,6 +869,12 @@ once, but it forbids the map's letter in the scope, and the scope holds that
 very equation. What the rule asks, that n is in the domain, is the step's to
 supply in a `requires` line.
 
+A calculation link, a link of a `transitivity` chain, or a step citing a
+define whose meeting dropped an identity element (`DroppedIn::DefineEquation`) is carried side by side: each
+side to the formula the record read it as, with the define read out, then by
+the identity laws at the recorded places to its bare form, and the two bare
+forms met as the record met them.
+
 A define of two arguments, `define G(a, n) := Σ(j = 0 to n) a^j, for a ∈ ℝ, n ∈
 ℕ₀`, is the map of two, set.mm's `( x ∈ A, y ∈ B ↦ C )` (`cmpo`, the notation
 `map-of-several`), and G(a, n) is set.mm's `( a G n )`. A define of more is
@@ -861,6 +888,16 @@ the scope, which holds the define's own equation. Its tie, the rule at the
 two letters equal to the rule at the two values, is proved one letter at a
 time and joined by `sylan9eq`. A value that spells a letter the rule binds is
 not read, since it would be captured. The map is a set by `mpoexga`.
+
+**Functions combined at each point are set.mm's `∘f`.** The page's f + g is
+`( F ∘f + G )`, and likewise for f − g and f·g. A number C beside f is the
+function on f's domain whose every value is C, `( dom F × { C } )`, combined
+with f the same way. So c·f is `( ( dom F × { c } ) ∘f · F )`. The
+library's value, domain and type items for each form are lemmas in
+`pointwise.bridge`, each one of set.mm's deduction-form facts stated closed:
+`ofval` for the value at a point of both domains, `offn` for the domain, the
+common part of the two, and that the result is a function on it, and `ofc1`
+and `ofc2` for a constant on the left or the right.
 
 A define with a parameter also says what its function is on: `let t(c) =
 g·c, for c ∈ H` cited for `t is a function on H` is read as the map being a
@@ -936,6 +973,18 @@ values are empty (`ndmfv`). A value by cases is a set where its cases are
 (`ifexd`). The define carries no claim about where its values lie: that
 every a(k) is a whole number is the proof's to show, and Euclid's shows it
 by induction.
+
+A define giving a symbol by recursion at file level, `f⁽⁰⁾ = f,
+f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′`, is built the same way, with the slot's function as a
+parameter: f⁽ᵏ⁾ is the frecs term at k, with the slot's term put in where
+the step writes it (`symbol_function`). The letters its values bind are kept
+apart in the function, and spelt back as the rules spell them where a step
+takes one (`mpoeq3ia`, `oveqi`). A recursion's function keeps its letters
+where a define's body is moved apart (`apart`) and where a map's rule is
+read (`rule_apart`), so it is one term wherever it stands. Its definition
+record has nothing left to prove: a step citing a rule takes it by `frr2`
+and `ovmpog`, as above, and a map is a set by `mptex`. A term written as
+the symbol's function is said back as the symbol (`symbol_at`).
 
 ## The closure methods
 
@@ -1859,7 +1908,7 @@ nothing else:
   the step cites the define beside the line, the type itself comes first:
   the define makes the function one on the domain (`mptfng`, `fneq1d`),
   and that with the "for all" is its type (`ffnfv`), which an entry asking
-  the whole type takes, as `gdvrepart` does. A value's place in the domain
+  the whole type takes. A value's place in the domain
   comes from the membership rule, or else from the entry's other item
   hypotheses by the changes above: `sum-single`'s `fsum1` asks t(a) ∈ ℂ,
   where H2 says t : {a, …, a} → ℝ, and a ∈ {a, …, a} is H1's a ∈ ℤ by
@@ -2015,8 +2064,8 @@ notation reads "b is an upper bound of S" as every s in S being at most b and
 the block that proved that fixed a variable of its own; and a defined name
 read as what it names where the step cites the define: `3 divides b`, with b
 defined as Σ(k = 0 to n) d(k)·10^k − Σ(k = 0 to n) d(k), is the congruence of
-the two sums mod 3. Otherwise the step stops: "def:perfect has no metamath-proof,
-and nothing step 10 cites says …".
+the two sums mod 3. Otherwise the step stops, naming the definition, which has
+no metamath-proof, and saying that nothing the step cites says the claim.
 
 A lemma may conclude a three-way disjunction with one constructor, `w3o`,
 where the readable "a or b or c" is built from the left: `lttri4` is
@@ -2060,17 +2109,6 @@ and w inside are the page's c′ and x, so they are moved to letters neither
 holds before they are given the page's, or the page's x would be caught.
 Spellings are read in one direction, of what a lemma says, and never of a
 claim.
-
-The limit of a sequence is `climnnre`, which this corpus proves in
-`corpus/elaboration/stdlib/proved.mm`, because set.mm's `clim2` names its index apart
-from the map it reads, and a sequence the page writes as a rule in n is a map
-binding n. `climnnre` states the limit as the page does — for all ε ∈ ℝ with
-ε > 0 a natural number N past which every term is within ε — from
-`rlimclim`, `rlim2`, `ralrp` and `rexuzre`. The value of a series is
-`sersumlim`, proved there from `isumclim3` and `climuni`. Both are in
-deduction form, as set.mm's series lemmas are, and a definition lemma in
-deduction form assumes a formula it says nothing else about: that formula is
-the step's scope, and the lemma's hypotheses are asked under it.
 
 **What a requires line takes from the line it cites** is the fact as that
 line writes it, one of its sentences or what the line unfolds to where its
@@ -2327,7 +2365,7 @@ so a line claiming `d > 2` was built as `d > 1`; an `obtain` from a line
 with no "there is" in it that panicked; the include above; and a checker
 search that ran for hours where a step cited the wrong line. The search
 takes up first the hypothesis the fewest facts fit (`src/citing/supply.rs`),
-and how far one search goes is counted: `tests/search_size.rs` holds the
+and how far one search goes is counted: the planted checks' test holds the
 corpus under a limit, and this test holds the mutants under another.
 
 A route gives back `Route::Declined` when it does not apply, and a caller that
@@ -2463,7 +2501,7 @@ which is what tells |x − c| of two numbers from |PQ| of two points, and a
 term with no reading is said in set.mm's spelling whole. "nothing says ∠QPR
 ∈ ℝ, which this step needs" was said of
 `( abs ` ( ( B - A ) ang ( C - A ) ) )`. A citation no clause of an item
-reaches says why each clause stopped: "no clause of def:series-sum gives
+reaches says why each clause stopped: "no clause of … reaches
 what step 5 claims: cannot settle 1 / T(k) ∈ ℝ". `tests/said_back.rs`
 elaborates every theorem with each sentence its steps claim said back and
 read again.
@@ -2494,7 +2532,7 @@ of sorts reports a page that claims an element of a set of numbers is a set. See
 file states rather than proves* for the proof this let back into `proofs/`.
 
 **Library items no proof restates.** The last stage restates each library
-item with a metamath-proof as a theorem of its own, and thirty-one it cannot, because a
+item with a metamath-proof as a theorem of its own, and thirty-two it cannot, because a
 letter in each stands for something a proof cannot introduce. Each is cited
 by a proof or tested, at a formula of that proof's own, so what it says is
 used and verified there; only the restatement is missing.
@@ -2509,7 +2547,7 @@ used and verified there; only the restatement is missing.
   `stdlib/reasoning/iff-from-left`, `stdlib/reasoning/iff-from-right` and
   `stdlib/reasoning/iff-not-from-right`. A proof introduces things and never
   a statement, and has no `let` for one.
-- A property: `stdlib/sets/set-builder`, `stdlib/sets/part-builder`,
+- A property: `stdlib/reasoning/the-one`, `stdlib/sets/set-builder`, `stdlib/sets/part-builder`,
   `stdlib/sets/part-builder-empty`, `stdlib/sets/set-builder-subset`,
   `stdlib/sets/set-builder-split`, `stdlib/sets/set-builder-split-disjoint`,
   `stdlib/sets/set-builder-empty`, `stdlib/sets/separation`,

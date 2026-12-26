@@ -626,24 +626,6 @@ pub(super) fn listed(term: &Term) -> Option<Vec<Term>> {
 /// bind `spare`, its own occurrences with it; the term's own binder, where
 /// it binds `letter`, is left as it is (`renamed_past_inner`).
 pub(super) fn inner_moved(term: &Term, letter: &str, spare: &Term) -> Term {
-    fn moved(term: &Term, letter: &str, spare: &Term) -> Term {
-        if term.variable().is_some() {
-            return term.clone();
-        }
-        let binds_it = term.label() != Some("cv")
-            && term.children().iter().any(|c| c.variable() == Some(letter));
-        if binds_it {
-            let mut put = Binding::new();
-            put.insert(Symbol::of(letter), spare.clone());
-            return term.substitute(&put);
-        }
-        term.with_children(
-            term.children()
-                .iter()
-                .map(|c| moved(c, letter, spare))
-                .collect(),
-        )
-    }
     if term.variable().is_some() {
         return term.clone();
     }
@@ -654,27 +636,51 @@ pub(super) fn inner_moved(term: &Term, letter: &str, spare: &Term) -> Term {
                 if c.variable() == Some(letter) {
                     c.clone()
                 } else {
-                    moved(c, letter, spare)
+                    bound_moved(c, letter, spare)
                 }
             })
             .collect(),
     )
 }
 
+/// `term` with each class or formula in it that binds `letter`, the term
+/// itself included, moved to bind `spare`, its own occurrences with it.
+pub fn bound_moved(term: &Term, letter: &str, spare: &Term) -> Term {
+    if term.variable().is_some() {
+        return term.clone();
+    }
+    let binds_it = term.label() != Some("cv")
+        && term.children().iter().any(|c| c.variable() == Some(letter));
+    if binds_it {
+        let mut put = Binding::new();
+        put.insert(Symbol::of(letter), spare.clone());
+        return term.substitute(&put);
+    }
+    term.with_children(
+        term.children()
+            .iter()
+            .map(|c| bound_moved(c, letter, spare))
+            .collect(),
+    )
+}
+
+/// Whether `term`, or a class or formula in it, binds `letter`: what
+/// `bound_moved` would move.
+pub fn binds_somewhere(term: &Term, letter: &str) -> bool {
+    if term.variable().is_some() {
+        return false;
+    }
+    let here = term.label() != Some("cv")
+        && term.children().iter().any(|c| c.variable() == Some(letter));
+    here || term.children().iter().any(|c| binds_somewhere(c, letter))
+}
+
 /// Whether a class or formula inside `term` binds `letter`, the term's own
 /// binder aside: what `inner_moved` would move.
 pub(super) fn binds_inside(term: &Term, letter: &str) -> bool {
-    fn binds(term: &Term, letter: &str) -> bool {
-        if term.variable().is_some() {
-            return false;
-        }
-        let here = term.label() != Some("cv")
-            && term.children().iter().any(|c| c.variable() == Some(letter));
-        here || term.children().iter().any(|c| binds(c, letter))
-    }
     term.children()
         .iter()
-        .any(|c| c.variable() != Some(letter) && binds(c, letter))
+        .any(|c| c.variable() != Some(letter) && binds_somewhere(c, letter))
 }
 
 /// The lemma carrying a class's equality up through one place of a term.

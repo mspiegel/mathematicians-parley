@@ -1,4 +1,5 @@
-//! `parley build metamath` and `parley build lean`: the two backends, and
+//! `parley build metamath`, `parley build lean` and `parley build all`: the
+//! two backends, each by itself or both from one check of the corpus, and
 //! what they share.
 //!
 //! Each backend reads the page through the checker and writes one file for
@@ -15,7 +16,7 @@ use crate::checker::{CheckedCorpus, ConditionsAsked, PairsAsked};
 use crate::corpus::Theorem;
 use crate::outcome::{Checked, Problem};
 use crate::said::Said;
-use crate::source::Source;
+use crate::source::{Disk, Source};
 
 pub use metamath::*;
 
@@ -42,6 +43,25 @@ pub fn checked_first(source: &dyn Source) -> Result<(Said, CheckedCorpus), Said>
         return Err(said);
     }
     Ok((said, front.checked))
+}
+
+/// Build every Metamath file and every Lean file of the tree at `root`, the
+/// corpus read and checked once for both. Each backend builds from the
+/// checker's record and reads nothing the other writes, so what each makes
+/// is what its own build makes, and one that fails does not stop the other.
+pub fn all(root: &Path, measure: Measure) -> Said {
+    let source = Disk::new(root.to_path_buf());
+    let (said, checked) = match checked_first(&source) {
+        Ok(first) => first,
+        Err(out) => return out,
+    };
+    let mut out = metamath::built(root, &[], measure, &source, said, &checked);
+    let lean = lean::built(root, &[], &source, Said::default(), &checked);
+    out.printed += "\n";
+    out.printed += &lean.printed;
+    out.complained += &lean.complained;
+    out.status = out.status.max(lean.status);
+    out
 }
 
 /// One generated file: its name, what makes it, and the artifacts whose

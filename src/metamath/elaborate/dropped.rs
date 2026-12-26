@@ -5,8 +5,9 @@
 //! (`IdentityDropped::shown`).
 
 use super::*;
-use crate::checker::record::{DroppedIn, IdentityDropped, ReadWithout};
+use crate::checker::record::{DefineAt, DroppedIn, IdentityDropped, ReadWithout};
 use crate::matching::{Meeting, Tree};
+use crate::metamath::matcher::Reads;
 use crate::metamath::state::{Assumed, PlacedDrops};
 use crate::metamath::tables::Row;
 use crate::notations::FUNCTION_TYPE;
@@ -63,7 +64,7 @@ struct CaseSide<'a> {
 
 /// A letter bound in a drop's formula, named while what the drop leaves is
 /// spelt (`Elaborator::with_bound`).
-struct BoundLetter {
+pub(in crate::metamath) struct BoundLetter {
     /// The letter as the page writes it.
     name: String,
     /// The setvar its binder stands for, as a class.
@@ -75,6 +76,9 @@ struct BoundLetter {
 pub(in crate::metamath) struct PlacedDrop {
     pub step: Step,
     pub drop: IdentityDropped,
+    /// The letters of what it leaves that are bound where the build meets
+    /// it, as spelt there.
+    pub bound: Vec<BoundLetter>,
 }
 
 /// That what an identity element's drop leaves is a number, as the record
@@ -178,6 +182,74 @@ impl<'a> Elaborator<'a> {
             to: self.to_term(&bare),
             proof,
         }))
+    }
+
+    /// A side of the equation a calculation link, a chain's link or a step
+    /// citing a define claims, `side`, in the tree `tree` of the meeting
+    /// `met` of its sides, the equation the record keeps as `equation`,
+    /// carried to what the record
+    /// says the meeting read it as with its identity elements dropped
+    /// (`DroppedIn::DefineEquation`): for each such reading in turn, the
+    /// side carried to the reading's formula with the defines read out
+    /// where `met` reads them, and the formula to itself with the elements
+    /// dropped by their identity laws. `h(x)` of `h(x) = 2·x`, h the map
+    /// sending y to 2·y + 0, read out as `2·x + 0` and that as `2·x`. Empty
+    /// where the record drops nothing from the side.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn define_side_read(
+        &mut self,
+        step: &Step,
+        equation: DefineAt,
+        tree: Tree,
+        side: &Term,
+        met: &Meeting,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Vec<ChainLink>>> {
+        let read = DroppedIn::DefineEquation {
+            at: equation,
+            right: tree == Tree::Second,
+        };
+        // A link's drops are kept under its step's reason line, and a
+        // step's under its own.
+        let reads: Vec<ReadWithout> = self
+            .checked
+            .identities_dropped
+            .get(&step.just.line)
+            .into_iter()
+            .flatten()
+            .filter(|r| r.read == read)
+            .cloned()
+            .collect();
+        let mut links = Vec::new();
+        let mut at = side.clone();
+        for reading in reads {
+            let spelt = self.term(&reading.formula)?;
+            let formula = self.to_term(&spelt);
+            if self.rpn(&at) != self.rpn(&formula) {
+                let reads = Reads::Met { met, said_in: tree };
+                let proof =
+                    take!(self.written_out_read(&at, &formula, reads, scope, facts)?);
+                links.push(ChainLink {
+                    from: at,
+                    to: formula.clone(),
+                    proof,
+                });
+            }
+            let (written, bare) = (
+                self.rpn(&formula),
+                self.term(&self.read_bare(&reading, step.line)?)?,
+            );
+            let proof =
+                self.read_across(step, &written, &bare, &reading.drops, scope, facts)?;
+            at = self.to_term(&bare);
+            links.push(ChainLink {
+                from: formula,
+                to: at.clone(),
+                proof,
+            });
+        }
+        Ok(Built(links))
     }
 
     /// What the line `reference` that `step` cites says, `written` as the
@@ -391,8 +463,9 @@ impl<'a> Elaborator<'a> {
     /// reason reads it: among the drops of a formula being carried to its
     /// reading (`drops_placed`), and otherwise among what the reason being
     /// built reads (`reason_line`). None where the record places none
-    /// there. What a drop leaves is compared as the build spells it here
-    /// (`left_spelt`).
+    /// there. What a drop leaves is compared as the build spells it here, a
+    /// letter bound in the drop's formula, n of |a(n)| under "for all n", by
+    /// the setvar its binder stands for (`letters_bound_in`).
     pub(in crate::metamath) fn recorded_drop(
         &mut self,
         kept: &Term,
@@ -424,47 +497,49 @@ impl<'a> Elaborator<'a> {
         };
         let kept = self.rpn(kept);
         for d in drops {
-            let ours = self.left_spelt(&d.left)?;
-            if ours.as_ref() == Some(&kept) {
-                return Ok(Some(PlacedDrop { step, drop: d }));
+            // The formula stands under its binder, or is read at the letter
+            // a block let for it, which then is the proof's.
+            for under in [&d.bound, &BTreeSet::new()] {
+                let Some(bound) = self.letters_bound_in(&d.left, under) else {
+                    continue;
+                };
+                if self.with_bound(&bound, |me| me.term(&d.left))? == kept {
+                    let drop = d.clone();
+                    return Ok(Some(PlacedDrop { step, drop, bound }));
+                }
             }
         }
         Ok(None)
     }
 
-    /// What a drop leaves, `left`, as the build spells it here: a letter
-    /// the proof names by its name, and a letter bound in the drop's
-    /// formula, n of |a(n)| under "for all n", by the setvar its binder
-    /// stands for (`bound_as`). None where a letter is neither, which no
-    /// term spelt here leaves.
-    fn left_spelt(&mut self, left: &Node) -> Checked<Option<Rpn>> {
-        let Some(bound) = self.letters_bound_in(left) else {
-            return Ok(None);
-        };
-        self.with_bound(&bound, |me| me.term(left)).map(Some)
-    }
-
-    /// Whether `left` names a letter bound in its drop's formula, one the
-    /// proof does not name.
-    fn names_bound(&self, left: &Node) -> bool {
+    /// Whether what `drop` leaves names a letter bound in its formula, or one
+    /// the proof does not name.
+    fn names_bound(&self, drop: &IdentityDropped) -> bool {
         let mut letters = Vec::new();
-        self.letters_of(left, &mut letters);
+        self.letters_of(&drop.left, &mut letters);
         letters.iter().any(|n| {
-            !self.names.contains_key(n.as_str())
-                && !self.from_outside.contains_key(n.as_str())
+            drop.bound.contains(n.as_str())
+                || !self.names.contains_key(n.as_str())
+                    && !self.from_outside.contains_key(n.as_str())
         })
     }
 
     /// The letters of `left` bound in its drop's formula, each with the
-    /// setvar its binder stands for (`bound_as`). None where a letter is
-    /// neither named by the proof nor bound so.
-    fn letters_bound_in(&self, left: &Node) -> Option<Vec<BoundLetter>> {
+    /// setvar its binder stands for (`bound_as`): one of `under`, though the
+    /// proof names its own letter alike, or one the proof does not name.
+    /// None where a letter is neither named by the proof nor bound so.
+    fn letters_bound_in(
+        &self,
+        left: &Node,
+        under: &BTreeSet<String>,
+    ) -> Option<Vec<BoundLetter>> {
         let mut bound = Vec::new();
         let mut letters = Vec::new();
         self.letters_of(left, &mut letters);
         for n in &letters {
             let n = n.as_str();
-            if self.names.contains_key(n) || self.from_outside.contains_key(n) {
+            let named = self.names.contains_key(n) || self.from_outside.contains_key(n);
+            if named && !under.contains(n) {
                 continue;
             }
             let var = Rpn::read(self.bound_as.get(n)?);
@@ -514,12 +589,16 @@ impl<'a> Elaborator<'a> {
         bound: &[BoundLetter],
         f: impl FnOnce(&mut Self) -> T,
     ) -> T {
+        let mut kept = Vec::new();
         for b in bound {
-            self.names.insert(b.name.clone(), b.spelt.clone());
+            kept.push(self.names.insert(b.name.clone(), b.spelt.clone()));
         }
         let made = f(self);
-        for b in bound {
-            self.names.shift_remove(&b.name);
+        for (b, was) in bound.iter().zip(kept) {
+            match was {
+                Some(was) => self.names.insert(b.name.clone(), was),
+                None => self.names.shift_remove(&b.name),
+            };
         }
         made
     }
@@ -613,10 +692,11 @@ impl<'a> Elaborator<'a> {
     ) -> Checked<Facts> {
         let known = facts.copy();
         for d in drops {
-            if self.names_bound(&d.left) {
+            if self.names_bound(d) {
                 continue;
             }
-            let shown = self.drop_shown(step, d, scope, facts)?;
+            let bound = self.letters_bound_in(&d.left, &d.bound).unwrap_or_default();
+            let shown = self.drop_shown(step, d, &bound, scope, facts)?;
             self.know(&known, shown.claim, shown.proof);
         }
         Ok(known)
@@ -629,6 +709,7 @@ impl<'a> Elaborator<'a> {
         &mut self,
         step: &Step,
         drop: &IdentityDropped,
+        bound: &[BoundLetter],
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<DropShown> {
@@ -637,11 +718,10 @@ impl<'a> Elaborator<'a> {
         // the scope under its binder puts it in, as a `let` letter is of
         // its line's set: the checker reads a bound letter so
         // (`membership::bound_systems`).
-        let bound = self.letters_bound_in(&drop.left).unwrap_or_default();
-        let (left, shown) = self.with_bound(&bound, |me| -> Checked<_> {
+        let (left, shown) = self.with_bound(bound, |me| -> Checked<_> {
             let conjuncts = conjuncts_of(&me.to_term(scope));
             let mut kept = Vec::new();
-            for b in &bound {
+            for b in bound {
                 let member = conjuncts.iter().find_map(|c| match c.children() {
                     [said, set]
                         if c.label() == Some("wcel") && me.rpn(said) == b.spelt =>
@@ -650,10 +730,33 @@ impl<'a> Elaborator<'a> {
                     }
                     _ => None,
                 });
-                if let Some(set) = member {
-                    kept.push((b.name.clone(), me.sets.get(&b.name).cloned()));
-                    me.let_into(b.name.clone(), set)?;
-                }
+                let Some(set) = member else {
+                    continue;
+                };
+                // A set no number system holds, D of x ∈ D, is put inside one
+                // by the fact the record names, D ⊆ ℝ, and the letter is a
+                // member of that system by it; a named fact that does not
+                // put it there is a defect.
+                let inside = drop.bound_inside.iter().find(|i| i.letter == b.name);
+                let set = match (me.set_system(&set)?, inside) {
+                    (None, Some(inside)) => {
+                        match me.member_inside(
+                            &b.spelt,
+                            &set,
+                            &inside.fact,
+                            scope,
+                            facts,
+                        )? {
+                            Built(system) => system,
+                            Declined(why) => {
+                                return Err(why.into_problem(&me.thm.path, step.line))
+                            }
+                        }
+                    }
+                    _ => set,
+                };
+                kept.push((b.name.clone(), me.sets.get(&b.name).cloned()));
+                me.let_into(b.name.clone(), set)?;
             }
             let made = me.term(&drop.left).and_then(|left| {
                 let shown = me.derived_membership(
@@ -689,6 +792,41 @@ impl<'a> Elaborator<'a> {
         })
     }
 
+    /// `member` ∈ S known in `facts`, from `member` ∈ `set` and `fact`,
+    /// `set` ⊆ S, both held under `scope` (`sseldd`): x ∈ ℝ under the
+    /// binder of "for all x ∈ D" from `D ⊆ ℝ`. S, or None where either is
+    /// not held or `fact` is no `⊆` of `set`.
+    fn member_inside(
+        &mut self,
+        member: &Rpn,
+        set: &Rpn,
+        fact: &Node,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Rpn>> {
+        let said = self.term(fact)?;
+        let Some(proof) = self.held(facts, &said, scope)? else {
+            return Ok(Route::no("the fact the record names is not in hand"));
+        };
+        let Some(inside) = self.subset_said(&said, &proof, scope) else {
+            return Ok(Route::no("the fact the record names is no subset"));
+        };
+        if inside.part != *set {
+            return Ok(Route::no(
+                "the fact the record names is of another set than the letter's",
+            ));
+        }
+        let Some(held) = self.held(facts, &t!(member, set, "wcel"), scope)? else {
+            return Ok(Route::no(
+                "the letter is not in hand as a member of its set",
+            ));
+        };
+        let big = inside.whole;
+        let made = pf!(self.b; scope, set, big, member, inside.inside, held, "sseldd");
+        self.know(facts, t!(member, big, "wcel"), made);
+        Ok(Built(big))
+    }
+
     /// Each fact in hand that the reason on page line `line` reads with
     /// identity elements dropped, held as it reads it too: f(j) ≤ c beside
     /// the cited f(j + 0) ≤ c, carried by the identity law at each place
@@ -711,6 +849,12 @@ impl<'a> Elaborator<'a> {
             .unwrap_or_default();
         let mut cited = Vec::new();
         for read in reads.iter().filter(|r| read_from_a_fact(r)) {
+            // A fact of a letter the claim binds, k ∈ {0 + 1, …, n} under
+            // "for all k ∈ {0 + 1, …, n}", holds only under that binder,
+            // and is read there (`member_as_read`).
+            if !self.in_scope_here(&read.formula, &mut Vec::new()) {
+                continue;
+            }
             let written = self.term(&read.formula)?;
             let node = self.read_bare(read, line)?;
             let bare = self.term(&node)?;

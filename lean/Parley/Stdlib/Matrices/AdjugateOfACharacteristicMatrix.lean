@@ -1,12 +1,8 @@
 module
 
 public import Matrices
-public import PowerTactics
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import Mathlib.Algebra.Group.DivInvMonoid
 public import Mathlib.Algebra.Group.Monoid
-public import Mathlib.Algebra.Order.Field.Basic
-public import Mathlib.Algebra.Order.Field.Power
 public import Mathlib.Algebra.Order.Module.Field
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Real.Basic
@@ -87,7 +83,7 @@ theorem adjugate_of_a_characteristic_matrix (n : ℤ) (hH1 : 0 < n) (A : Matrix 
       intro j hK2
       have hK2_bounds := Finset.mem_Icc.mp hK2
       -- 6.5.1. thm:determinant-of-a-linear-matrix m := n − 1, P := the n × n identity matrix with row j and column i removed, Q := A with row j and column i removed, from 6.4
-      have r1436_1 : n ≥ 2 := by exact s6_2
+      have r1402_1 : n ≥ 2 := by exact s6_2
       have s6_5_1 : ∃ g : ℤ → ℝ, Set.MapsTo g (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) (Set.univ : Set ℝ) ∧ (∀ t : ℝ, Matrix.det (t • LeanBridges.Matrices.minor (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) j i - LeanBridges.Matrices.minor A j i) = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), (g k * t ^ k.toNat : ℝ))) := by exact (Parley.Stdlib.Matrices.DeterminantOfALinearMatrix.determinant_of_a_linear_matrix (m := n - 1) s6_4 (P := LeanBridges.Matrices.minor (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) j i) (Q := LeanBridges.Matrices.minor A j i))
       -- 6.5.2. obtain g from line 6.5.1
       obtain ⟨g, _, s6_5_2⟩ := s6_5_1
@@ -98,26 +94,26 @@ theorem adjugate_of_a_characteristic_matrix (n : ℤ) (hH1 : 0 < n) (A : Matrix 
       have s6_5_5 : ∀ t : ℝ, LeanBridges.Matrices.entry (M t) i j = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), (c k * t ^ k.toNat : ℝ)) := by
         intro t
         -- 6.5.5.1. instantiate t := t in line 6.5.2
-        have r1457_1 : n ≥ 2 := by exact s6_2
+        have r1423_1 : n ≥ 2 := by exact s6_2
         have s6_5_5_1 : Matrix.det (t • LeanBridges.Matrices.minor (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) j i - LeanBridges.Matrices.minor A j i) = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), (g k * t ^ k.toNat : ℝ)) := by exact (s6_5_2 t)
         -- 6.5.5.2. proof
         have s6_5_5_2 : ∀ k : ℤ, k ∈ Finset.Icc 0 (n - 1) → (-1) ^ (i + j).toNat * (g k * t ^ k.toNat) = c k * t ^ k.toNat := by
           intro k hK4
           have hK4_bounds := Finset.mem_Icc.mp hK4
-          -- 6.5.5.2.1. mun:function-value f := g, from K4, 6.5.2
+          -- 6.5.5.2.1. mun:function-value f := g, from K4
           -- 6.5.5.2.2. calculation
-          have r1468_1 : k ∈ Finset.Icc (0 : ℤ) (n - 1) := by exact hK4
+          have r1434_1 : k ∈ Finset.Icc (0 : ℤ) (n - 1) := by exact hK4
           calc (-1) ^ (i + j).toNat * (g k * t ^ k.toNat) = (-1) ^ (i + j).toNat * g k * t ^ k.toNat := by ring1
             _ = c k * t ^ k.toNat := by simp (disch := omega) only [hD2]
         -- 6.5.5.3. proof
         -- what this block shows, Lean's types give
         -- 6.5.5.4. mun:minor-of-a-combination c := t, X := the n × n identity matrix, Y := A, i := j, j := i, from K1, K2
-        have r1484_1 : n ≥ 2 := by exact s6_2
-        have s6_5_5_4 : LeanBridges.Matrices.minor (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) - A) j i = t • LeanBridges.Matrices.minor (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) j i - LeanBridges.Matrices.minor A j i := by exact (Parley.Items.Stdlib.Matrices.mun_minor_of_a_combination (n := n) hH1 (c := t) (X := (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ)) (Y := A) (i := j) hK2 (j := i) hK1 r1484_1)
+        have r1450_1 : n ≥ 2 := by exact s6_2
+        have s6_5_5_4 : LeanBridges.Matrices.minor (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) - A) j i = t • LeanBridges.Matrices.minor (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) j i - LeanBridges.Matrices.minor A j i := by exact (Parley.Items.Stdlib.Matrices.mun_minor_of_a_combination (n := n) hH1 (c := t) (X := (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ)) (Y := A) (i := j) hK2 (j := i) hK1 r1450_1)
         -- 6.5.5.5. calculation
-        have r1488_1 : n ≥ 2 := by exact s6_2
+        have r1454_1 : n ≥ 2 := by exact s6_2
         calc LeanBridges.Matrices.entry (M t) i j = LeanBridges.Matrices.entry (Matrix.adjugate (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) - A)) i j := by simp (disch := omega) only [hD1]
-          _ = (-1) ^ (i + j).toNat * Matrix.det (LeanBridges.Matrices.minor (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) - A) j i) := by exact (Parley.Items.Stdlib.Matrices.def_adjugate_2 (n := n) hH1 (A := t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) - A) (i := i) hK1 (j := j) hK2) r1488_1
+          _ = (-1) ^ (i + j).toNat * Matrix.det (LeanBridges.Matrices.minor (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) - A) j i) := by exact (Parley.Items.Stdlib.Matrices.def_adjugate_2 (n := n) hH1 (A := t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) - A) (i := i) hK1 (j := j) hK2) r1454_1
           _ = (-1) ^ (i + j).toNat * Matrix.det (t • LeanBridges.Matrices.minor (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) j i - LeanBridges.Matrices.minor A j i) := congrArg (fun u : Matrix (Finset.Icc (1 : ℤ) (n - 1)) (Finset.Icc (1 : ℤ) (n - 1)) ℝ => (-1) ^ (i + j).toNat * Matrix.det u) s6_5_5_4
           _ = (-1) ^ (i + j).toNat * (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), (g k * t ^ k.toNat : ℝ)) := congrArg (fun u : ℝ => (-1) ^ (i + j).toNat * u) s6_5_5_1
           _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), ((-1) ^ (i + j).toNat * (g k * t ^ k.toNat) : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_scaled (t := (fun k : ℤ => g k * t ^ k.toNat)) (a := (0 : ℤ)) (b := n - 1) (c := ((-1) ^ (i + j).toNat : ℝ)))
@@ -169,7 +165,7 @@ theorem adjugate_of_a_characteristic_matrix (n : ℤ) (hH1 : 0 < n) (A : Matrix 
       calc Matrix.adjugate (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) - A) = (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) := by exact (Parley.Items.Stdlib.Matrices.def_adjugate_1 (n := n) hH1 (A := t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) - A)) hC2.symm
         _ = (1 : ℝ) • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) := by linear_combination (norm := matrix_expand)
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), (t ^ k.toNat : ℝ)) • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) := by (have h := congrArg (fun u : ℝ => u • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ)) s6_13_4.symm; push_cast at h ⊢; exact_mod_cast h)
-        _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ)) := by (have h := (Parley.Items.Stdlib.Matrices.mun_matrix_sum_of_multiples (c := (fun k : ℤ => t ^ k)) (n := n) hH1 (a := (0 : ℤ)) (b := n - 1) (M := (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ))); have hb1 : ∀ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k = t ^ (k).toNat := fun k hk => parley_zpow_toNat (t) (k) (by linarith [(Finset.mem_Icc.mp hk).1]); have hb2 : ∀ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k = t ^ (k).toNat := fun k hk => parley_zpow_toNat (t) (k) (by linarith [(Finset.mem_Icc.mp hk).1]); simp +contextual only [hb1, hb2] at h ⊢; exact_mod_cast h.symm)
+        _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ)) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_of_multiples (c := (fun k : ℤ => t ^ k.toNat)) (n := n) hH1 (a := (0 : ℤ)) (b := n - 1) (M := (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ))).symm
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • E k) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_termwise (n := n) hH1 (a := (0 : ℤ)) (b := n - 1) (X := (fun k : ℤ => t ^ k.toNat • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ))) (Set.mapsTo_univ _ _) (Y := (fun k : ℤ => t ^ k.toNat • E k)) (Set.mapsTo_univ _ _) (fun k h_k => (s6_13_1 k h_k).symm))
     -- 6.14. exhibit, from 6.12, 6.13
     exact ⟨E, Set.mapsTo_univ _ _, s6_13⟩

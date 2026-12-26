@@ -1,0 +1,74 @@
+import definition         stdlib/derivatives/derivative
+import mundane theorem    stdlib/derivatives/derivative-function
+import definition         stdlib/derivatives/differentiable-at
+import definition         stdlib/derivatives/nth-derivative
+import mundane theorem    stdlib/sets/set-builder-subset
+import mundane theorem    stdlib/sums/sum-single
+
+theorem a-sum-of-one-term-with-an-nth-derivative
+  note        The sum's index is the order of the derivative, so the term at
+              0 has 0 put for a letter inside the recursion.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume for all k ∈ {0, …, 0}, f⁽ᵏ⁾(c)·k ∈ ℝ                         (H4)
+  then Σ(k = 0 to 0) f⁽ᵏ⁾(c)·k = f⁽⁰⁾(c)·0
+
+1.  Σ(k = 0 to 0) f⁽ᵏ⁾(c)·k = f⁽⁰⁾(c)·0
+    mun:sum-single, from H4
+
+theorem a-hypothesis-of-every-function-at-a-derivative
+  note        A line said of every function on every set of reals, read at f′
+              and the set f′ is defined on.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume for all E ⊆ ℝ, for all g : E → ℝ, if c ∈ E then g(c) = 0     (H4)
+  assume c ∈ {t ∈ ℝ : f is differentiable at t}                       (H5)
+  then f′(c) = 0
+
+1.  {t ∈ ℝ : f is differentiable at t} ⊆ ℝ
+    mun:set-builder-subset
+
+2.  f′ : {t ∈ ℝ : f is differentiable at t} → ℝ
+    mun:derivative-function, from H1
+
+3.  f′(c) = 0
+    instantiate E := {t ∈ ℝ : f is differentiable at t}, g := f′ in H4, from H5, 1, 2
+
+theorem a-hypothesis-of-the-nth-derivatives-of-every-function
+  note        The line's g is bound where the recursion giving g⁽ⁿ⁾ starts,
+              and the block fixes a g of its own.
+  let c ∈ ℝ                                                           (H1)
+  let n ∈ ℕ₀                                                          (H2)
+  assume for all D ⊆ ℝ, for all g : D → ℝ, if c ∈ the domain of g⁽ⁿ⁾ then g⁽ⁿ⁾(c) = 0    (H3)
+  then for all D ⊆ ℝ, for all g : D → ℝ, if c ∈ the domain of (g′)⁽ⁿ⁾ then (g′)⁽ⁿ⁾(c) = 0
+
+1.  For all D ⊆ ℝ, for all g : D → ℝ, if c ∈ the domain of (g′)⁽ⁿ⁾ then (g′)⁽ⁿ⁾(c) = 0.
+    proof
+    let D ⊆ ℝ                                                         (K1)
+    let g : D → ℝ                                                     (K2)
+    assume c ∈ the domain of (g′)⁽ⁿ⁾                                  (A1)
+
+    1.1.  {t ∈ ℝ : g is differentiable at t} ⊆ ℝ
+          mun:set-builder-subset
+
+    1.2.  g′ : {t ∈ ℝ : g is differentiable at t} → ℝ
+          mun:derivative-function, from K1
+
+    1.3.  (g′)⁽ⁿ⁾(c) = 0
+          instantiate D := {t ∈ ℝ : g is differentiable at t}, g := g′ in H3, from A1, 1.1, 1.2
+
+theorem a-point-of-the-zeroth-derivative
+  note        The domain of f⁽⁰⁾ is written with D in it, so D cannot be
+              rewritten into it again and again.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ the domain of f                                             (H3)
+  then c ∈ the domain of f⁽⁰⁾
+
+1.  f⁽⁰⁾ = f
+    def:nth-derivative
+
+2.  c ∈ the domain of f⁽⁰⁾
+    substitute f⁽⁰⁾ = f (line 1) into H3

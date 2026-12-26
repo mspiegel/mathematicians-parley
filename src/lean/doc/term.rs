@@ -33,9 +33,6 @@ pub enum LeanType {
     Universe,
     /// The subgroups of the group of that page name.
     Subgroup(String),
-    /// The members of a set as a type, `↥X`: what a function on X itself
-    /// takes, a member of the functions from X to Y.
-    Within(Box<Term>),
     /// Pairs of a member of the one type and one of the other, `ℤ × ℝ`.
     Prod(Box<LeanType>, Box<LeanType>),
     /// Unordered pairs of members of a type, `Sym2 α`: the two ends of a
@@ -70,9 +67,6 @@ impl LeanType {
                 from: inner(from),
                 to: inner(to),
             },
-            LeanType::Within(set) => {
-                LeanType::Within(Box::new(set.with_group(theirs, ours)))
-            }
             other => other.clone(),
         }
     }
@@ -132,7 +126,6 @@ impl LeanType {
             LeanType::Fun { from: a, to: b } | LeanType::Prod(a, b) => {
                 a.open() || b.open()
             }
-            LeanType::Within(set) => set.ty.as_ref().is_some_and(LeanType::open),
             _ => false,
         }
     }
@@ -164,7 +157,6 @@ impl LeanType {
             | LeanType::Elements(_)
             | LeanType::Universe
             | LeanType::Subgroup(_)
-            | LeanType::Within(_)
             | LeanType::Matrix { .. } => false,
         }
     }
@@ -375,8 +367,6 @@ pub enum BoundForm {
         set: Box<Term>,
         need: u32,
     },
-    /// `∫ x in from..to, body`.
-    Integral { from: Box<Term>, to: Box<Term> },
     /// `{x : T | body}`.
     SetOf,
     /// `{x ∈ set | body}`.
@@ -395,7 +385,6 @@ impl BoundForm {
             | BoundForm::SetOfMember { set }
             | BoundForm::Union { set }
             | BoundForm::Inter { set } => vec![&**set],
-            BoundForm::Integral { from, to } => vec![&**from, &**to],
             BoundForm::SetOf => Vec::new(),
         }
     }
@@ -407,7 +396,6 @@ impl BoundForm {
             | BoundForm::SetOfMember { set }
             | BoundForm::Union { set }
             | BoundForm::Inter { set } => vec![&mut **set],
-            BoundForm::Integral { from, to } => vec![&mut **from, &mut **to],
             BoundForm::SetOf => Vec::new(),
         }
     }
@@ -448,15 +436,19 @@ pub enum Arg {
 }
 
 impl Arg {
-    /// Whether the argument is a `fun`.
+    /// Whether the argument is a `fun`, bracketed or not.
     pub fn is_fun(&self) -> bool {
         let (Arg::Explicit(t) | Arg::Named { value: t, .. }) = self;
+        let mut t = t;
+        while let TermKind::Paren(inner) = &t.kind {
+            t = inner;
+        }
         matches!(
             t.kind,
             TermKind::Quantified {
                 quant: Quant::Fun,
                 ..
-            }
+            } | TermKind::Lambda { .. }
         )
     }
 
@@ -1422,10 +1414,6 @@ impl Term {
                         set: filled(set)?,
                         need: *need,
                     },
-                    BoundForm::Integral { from, to } => BoundForm::Integral {
-                        from: filled(from)?,
-                        to: filled(to)?,
-                    },
                     BoundForm::SetOf => BoundForm::SetOf,
                     BoundForm::SetOfMember { set } => {
                         BoundForm::SetOfMember { set: filled(set)? }
@@ -1667,7 +1655,7 @@ impl Term {
 
 /// A letter not among `used`, made from `letter` by priming it, as Lean
 /// writes a renamed bound variable; it joins `used`.
-fn fresh_letter(letter: &str, used: &mut BTreeSet<String>) -> String {
+pub fn fresh_letter(letter: &str, used: &mut BTreeSet<String>) -> String {
     let mut new = format!("{letter}'");
     while used.contains(&new) {
         new.push('\'');

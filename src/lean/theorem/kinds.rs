@@ -6,7 +6,7 @@ use std::iter::Peekable;
 use super::super::doc::CountForm::{Extended, Natural};
 use super::super::doc::{forms, CountForm, LeanType, Quant, TermKind};
 use super::super::templates::Num;
-use super::super::{expr, tactics as t};
+use super::super::{doc, expr, tactics as t};
 use super::*;
 use crate::citing::bounds::Bound;
 use crate::citing::finite::{FiniteBy, Making};
@@ -19,8 +19,7 @@ use crate::methods::membership;
 use crate::notations::{
     ADDITIVE, APPLICATION, AT_LEAST, AT_MOST, CARDINALITY, EQUALS, FOR_ALL,
     FUNCTIONS_FROM, GREATER, INTEGER_RANGE, LESS, MEMBERSHIP, MULTIPLICATIVE, NUMERAL,
-    ORDER, PLUS, POLYNOMIALS, POWER, POWERSET, SET_BUILDER, SUPERSCRIPT, THERE_IS,
-    THERE_IS_SOME, TIMES,
+    ORDER, PLUS, POWER, POWERSET, SET_BUILDER, THERE_IS, THERE_IS_SOME, TIMES,
 };
 use crate::rules::WHOLE;
 use crate::{corpus, matching, rules};
@@ -50,15 +49,15 @@ struct LineFaced {
     written: Node,
 }
 
-/// The proof of a line that gives a set's count, the count on its left:
-/// `h.symm` of 2 = |Y|.
-fn count_first(said: &LineSentence) -> Printed {
+/// The proof of a line that gives the count of `set`, the count on its
+/// left: `h.symm` of 2 = |Y|, and of |X| = |Y| for Y.
+fn count_first(said: &LineSentence, set: &Node) -> Printed {
+    let counts = |n: &Node| {
+        n.notation() == CARDINALITY
+            && n.children().first().is_some_and(|s| s.spelt_alike(set))
+    };
     match said.node.children() {
-        [left, right]
-            if left.notation() != CARDINALITY && right.notation() == CARDINALITY =>
-        {
-            t::symm(said.proof.clone())
-        }
+        [left, right] if !counts(left) && counts(right) => t::symm(said.proof.clone()),
         _ => said.proof.clone(),
     }
 }
@@ -71,7 +70,7 @@ impl<'a> Proof<'a> {
         fact: &Node,
     ) -> Route<super::super::doc::Proof> {
         let line = &self.thm.defines[d];
-        let members = &self.sources.checked.grammar.members;
+        let members = &self.sources.grammar.members;
         let kinded = match line.kinded(&self.thm.path, members) {
             Ok(Some(k)) => k,
             Ok(None) => return Route::no("a define of a kind with no reason"),
@@ -534,9 +533,10 @@ impl<'a> Proof<'a> {
 
     /// The define of `function`, its label and its equation said at every
     /// member of its domain, `for all x ∈ ℚ, g(x) = 2^|numer(x)|·…`, as a
-    /// tree, for `narrowed_function`. None for a function no define of the
-    /// theorem gives by one argument.
-    fn define_restated(&self, function: &str) -> Option<DefineEquation> {
+    /// tree, for `narrowed_function` and the let's requires lines
+    /// (`let_requires`). None for a function no define of the theorem gives
+    /// by one argument.
+    pub(super) fn define_restated(&self, function: &str) -> Option<DefineEquation> {
         let line = self.thm.defines.iter().find(|d| {
             matches!(corpus::define_parts(&d.text),
                 Route::Built(DefineParts::One(def)) if def.name == function)
@@ -550,7 +550,7 @@ impl<'a> Proof<'a> {
         };
         let FunctionRead { domain, body } =
             self.function_read(line.line, &param.name).built()?;
-        let g = &self.sources.checked.grammar;
+        let g = &self.sources.grammar;
         let a_node =
             Node::name(domain.sort().held().unwrap_or_else(Sort::none), &param.name);
         let f_node = Node::name(Sort::of("function"), function);
@@ -952,9 +952,21 @@ impl<'a> Proof<'a> {
         }
         // Its value a matrix, of its matrices' type; a member of a set, g·c,
         // or a set itself, {|x| : x ∈ 𝒫{1, …, k}}, of the set's members'
-        // type.
+        // type; a number, (∏(y ∈ Y) y)·j², of the type it is computed in.
         let value = match body.sort().is("matrix") {
             true => self.matrix_valued(&body),
+            false
+                if self.writer.is_number(&body)
+                    && self.writer.member_kind(&body).is_none() =>
+            {
+                match self.writer.carrier(&body) {
+                    Route::Built(n) => self
+                        .writer
+                        .number_fixed(&body, n)
+                        .map(|v| (super::super::expr::Members::Numbers(n), v)),
+                    Route::Declined(d) => Route::Declined(d),
+                }
+            }
             false => {
                 let to = self.writer.member_kind(&body).or_else(|| {
                     self.writer
@@ -1162,10 +1174,21 @@ impl<'a> Proof<'a> {
                 return Route::no(format!("no value for {}", letter.text()));
             };
             let membership = shown.next();
-            // A member of a set: the value as the writer writes a member,
-            // and its membership by the line that says it.
-            if let Some(members) = self.writer.members_of(set) {
-                let term = match self.writer.element_term(value, &members) {
+            // A member of a set: the value as the writer writes a member, and
+            // its membership by the line that says it. A function is any
+            // that takes the one set into the other, as the quantifier binds
+            // it (`Writer::quantified`).
+            let term = match (set.notation(), set.children()) {
+                (FUNCTIONS_FROM, [from, to]) => {
+                    Some(self.function_given(&self.writer, value, from, to))
+                }
+                _ => self
+                    .writer
+                    .members_of(set)
+                    .map(|members| self.writer.element_term(value, &members)),
+            };
+            if let Some(term) = term {
+                let term = match term {
                     Route::Built(p) => p,
                     Route::Declined(d) => return Route::Declined(d),
                 };
@@ -1178,54 +1201,6 @@ impl<'a> Proof<'a> {
                 };
                 parts.push(fact);
                 lean_body = next;
-                body = inner;
-                continue;
-            }
-            // A polynomial: the function, and that it is one; a function
-            // between sets of numbers: the function, of the types the
-            // quantifier gives it, and that it maps the one set into the
-            // other. Lean states the one or the other first in what the
-            // "there is" says, `∃ q, q ∈ polynomials ∧ …`, `∃ f, Set.MapsTo
-            // f A B ∧ …`, proved where the checker found it stated.
-            let function = match (set.notation(), set.children()) {
-                (POLYNOMIALS, _) => Some(self.writer.set_term(value)),
-                (FUNCTIONS_FROM, [from, to]) => {
-                    Some(self.function_given(&self.writer, value, from, to))
-                }
-                _ => None,
-            };
-            if let Some(function) = function {
-                let p = match function {
-                    Route::Built(p) => p,
-                    Route::Declined(d) => return Route::Declined(d),
-                };
-                let (asked, rest) = match exists_at(lean_body.as_ref(), &p) {
-                    ExistsAt {
-                        guard: Some(guard),
-                        body: next,
-                    } => (Some(guard), next),
-                    ExistsAt {
-                        guard: None,
-                        body: Some(next),
-                    } => match and_sides(&next) {
-                        Some(AndSides {
-                            left: first,
-                            right: rest,
-                        }) => (Some(first), Some(rest)),
-                        None => (None, Some(next)),
-                    },
-                    ExistsAt {
-                        guard: None,
-                        body: None,
-                    } => (None, None),
-                };
-                parts.push(p);
-                let Some(fact) = self.fact_shown(asked.as_ref(), &known, membership)
-                else {
-                    return Route::no(UNSHOWN_FACT);
-                };
-                parts.push(fact);
-                lean_body = rest;
                 body = inner;
                 continue;
             }
@@ -1311,7 +1286,7 @@ impl<'a> Proof<'a> {
     ) -> Option<Printed> {
         // One entry left for all `said` says: the record holds it whole.
         let whole = shown.clone().count() == 1;
-        match self.writer.and_sides(said).filter(|_| !whole) {
+        match self.writer.page_and_sides(said).filter(|_| !whole) {
             Some(AndSides { left: l, right: r }) => {
                 let (wl, wr) = match wanted.and_then(and_sides) {
                     Some(AndSides { left: a, right: b }) => (Some(a), Some(b)),
@@ -1513,10 +1488,14 @@ impl<'a> Proof<'a> {
                     says,
                     written,
                 } = faced;
-                if let Some(met) = self.count_values(&written, &proof, &says, wanted) {
+                if let Some(met) = self.values_counted(&written, &proof, &says, wanted)
+                {
                     return met;
                 }
-                if !says.has_count(Natural) {
+                // The line counts as Lean asks, a finite set beside in ℕ or
+                // none, |U| = |W|·m of an infinite U perhaps.
+                let one = forms::one_term_once_set(&says, wanted, &self.set_values());
+                if one || !says.has_count(Natural) {
                     return self.supplied_proof(&s.by, wanted, s.meeting.as_ref());
                 }
                 match self.counted_across(proof, wanted, &at_values()) {
@@ -1584,7 +1563,7 @@ impl<'a> Proof<'a> {
         if !apart {
             return None;
         }
-        if let Some(met) = self.count_values(&written, &proof, &says, wanted) {
+        if let Some(met) = self.values_counted(&written, &proof, &says, wanted) {
             return Some(met);
         }
         Some(
@@ -1595,22 +1574,63 @@ impl<'a> Proof<'a> {
         )
     }
 
-    /// The proof of `wanted` from `proof` of the line at `at`, which `says`,
-    /// where the two are one count equal to a value in ℕ₀, in ℕ∞ in the one
-    /// and in ℤ in the other (`count_value_shape`): met by the count's
-    /// definition one way (`count_value_met`), and by the set's finiteness
-    /// the other (`count_value_made`). None where they are not such a pair.
-    pub(super) fn count_values(
+    /// `count_values` of a line whose page sentence is `written`.
+    fn values_counted(
         &self,
         written: &Node,
         proof: &Printed,
         says: &Printed,
         wanted: &Printed,
     ) -> Option<Route<Printed>> {
-        let (EQUALITY, [count, value]) = (written.notation(), written.children())
-        else {
-            return None;
-        };
+        match (written.notation(), written.children()) {
+            (EQUALITY, [count, value]) => {
+                self.count_values(count, value, proof, says, wanted)
+            }
+            _ => None,
+        }
+    }
+
+    /// The proof of `wanted` from `proof` of a line that `says` `count` =
+    /// `value`, where the two are one count equal to a value in ℕ₀, in ℕ∞ in the one
+    /// and in ℤ in the other (`count_value_shape`): met by the count's
+    /// definition one way (`count_value_met`), and by the set's finiteness
+    /// the other (`count_value_made`). None where they are not such a pair.
+    pub(super) fn count_values(
+        &self,
+        count: &Node,
+        value: &Node,
+        proof: &Printed,
+        says: &Printed,
+        wanted: &Printed,
+    ) -> Option<Route<Printed>> {
+        // The line writes the count on its right, m + 1 = |Y|, and so do both
+        // statements: met with both turned, and what is made turned back.
+        if value.notation() == CARDINALITY {
+            let (says_turned, wanted_turned) = (
+                forms::turned_statement(says),
+                forms::turned_statement(wanted),
+            );
+            if super::orders::count_value_shape(&says_turned, &wanted_turned).is_some()
+                || super::orders::count_value_shape(&wanted_turned, &says_turned)
+                    .is_some()
+            {
+                let turned = super::terms::turned_proof(proof.clone(), says);
+                let made = self.count_values(
+                    value,
+                    count,
+                    &turned,
+                    &says_turned,
+                    &wanted_turned,
+                )?;
+                return Some(made.map(|p| {
+                    let stated = super::conversions::shown(
+                        wanted_turned.clone(),
+                        super::super::doc::Proof::Term(p),
+                    );
+                    super::terms::turned_proof(t::bracket(stated), &wanted_turned)
+                }));
+            }
+        }
         // A count said as some natural number, asked in ℕ∞ at the value.
         if let Some(p) = super::orders::witness_to_value(proof, says, wanted) {
             return Some(Route::Built(super::super::tactics::by_term(p)));
@@ -1706,7 +1726,13 @@ impl<'a> Proof<'a> {
         };
         // The member's type as the citing proof has it, `Set G` of a member
         // of K : Set (Set G), not the item's own.
-        let member_ty = self.writer.members_of(set)?.letter().lean_type();
+        let members = self.writer.members_of(set)?;
+        let member_ty = members.letter().lean_type();
+        // A set counted there may write the member, {σ ∈ T : σ(a) = y}.
+        let mut under = self.writer.with_letters(self.writer.letters.clone());
+        under
+            .letters
+            .insert(bound.text().to_string(), members.letter());
         let member = "h_mem";
         let in_extended = |written: &Printed| {
             body.walk().iter().any(|c| {
@@ -1724,11 +1750,14 @@ impl<'a> Proof<'a> {
                 rules.push(t::backwards(cast_ncard_eq(&shown)));
                 continue;
             }
-            let Route::Built(written) = self.writer.set_term(&counted) else {
+            let Route::Built(written) = under.set_term(&counted) else {
                 continue;
             };
             if in_extended(&written) {
-                rules.push(t::backwards(cast_ncard_eq(&self.shown_finite(&counted)?)));
+                rules.push(t::backwards(cast_ncard_eq(&ShownFinite {
+                    set: written,
+                    proof: self.finite_proof(&counted)?,
+                })));
             }
         }
         if rules.is_empty() {
@@ -1783,7 +1812,7 @@ impl<'a> Proof<'a> {
     /// The value a define of no argument names, as the checker read its
     /// rule; None where no such define names `name`, or its rule did not
     /// read.
-    fn define_value_tree(&self, name: &str) -> Option<Node> {
+    pub(super) fn define_value_tree(&self, name: &str) -> Option<Node> {
         self.thm.defines.iter().find_map(|d| {
             let Route::Built(DefineParts::One(one)) = corpus::define_parts(&d.text)
             else {
@@ -1810,6 +1839,18 @@ impl<'a> Proof<'a> {
         wanted: &Printed,
         nodes: &[&Node],
     ) -> Option<Printed> {
+        let sides = match nodes {
+            [equation] if equation.notation() == EQUALITY => equation.children(),
+            _ => &[],
+        };
+        let met = match (nodes, sides) {
+            ([count, value], _) => self.count_values(count, value, proof, says, wanted),
+            (_, [count, value]) => self.count_values(count, value, proof, says, wanted),
+            _ => None,
+        };
+        if let Some(Route::Built(met)) = met {
+            return Some(met);
+        }
         let in_extended = |written: &Printed| {
             [says, wanted].iter().any(|s| {
                 s.walk().iter().any(|c| {
@@ -1827,7 +1868,7 @@ impl<'a> Proof<'a> {
             if let (true, Some(finite)) =
                 (in_extended(&written), self.shown_finite(&set))
             {
-                rules.push(t::backwards(cast_ncard_eq(&finite)));
+                rules.extend(super::conversions::count_rules(&finite));
             }
         }
         if rules.is_empty() {
@@ -2062,6 +2103,13 @@ impl<'a> Proof<'a> {
         ))))
     }
 
+    /// Whether `t` is |A| of an A the record says is finite, a natural
+    /// number.
+    fn counts_finite(&self, t: &Node) -> bool {
+        matches!((t.notation(), t.children()),
+            (CARDINALITY, [set]) if finite::is_finite(&self.writer.finite, set))
+    }
+
     /// The proof that the integer `e` is at least 0, `0 ≤ e`, from why the
     /// said-once walk puts it in ℕ₀ (`citing::reason_within`), the walk the
     /// Metamath build proves memberships from. A part the walk does not take
@@ -2084,7 +2132,8 @@ impl<'a> Proof<'a> {
         let nonzero = |d: &Node| membership::nonzero(d, &given);
         let said = |t: &Node, s: rules::System| {
             if rules::System::N0.within(s)
-                && known.iter().any(|k| k.term.spelt_alike(t))
+                && (known.iter().any(|k| k.term.spelt_alike(t))
+                    || self.counts_finite(t))
             {
                 return Some(OnceReason::Stated);
             }
@@ -2119,15 +2168,9 @@ impl<'a> Proof<'a> {
         facts: &[super::super::algebra::Cited],
         writer: &Writer,
     ) -> Vec<ShownWhole> {
+        // What the step names comes first, so a proof rests on that where a
+        // line in scope says it too.
         let mut known = Vec::new();
-        for b in self.writer.bounds.terms.iter().filter(|b| b.least >= 0) {
-            if let Some(proof) = self.bound_nonneg(b) {
-                known.push(ShownWhole {
-                    term: b.term.clone(),
-                    proof,
-                });
-            }
-        }
         for f in facts {
             let Some((term, system)) = membership_of_whole(&f.node) else {
                 continue;
@@ -2136,6 +2179,14 @@ impl<'a> Proof<'a> {
                 known.push(ShownWhole {
                     term: term.clone(),
                     proof: nonneg_of(system, f.proof.clone()),
+                });
+            }
+        }
+        for b in self.writer.bounds.terms.iter().filter(|b| b.least >= 0) {
+            if let Some(proof) = self.bound_nonneg(b) {
+                known.push(ShownWhole {
+                    term: b.term.clone(),
+                    proof,
                 });
             }
         }
@@ -2278,7 +2329,7 @@ impl<'a> Proof<'a> {
                 both("mul_pos", reasons)
             }
             // A power of a base in ℕ, `pow_pos` of the base's.
-            (OnceReason::Built(reasons), POWER | SUPERSCRIPT) => {
+            (OnceReason::Built(reasons), POWER) => {
                 let ([base, _], [rb]) = (e.children(), reasons.as_slice()) else {
                     return None;
                 };
@@ -2330,8 +2381,15 @@ impl<'a> Proof<'a> {
             return None;
         }
         let guard = format!("h_{}", super::super::names::letter(&e.text()));
+        let bound_here = |claim: &Node| {
+            matches!((claim.notation(), claim.children()), (FOR_ALL, [letter, set, _])
+                if letter.text() == e.text()
+                    && super::super::expr::system_of(set)
+                        == Some(super::super::expr::System::Positive))
+        };
         let positive = self.writer.wholes.get(&*e.text())
-            == Some(&super::super::expr::System::Positive);
+            == Some(&super::super::expr::System::Positive)
+            || self.claim_now.borrow().as_ref().is_some_and(bound_here);
         (positive && self.intros_now.borrow().contains(&guard))
             .then(|| super::super::tactics::hyp(&guard))
     }
@@ -2445,10 +2503,26 @@ impl<'a> Proof<'a> {
             ))
         };
         match (reason, e.notation()) {
+            // A numeral a line says something of too, `2 ∈ {0, …, 2m}`, is
+            // worked out as any numeral.
+            (OnceReason::Stated | OnceReason::Numeral, NUMERAL) => {
+                Some(norm_num_term())
+            }
             (OnceReason::Stated, _) => known
                 .iter()
                 .find(|k| k.term.spelt_alike(e))
-                .map(|k| k.proof.clone()),
+                .map(|k| k.proof.clone())
+                .or_else(|| {
+                    // |A| of a finite A, which Lean counts in ℕ.
+                    self.counts_finite(e).then(|| {
+                        Printed::applied(
+                            "Nat.cast_nonneg",
+                            doc::Source::Mathlib,
+                            vec![Printed::of(TermKind::Elided, LeanType::Prop)],
+                            LeanType::Prop,
+                        )
+                    })
+                }),
             (OnceReason::Numeral, _) => Some(norm_num_term()),
             (OnceReason::Letter, _) => self.letter_nonneg(e),
             // n! is a natural number, which Lean casts to ℤ.
@@ -2472,7 +2546,7 @@ impl<'a> Proof<'a> {
                 super::super::doc::LeanType::Prop,
             )),
             // A power of a base in ℕ₀, `pow_nonneg` of the base's.
-            (OnceReason::Built(reasons), POWER | SUPERSCRIPT) => {
+            (OnceReason::Built(reasons), POWER) => {
                 let ([base, _], [rb]) = (e.children(), reasons.as_slice()) else {
                     return None;
                 };
@@ -2554,12 +2628,14 @@ impl<'a> Proof<'a> {
 
     /// The membership the step's claim, a "for all", gives its letter while
     /// the claim's binders are open (`intros_now`), with its proof, the
-    /// hypothesis Lean introduces with the letter (`h_j` of `j ∈ ℕ₀`). None
+    /// hypothesis Lean introduces with the letter (`h_j` of `j ∈ ℕ₀`); of a
+    /// requires line, the "for all" it is proved under (`under_now`). None
     /// outside such a claim.
     pub(super) fn claim_member(&self) -> Option<(Node, Printed)> {
         let step = &self.thm.steps[self.step_now.get()?];
         let sentence = step.claim.sentences().into_iter().next()?;
-        let claim = self.rec.page.get(&sentence)?;
+        let under = self.under_now.borrow();
+        let claim = under.as_ref().or_else(|| self.rec.page.get(&sentence))?;
         let member = claimed_member(claim, self.writer.grammar)?.member;
         let letter = member.children().first().filter(|l| l.is_name())?;
         let h = format!("h_{}", super::super::names::letter(&letter.text()));
@@ -2600,6 +2676,33 @@ impl<'a> Proof<'a> {
         self.proof_of_finite(&why, set)
     }
 
+    /// That `set`, the function `name` the proof's own `let` gives applied,
+    /// `U(q)` of `let U(j) = {m ∈ {1, …, q²} : …}`, is finite: its rule's
+    /// value there is, and the proof holds the function as its rule. None
+    /// for a function the header lets, which Lean knows by an equation.
+    fn applied_finite(&self, name: &str, set: &Node) -> Option<Printed> {
+        let define = self.thm.defines.iter().find_map(|d| {
+            let hyp = self.named.get(&d.label)?.first()?;
+            self.header_function_named(&d.label)
+                .is_none()
+                .then(|| self.header_define(&d.label, hyp))
+                .flatten()
+                .filter(|d| *d.name.text() == *name)
+        })?;
+        let value = self.put_define(set, &define);
+        if value.spelt_alike(set) {
+            return None;
+        }
+        let proof = self.finite_proof(&value)?;
+        let finite =
+            page::made_as(self.writer.grammar, "_ is finite", vec![set.clone()])?;
+        let says = self.writer.formula(&finite).built()?;
+        Some(super::super::tactics::bracket(super::conversions::shown(
+            says,
+            super::super::doc::Proof::Term(proof),
+        )))
+    }
+
     /// Whether `says` counts `set` itself in ℕ∞, `S.encard`, and not only
     /// some set inside it.
     fn counts_extended_of(&self, says: &Printed, set: &Node) -> bool {
@@ -2633,7 +2736,7 @@ impl<'a> Proof<'a> {
             return Some(Printed::applied(
                 "Set.finite_of_encard_eq_coe",
                 super::super::doc::Source::Mathlib,
-                vec![count_first(said)],
+                vec![count_first(said, set)],
                 super::super::doc::LeanType::Prop,
             ));
         }
@@ -2654,7 +2757,7 @@ impl<'a> Proof<'a> {
             return Some(Printed::applied(
                 "Set.finite_of_encard_eq_coe",
                 super::super::doc::Source::Mathlib,
-                vec![count_first(said)],
+                vec![count_first(said, set)],
                 super::super::doc::LeanType::Prop,
             ));
         }
@@ -2831,9 +2934,17 @@ impl<'a> Proof<'a> {
                     super::super::tactics::bracket(of(1)?),
                 )),
                 Making::Image(_) => Some(applied_to(field(of(2)?, "image"), hole())),
+                // f[A], Lean's `f '' (D ∩ A)`, D the domain of f.
+                Making::Mapped(_) => Some(applied_to(
+                    field(
+                        super::super::tactics::bracket(part_of(of(1)?, "2")),
+                        "image",
+                    ),
+                    hole(),
+                )),
                 // gH, Lean's `(g * ·) '' H`: the image of a finite H.
                 Making::Coset(_) => Some(applied_to(field(of(1)?, "image"), hole())),
-                Making::Applied(_) => None,
+                Making::Applied(name) => self.applied_finite(name, set),
                 // The functions from a finite X to a finite Y.
                 Making::Functions(_, _) => Some(applied_to(
                     applied_to(

@@ -48,9 +48,9 @@ theorem exterior_angle_greater (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (hH5 : Le
     EuclideanGeometry.angle A C D > EuclideanGeometry.angle B A C := by
   -- 1. obtain M: mun:midpoint-exists B := C, from H5
   obtain ⟨M, s1a, s1b⟩ := (Parley.Items.Stdlib.Geometry.mun_midpoint_exists (A := A) (B := C) hH5.2.2.1)
-  -- 2. def:midpoint, from 1
-  have s2a : Sbtw ℝ A M C := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := C) (M := M))).mp s1b).1
-  have s2b : dist A M = dist M C := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := C) (M := M))).mp s1b).2
+  -- 2. D3, from 1
+  have s2a : Sbtw ℝ A M C := s1b.1
+  have s2b : dist A M = dist M C := s1b.2
   -- 3. mun:triangle-on-side P := B, Q := A, R := C, S := M, from H5, 2
   have s3 : LeanBridges.Geometry.Triangle B A M := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := B) (Q := A) (R := C) (S := M) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_swap_12 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B A C) s2a)
   -- 4. mun:triangle-on-side P := B, Q := C, R := A, S := M, from H5, 2
@@ -84,13 +84,13 @@ theorem exterior_angle_greater (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (hH5 : Le
       _ = EuclideanGeometry.angle A C E := by exact (Parley.Items.Stdlib.Geometry.mun_angle_along_segment (P := C) (Q := A) (R := E) (S := M) (by (have h := s2a; rw [sbtw_comm (x := A) (y := M) (z := C)] at h; exact h) : Sbtw ℝ C M A) (Ne.symm s7.2.2.1) (Ne.symm s7.2.1) s12.2.2.1)
       _ = EuclideanGeometry.angle E C A := s13
   -- 15. mun:triangle-not-on-line P := B, Q := C, R := A, from H5
-  have s15 : ¬ B ∈ LeanBridges.Geometry.line C A := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := B) (Q := C) (R := A) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B C A))
+  have s15 : ¬ Collinear ℝ {C, A, B} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := B) (Q := C) (R := A) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B C A))
   -- 16. mun:between-collinear R := M, S := A, T := C, from 2
   have s16 : Collinear ℝ {C, M, A} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := M) (S := A) (T := C) s2a)
-  -- 17. def:on-line P := M, A := C, B := A, from H5, 16
-  have s17 : M ∈ LeanBridges.Geometry.line C A := ((Parley.Items.Stdlib.Geometry.def_on_line (A := C) (B := A) (P := M) (Ne.symm hH5.2.2.1))).mpr (by (have h := s16; rw [LeanBridges.Geometry.collinear_swap_23 C M A] at h; exact h) : Collinear ℝ {C, A, M})
+  -- 17. D4 P := M, A := C, B := A, from 16
+  have s17 : Collinear ℝ {C, A, M} := (by (have h := s16; rw [LeanBridges.Geometry.collinear_swap_23 C M A] at h; exact h) : Collinear ℝ {C, A, M})
   -- 18. mun:on-line-ends A := C, B := A, from H5
-  have s18 : C ∈ LeanBridges.Geometry.line C A := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := C) (B := A) (Ne.symm hH5.2.2.1))
+  have s18 : Collinear ℝ {C, A, C} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := C) (B := A) (Ne.symm hH5.2.2.1))
   -- 19. mun:segment-across-line A := C, B := A, P := B, Q := E, from H5, 6, 15, 17
   have s19 : Complex.im ((B - C) / (A - C)) * Complex.im ((E - C) / (A - C)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_segment_across_line (A := C) (B := A) (M := M) (P := B) (Q := E) (Ne.symm hH5.2.2.1) s17 s15 s6b)
   -- 20. mun:segment-across-line A := C, B := A, P := B, Q := D, M := C, from H5, H6, 15, 18
@@ -100,23 +100,23 @@ theorem exterior_angle_greater (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (hH5 : Le
   -- 22. mun:triangle-extension P := A, Q := C, R := B, S := D, from H5, H6
   have s22 : LeanBridges.Geometry.Triangle A C D := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := A) (Q := C) (R := B) (S := D) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_swap_23 A B C] at h; exact h) : LeanBridges.Geometry.Triangle A C B) hH6)
   -- 23. mun:triangle-not-on-line P := A, Q := C, R := D, from 22
-  have s23 : ¬ A ∈ LeanBridges.Geometry.line C D := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := A) (Q := C) (R := D) s22)
+  have s23 : ¬ Collinear ℝ {C, D, A} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := A) (Q := C) (R := D) s22)
   -- 24. mun:on-line-ends A := C, B := D, from 22
-  have s24 : C ∈ LeanBridges.Geometry.line C D := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := C) (B := D) s22.2.1)
+  have s24 : Collinear ℝ {C, D, C} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := C) (B := D) s22.2.1)
   -- 25. mun:segment-off-line A := C, B := D, P := A, Q := C, X := M, from 2, 22, 23, 24
   have s25 : 0 < Complex.im ((M - C) / (D - C)) * Complex.im ((A - C) / (D - C)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_off_line (A := C) (B := D) (P := A) (Q := C) (X := M) s22.2.1 s24 s23 s2a)
   -- 26. mun:same-side-off-line A := C, B := D, P := M, Q := A, from 25
-  have s26 : ¬ M ∈ LeanBridges.Geometry.line C D := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_2 (A := C) (B := D) (P := M) (Q := A) s25)
+  have s26 : ¬ Collinear ℝ {C, D, M} := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_2 (A := C) (B := D) (P := M) (Q := A) s25)
   -- 27. mun:between-collinear R := C, S := B, T := D, from H6
   have s27 : Collinear ℝ {D, C, B} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := C) (S := B) (T := D) hH6)
-  -- 28. def:on-line P := B, A := C, B := D, from H7, 27
-  have s28 : B ∈ LeanBridges.Geometry.line C D := ((Parley.Items.Stdlib.Geometry.def_on_line (A := C) (B := D) (P := B) hH7.2.1)).mpr (by (have h := s27; rw [LeanBridges.Geometry.collinear_swap_12 D C B] at h; exact h) : Collinear ℝ {C, D, B})
+  -- 28. D4 P := B, A := C, B := D, from 27
+  have s28 : Collinear ℝ {C, D, B} := (by (have h := s27; rw [LeanBridges.Geometry.collinear_swap_12 D C B] at h; exact h) : Collinear ℝ {C, D, B})
   -- 29. mun:segment-beyond-off-line A := C, B := D, P := E, Q := B, X := M, from 6, 22, 26, 28
   have s29 : 0 < Complex.im ((E - C) / (D - C)) * Complex.im ((M - C) / (D - C)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_beyond_off_line (A := C) (B := D) (P := E) (Q := B) (X := M) s22.2.1 s28 s26 (by (have h := s6b; rw [sbtw_comm (x := B) (y := M) (z := E)] at h; exact h) : Sbtw ℝ E M B))
   -- 30. mun:same-side-same A := C, B := D, P := E, Q := M, R := A, from 25, 29
   have s30 : 0 < Complex.im ((E - C) / (D - C)) * Complex.im ((A - C) / (D - C)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_same (A := C) (B := D) (P := E) (Q := M) (R := A) s29 s25)
   -- 31. mun:same-side-off-line A := C, B := D, P := E, Q := A, from 30
-  have s31 : ¬ E ∈ LeanBridges.Geometry.line C D := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_2 (A := C) (B := D) (P := E) (Q := A) s30)
+  have s31 : ¬ Collinear ℝ {C, D, E} := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_2 (A := C) (B := D) (P := E) (Q := A) s30)
   -- 32. mun:triangle-off-line P := E, Q := C, R := D, from 22, 31
   have s32 : LeanBridges.Geometry.Triangle E C D := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := E) (Q := C) (R := D) s22.2.1 s31)
   -- 33. axi:angle-addition-inside A := C, B := A, C := D, D := E, from 21, 22, 30

@@ -89,8 +89,8 @@ lemma tail_bound (n : ℤ) (hH1 : 0 < n) :
       -- 3.6. substitute n + j + 1 = n + (j + 1) (line 3.5)
       have s3_6 : (∑ k ∈ Finset.Icc (1 : ℤ) (n + (j + 1)), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (n + j + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) := congrArg (fun t : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) t, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) s3_5.symm
       -- 3.7. mun:sum-extended a := 1, n := n + j
-      have r145_1 : n + j ≥ 1 := by linarith only [s3_3]
-      have s3_7 : (∑ k ∈ Finset.Icc (1 : ℤ) (n + j + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (n + j), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 / 2 ^ LeanBridges.Counting.factorial (n + j + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := (fun k : ℤ => (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) (a := (1 : ℤ)) (n := n + j) r145_1)
+      have r148_1 : n + j ≥ 1 := by linarith only [s3_3]
+      have s3_7 : (∑ k ∈ Finset.Icc (1 : ℤ) (n + j + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (n + j), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 / 2 ^ LeanBridges.Counting.factorial (n + j + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := (fun k : ℤ => (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) (a := (1 : ℤ)) (n := n + j) r148_1)
       -- 3.8. algebra, from D0, 3.7
       have s3_8 : (∑ k ∈ Finset.Icc (1 : ℤ) (n + j + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (n + j), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 / 2 ^ LeanBridges.Counting.factorial (n + j + 1) := by have hz1 : (2 ^ LeanBridges.Counting.factorial (n + j + 1) : ℚ) ≠ 0 := (by positivity); linear_combination (norm := (field)) s3_7
       -- 3.9. instantiate j := j in line 1, from D1
@@ -104,17 +104,17 @@ lemma tail_bound (n : ℤ) (hH1 : 0 < n) :
       have s3_11 : (2 ^ (A + j).toNat : ℤ) ≤ 2 ^ LeanBridges.Counting.factorial (n + j + 1) := by exact (Parley.Items.Stdlib.Numbers.mun_power_exponent_le (a := (2 : ℤ)) (m := A + j) (add_nonneg (le_of_lt hD1_pos) (hK)) (n := (LeanBridges.Counting.factorial (n + j + 1) : ℤ)) (Nat.cast_nonneg _) (by norm_num) s3_10)
       -- 3.12. mun:power-positive a := 2, m := A + j
       have s3_12 : (2 ^ (A + j).toNat : ℤ) > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (2 : ℚ)) (m := A + j) (by norm_num)); simp only [parley_zpow_toNat (n := A + j) (h := add_nonneg (le_of_lt hD1_pos) (hK))] at h ⊢; exact_mod_cast h)
-      -- 3.13. mun:reciprocal-order x := 2^(A + j), y := 2^((n + j + 1)!), from 3.4, 3.11, 3.12
+      -- 3.13. mun:reciprocal-order x := 2ᴬ⁺ʲ, y := 2^((n + j + 1)!), from 3.4, 3.11, 3.12
       have s3_13 : (1 / 2 ^ LeanBridges.Counting.factorial (n + j + 1) : ℚ) ≤ 1 / 2 ^ (A + j).toNat := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (2 ^ (A + j).toNat : ℚ)) (by exact_mod_cast s3_12) (y := (2 ^ LeanBridges.Counting.factorial (n + j + 1) : ℚ)) (by exact_mod_cast s3_4))).mp (by exact_mod_cast s3_11)
       -- 3.14. algebra
       have s3_14 : A + j + 1 = A + (j + 1) := by ring1
       -- 3.15. calculation
       have s3_15 : (2 ^ (A + j).toNat * 2 : ℤ) = 2 ^ (A + (j + 1)).toNat := by
         calc (2 ^ (A + j).toNat * 2 : ℤ) = 2 ^ (A + j + 1).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (2 : ℤ)) (m := A + j) (add_nonneg (le_of_lt hD1_pos) (hK))).symm
-          _ = 2 ^ (A + (j + 1)).toNat := congrArg (fun t : ℤ => 2 ^ t.toNat) s3_14
+          _ = 2 ^ (A + (j + 1)).toNat := by (have h := congrArg (fun t : ℤ => ((2 ^ t.toNat) : ℤ)) s3_14; push_cast at h ⊢; exact_mod_cast h)
       -- 3.16. algebra
       have s3_16 : (2 / (2 ^ (A + j).toNat * 2) : ℚ) = 1 / 2 ^ (A + j).toNat := by have hz1 : (2 ^ (A + j).toNat : ℚ) ≠ 0 := (by positivity); field
-      -- 3.17. substitute 2^(A + j)·2 = 2^(A + (j + 1)) (line 3.15) into line 3.16
+      -- 3.17. substitute 2ᴬ⁺ʲ·2 = 2ᴬ⁺⁽ʲ⁺¹⁾ (line 3.15) into line 3.16
       have s3_17 : (2 / 2 ^ (A + (j + 1)).toNat : ℚ) = 1 / 2 ^ (A + j).toNat := by
         have e_w : (2 ^ (A + j).toNat * 2 : ℚ) = 2 ^ (A + (j + 1)).toNat := by have h := congrArg (fun x : ℤ => (x : ℚ)) s3_15; push_cast at h ⊢; linear_combination h
         (have h := Eq.subst (motive := (fun t : ℚ => 2 / t = 1 / 2 ^ (A + j).toNat)) e_w s3_16; push_cast at h ⊢; exact_mod_cast h)

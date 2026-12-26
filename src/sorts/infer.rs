@@ -30,7 +30,7 @@ use smallvec::SmallVec;
 use crate::corpus::define::{KindSaid, SlotKind, Thing};
 use crate::corpus::{
     define_parts, phrases, ArgumentRole, DefineParts, HeadArgument, Intro, ItemImport,
-    Method, Range, Record, Recursion, Requires, Step, Theorem,
+    Method, Range, Record, Recursion, Requires, ScopeId, Step, Theorem,
 };
 use crate::formula::interner::{Interner, Near};
 use crate::formula::notation::HoleRun;
@@ -38,9 +38,10 @@ use crate::formula::notation_id::NotationId;
 use crate::formula::page::Written;
 use crate::formula::symbol::Symbol;
 use crate::formula::{Binds, Grammar, Node, Side, Sort, Sorts, Whole};
-use crate::matching::{self, Defined, FxIndexMap};
+use crate::matching::{self, Defined, FxIndexMap, FxIndexSet};
 use crate::notations::{
-    COMPLEX_MATRICES, FOR_ALL, IDENTITY_MATRIX, NUMERAL, REAL_MATRICES, ZERO_MATRIX,
+    COMPLEX_MATRICES, EQUALITY, FOR_ALL, IDENTITY_MATRIX, NUMERAL, REAL_MATRICES,
+    ZERO_MATRIX,
 };
 use crate::outcome::{At, Built, Declined, Route};
 use crate::sorts::introduction::{Form, Introduction};
@@ -688,6 +689,17 @@ impl Signature {
         Signature { run, ..self }
     }
 
+    /// The signature of the node a pattern builds of its holes `places`,
+    /// counted from 1, where it leaves others out: `lim(_ → _) _(_) = _`
+    /// builds a node of holes 2, 3 and 5.
+    pub fn placed(&self, places: &[usize]) -> Signature {
+        let parts = places
+            .iter()
+            .filter_map(|p| self.parts.get(p.checked_sub(1)?).cloned())
+            .collect();
+        Signature::new(parts, self.result.clone())
+    }
+
     /// The holes and the result of a node whose run is written `times`
     /// more times than the pattern writes it, instantiated together
     /// (`fresh_for`).
@@ -757,6 +769,18 @@ impl Signature {
             };
             !store.unify(hole, &said).is_declined()
         })
+    }
+
+    /// Whether some hole takes a sort the same hole of `other` does not, so
+    /// that what fills a pattern both write says which is meant. A hole
+    /// either leaves open tells nothing apart.
+    pub fn told_apart(&self, other: &Signature) -> bool {
+        let mut store = Store::default();
+        let (ours, _) = self.fresh(&mut store);
+        let (theirs, _) = other.fresh(&mut store);
+        ours.iter()
+            .zip(&theirs)
+            .any(|(a, b)| store.unify(a, b).is_declined())
     }
 
     /// What a node of this signature produces, where the sorts of what fills
@@ -1197,36 +1221,42 @@ pub struct Reader {
     /// This and the sets below are shared with the sorts each line is
     /// parsed with (`sorts::settled`); one that changes after that is
     /// copied first.
-    pub ranges: Arc<IndexMap<String, String>>,
+    pub ranges: Arc<FxIndexMap<String, String>>,
     /// The library functions in scope: those the file imports, or every one
     /// in a library record.
-    pub imported: Arc<IndexSet<Symbol>>,
+    pub imported: Arc<FxIndexSet<Symbol>>,
     /// The phrases in scope (`Sorts::phrases`): None in a library record,
     /// which sees every one.
-    pub phrases: Option<Arc<IndexSet<Symbol>>>,
+    pub phrases: Option<Arc<FxIndexSet<Symbol>>>,
     /// What the `let` and `assume` lines put among numbers that need not
     /// be whole (`Sorts::reals`).
-    pub reals: Arc<IndexSet<Symbol>>,
+    pub reals: Arc<FxIndexSet<Symbol>>,
 }
 
 /// The library functions in scope in a theorem: those its file imports.
-fn imported_in(thm: &Theorem, env: Env) -> IndexSet<Symbol> {
+fn imported_in(thm: &Theorem, env: Env) -> FxIndexSet<Symbol> {
     env.scopes
         .get(thm.scope)
-        .map(|s| s.function_names())
+        .map(|s| s.function_names().into_iter().collect())
         .unwrap_or_default()
 }
 
-/// The phrases in scope in a theorem, by their notations' names: those its
-/// file defines above it, and those whose defines its file imports.
-fn phrases_in(thm: &Theorem, env: Env) -> IndexSet<Symbol> {
-    let Some(scope) = env.scopes.get(thm.scope) else {
-        return IndexSet::new();
+/// The phrases in scope in a theorem (`phrases_at`).
+fn phrases_in(thm: &Theorem, env: Env) -> FxIndexSet<Symbol> {
+    phrases_at(thm.scope, thm.line, env)
+}
+
+/// The phrases in scope at `line` of a file, by their notations' names:
+/// those the file defines above it, and those whose defines the file
+/// imports.
+pub fn phrases_at(src: ScopeId, line: usize, env: Env) -> FxIndexSet<Symbol> {
+    let Some(scope) = env.scopes.get(src) else {
+        return FxIndexSet::default();
     };
     let own = scope
         .phrases
         .iter()
-        .filter(|d| d.line < thm.line)
+        .filter(|d| d.line < line)
         .filter_map(|d| match corpus::define_parts(&d.text) {
             Built(DefineParts::Phrase(p)) => {
                 Some(Symbol::of(&phrases::notation_name(d, &p)))
@@ -1243,7 +1273,7 @@ fn phrases_in(thm: &Theorem, env: Env) -> IndexSet<Symbol> {
 
 /// The library functions in scope in a library record: every one, since the
 /// library sees itself.
-fn every_function(env: Env) -> IndexSet<Symbol> {
+fn every_function(env: Env) -> FxIndexSet<Symbol> {
     env.g
         .functions
         .keys()
@@ -1252,8 +1282,8 @@ fn every_function(env: Env) -> IndexSet<Symbol> {
 }
 
 /// Each letter a statement's range lines name, with the set it belongs to.
-pub fn ranges_of(ranges: &[Range]) -> IndexMap<String, String> {
-    let mut out = IndexMap::new();
+pub fn ranges_of(ranges: &[Range]) -> FxIndexMap<String, String> {
+    let mut out = FxIndexMap::default();
     for r in ranges {
         for name in &r.names {
             out.entry(name.clone()).or_insert_with(|| r.set.clone());
@@ -1291,9 +1321,16 @@ impl NotationSorts {
             let Built(made) = signature(said) else {
                 continue;
             };
-            let made = Arc::new(made.repeating(n.repeat.as_ref().map(|r| r.run)));
+            let made = made.repeating(n.repeat.as_ref().map(|r| r.run));
             // A node is read by its notation's own field: a spelling that
-            // lays the holes out otherwise, x·c of c·x, does not say it.
+            // lays the holes out otherwise, x·c of c·x, does not say it. A
+            // pattern of its own notation that leaves holes out of its node,
+            // the bound letter of `lim(x → a) f(x) = L`, says the sorts of
+            // the holes the node holds.
+            let made = match (&n.places, n.record_id == key) {
+                (Some(places), true) => Arc::new(made.placed(places)),
+                _ => Arc::new(made),
+            };
             if n.record_id == key {
                 signatures.insert(key, made.clone());
             } else {
@@ -1681,7 +1718,19 @@ pub fn claim_text(
     env: Env,
     store: &mut Store,
 ) {
-    for sentence in Written::new(text, &reader.path, line.line).sentences() {
+    let written = Written::new(text, &reader.path, line.line);
+    claim_written(reader, &written, line, env, store);
+}
+
+/// `claim_text`, of a formula as the skeleton reader or a record holds it.
+pub fn claim_written(
+    reader: &mut Reader,
+    written: &Written,
+    line: At,
+    env: Env,
+    store: &mut Store,
+) {
+    for sentence in written.sentences() {
         let node = match sentence.read_so_far(env.g, &reader.sorts(store)) {
             Ok(Built(node)) => node,
             Ok(Declined(_)) => continue,
@@ -1710,8 +1759,8 @@ pub fn read_record(record: &Record, env: Env, store: &mut Store) -> Reader {
             assumed_text(&mut reader, &text, h.line.into(), env, store);
         }
     }
-    for (text, no) in &record.conclusions {
-        claim_text(&mut reader, text, (*no).into(), env, store);
+    for stated in &record.conclusions {
+        claim_written(&mut reader, stated, stated.line().into(), env, store);
     }
     reader
 }
@@ -1735,6 +1784,44 @@ pub fn sort_lines_of_record(record: &Record, env: Env, names: &[&str]) -> Vec<St
             }
         })
         .collect()
+}
+
+/// The `sort` line of a phrase naming a value, `names` its slots: each
+/// slot's sort and the value's, as the reading of `record`, whose statement
+/// is the phrase `=` its value, leaves them. A part the reading leaves open
+/// is a sort variable, shared where the reading relates two parts.
+pub fn value_phrase_sort(record: &Record, env: Env, names: &[&str]) -> String {
+    let mut store = Store::default();
+    let mut reader = read_record(record, env, &mut store);
+    let mut named: IndexMap<VarId, String> = IndexMap::new();
+    let mut slots: Vec<String> = Vec::new();
+    for name in names {
+        let k = match reader.env.get(*name) {
+            Some(k) => k.clone(),
+            None => store.var(),
+        };
+        slots.push(written_with_variables(&store, &k, &mut named));
+    }
+    let mut value = store.var();
+    for stated in &record.conclusions {
+        for sentence in stated.sentences() {
+            let sorts = reader.sorts(&store);
+            // A sentence writing a phrase not settled yet may not read this
+            // time round, `f′` before `_′` takes a function: it says nothing
+            // of the value, and `settle_phrases` reads it again once the
+            // phrases it writes are settled. What still does not read is
+            // the define's check to report (`structure::check_phrases`).
+            let Ok(Built(node)) = sentence.read_so_far(env.g, &sorts) else {
+                continue;
+            };
+            if let (EQUALITY, [_, said]) = (node.notation(), node.children()) {
+                let at = stated.line().into();
+                value = reader.sort_of(said, at, &IndexMap::new(), &mut store);
+            }
+        }
+    }
+    let gives = written_with_variables(&store, &value, &mut named);
+    format!("{} → {gives}", slots.join(", "))
 }
 
 /// A sort as a `sort` line writes it, each variable left open by the name
@@ -1798,6 +1885,8 @@ fn slot_kind(reader: &mut Reader, said: &SlotKind, store: &mut Store) {
         KindSaid::Function { from, to } => {
             SortTerm::function(thing_sort(*from), thing_sort(*to))
         }
+        KindSaid::Point => POINT,
+        KindSaid::Number => NUMBER,
     };
     reader.env.insert(Symbol::of(&said.slot), sort);
 }
@@ -1805,7 +1894,7 @@ fn slot_kind(reader: &mut Reader, said: &SlotKind, store: &mut Store) {
 /// The sort of the things a `where` part names.
 fn thing_sort(thing: Thing) -> SortTerm {
     match thing {
-        Thing::Numbers => NUMBER,
+        Thing::Numbers | Thing::Reals => NUMBER,
         Thing::Points => POINT,
     }
 }

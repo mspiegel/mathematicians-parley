@@ -1,0 +1,15 @@
+import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/derivatives/differentiable-at
+
+theorem differentiable-under-another-name
+  note        The page's f is not the definition's: it is F that is
+              differentiable, with f's value as its derivative.
+  let f : ℝ → ℝ                                                       (H1)
+  let F : ℝ → ℝ                                                       (H2)
+  let x ∈ ℝ                                                           (H3)
+  assume F has derivative f(x) at x                                   (H4)
+  then F is differentiable at x
+
+1.  F is differentiable at x
+    def:differentiable-at f := F, c := x, from H4
+    requires f(x) ∈ ℝ: from H1

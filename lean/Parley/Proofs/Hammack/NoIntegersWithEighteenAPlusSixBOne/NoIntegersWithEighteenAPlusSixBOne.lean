@@ -1,8 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
-public import Mathlib.Algebra.Ring.Int.Defs
-public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Order.Interval.Finset.Defs
@@ -13,8 +10,8 @@ public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Core
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
@@ -35,12 +32,12 @@ theorem no_integers_with_eighteen_a_plus_six_b_one :
   obtain ⟨a, b, s1⟩ := hS
   -- 2. algebra, from 1
   have s2 : 1 = 2 * (9 * a + 3 * b) := by linear_combination (-1) * s1
-  -- 3. def:even n := 1, from 2
-  have s3 : Even (1 : ℤ) := ((Parley.Items.Stdlib.Divisibility.def_even (n := (1 : ℤ)))).mpr ⟨9 * a + 3 * b, s2⟩
+  -- 3. mun:even-form n := 1, from 2
+  have s3 : (2 : ℤ) ∣ (1 : ℤ) := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := (1 : ℤ)))).mpr ⟨9 * a + 3 * b, s2⟩
   -- 4. mun:not-both n := 1, from 3
-  have s4 : ¬ Odd (1 : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := (1 : ℤ)) s3)
+  have s4 : ¬ (True ∧ ¬ (2 : ℤ) ∣ (1 : ℤ)) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := (1 : ℤ)) s3)
   -- 5. arithmetic
-  have s5 : Odd (1 : ℤ) := by norm_num
+  have s5 : True ∧ ¬ (2 : ℤ) ∣ (1 : ℤ) := by norm_num
   exact s4 s5
 
 end Parley.Proofs.Hammack.NoIntegersWithEighteenAPlusSixBOne.NoIntegersWithEighteenAPlusSixBOne

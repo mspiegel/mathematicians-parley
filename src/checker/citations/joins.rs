@@ -1,6 +1,7 @@
 //! Recursions cited, joins, function types and codomains.
 
 use super::*;
+use crate::checker::formulas::define_labels;
 use crate::checker::shapes::Shape;
 use crate::citing;
 use crate::corpus::{proof, ArgumentRole, DefineLine, HeadArgument, Recursion};
@@ -300,6 +301,27 @@ pub fn check_subjects(
                     just.head
                 ),
             );
+            continue;
+        }
+        // Where the claim makes the subject another term, that is not the
+        // proof's letter, and its pair is written.
+        let taken = searched(step, search_of(step), known, library);
+        let Some(Built(taken)) = taken.as_deref() else {
+            continue;
+        };
+        let Some(given) = taken.binding.get(letter.as_str()) else {
+            continue;
+        };
+        if !(given.is_name() && given.text() == letter) {
+            report.say(
+                &thm.path,
+                just.line,
+                format!(
+                    "{} is about {letter}, and the step gives {letter} no value and is about {given}; write it, as {letter} := {given}",
+                    just.head,
+                    given = known.print(given)
+                ),
+            );
         }
     }
 }
@@ -318,7 +340,11 @@ pub fn join_places(
     known: &Known,
 ) -> IndexMap<usize, Vec<Vec<JoinedPart>>> {
     let mut out = IndexMap::new();
-    for step in thm.steps.iter().filter(|s| puts_parts_together(s)) {
+    for step in thm
+        .steps
+        .iter()
+        .filter(|s| puts_parts_together(s, library, known))
+    {
         let suppliers =
             Suppliers::new(step, &step.just.refs, None, None, known, library);
         let unfolds = known.unfolds_step(step);
@@ -369,7 +395,11 @@ pub fn join_wholes(
     known: &Known,
 ) -> IndexMap<usize, Vec<JoinedWhole>> {
     let mut out = IndexMap::new();
-    for step in thm.steps.iter().filter(|s| puts_parts_together(s)) {
+    for step in thm
+        .steps
+        .iter()
+        .filter(|s| puts_parts_together(s, library, known))
+    {
         let mut found = Vec::new();
         let mut first = 0;
         for s in step.claim.sentences() {
@@ -386,11 +416,17 @@ pub fn join_wholes(
 }
 
 /// Whether a step's claim is put together part by part from the lines it
-/// cites (`join_places`): a `join`, or a `restate` whose claim has several
-/// sentences, which `restatements` does not place whole.
-fn puts_parts_together(step: &Step) -> bool {
-    step.just.head.is(Method::Join)
-        || (step.just.head.is(Method::Restate) && step.claim.sentences().len() > 1)
+/// cites (`join_places`): a `join`, or a `restate` that `restatements` does
+/// not place whole, one whose claim has several sentences or one sentence
+/// no line states whole, as `P and (Q and R)` restated `(P and Q) and R`
+/// groups its parts otherwise.
+fn puts_parts_together(step: &Step, library: &Library, known: &Known) -> bool {
+    if step.just.head.is(Method::Join) {
+        return true;
+    }
+    step.just.head.is(Method::Restate)
+        && (step.claim.sentences().len() > 1
+            || restated_by(step, known, library).is_none())
 }
 
 /// Of each `join` step, each part of its claim as the page writes it, in
@@ -401,7 +437,11 @@ pub fn join_claim_parts(
     known: &Known,
 ) -> IndexMap<usize, Vec<Node>> {
     let mut out = IndexMap::new();
-    for step in thm.steps.iter().filter(|s| puts_parts_together(s)) {
+    for step in thm
+        .steps
+        .iter()
+        .filter(|s| puts_parts_together(s, library, known))
+    {
         let parts: Option<Vec<Node>> = step
             .claim
             .sentences()
@@ -465,6 +505,9 @@ pub fn check_joins(
     library: &Library,
     known: &Known,
 ) {
+    // A define of the file or one it imports is read beside the lines as a
+    // `let` of the theorem is.
+    let defines = define_labels(thm, known.env.scopes);
     for step in &thm.steps {
         let verb = if step.just.head.is(Method::Join) {
             "joins"
@@ -477,7 +520,7 @@ pub fn check_joins(
             .just
             .refs
             .iter()
-            .filter(|r| !thm.defines.iter().any(|d| &d.label == *r))
+            .filter(|r| !defines.contains(*r))
             .collect();
         let listed = lines
             .iter()
@@ -526,13 +569,17 @@ pub fn check_joins(
         // A reference to nothing is `check_references`'s to report.
         let scope = known.scope(step);
         let mut cited: Vec<(&String, Vec<Node>)> = Vec::new();
+        // A define of the file is no line in scope: it reads the names in
+        // the others, and gives no sentence of its own.
+        let mut unread = false;
         for r in &step.just.refs {
-            let Some(stated) = scope.get(r).filter(|s| known.reads(s)) else {
-                continue;
-            };
-            cited.push((r, known.writes(stated)));
+            match scope.get(r).filter(|s| known.reads(s)) {
+                Some(stated) => cited.push((r, known.writes(stated))),
+                None if defines.contains(r) && !scope.contains_key(r) => {}
+                None => unread = true,
+            }
         }
-        if cited.len() != step.just.refs.len() {
+        if unread {
             continue;
         }
         // Where the step cites a define, a name and what it names are one
@@ -569,7 +616,7 @@ pub fn check_joins(
                 .any(|(_, parts)| parts.iter().any(|p| known.alike(p, n)))
         });
         for (r, parts) in &cited {
-            if read_out && thm.defines.iter().any(|d| &d.label == *r) {
+            if read_out && defines.contains(*r) {
                 continue;
             }
             if !parts.iter().any(|p| claimed.iter().any(|n| alike(p, n))) {
@@ -587,8 +634,7 @@ pub fn check_joins(
 /// a function on A`, asks that type of the citation as a hypothesis, which
 /// a line the step names or a requires line says (`SYNTAX.md`, a cited item
 /// whose let a citation fills with a function that declares no type). A
-/// function the proof defines is `check_surplus`'s and the define's to
-/// read.
+/// function the proof defines is `check_defined_types`'s to read.
 pub fn check_function_types(
     report: &mut Report,
     thm: &Theorem,
@@ -659,9 +705,10 @@ pub(super) struct AskedAt<'a> {
 
 /// Each function type a citation asks (`FamilyAsks::types`) of one of the
 /// page's functions that no line it names states: of a function no `let`
-/// types, its type, and of one a `let` declares on a domain that does not
-/// hold the set the item asks it over, its values there. A function the
-/// proof defines is `check_defined_types`'s.
+/// types, a function made of others among them (`f + h`), its type, and of
+/// one a `let` declares on a domain that does not hold the set the item asks
+/// it over, its values there. A function the proof defines is
+/// `check_defined_types`'s.
 pub(super) fn types_unstated(
     report: &mut Report,
     thm: &Theorem,
@@ -724,7 +771,8 @@ pub(super) fn unstated_types(
     let mut out = Vec::new();
     for t in &asks.types {
         let function = &t.asked.children()[0];
-        if !function.is_name() || defines.contains(function.text().as_str()) {
+        let named = function.is_name() && !defines.contains(function.text().as_str());
+        if !named && !combined_function(function) {
             continue;
         }
         // A function the citation leaves the item's own letter is not one
@@ -743,6 +791,7 @@ pub(super) fn unstated_types(
             function: function.clone(),
             declared: declared
                 .iter()
+                .filter(|_| named)
                 .find(|d| d.children()[0].text() == function.text())
                 .cloned(),
         });
@@ -940,34 +989,50 @@ pub(super) fn terms_unsaid(
     };
     for unsaid in unsaid_terms(thm, step, library, known) {
         let TermUnsaid {
+            asked,
+            domain_open,
             letter,
             term,
             domain,
             codomain,
             fixed,
         } = unsaid;
-        let why = match fixed {
-            true => "no line the step names says so",
-            false => "it is no number by what the page says once",
-        };
-        report.say(
-            &thm.path,
-            line,
-            format!(
-                "{what} cites {item}, which asks that every term {} is in {}, and {why}; cite a line saying for all {letter} ∈ {}, {} ∈ {}",
-                known.print(&term),
-                known.print(&codomain),
-                known.print(&domain),
-                known.print(&term),
-                known.print(&codomain),
-            ),
+        let (term, domain, codomain) = (
+            known.print(&term),
+            known.print(&domain),
+            known.print(&codomain),
         );
+        // A domain the citation gives no value is the item's own letter, of
+        // which no line of the page can say anything: what is missing is a
+        // value for it, which a claim fitting what the item concludes gives.
+        let said = match (domain_open, fixed) {
+            (true, _) => format!(
+                "{what} cites {item}, which asks {}, and the citation gives {domain} no value",
+                known.print(&asked)
+            ),
+            (false, fixed) => {
+                let why = match fixed {
+                    true => "no line the step names says so",
+                    false => "it is no number by what the page says once",
+                };
+                format!(
+                    "{what} cites {item}, which asks that every term {term} is in {codomain}, and {why}; cite a line saying for all {letter} ∈ {domain}, {term} ∈ {codomain}"
+                )
+            }
+        };
+        report.say(&thm.path, line, said);
     }
 }
 
 /// A sum item's term no line the citation names says at every point
 /// (`terms_unsaid`).
 pub(super) struct TermUnsaid {
+    /// The type the item asks, at the citation's values: `f : X → ℝ`.
+    pub(super) asked: Node,
+    /// Whether the type's domain is the item's own letter, which the
+    /// citation gives no value: X of `f : X → ℝ` where the step's claim
+    /// fits nothing the item concludes.
+    pub(super) domain_open: bool,
     /// The type's letter, k of `k ↦ 1/k`.
     pub(super) letter: String,
     pub(super) term: Node,
@@ -1046,6 +1111,8 @@ pub(super) fn unsaid_terms(
             continue;
         }
         out.push(TermUnsaid {
+            asked: t.asked.clone(),
+            domain_open: open_codomain(domain, &t.open),
             letter: letter.to_string(),
             term: term.clone(),
             domain: domain.clone(),
@@ -1397,8 +1464,13 @@ fn domain_within(domain: &Node, facts: &[Node], known: &Known) -> Option<DomainW
     let found: Vec<DomainWithin> = facts
         .iter()
         .filter_map(|fact| {
-            let every =
-                citing::subset_members(fact, known.env, &known.sorts, known.ctx)?;
+            let every = citing::subset_members(
+                fact,
+                &BTreeSet::new(),
+                known.env,
+                &known.sorts,
+                known.ctx,
+            )?;
             let (FOR_ALL, [_, set, body]) = (every.notation(), every.children()) else {
                 return None;
             };

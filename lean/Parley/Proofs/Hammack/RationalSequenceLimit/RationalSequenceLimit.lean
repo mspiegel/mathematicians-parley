@@ -6,15 +6,12 @@ public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
-public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.Data.Rat.Cast.CharZero
 public import Mathlib.Data.Rat.Cast.Defs
 public import Mathlib.Data.Rat.Cast.Order
 public import Mathlib.Data.Rat.Init
 public import Mathlib.Order.Basic
 public import Mathlib.Order.Defs.PartialOrder
-public import Mathlib.Order.Filter.AtTopBot.Defs
-public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
@@ -32,11 +29,8 @@ public import Mathlib.Tactic.Positivity.Core
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.RingNF
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
-public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Numbers
+public import Parley.Items.Stdlib.Sequences
 public import Parley.Proofs.Hammack.RationalSequenceLimit.DenominatorPositive
 
 /-! Written from proofs/hammack/rational-sequence-limit.proof by parley build lean. -/
@@ -46,7 +40,7 @@ public section
 namespace Parley.Proofs.Hammack.RationalSequenceLimit.RationalSequenceLimit
 
 theorem rational_sequence_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → a n = (2 * (n : ℝ) + 1) / (3 * (n : ℝ) - 1)) :
-    Filter.Tendsto (fun n : ℤ => (a n : ℝ)) Filter.atTop (nhds (2 / 3)) := by
+    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - 2 / 3) < ε))) := by
   have r30_1 : ∀ n : ℤ, 0 < n → 3 * n - 1 > 0 := by intro n h_n; (exact (Parley.Proofs.Hammack.RationalSequenceLimit.DenominatorPositive.denominator_positive (n := n) h_n))
   -- the theorem. proof
   have hG : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - 2 / 3) < ε)) := by
@@ -118,7 +112,7 @@ theorem rational_sequence_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → 
       exact ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := a n) (c := (2 / 3 : ℝ)) (δ := ε))).mpr ⟨s2_23.1, s2_23.2⟩
     -- 3. exhibit, from 2
     exact ⟨N, s1a, s2⟩
-  -- the suffices line. def:tends-to L := 2/3, from G
-  exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := a) (L := (2 / 3 : ℝ)))).mpr hG
+  -- the suffices line. def:sequence-limit L := 2/3, from G
+  exact hG
 
 end Parley.Proofs.Hammack.RationalSequenceLimit.RationalSequenceLimit

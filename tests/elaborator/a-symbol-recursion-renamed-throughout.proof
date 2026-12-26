@@ -1,0 +1,11 @@
+import definition         stdlib/derivatives/derivative
+import definition         stdlib/derivatives/nth-derivative
+
+theorem a-symbol-recursion-renamed-throughout
+  note        The derivative a step of the recursion gives binds letters inside letters: a map over a set-builder whose rule is a description over "for all" and "there is". The step spelt apart and as its rules spell it are shown one by moving both to the same letters.
+  let f : ℝ → ℝ                                                       (H1)
+  let k ∈ ℕ₀                                                          (H2)
+  then (f⁽ᵏ⁾)′ = f⁽ᵏ⁺¹⁾
+
+1.  (f⁽ᵏ⁾)′ = f⁽ᵏ⁺¹⁾
+    def:nth-derivative

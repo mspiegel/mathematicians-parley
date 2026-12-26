@@ -76,9 +76,9 @@ theorem product_of_one_minus_halves (n : ℤ) (hH1 : 0 < n) :
       have s1_3 : (0 : ℤ) < 2 ^ (m + 1).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_nat (a := (2 : ℤ)) (by norm_num) (m := m + 1) (add_nonneg (le_of_lt (lt_of_lt_of_le zero_lt_one hK1)) (by norm_num)))
       -- 1.4. inequalities, from 1.3
       have s1_4 : (2 ^ (m + 1).toNat : ℤ) > 0 := by linarith only [s1_3]
-      -- 1.5. mun:reciprocal-positive x := 2^(m + 1), from 1.4
+      -- 1.5. mun:reciprocal-positive x := 2ᵐ⁺¹, from 1.4
       have s1_5 : (1 / 2 ^ (m + 1).toNat : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (2 ^ (m + 1).toNat : ℚ)) (by exact_mod_cast s1_4))
-      -- 1.6. mun:reciprocal-order x := 4, y := 2^(m + 1), from 1.2, 1.4
+      -- 1.6. mun:reciprocal-order x := 4, y := 2ᵐ⁺¹, from 1.2, 1.4
       have s1_6 : (1 / 2 ^ (m + 1).toNat : ℚ) ≤ 1 / 4 := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (4 : ℚ)) (by norm_num) (y := (2 ^ (m + 1).toNat : ℚ)) (by exact_mod_cast s1_4))).mp (by exact_mod_cast ge_iff_le.mp s1_2)
       -- 1.7. mun:product-real a := 1, b := m
       -- 1.8. mun:exponent-step a := 2, m := m + 1

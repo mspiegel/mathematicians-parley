@@ -1,3 +1,4 @@
+import definition         stdlib/divisibility/odd
 import mundane theorem    stdlib/numbers/abs-negative as numbers-abs-negative
 import mundane theorem    stdlib/numbers/abs-one as numbers-abs-one
 import mundane theorem    stdlib/numbers/abs-power as numbers-abs-power
@@ -251,7 +252,6 @@ theorem abs-quotient
 
 1.  |x/y| = |x|/|y|
     mun:numbers-abs-quotient, from H3
-    requires |y| > 0: mun:numbers-abs-positive x := y, from H3
 
 theorem abs-negative
   let x ∈ ℝ                                                           (H1)

@@ -1,0 +1,33 @@
+import definition         stdlib/calculus/open
+import definition         stdlib/calculus/between-numbers
+import definition         stdlib/derivatives/differentiable-on
+import definition         stdlib/derivatives/nth-derivative
+import definition         stdlib/taylor/taylor-polynomial
+
+theorem taylor-statement
+  note        The statement reads: assumed here, it is proved in the library stage.
+  let I ⊆ ℝ                                                           (H1)
+  assume I is open                                                    (H2)
+  let f : I → ℝ                                                       (H3)
+  let n ∈ ℕ₀                                                          (H4)
+  assume f⁽ⁿ⁾ is differentiable on I                                  (H5)
+  let c ∈ I                                                           (H6)
+  let x ∈ I                                                           (H7)
+  assume x ≠ c                                                        (H8)
+  let P be the Taylor polynomial of f of degree n at c                (H9)
+         reads the Taylor polynomial
+  assume there exists ξ ∈ ℝ such that (ξ is between c and x) and f(x) = P(x) + f⁽ⁿ⁺¹⁾(ξ)/(n + 1)!·(x − c)ⁿ⁺¹    (H10)
+  then there exists ξ ∈ ℝ such that (ξ is between c and x) and f(x) = P(x) + f⁽ⁿ⁺¹⁾(ξ)/(n + 1)!·(x − c)ⁿ⁺¹
+
+1.  there exists ξ ∈ ℝ such that (ξ is between c and x) and f(x) = P(x) + f⁽ⁿ⁺¹⁾(ξ)/(n + 1)!·(x − c)ⁿ⁺¹
+    restate H10
+
+theorem the-taylor-polynomial-by-its-definition
+  let f : ℝ → ℝ                                                       (H1)
+  let n ∈ ℕ₀                                                          (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume c ∈ the domain of f⁽ⁿ⁾                                       (H4)
+  then the Taylor polynomial of f of degree n at c = the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ
+
+1.  the Taylor polynomial of f of degree n at c = the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ
+    def:taylor-polynomial, from H4

@@ -2,6 +2,7 @@ module
 
 public import Functions
 public import Matrices
+public import Sums
 public import Batteries.Util.ExtendedBinder
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
@@ -19,7 +20,6 @@ public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Field.Power
 public import Mathlib.Algebra.Order.Module.Field
 public import Mathlib.Algebra.Ring.Defs
-public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Analysis.Complex.Order
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Complex.Basic
@@ -36,7 +36,6 @@ public import Mathlib.Data.Matrix.Diagonal
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Data.Nat.Cast.Defs
 public import Mathlib.Data.Nat.Notation
-public import Mathlib.Data.Set.CoeSort
 public import Mathlib.Data.Set.Defs
 public import Mathlib.Data.Set.Operations
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
@@ -80,22 +79,22 @@ theorem thm_product_with_the_adjugate {K : Type*} [Field K] [CharZero K] (n : �
   Matrix.mul_adjugate A
 
 theorem def_determinant {K : Type*} [Field K] [CharZero K] (n : ℤ) (h1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K) :
-    Matrix.det A = (∑ᶠ σ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) n : Set ℤ)), ((LeanBridges.Functions.sgn σ : K) * (∏ x ∈ Finset.Icc (1 : ℤ) n, (LeanBridges.Matrices.entry A x (LeanBridges.Functions.valueOf σ x) : K)) : K)) :=
+    Matrix.det A = (∑ᶠ σ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) n : Set ℤ)), ((LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) n : Set ℤ) σ : K) * (∏ x ∈ Finset.Icc (1 : ℤ) n, (LeanBridges.Matrices.entry A x (σ x) : K)) : K)) :=
   LeanBridges.Matrices.determinant n h1 A
 
 theorem mun_permutations_finite (n : ℤ) (h1 : 0 ≤ n) :
     (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) n : Set ℤ)).Finite :=
   LeanBridges.Matrices.permutations_finite n h1
 
-theorem mun_permutation_value (n : ℤ) (h1 : 0 ≤ n) (σ : ↥((Set.Icc (1 : ℤ) n : Set ℤ)) → ℤ) (h2 : σ ∈ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) n : Set ℤ)) (x : ℤ) (h3 : x ∈ Finset.Icc (1 : ℤ) n) :
-    LeanBridges.Functions.valueOf σ x ∈ Finset.Icc (1 : ℤ) n :=
+theorem mun_permutation_value (n : ℤ) (h1 : 0 ≤ n) (σ : ℤ → ℤ) (h2 : σ ∈ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) n : Set ℤ)) (x : ℤ) (h3 : x ∈ Finset.Icc (1 : ℤ) n) :
+    σ x ∈ Finset.Icc (1 : ℤ) n :=
   LeanBridges.Matrices.permutation_value n h1 σ h2 x h3
 
-theorem mun_sign (n : ℤ) (h1 : 0 ≤ n) (σ : ↥((Set.Icc (1 : ℤ) n : Set ℤ)) → ℤ) (h2 : σ ∈ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) n : Set ℤ)) :
+theorem mun_sign (n : ℤ) (h1 : 0 ≤ n) (σ : ℤ → ℤ) (h2 : σ ∈ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) n : Set ℤ)) :
     True :=
   trivial
 
-theorem mun_sign_complex (n : ℤ) (h1 : 0 ≤ n) (σ : ↥((Set.Icc (1 : ℤ) n : Set ℤ)) → ℤ) (h2 : σ ∈ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) n : Set ℤ)) :
+theorem mun_sign_complex (n : ℤ) (h1 : 0 ≤ n) (σ : ℤ → ℤ) (h2 : σ ∈ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) n : Set ℤ)) :
     True :=
   trivial
 

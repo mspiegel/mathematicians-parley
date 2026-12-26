@@ -1,0 +1,15 @@
+$( tests/elaborator/sum-letter-at-a-symbol-recursion/the-derived-map-by-its-definition, elaborated from tests/elaborator/sum-letter-at-a-symbol-recursion.proof by parley build.
+   Nothing here is assumed.
+   Checked against a set.mm of 52,144 assertions, sha256
+   72774acaf9f7fcbb79696a50f36c2f695f747e0ccc4d5dd4785e8d3f20bd6b21. $)
+
+$[ stdlib/definitions.mm $]
+
+${
+  $d a a' b b' d g h k' l' p q r s v w $.
+  $d A a a' b b' d g h k' l' p q r s v w $.
+  $d B a a' b b' d g h k' l' p q r s v w $.
+  $d C a a' b b' d g h k' l' p q r s v w $.
+  tests.elaborator.sum-letter-at-a-symbol-recursion.the-derived-map-by-its-definition $p |- ( ( ( A : RR --> RR /\ B e. NN0 ) /\ C e. RR ) -> ( q e. RR |-> sum_ p e. ( 0 ... B ) ( ( frecs ( < , NN0 , ( r e. _V , s e. _V |-> if ( r = 0 , A , ( d e. { g e. RR | E. w e. RR A. v e. RR ( 0 < v -> E. b e. RR ( ( 0 < b /\ ( ( g - b ) (,) ( g + b ) ) C_ dom ( s ` ( r - 1 ) ) ) /\ A. a e. RR ( ( 0 < ( abs ` ( a - g ) ) /\ ( abs ` ( a - g ) ) < b ) -> ( abs ` ( ( ( ( ( s ` ( r - 1 ) ) ` a ) - ( ( s ` ( r - 1 ) ) ` g ) ) / ( a - g ) ) - w ) ) < v ) ) ) } |-> ( iota_ h e. RR A. v e. RR ( 0 < v -> E. b e. RR ( ( 0 < b /\ ( ( d - b ) (,) ( d + b ) ) C_ dom ( s ` ( r - 1 ) ) ) /\ A. a e. RR ( ( 0 < ( abs ` ( a - d ) ) /\ ( abs ` ( a - d ) ) < b ) -> ( abs ` ( ( ( ( ( s ` ( r - 1 ) ) ` a ) - ( ( s ` ( r - 1 ) ) ` d ) ) / ( a - d ) ) - h ) ) < v ) ) ) ) ) ) ) ) ` p ) ` C ) ) = ( a' e. RR |-> sum_ b' e. ( 0 ... B ) ( ( frecs ( < , NN0 , ( r e. _V , s e. _V |-> if ( r = 0 , A , ( d e. { g e. RR | E. w e. RR A. v e. RR ( 0 < v -> E. b e. RR ( ( 0 < b /\ ( ( g - b ) (,) ( g + b ) ) C_ dom ( s ` ( r - 1 ) ) ) /\ A. a e. RR ( ( 0 < ( abs ` ( a - g ) ) /\ ( abs ` ( a - g ) ) < b ) -> ( abs ` ( ( ( ( ( s ` ( r - 1 ) ) ` a ) - ( ( s ` ( r - 1 ) ) ` g ) ) / ( a - g ) ) - w ) ) < v ) ) ) } |-> ( iota_ h e. RR A. v e. RR ( 0 < v -> E. b e. RR ( ( 0 < b /\ ( ( d - b ) (,) ( d + b ) ) C_ dom ( s ` ( r - 1 ) ) ) /\ A. a e. RR ( ( 0 < ( abs ` ( a - d ) ) /\ ( abs ` ( a - d ) ) < b ) -> ( abs ` ( ( ( ( ( s ` ( r - 1 ) ) ` a ) - ( ( s ` ( r - 1 ) ) ` d ) ) / ( a - d ) ) - h ) ) < v ) ) ) ) ) ) ) ) ` b' ) ` C ) ) ) $=
+    ( cr wf cn0 wcel wa cc0 cfz co cv clt cvv wceq wbr cmin caddc cioo c1 cfv cdm wss cabs cdiv wi wral wrex crab crio cmpt cif cmpo cfrecs csu eqid a1i bnjvlm bnjvkm id fveq2d fveq1d cbvsumv mpteq2ia cbvmptv eqtri eqtr4i eqtrd ) QQCRZDSTZUAZEQTZUAZJQUBDUCUDZEKUEZSUFIHUGUGIUEZUBUHZCNUBBUEZUFUIZUBMUEZUFUIZFUEZWMUJUDZWOWMUKUDZULUDZWIUMUJUDZHUEZUNZUOZUPZUAZUBLUEZWOUJUDZUQUNZUFUIZXGWMUFUIZUAZXEXAUNZWOXAUNZUJUDZXFURUDZAUEZUJUDZUQUNZWKUFUIZUSZLQUTZUAZMQVAZUSZBQUTZAQVAZFQVBZWLWNNUEZWMUJUDZYGWMUKUDZULUDZXBUPZUAZUBXEYGUJUDZUQUNZUFUIZYNWMUFUIZUAZXKYGXAUNZUJUDZYMURUDZGUEZUJUDZUQUNZWKUFUIZUSZLQUTZUAZMQVAZUSZBQUTZGQVCZVDZVEZVFZVGZUNZUNZKVHZVDZUUSOQWGEPUEZUUOUNZUNZPVHZVDZUUSUUSUHWFUUSVIVJUUSUVDUHWFUUSVKQWGEVLUEZUUOUNZUNZVLVHZVDZUVDUUSJQUVHVDUVIJQUURUVHUURUVHUHJUEZQTWGUUQUVGKVLWHUVEUHZEUUPUVFUVKWHUVEUUOUVKVMVNVOVPVJVQJVKQUVHUVHUVHUVHUHZUVJVKUEZUHUVHVIZVJVRVSUVDOQUVHVDUVIOQUVCUVHUVCUVHUHOUEZQTWGUVBUVGPVLUUTUVEUHZEUVAUVFUVPUUTUVEUUOUVPVMVNVOVPVJVQOVKQUVHUVHUVLUVOUVMUHUVNVJVRVSVTVJWA $.
+$}

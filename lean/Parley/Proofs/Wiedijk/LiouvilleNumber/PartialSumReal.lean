@@ -38,7 +38,7 @@ namespace Parley.Proofs.Wiedijk.LiouvilleNumber.PartialSumReal
 
 lemma partial_sum_real (m : ℤ) (hH1 : 0 < m) :
     True := by
-  -- 1. D0, from H1
+  -- 1. D0
   have s1 : (∑ k ∈ Finset.Icc (1 : ℤ) m, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) m, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) := rfl
   -- 2. mun:sum-real a := 1, b := m
   -- 3. substitute Σ(k = 1 to m) 1/2^(k!) = s(m) (line 1) into line 2

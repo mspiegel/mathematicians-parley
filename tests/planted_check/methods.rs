@@ -48,7 +48,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![edit(
                 "tests/elaborator/a-half-odd.proof",
                 None,
-                "theorem a-half-odd\n  then 1/2 is odd\n\n1.  1/2 is odd\n    arithmetic\n".to_string(),
+                "import definition         stdlib/divisibility/odd\n\ntheorem a-half-odd\n  then 1/2 is odd\n\n1.  1/2 is odd\n    arithmetic\n".to_string(),
             )],
             "step 1 claims 1/2 is odd, which is false",
         ),
@@ -250,10 +250,10 @@ pub(super) fn cases() -> Vec<Case> {
             "claim an algebra step the cited lines do not give",
             vec![edit(
                 "proofs/wiedijk/geometric-series.proof",
-                Some("= (1 − a^(k + 1)·a)/(1 − a)                  algebra".to_string()),
+                Some("= (1 − aᵏ⁺¹·a)/(1 − a)                       algebra".to_string()),
                 "= (1 − a^(k + 1)·a)/(1 − a) + 1              algebra".to_string(),
             )],
-            "(1 − a^(k + 1))/(1 − a) + a^(k + 1) = (1 − a^(k + 1)·a)/(1 − a) + 1 is not an identity, nor does it follow from what step 5 cites",
+            "(1 − aᵏ⁺¹)/(1 − a) + aᵏ⁺¹ = (1 − a^(k + 1)·a)/(1 − a) + 1 is not an identity, nor does it follow from what step 5 cites",
         ),
         // A bound the cited lines do not give: q ≥ j says j ≤ q, never
         // j < q (`check_inequalities_holds`).
@@ -270,10 +270,10 @@ pub(super) fn cases() -> Vec<Case> {
             "ask algebra to multiply out a power past its cost",
             vec![edit(
                 "proofs/wiedijk/geometric-series.proof",
-                Some("= (1 − a^(k + 1)·a)/(1 − a)                  algebra".to_string()),
+                Some("= (1 − aᵏ⁺¹·a)/(1 − a)                       algebra".to_string()),
                 "= (1 − a^(k + 1)·a)/(1 − a) + (a + 1)^30 − (a + 1)^30    algebra".to_string(),
             )],
-            "(a + 1)^30 is a power algebra does not multiply out",
+            "(a + 1)³⁰ is a power algebra does not multiply out",
         ),
         // False closed claims, and below them claims with no exact value, on
         // a requires line: the checker works out what `arithmetic` makes of
@@ -383,11 +383,11 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "say a method decides a word that decides none",
             vec![edit(
-                "corpus/stdlib/divisibility.records",
-                Some("  then        n is even ↔ there is k ∈ ℤ with n = 2k\n  decided     arithmetic, inspection".to_string()),
-                "  then        n is even ↔ there is k ∈ ℤ with n = 2k\n  decided     arithmetic, algebra".to_string(),
+                "corpus/stdlib/divisibility.proof",
+                Some("       reads n is an integer 2 does not divide\n       decided arithmetic, inspection".to_string()),
+                "       reads n is an integer 2 does not divide\n       decided arithmetic, algebra".to_string(),
             )],
-            "even says algebra decides it, and algebra decides no word",
+            "odd says algebra decides it, and algebra decides no word",
         ),
         // The block's last step is the cases step, not the last step of its
         // last case, and it must name what it contradicts.
@@ -479,7 +479,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "give a method that combines letters for a fact of numerals alone",
             vec![
-                edit("proofs/hammack/sign-has-no-limit.proof", Some("    requires 0 < 1: arithmetic\n".to_string()), "    requires 0 < 1: inequalities\n".to_string()),
+                edit("proofs/hammack/divergent-has-no-limit.proof", Some("    requires 0 < 1: arithmetic\n".to_string()), "    requires 0 < 1: inequalities\n".to_string()),
             ],
             "gives inequalities for 0 < 1, which arithmetic can work out",
         ),
@@ -611,7 +611,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "take an equation with a letter in it from arithmetic",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("substitute C(m, m + 1)·x^((m + 1) − (m + 1))·y^(m + 1) = 0 (line 13)".to_string()), "substitute C(m, m + 1)·x^((m + 1) − (m + 1))·y^(m + 1) = 0 (arithmetic)".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("substitute C(m, m + 1)·x⁽ᵐ⁺¹⁾⁻⁽ᵐ⁺¹⁾·yᵐ⁺¹ = 0 (line 13)".to_string()), "substitute C(m, m + 1)·x⁽ᵐ⁺¹⁾⁻⁽ᵐ⁺¹⁾·yᵐ⁺¹ = 0 (arithmetic)".to_string()),
             ],
             "from arithmetic, and it has a letter in it",
         ),
@@ -622,11 +622,28 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "names arithmetic for",
         ),
+        // A row of a `substitute` gives a reason as a step does, and what
+        // `arithmetic` or `real arithmetic` says of it is worked out.
+        case(
+            "a substitute row naming arithmetic for a false change",
+            vec![
+                edit("tests/elaborator/substitute-rows.proof", Some("  then 12 < y\n\n1.  12 < y\n".to_string()), "  then 13 < y\n\n1.  13 < y\n".to_string()),
+                edit("tests/elaborator/substitute-rows.proof", Some("      12 < y           arithmetic\n".to_string()), "      13 < y           arithmetic\n".to_string()),
+            ],
+            "step 1 claims the change from 3·3 + 3 < y to 13 < y, which is false",
+        ),
+        case(
+            "a substitute row naming real arithmetic for a false change",
+            vec![
+                edit("proofs/identities/sqrt-two-plus-sqrt-three.proof", Some("√6·2 + 5 ∈ ℚ        real arithmetic\n".to_string()), "√6·2 + 6 ∈ ℚ        real arithmetic\n".to_string()),
+            ],
+            "which is false",
+        ),
         // `membership` claims a term is in a number system and nothing else.
         case(
             "membership named for a claim that is no membership",
             vec![
-                edit("proofs/wiedijk/triangular-reciprocals.proof", Some("    def:series-sum L := 2, from 6\n".to_string()), "    membership, from 6\n".to_string()),
+                edit("proofs/wiedijk/triangular-reciprocals.proof", Some("    thm:series-value t := (k ∈ ℕ ↦ 1/T(k)), L := 2, from 6\n    requires (k ∈ ℕ ↦ 1/T(k)) : ℕ → ℝ: mun:function-into, from 3\n".to_string()), "    membership, from 6\n".to_string()),
             ],
             "names membership for",
         ),
@@ -682,9 +699,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "two memberships claimed by one membership step",
             vec![
-                edit("proofs/hammack/constant-multiple-limit.proof", Some("    4.2.  ε/(|c| + 1) ∈ ℝ\n          membership".to_string()), "    4.2.  ε/(|c| + 1) ∈ ℝ. |c| + 1 ∈ ℝ.\n          membership".to_string()),
+                edit("proofs/hammack/fibonacci-binomial-step.proof", Some("    1.4.  C(((m + 1) + 1) − k, k) ∈ ℝ\n".to_string()), "    1.4.  C(((m + 1) + 1) − k, k) ∈ ℝ. m + 1 ∈ ℝ.\n".to_string()),
             ],
-            "step 4.2 claims 2 sentences by membership, which says one term is in a number system or a set of matrices; each is a step of its own",
+            "step 1.4 claims 2 sentences by membership, which says one term is in a number system or a set of matrices; each is a step of its own",
         ),
         // A plain inequalities step adds its lines as they stand; a claim
         // that follows only by another move is told the row it takes.

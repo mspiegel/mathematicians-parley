@@ -58,6 +58,8 @@ impl<'a> Elaborator<'a> {
         ) else {
             return Ok(self.no(format!("{lemma} does not unfold {{}}"), &[left]));
         };
+        let mut caught =
+            self.binder_moved_apart(&sig, &reads.children()[0], &mut binding)?;
         // A lemma in deduction form assumes a formula it says nothing else
         // about, and that formula is a scope: which one is chosen below,
         // once the lemma's other variables are fixed.
@@ -116,6 +118,14 @@ impl<'a> Elaborator<'a> {
             if let Some(filled) = filled {
                 binding = filled;
             }
+        }
+        // A letter the lemma binds on its right side, caught by a value the
+        // left side fixed: "for all m ∈ A, m ∈ {m ∈ ℕ : P(m)}" is read as
+        // "for all u ∈ A, u ∈ {m ∈ ℕ : P(m)}", and renamed to what the step
+        // holds.
+        let near = self.rpn(&reads.children()[0].substitute(&binding));
+        if self.binder_moved_apart(&sig, &reads.children()[1], &mut binding)? {
+            caught |= self.rpn(&reads.children()[0].substitute(&binding)) != near;
         }
         // A letter the lemma binds, which neither side fixed and which it
         // keeps apart from its context, takes a letter nothing holds: left
@@ -243,7 +253,7 @@ impl<'a> Elaborator<'a> {
         let right = &reads.children()[1];
         let mut held = right
             .label()
-            .filter(|l| lookup(rules::BOUND, l).is_some())
+            .filter(|l| rules::binder(l).is_some_and(|b| b.renamed_by_parts))
             .and_then(|_| right.children().get(1))
             .and_then(|v| v.variable().map(String::from));
         if let Some(h) = &held {
@@ -278,7 +288,7 @@ impl<'a> Elaborator<'a> {
             applied = self.carry(applied, &gives, f);
         }
         let given = self.rpn(&reads.children()[1].substitute(&binding));
-        let near = if moved.is_empty() {
+        let near = if moved.is_empty() && !caught {
             left.clone()
         } else {
             self.rpn(&reads.children()[0].substitute(&binding))
@@ -354,6 +364,49 @@ impl<'a> Elaborator<'a> {
             pf!(self.b; scope, left, given, ex, proof, across, "bitrd"),
             ex.clone(),
         )))
+    }
+
+    /// `binding`, which fits a lemma's side `side` to what the page says,
+    /// with each letter the lemma binds there moved to one nothing holds
+    /// where a variable it is kept apart from spells it: `t ∈ {t ∈ ℝ :
+    /// P(t)}`, whose member is named as the set's own letter is, is read as
+    /// `t ∈ {u ∈ ℝ : P(u)}`, as `elrab` keeps its member apart from the
+    /// letter it binds. Whether any was moved.
+    fn binder_moved_apart(
+        &self,
+        sig: &Signature,
+        side: &Term,
+        binding: &mut Binding,
+    ) -> Checked<bool> {
+        let kept_apart = |a: Symbol, b: Symbol| {
+            sig.disjoint.contains(&(a, b)) || sig.disjoint.contains(&(b, a))
+        };
+        // Each letter of the lemma's with the page's it is caught on.
+        let caught: Vec<(Symbol, Symbol)> = self
+            .letters_bound(side)
+            .iter()
+            .filter_map(|x| Some((*x, binding.get(x)?.variable_symbol()?)))
+            .filter(|(x, letter)| {
+                binding.iter().any(|(v, value)| {
+                    v != x && kept_apart(*x, *v) && value.names().contains(letter)
+                })
+            })
+            .collect();
+        for (x, letter) in &caught {
+            let spelt: Vec<&Term> = binding.values().collect();
+            let Some(fresh) = self.unheld_for([*letter], &spelt) else {
+                return Err(self.defect(
+                    self.at,
+                    "no letter is left to move the lemma's bound letter off the values",
+                ));
+            };
+            for (v, value) in binding.iter_mut() {
+                if v == x || !kept_apart(*x, *v) {
+                    *value = value.substitute(&fresh);
+                }
+            }
+        }
+        Ok(!caught.is_empty())
     }
 
     // --- the proof ------------------------------------------------------
@@ -1156,6 +1209,19 @@ impl<'a> Elaborator<'a> {
             Some(_) => Some(self.item_cited(&head)?),
             None => None,
         };
+        // A step citing a symbol a define gives by recursion cites the
+        // define's item, and takes the value the checker recorded, as a
+        // step citing a define by recursion does.
+        if how.is_none() && self.checked.recursion_steps.contains_key(&step.just.line) {
+            how = Some(How::SymbolValue);
+        }
+        if how.is_none() {
+            if let Some(Item::Record(item)) = cited.filter(|item| !item.unfolds()) {
+                if self.shown_at_witness(step, item)? {
+                    how = Some(How::Reading(Way::Conclude));
+                }
+            }
+        }
         if how.is_none() && cited.is_some_and(|item| item.unfolds()) {
             let Some(Item::Record(item)) = cited else {
                 panic!("{head} is a definition of the database");
@@ -1166,7 +1232,11 @@ impl<'a> Elaborator<'a> {
             // cites, or is a defect (`take_definition`).
             how = Some(if item.metamath_target().is_none() {
                 How::TakeDefinition
-            } else if item.conclusions.iter().any(|(text, _)| text.contains('↔')) {
+            } else if item
+                .conclusions
+                .iter()
+                .any(|stated| stated.text().contains('↔'))
+            {
                 How::Reading(self.reading(item, step)?)
             } else {
                 How::UnfoldEquation
@@ -1439,6 +1509,7 @@ impl<'a> Elaborator<'a> {
                 _ => unreachable!("a method EXPANDED holds"),
             },
             How::Define => self.by_define(step, term, scope, facts)?,
+            How::SymbolValue => self.by_symbol(step, term, scope, facts)?,
             How::TakeDefinition => {
                 self.take_definition(step, term, scope, facts, lines)?
             }

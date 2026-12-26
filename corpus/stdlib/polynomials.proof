@@ -1,3 +1,8 @@
+import mundane theorem    stdlib/numbers/zero-product
+import definition         stdlib/functions/one-to-one
+import mundane theorem    stdlib/sums/range-end
+import mundane theorem    stdlib/reasoning/disjunctive-syllogism-left
+import mundane theorem    stdlib/sums/range-difference
 import mundane theorem    stdlib/functions/function-into
 import mundane theorem    stdlib/functions/function-value
 import mundane theorem    stdlib/numbers/exponent-step
@@ -24,18 +29,43 @@ import mundane theorem    stdlib/sums/sum-termwise
 import mundane theorem    stdlib/sums/range-bounds
 import mundane theorem    stdlib/sums/range-extended
 import definition         stdlib/sums/range-between
+import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/derivatives/differentiable-at
+import definition         stdlib/derivatives/differentiable-on
+import definition         stdlib/derivatives/derivative
+import definition         stdlib/continuity/continuous-on
+import theorem            stdlib/derivatives/derivative-value
+import theorem            stdlib/derivatives/derivative-finite-sum
+import mundane theorem    stdlib/derivatives/derivative-type
+import theorem            stdlib/derivatives/differentiable-on-continuous
+import mundane theorem    stdlib/calculus/open-interval-real
+import mundane theorem    stdlib/sets/subset-self
+import mundane theorem    stdlib/sums/sum-real
+import mundane theorem    stdlib/sums/sum-last
+
+define polynomial: F is a polynomial means
+       there is n ∈ ℕ₀ with there is a : {0, …, n} → ℂ with F(z) = Σ(k = 0 to n) a(k)·zᵏ.
+       z ranges over ℂ.
+       F is a function from numbers to numbers.                        (P1)
+       reads F is a sum of powers, each times a coefficient
+
+define integer-polynomial: F is a polynomial with integer coefficients means
+       there is n ∈ ℕ₀ with there is a : {0, …, n} → ℤ with F(z) = Σ(k = 0 to n) a(k)·zᵏ.
+       z ranges over ℂ.
+       F is a function from numbers to numbers.                        (P2)
+       reads F is a sum of powers, each times an integer
 
 theorem product-of-linear-factors
   note        By induction on the number of factors: the empty product is
               the polynomial 1, and a factor t·P − Q more multiplies the
               polynomial with coefficients c(0), …, c(j) into one whose
-              coefficient of t^k is c(k − 1)·P − c(k)·Q, the first term
+              coefficient of tᵏ is c(k − 1)·P − c(k)·Q, the first term
               left out at k = 0 and the second at k = j + 1.
   let m ∈ ℕ₀                                                          (H1)
   let p : {1, …, m} → ℝ                                               (H2)
   let q : {1, …, m} → ℝ                                               (H3)
-  then        there is c : {0, …, m} → ℝ with for all t ∈ ℝ, ∏(x = 1 to m) (t·p(x) − q(x)) = Σ(k = 0 to m) c(k)·t^k
-  suffices    for all j ∈ ℕ₀, if j ≤ m then there is c : {0, …, j} → ℝ with for all t ∈ ℝ, ∏(x = 1 to j) (t·p(x) − q(x)) = Σ(k = 0 to j) c(k)·t^k   (G)
+  then        there is c : {0, …, m} → ℝ with for all t ∈ ℝ, ∏(x = 1 to m) (t·p(x) − q(x)) = Σ(k = 0 to m) c(k)·tᵏ
+  suffices    for all j ∈ ℕ₀, if j ≤ m then there is c : {0, …, j} → ℝ with for all t ∈ ℝ, ∏(x = 1 to j) (t·p(x) − q(x)) = Σ(k = 0 to j) c(k)·tᵏ    (G)
               instantiate j := m in G
               requires m ≤ m: inequalities
   by          induction on j starting at 0
@@ -60,7 +90,7 @@ let e(k) = 1, for k ∈ {0, …, 0}                                       (D1)
 4.  e(0) = 1
     D1, from 3
 
-5.  For all t ∈ ℝ, ∏(x = 1 to 0) (t·p(x) − q(x)) = Σ(k = 0 to 0) e(k)·t^k.
+5.  For all t ∈ ℝ, ∏(x = 1 to 0) (t·p(x) − q(x)) = Σ(k = 0 to 0) e(k)·tᵏ.
     proof
     let t ∈ ℝ                                                         (K1)
 
@@ -85,24 +115,24 @@ let e(k) = 1, for k ∈ {0, …, 0}                                       (D1)
           5.1.5.  t·p(x) − q(x) ∈ ℝ
                   membership, from 5.1.3, 5.1.4
 
-    5.2.  For all k ∈ {0, …, 0}, e(k)·t^k ∈ ℝ.
+    5.2.  For all k ∈ {0, …, 0}, e(k)·tᵏ ∈ ℝ.
           proof
           let k ∈ {0, …, 0}                                           (K3)
 
           5.2.1.  e(k) ∈ ℝ
                   mun:function-value f := e, from K3
 
-          5.2.2.  e(k)·t^k ∈ ℝ
+          5.2.2.  e(k)·tᵏ ∈ ℝ
                   membership, from 5.2.1
 
-    5.3.  ∏(x = 1 to 0) (t·p(x) − q(x)) = Σ(k = 0 to 0) e(k)·t^k
+    5.3.  ∏(x = 1 to 0) (t·p(x) − q(x)) = Σ(k = 0 to 0) e(k)·tᵏ
           calculation
             ∏(x = 1 to 0) (t·p(x) − q(x)) = 1                         mun:product-empty-range a := 1, b := 0, from 5.1
-                                          = 1·t^0                     algebra
-                                          = e(0)·t^0                  substitute line 4
-                                          = Σ(k = 0 to 0) e(k)·t^k    mun:sum-single a := 0, from 5.2
+                                          = 1·t⁰                      algebra
+                                          = e(0)·t⁰                   substitute line 4
+                                          = Σ(k = 0 to 0) e(k)·tᵏ     mun:sum-single a := 0, from 5.2
 
-6.  There is c : {0, …, 0} → ℝ with for all t ∈ ℝ, ∏(x = 1 to 0) (t·p(x) − q(x)) = Σ(k = 0 to 0) c(k)·t^k.
+6.  There is c : {0, …, 0} → ℝ with for all t ∈ ℝ, ∏(x = 1 to 0) (t·p(x) − q(x)) = Σ(k = 0 to 0) c(k)·tᵏ.
     exhibit, from 2, 5
 
 step
@@ -114,10 +144,10 @@ assume j + 1 ≤ m                                                      (C2)
 7.  j ≤ m
     inequalities, from C2
 
-8.  There is c : {0, …, j} → ℝ with for all t ∈ ℝ, ∏(x = 1 to j) (t·p(x) − q(x)) = Σ(k = 0 to j) c(k)·t^k.
+8.  There is c : {0, …, j} → ℝ with for all t ∈ ℝ, ∏(x = 1 to j) (t·p(x) − q(x)) = Σ(k = 0 to j) c(k)·tᵏ.
     mun:modus-ponens, from IH, 7
 
-9.  c : {0, …, j} → ℝ. For all t ∈ ℝ, ∏(x = 1 to j) (t·p(x) − q(x)) = Σ(k = 0 to j) c(k)·t^k.
+9.  c : {0, …, j} → ℝ. For all t ∈ ℝ, ∏(x = 1 to j) (t·p(x) − q(x)) = Σ(k = 0 to j) c(k)·tᵏ.
     obtain c from line 8
 
 10. j + 1 ∈ {1, …, m}
@@ -258,11 +288,11 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
           D3, from 23.1
           requires k ∈ {0, …, j + 1}: mun:range-extended a := 0, b := j, from K7
 
-24. For all t ∈ ℝ, ∏(x = 1 to j + 1) (t·p(x) − q(x)) = Σ(k = 0 to j + 1) d(k)·t^k.
+24. For all t ∈ ℝ, ∏(x = 1 to j + 1) (t·p(x) − q(x)) = Σ(k = 0 to j + 1) d(k)·tᵏ.
     proof
     let t ∈ ℝ                                                         (K8)
 
-    24.1. ∏(x = 1 to j) (t·p(x) − q(x)) = Σ(k = 0 to j) c(k)·t^k
+    24.1. ∏(x = 1 to j) (t·p(x) − q(x)) = Σ(k = 0 to j) c(k)·tᵏ
           instantiate t := t in line 9
 
     24.2. For all x ∈ {1, …, j + 1}, t·p(x) − q(x) ∈ ℝ.
@@ -289,41 +319,41 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
     24.3. p(j + 1)·t ∈ ℝ
           membership, from 11
 
-    24.4. For all k ∈ {0, …, j}, (p(j + 1)·t)·(c(k)·t^k) ∈ ℝ.
+    24.4. For all k ∈ {0, …, j}, (p(j + 1)·t)·(c(k)·tᵏ) ∈ ℝ.
           proof
           let k ∈ {0, …, j}                                           (K10)
 
           24.4.1. c(k) ∈ ℝ
                   mun:function-value f := c, from K10
 
-          24.4.2. (p(j + 1)·t)·(c(k)·t^k) ∈ ℝ
+          24.4.2. (p(j + 1)·t)·(c(k)·tᵏ) ∈ ℝ
                   membership, from 11, 24.4.1
 
-    24.5. For all k ∈ {0, …, j}, p(j + 1)·c(k)·t^(k + 1) ∈ ℝ.
+    24.5. For all k ∈ {0, …, j}, p(j + 1)·c(k)·tᵏ⁺¹ ∈ ℝ.
           proof
           let k ∈ {0, …, j}                                           (K11)
 
           24.5.1. c(k) ∈ ℝ
                   mun:function-value f := c, from K11
 
-          24.5.2. p(j + 1)·c(k)·t^(k + 1) ∈ ℝ
+          24.5.2. p(j + 1)·c(k)·tᵏ⁺¹ ∈ ℝ
                   membership, from 11, 24.5.1
 
-    24.6. For all k ∈ {0, …, j}, (p(j + 1)·t)·(c(k)·t^k) = p(j + 1)·c(k)·t^(k + 1).
+    24.6. For all k ∈ {0, …, j}, (p(j + 1)·t)·(c(k)·tᵏ) = p(j + 1)·c(k)·tᵏ⁺¹.
           proof
           let k ∈ {0, …, j}                                           (K12)
 
-          24.6.1. t^(k + 1) = t^k·t
+          24.6.1. tᵏ⁺¹ = tᵏ·t
                   mun:exponent-step a := t, m := k
 
-          24.6.2. (p(j + 1)·t)·(c(k)·t^k) = p(j + 1)·c(k)·t^(k + 1)
+          24.6.2. (p(j + 1)·t)·(c(k)·tᵏ) = p(j + 1)·c(k)·tᵏ⁺¹
                   calculation
-                    (p(j + 1)·t)·(c(k)·t^k) = p(j + 1)·c(k)·(t^k·t)       algebra
-                                            = p(j + 1)·c(k)·t^(k + 1)     substitute line 24.6.1
+                    (p(j + 1)·t)·(c(k)·tᵏ) = p(j + 1)·c(k)·(tᵏ·t)         algebra
+                                            = p(j + 1)·c(k)·tᵏ⁺¹          substitute line 24.6.1
                   requires p(j + 1) ∈ ℝ: from 11
-                  requires c(k) ∈ ℝ: mun:function-value f := c, from K12, 9
+                  requires c(k) ∈ ℝ: mun:function-value f := c, from K12
 
-    24.7. For all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t^((k − 1) + 1) ∈ ℝ.
+    24.7. For all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ ∈ ℝ.
           proof
           requires (k − 1) + 1 ∈ ℕ₀: from 24.7.6
           let k ∈ {1, …, j + 1}                                       (K13)
@@ -340,7 +370,7 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
                   requires k − 1 ≤ j: inequalities, from 24.7.2
 
           24.7.4. c(k − 1) ∈ ℝ
-                  mun:function-value f := c, from 9, 24.7.3
+                  mun:function-value f := c, from 24.7.3
 
           24.7.5. (k − 1) + 1 = k
                   algebra
@@ -348,18 +378,18 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
           24.7.6. (k − 1) + 1 ∈ ℕ₀
                   membership, from 24.7.5
 
-          24.7.7. p(j + 1)·c(k − 1)·t^((k − 1) + 1) ∈ ℝ
+          24.7.7. p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ ∈ ℝ
                   membership, from 11, 24.7.4
                   requires (k − 1) + 1 ∈ ℕ₀: from 24.7.6
 
-    24.8.  For all k ∈ {0, …, j + 1}, u(k)·p(j + 1)·t^k ∈ ℝ.
+    24.8.  For all k ∈ {0, …, j + 1}, u(k)·p(j + 1)·tᵏ ∈ ℝ.
            proof
            let k ∈ {0, …, j + 1}                                      (K14)
 
            24.8.1.  u(k) ∈ ℝ
                     mun:function-value f := u, from K14, 14
 
-           24.8.2.  u(k)·p(j + 1)·t^k ∈ ℝ
+           24.8.2.  u(k)·p(j + 1)·tᵏ ∈ ℝ
                     membership, from 11, 24.8.1
 
     24.9.  For all k ∈ {1, …, j + 1}, u(k) ∈ ℝ.
@@ -377,7 +407,7 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
            24.9.3.  u(k) ∈ ℝ
                     mun:function-value f := u, from 14, 24.9.2
 
-    24.10. For all k ∈ {1, …, j + 1}, u(k)·p(j + 1)·t^k ∈ ℝ.
+    24.10. For all k ∈ {1, …, j + 1}, u(k)·p(j + 1)·tᵏ ∈ ℝ.
            proof
            let k ∈ {1, …, j + 1}                                      (K16)
 
@@ -392,11 +422,11 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
            24.10.3. u(k) ∈ ℝ
                     mun:function-value f := u, from 14, 24.10.2
 
-           24.10.4. u(k)·p(j + 1)·t^k ∈ ℝ
+           24.10.4. u(k)·p(j + 1)·tᵏ ∈ ℝ
                     membership, from 11, 24.10.3
                     requires k ∈ {0, …, j + 1}: from 24.10.2
 
-    24.11. For all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t^((k − 1) + 1) = u(k)·p(j + 1)·t^k.
+    24.11. For all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ = u(k)·p(j + 1)·tᵏ.
            proof
            requires (k − 1) + 1 ∈ ℕ₀: from 24.11.5
            requires k ∈ {0, …, j + 1}: from 24.11.2
@@ -419,24 +449,24 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
            24.11.5. (k − 1) + 1 ∈ ℕ₀
                     membership, from 24.11.4
 
-           24.11.6. p(j + 1)·c(k − 1)·t^((k − 1) + 1) = u(k)·p(j + 1)·t^k
+           24.11.6. p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ = u(k)·p(j + 1)·tᵏ
                     calculation
-                      p(j + 1)·c(k − 1)·t^((k − 1) + 1) = p(j + 1)·c(k − 1)·t^k     substitute line 24.11.4
-                                                        = p(j + 1)·u(k)·t^k         substitute line 24.11.3
-                                                        = u(k)·p(j + 1)·t^k         algebra
+                      p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ = p(j + 1)·c(k − 1)·tᵏ      substitute line 24.11.4
+                                                        = p(j + 1)·u(k)·tᵏ          substitute line 24.11.3
+                                                        = u(k)·p(j + 1)·tᵏ          algebra
                     requires (k − 1) + 1 ∈ ℕ₀: from 24.11.5
                     requires k ∈ {0, …, j + 1}: from 24.11.2
                     requires p(j + 1) ∈ ℝ: from 11
                     requires u(k) ∈ ℝ: mun:function-value f := u, from 14, 24.11.2
 
-    24.12. For all k ∈ {0, …, j + 1}, v(k)·q(j + 1)·t^k ∈ ℝ.
+    24.12. For all k ∈ {0, …, j + 1}, v(k)·q(j + 1)·tᵏ ∈ ℝ.
            proof
            let k ∈ {0, …, j + 1}                                      (K18)
 
            24.12.1. v(k) ∈ ℝ
                     mun:function-value f := v, from K18, 16
 
-           24.12.2. v(k)·q(j + 1)·t^k ∈ ℝ
+           24.12.2. v(k)·q(j + 1)·tᵏ ∈ ℝ
                     membership, from 12, 24.12.1
 
     24.13. For all k ∈ {0, …, j}, v(k) ∈ ℝ.
@@ -449,7 +479,7 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
            24.13.2. v(k) ∈ ℝ
                     mun:function-value f := v, from 16, 24.13.1
 
-    24.14. For all k ∈ {0, …, j}, v(k)·q(j + 1)·t^k ∈ ℝ.
+    24.14. For all k ∈ {0, …, j}, v(k)·q(j + 1)·tᵏ ∈ ℝ.
            proof
            let k ∈ {0, …, j}                                          (K20)
 
@@ -459,11 +489,11 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
            24.14.2. v(k) ∈ ℝ
                     mun:function-value f := v, from 16, 24.14.1
 
-           24.14.3. v(k)·q(j + 1)·t^k ∈ ℝ
+           24.14.3. v(k)·q(j + 1)·tᵏ ∈ ℝ
                     membership, from 12, 24.14.2
                     requires k ∈ {0, …, j + 1}: from 24.14.1
 
-    24.15. For all k ∈ {0, …, j}, v(k)·q(j + 1)·t^k = q(j + 1)·(c(k)·t^k).
+    24.15. For all k ∈ {0, …, j}, v(k)·q(j + 1)·tᵏ = q(j + 1)·(c(k)·tᵏ).
            proof
            requires k ∈ {0, …, j + 1}: from 24.15.1
            let k ∈ {0, …, j}                                          (K21)
@@ -475,25 +505,25 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
                     instantiate k := k in line 23, from K21
                     requires k ∈ {0, …, j + 1}: from 24.15.1
 
-           24.15.3. v(k)·q(j + 1)·t^k = q(j + 1)·(c(k)·t^k)
+           24.15.3. v(k)·q(j + 1)·tᵏ = q(j + 1)·(c(k)·tᵏ)
                     calculation
-                      v(k)·q(j + 1)·t^k = c(k)·q(j + 1)·t^k             substitute line 24.15.2
-                                        = q(j + 1)·(c(k)·t^k)           algebra
+                      v(k)·q(j + 1)·tᵏ = c(k)·q(j + 1)·tᵏ               substitute line 24.15.2
+                                        = q(j + 1)·(c(k)·tᵏ)            algebra
                     requires k ∈ {0, …, j + 1}: from 24.15.1
                     requires q(j + 1) ∈ ℝ: from 12
-                    requires c(k) ∈ ℝ: mun:function-value f := c, from K21, 9
+                    requires c(k) ∈ ℝ: mun:function-value f := c, from K21
 
-    24.16. For all k ∈ {0, …, j + 1}, d(k)·t^k ∈ ℝ.
+    24.16. For all k ∈ {0, …, j + 1}, d(k)·tᵏ ∈ ℝ.
            proof
            let k ∈ {0, …, j + 1}                                      (K22)
 
            24.16.1. d(k) ∈ ℝ
                     mun:function-value f := d, from K22, 18
 
-           24.16.2. d(k)·t^k ∈ ℝ
+           24.16.2. d(k)·tᵏ ∈ ℝ
                     membership, from 24.16.1
 
-    24.17. For all k ∈ {0, …, j + 1}, u(k)·p(j + 1)·t^k − v(k)·q(j + 1)·t^k ∈ ℝ.
+    24.17. For all k ∈ {0, …, j + 1}, u(k)·p(j + 1)·tᵏ − v(k)·q(j + 1)·tᵏ ∈ ℝ.
            proof
            let k ∈ {0, …, j + 1}                                      (K23)
 
@@ -503,84 +533,84 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
            24.17.2. v(k) ∈ ℝ
                     mun:function-value f := v, from K23, 16
 
-           24.17.3. u(k)·p(j + 1)·t^k − v(k)·q(j + 1)·t^k ∈ ℝ
+           24.17.3. u(k)·p(j + 1)·tᵏ − v(k)·q(j + 1)·tᵏ ∈ ℝ
                     membership, from 11, 12, 24.17.1, 24.17.2
 
-    24.18. For all k ∈ {0, …, j + 1}, u(k)·p(j + 1)·t^k − v(k)·q(j + 1)·t^k = d(k)·t^k.
+    24.18. For all k ∈ {0, …, j + 1}, u(k)·p(j + 1)·tᵏ − v(k)·q(j + 1)·tᵏ = d(k)·tᵏ.
            proof
            let k ∈ {0, …, j + 1}                                      (K24)
 
            24.18.1. d(k) = u(k)·p(j + 1) − v(k)·q(j + 1)
                     D4, from K24
 
-           24.18.2. u(k)·p(j + 1)·t^k − v(k)·q(j + 1)·t^k = d(k)·t^k
+           24.18.2. u(k)·p(j + 1)·tᵏ − v(k)·q(j + 1)·tᵏ = d(k)·tᵏ
                     calculation
-                      u(k)·p(j + 1)·t^k − v(k)·q(j + 1)·t^k = (u(k)·p(j + 1) − v(k)·q(j + 1))·t^k    algebra
-                                                            = d(k)·t^k                                substitute line 24.18.1
+                      u(k)·p(j + 1)·tᵏ − v(k)·q(j + 1)·tᵏ = (u(k)·p(j + 1) − v(k)·q(j + 1))·tᵏ       algebra
+                                                            = d(k)·tᵏ                                 substitute line 24.18.1
                     requires k ∈ {0, …, j + 1}: from K24
                     requires p(j + 1) ∈ ℝ: from 11
                     requires q(j + 1) ∈ ℝ: from 12
                     requires u(k) ∈ ℝ: mun:function-value f := u, from K24, 14
                     requires v(k) ∈ ℝ: mun:function-value f := v, from K24, 16
 
-    24.19. Σ(k = 0 to j + 1) u(k)·p(j + 1)·t^k = Σ(k = 1 to j + 1) u(k)·p(j + 1)·t^k
+    24.19. Σ(k = 0 to j + 1) u(k)·p(j + 1)·tᵏ = Σ(k = 1 to j + 1) u(k)·p(j + 1)·tᵏ
            calculation
-             Σ(k = 0 to j + 1) u(k)·p(j + 1)·t^k = u(0)·p(j + 1)·t^0 + Σ(k = 1 to j + 1) u(k)·p(j + 1)·t^k    mun:sum-first n := j + 1
-                                                 = 0·p(j + 1)·t^0 + Σ(k = 1 to j + 1) u(k)·p(j + 1)·t^k       substitute line 20
-                                                 = Σ(k = 1 to j + 1) u(k)·p(j + 1)·t^k                        algebra
+             Σ(k = 0 to j + 1) u(k)·p(j + 1)·tᵏ = u(0)·p(j + 1)·t⁰ + Σ(k = 1 to j + 1) u(k)·p(j + 1)·tᵏ       mun:sum-first n := j + 1
+                                                 = 0·p(j + 1)·t⁰ + Σ(k = 1 to j + 1) u(k)·p(j + 1)·tᵏ         substitute line 20
+                                                 = Σ(k = 1 to j + 1) u(k)·p(j + 1)·tᵏ                         algebra
            requires u : {0, …, j + 1} → ℝ: from 14
            requires 0 ∈ {0, …, j + 1}: from 19
            requires p(j + 1) ∈ ℝ: from 11
            requires for all k ∈ {1, …, j + 1}, u(k) ∈ ℝ: from 24.9
 
-    24.20. (p(j + 1)·t)·Σ(k = 0 to j) c(k)·t^k = Σ(k = 0 to j + 1) u(k)·p(j + 1)·t^k
+    24.20. (p(j + 1)·t)·Σ(k = 0 to j) c(k)·tᵏ = Σ(k = 0 to j + 1) u(k)·p(j + 1)·tᵏ
            calculation
-             (p(j + 1)·t)·Σ(k = 0 to j) c(k)·t^k = Σ(k = 0 to j) (p(j + 1)·t)·(c(k)·t^k)                  mun:sum-scaled a := 0, b := j, c := p(j + 1)·t, from 24.3
-                                                 = Σ(k = 0 to j) p(j + 1)·c(k)·t^(k + 1)                  mun:sum-termwise a := 0, b := j, from 24.4, 24.5, 24.6
-                                                 = Σ(k = 1 to j + 1) p(j + 1)·c(k − 1)·t^((k − 1) + 1)    mun:sum-shift a := 0, b := j, c := 1, from 24.5
-                                                 = Σ(k = 1 to j + 1) u(k)·p(j + 1)·t^k                    mun:sum-termwise a := 1, b := j + 1, from 24.10, 24.11
-                                                 = Σ(k = 0 to j + 1) u(k)·p(j + 1)·t^k                    24.19
-           requires for all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t^((k − 1) + 1) ∈ ℝ: from 24.7
+             (p(j + 1)·t)·Σ(k = 0 to j) c(k)·tᵏ = Σ(k = 0 to j) (p(j + 1)·t)·(c(k)·tᵏ)                    mun:sum-scaled a := 0, b := j, c := p(j + 1)·t, from 24.3
+                                                 = Σ(k = 0 to j) p(j + 1)·c(k)·tᵏ⁺¹                       mun:sum-termwise a := 0, b := j, from 24.4, 24.5, 24.6
+                                                 = Σ(k = 1 to j + 1) p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹    mun:sum-shift a := 0, b := j, c := 1, from 24.5
+                                                 = Σ(k = 1 to j + 1) u(k)·p(j + 1)·tᵏ                     mun:sum-termwise a := 1, b := j + 1, from 24.10, 24.11
+                                                 = Σ(k = 0 to j + 1) u(k)·p(j + 1)·tᵏ                     24.19
+           requires for all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ ∈ ℝ: from 24.7
 
-    24.21. Σ(k = 0 to j + 1) v(k)·q(j + 1)·t^k = q(j + 1)·Σ(k = 0 to j) c(k)·t^k
+    24.21. Σ(k = 0 to j + 1) v(k)·q(j + 1)·tᵏ = q(j + 1)·Σ(k = 0 to j) c(k)·tᵏ
            calculation
-             Σ(k = 0 to j + 1) v(k)·q(j + 1)·t^k = Σ(k = 0 to j) v(k)·q(j + 1)·t^k + v(j + 1)·q(j + 1)·t^(j + 1)    mun:sum-extended a := 0, n := j, from 24.12
-                                                 = Σ(k = 0 to j) v(k)·q(j + 1)·t^k + 0·q(j + 1)·t^(j + 1)             substitute line 22
-                                                 = Σ(k = 0 to j) v(k)·q(j + 1)·t^k                                    algebra
-                                                 = Σ(k = 0 to j) q(j + 1)·(c(k)·t^k)                                  mun:sum-termwise a := 0, b := j, from 24.14, 24.15
-                                                 = q(j + 1)·Σ(k = 0 to j) c(k)·t^k                                    mun:sum-scaled a := 0, b := j, c := q(j + 1)
+             Σ(k = 0 to j + 1) v(k)·q(j + 1)·tᵏ = Σ(k = 0 to j) v(k)·q(j + 1)·tᵏ + v(j + 1)·q(j + 1)·tʲ⁺¹           mun:sum-extended a := 0, n := j, from 24.12
+                                                 = Σ(k = 0 to j) v(k)·q(j + 1)·tᵏ + 0·q(j + 1)·tʲ⁺¹                   substitute line 22
+                                                 = Σ(k = 0 to j) v(k)·q(j + 1)·tᵏ                                     algebra
+                                                 = Σ(k = 0 to j) q(j + 1)·(c(k)·tᵏ)                                   mun:sum-termwise a := 0, b := j, from 24.14, 24.15
+                                                 = q(j + 1)·Σ(k = 0 to j) c(k)·tᵏ                                     mun:sum-scaled a := 0, b := j, c := q(j + 1)
            requires j ≥ 0: inequalities, from K4
            requires j + 1 ∈ {0, …, j + 1}: from 21
            requires q(j + 1) ∈ ℝ: from 12
            requires for all k ∈ {0, …, j}, v(k) ∈ ℝ: from 24.13
 
-    24.22. ∏(x = 1 to j + 1) (t·p(x) − q(x)) = Σ(k = 0 to j + 1) d(k)·t^k
+    24.22. ∏(x = 1 to j + 1) (t·p(x) − q(x)) = Σ(k = 0 to j + 1) d(k)·tᵏ
            calculation
              ∏(x = 1 to j + 1) (t·p(x) − q(x)) = (∏(x = 1 to j) (t·p(x) − q(x)))·(t·p(j + 1) − q(j + 1))                      mun:product-extended a := 1, n := j, from 24.2
-                                               = (Σ(k = 0 to j) c(k)·t^k)·(t·p(j + 1) − q(j + 1))                                substitute line 24.1
-                                               = (p(j + 1)·t)·Σ(k = 0 to j) c(k)·t^k − q(j + 1)·Σ(k = 0 to j) c(k)·t^k           algebra
-                                               = Σ(k = 0 to j + 1) u(k)·p(j + 1)·t^k − q(j + 1)·Σ(k = 0 to j) c(k)·t^k           substitute line 24.20
-                                               = Σ(k = 0 to j + 1) u(k)·p(j + 1)·t^k − Σ(k = 0 to j + 1) v(k)·q(j + 1)·t^k       substitute line 24.21
-                                               = Σ(k = 0 to j + 1) (u(k)·p(j + 1)·t^k − v(k)·q(j + 1)·t^k)                       mun:sum-difference a := 0, b := j + 1, from 24.8, 24.12
-                                               = Σ(k = 0 to j + 1) d(k)·t^k                                                      mun:sum-termwise a := 0, b := j + 1, from 24.16, 24.17, 24.18
+                                               = (Σ(k = 0 to j) c(k)·tᵏ)·(t·p(j + 1) − q(j + 1))                                 substitute line 24.1
+                                               = (p(j + 1)·t)·Σ(k = 0 to j) c(k)·tᵏ − q(j + 1)·Σ(k = 0 to j) c(k)·tᵏ             algebra
+                                               = Σ(k = 0 to j + 1) u(k)·p(j + 1)·tᵏ − q(j + 1)·Σ(k = 0 to j) c(k)·tᵏ             substitute line 24.20
+                                               = Σ(k = 0 to j + 1) u(k)·p(j + 1)·tᵏ − Σ(k = 0 to j + 1) v(k)·q(j + 1)·tᵏ         substitute line 24.21
+                                               = Σ(k = 0 to j + 1) (u(k)·p(j + 1)·tᵏ − v(k)·q(j + 1)·tᵏ)                         mun:sum-difference a := 0, b := j + 1, from 24.8, 24.12
+                                               = Σ(k = 0 to j + 1) d(k)·tᵏ                                                       mun:sum-termwise a := 0, b := j + 1, from 24.16, 24.17, 24.18
            requires 1 ≤ j + 1: inequalities, from K4
            requires p(j + 1) ∈ ℝ: from 11
            requires q(j + 1) ∈ ℝ: from 12
 
-25. There is c : {0, …, j + 1} → ℝ with for all t ∈ ℝ, ∏(x = 1 to j + 1) (t·p(x) − q(x)) = Σ(k = 0 to j + 1) c(k)·t^k.
+25. There is c : {0, …, j + 1} → ℝ with for all t ∈ ℝ, ∏(x = 1 to j + 1) (t·p(x) − q(x)) = Σ(k = 0 to j + 1) c(k)·tᵏ.
     exhibit, from 18, 24
 
 theorem product-of-linear-factors-complex
   note        By induction on the number of factors: the empty product is
               the polynomial 1, and a factor t·P − Q more multiplies the
               polynomial with coefficients c(0), …, c(j) into one whose
-              coefficient of t^k is c(k − 1)·P − c(k)·Q, the first term
+              coefficient of tᵏ is c(k − 1)·P − c(k)·Q, the first term
               left out at k = 0 and the second at k = j + 1.
   let m ∈ ℕ₀                                                          (H1)
   let p : {1, …, m} → ℂ                                               (H2)
   let q : {1, …, m} → ℂ                                               (H3)
-  then        there is c : {0, …, m} → ℂ with for all t ∈ ℂ, ∏(x = 1 to m) (t·p(x) − q(x)) = Σ(k = 0 to m) c(k)·t^k
-  suffices    for all j ∈ ℕ₀, if j ≤ m then there is c : {0, …, j} → ℂ with for all t ∈ ℂ, ∏(x = 1 to j) (t·p(x) − q(x)) = Σ(k = 0 to j) c(k)·t^k   (G)
+  then        there is c : {0, …, m} → ℂ with for all t ∈ ℂ, ∏(x = 1 to m) (t·p(x) − q(x)) = Σ(k = 0 to m) c(k)·tᵏ
+  suffices    for all j ∈ ℕ₀, if j ≤ m then there is c : {0, …, j} → ℂ with for all t ∈ ℂ, ∏(x = 1 to j) (t·p(x) − q(x)) = Σ(k = 0 to j) c(k)·tᵏ    (G)
               instantiate j := m in G
               requires m ≤ m: inequalities
   by          induction on j starting at 0
@@ -605,7 +635,7 @@ let e(k) = 1, for k ∈ {0, …, 0}                                       (D1)
 4.  e(0) = 1
     D1, from 3
 
-5.  For all t ∈ ℂ, ∏(x = 1 to 0) (t·p(x) − q(x)) = Σ(k = 0 to 0) e(k)·t^k.
+5.  For all t ∈ ℂ, ∏(x = 1 to 0) (t·p(x) − q(x)) = Σ(k = 0 to 0) e(k)·tᵏ.
     proof
     let t ∈ ℂ                                                         (K1)
 
@@ -630,24 +660,24 @@ let e(k) = 1, for k ∈ {0, …, 0}                                       (D1)
           5.1.5.  t·p(x) − q(x) ∈ ℂ
                   membership, from 5.1.3, 5.1.4
 
-    5.2.  For all k ∈ {0, …, 0}, e(k)·t^k ∈ ℂ.
+    5.2.  For all k ∈ {0, …, 0}, e(k)·tᵏ ∈ ℂ.
           proof
           let k ∈ {0, …, 0}                                           (K3)
 
           5.2.1.  e(k) ∈ ℂ
                   mun:function-value f := e, from K3
 
-          5.2.2.  e(k)·t^k ∈ ℂ
+          5.2.2.  e(k)·tᵏ ∈ ℂ
                   membership, from 5.2.1
 
-    5.3.  ∏(x = 1 to 0) (t·p(x) − q(x)) = Σ(k = 0 to 0) e(k)·t^k
+    5.3.  ∏(x = 1 to 0) (t·p(x) − q(x)) = Σ(k = 0 to 0) e(k)·tᵏ
           calculation
             ∏(x = 1 to 0) (t·p(x) − q(x)) = 1                         mun:product-empty-range-complex a := 1, b := 0, from 5.1
-                                          = 1·t^0                     algebra
-                                          = e(0)·t^0                  substitute line 4
-                                          = Σ(k = 0 to 0) e(k)·t^k    mun:sum-single-complex a := 0, from 5.2
+                                          = 1·t⁰                      algebra
+                                          = e(0)·t⁰                   substitute line 4
+                                          = Σ(k = 0 to 0) e(k)·tᵏ     mun:sum-single-complex a := 0, from 5.2
 
-6.  There is c : {0, …, 0} → ℂ with for all t ∈ ℂ, ∏(x = 1 to 0) (t·p(x) − q(x)) = Σ(k = 0 to 0) c(k)·t^k.
+6.  There is c : {0, …, 0} → ℂ with for all t ∈ ℂ, ∏(x = 1 to 0) (t·p(x) − q(x)) = Σ(k = 0 to 0) c(k)·tᵏ.
     exhibit, from 2, 5
 
 step
@@ -659,10 +689,10 @@ assume j + 1 ≤ m                                                      (C2)
 7.  j ≤ m
     inequalities, from C2
 
-8.  There is c : {0, …, j} → ℂ with for all t ∈ ℂ, ∏(x = 1 to j) (t·p(x) − q(x)) = Σ(k = 0 to j) c(k)·t^k.
+8.  There is c : {0, …, j} → ℂ with for all t ∈ ℂ, ∏(x = 1 to j) (t·p(x) − q(x)) = Σ(k = 0 to j) c(k)·tᵏ.
     mun:modus-ponens, from IH, 7
 
-9.  c : {0, …, j} → ℂ. For all t ∈ ℂ, ∏(x = 1 to j) (t·p(x) − q(x)) = Σ(k = 0 to j) c(k)·t^k.
+9.  c : {0, …, j} → ℂ. For all t ∈ ℂ, ∏(x = 1 to j) (t·p(x) − q(x)) = Σ(k = 0 to j) c(k)·tᵏ.
     obtain c from line 8
 
 10. j + 1 ∈ {1, …, m}
@@ -803,11 +833,11 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
           D3, from 23.1
           requires k ∈ {0, …, j + 1}: mun:range-extended a := 0, b := j, from K7
 
-24. For all t ∈ ℂ, ∏(x = 1 to j + 1) (t·p(x) − q(x)) = Σ(k = 0 to j + 1) d(k)·t^k.
+24. For all t ∈ ℂ, ∏(x = 1 to j + 1) (t·p(x) − q(x)) = Σ(k = 0 to j + 1) d(k)·tᵏ.
     proof
     let t ∈ ℂ                                                         (K8)
 
-    24.1. ∏(x = 1 to j) (t·p(x) − q(x)) = Σ(k = 0 to j) c(k)·t^k
+    24.1. ∏(x = 1 to j) (t·p(x) − q(x)) = Σ(k = 0 to j) c(k)·tᵏ
           instantiate t := t in line 9
 
     24.2. For all x ∈ {1, …, j + 1}, t·p(x) − q(x) ∈ ℂ.
@@ -834,41 +864,41 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
     24.3. p(j + 1)·t ∈ ℂ
           membership, from 11
 
-    24.4. For all k ∈ {0, …, j}, (p(j + 1)·t)·(c(k)·t^k) ∈ ℂ.
+    24.4. For all k ∈ {0, …, j}, (p(j + 1)·t)·(c(k)·tᵏ) ∈ ℂ.
           proof
           let k ∈ {0, …, j}                                           (K10)
 
           24.4.1. c(k) ∈ ℂ
                   mun:function-value f := c, from K10
 
-          24.4.2. (p(j + 1)·t)·(c(k)·t^k) ∈ ℂ
+          24.4.2. (p(j + 1)·t)·(c(k)·tᵏ) ∈ ℂ
                   membership, from 11, 24.4.1
 
-    24.5. For all k ∈ {0, …, j}, p(j + 1)·c(k)·t^(k + 1) ∈ ℂ.
+    24.5. For all k ∈ {0, …, j}, p(j + 1)·c(k)·tᵏ⁺¹ ∈ ℂ.
           proof
           let k ∈ {0, …, j}                                           (K11)
 
           24.5.1. c(k) ∈ ℂ
                   mun:function-value f := c, from K11
 
-          24.5.2. p(j + 1)·c(k)·t^(k + 1) ∈ ℂ
+          24.5.2. p(j + 1)·c(k)·tᵏ⁺¹ ∈ ℂ
                   membership, from 11, 24.5.1
 
-    24.6. For all k ∈ {0, …, j}, (p(j + 1)·t)·(c(k)·t^k) = p(j + 1)·c(k)·t^(k + 1).
+    24.6. For all k ∈ {0, …, j}, (p(j + 1)·t)·(c(k)·tᵏ) = p(j + 1)·c(k)·tᵏ⁺¹.
           proof
           let k ∈ {0, …, j}                                           (K12)
 
-          24.6.1. t^(k + 1) = t^k·t
+          24.6.1. tᵏ⁺¹ = tᵏ·t
                   mun:exponent-step a := t, m := k
 
-          24.6.2. (p(j + 1)·t)·(c(k)·t^k) = p(j + 1)·c(k)·t^(k + 1)
+          24.6.2. (p(j + 1)·t)·(c(k)·tᵏ) = p(j + 1)·c(k)·tᵏ⁺¹
                   calculation
-                    (p(j + 1)·t)·(c(k)·t^k) = p(j + 1)·c(k)·(t^k·t)       algebra
-                                            = p(j + 1)·c(k)·t^(k + 1)     substitute line 24.6.1
+                    (p(j + 1)·t)·(c(k)·tᵏ) = p(j + 1)·c(k)·(tᵏ·t)         algebra
+                                            = p(j + 1)·c(k)·tᵏ⁺¹          substitute line 24.6.1
                   requires p(j + 1) ∈ ℂ: from 11
-                  requires c(k) ∈ ℂ: mun:function-value f := c, from K12, 9
+                  requires c(k) ∈ ℂ: mun:function-value f := c, from K12
 
-    24.7. For all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t^((k − 1) + 1) ∈ ℂ.
+    24.7. For all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ ∈ ℂ.
           proof
           requires (k − 1) + 1 ∈ ℕ₀: from 24.7.6
           let k ∈ {1, …, j + 1}                                       (K13)
@@ -885,7 +915,7 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
                   requires k − 1 ≤ j: inequalities, from 24.7.2
 
           24.7.4. c(k − 1) ∈ ℂ
-                  mun:function-value f := c, from 9, 24.7.3
+                  mun:function-value f := c, from 24.7.3
 
           24.7.5. (k − 1) + 1 = k
                   algebra
@@ -893,18 +923,18 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
           24.7.6. (k − 1) + 1 ∈ ℕ₀
                   membership, from 24.7.5
 
-          24.7.7. p(j + 1)·c(k − 1)·t^((k − 1) + 1) ∈ ℂ
+          24.7.7. p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ ∈ ℂ
                   membership, from 11, 24.7.4
                   requires (k − 1) + 1 ∈ ℕ₀: from 24.7.6
 
-    24.8.  For all k ∈ {0, …, j + 1}, u(k)·p(j + 1)·t^k ∈ ℂ.
+    24.8.  For all k ∈ {0, …, j + 1}, u(k)·p(j + 1)·tᵏ ∈ ℂ.
            proof
            let k ∈ {0, …, j + 1}                                      (K14)
 
            24.8.1.  u(k) ∈ ℂ
                     mun:function-value f := u, from K14, 14
 
-           24.8.2.  u(k)·p(j + 1)·t^k ∈ ℂ
+           24.8.2.  u(k)·p(j + 1)·tᵏ ∈ ℂ
                     membership, from 11, 24.8.1
 
     24.9.  For all k ∈ {1, …, j + 1}, u(k) ∈ ℂ.
@@ -922,7 +952,7 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
            24.9.3.  u(k) ∈ ℂ
                     mun:function-value f := u, from 14, 24.9.2
 
-    24.10. For all k ∈ {1, …, j + 1}, u(k)·p(j + 1)·t^k ∈ ℂ.
+    24.10. For all k ∈ {1, …, j + 1}, u(k)·p(j + 1)·tᵏ ∈ ℂ.
            proof
            let k ∈ {1, …, j + 1}                                      (K16)
 
@@ -937,11 +967,11 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
            24.10.3. u(k) ∈ ℂ
                     mun:function-value f := u, from 14, 24.10.2
 
-           24.10.4. u(k)·p(j + 1)·t^k ∈ ℂ
+           24.10.4. u(k)·p(j + 1)·tᵏ ∈ ℂ
                     membership, from 11, 24.10.3
                     requires k ∈ {0, …, j + 1}: from 24.10.2
 
-    24.11. For all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t^((k − 1) + 1) = u(k)·p(j + 1)·t^k.
+    24.11. For all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ = u(k)·p(j + 1)·tᵏ.
            proof
            requires (k − 1) + 1 ∈ ℕ₀: from 24.11.5
            requires k ∈ {0, …, j + 1}: from 24.11.2
@@ -964,24 +994,24 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
            24.11.5. (k − 1) + 1 ∈ ℕ₀
                     membership, from 24.11.4
 
-           24.11.6. p(j + 1)·c(k − 1)·t^((k − 1) + 1) = u(k)·p(j + 1)·t^k
+           24.11.6. p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ = u(k)·p(j + 1)·tᵏ
                     calculation
-                      p(j + 1)·c(k − 1)·t^((k − 1) + 1) = p(j + 1)·c(k − 1)·t^k     substitute line 24.11.4
-                                                        = p(j + 1)·u(k)·t^k         substitute line 24.11.3
-                                                        = u(k)·p(j + 1)·t^k         algebra
+                      p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ = p(j + 1)·c(k − 1)·tᵏ      substitute line 24.11.4
+                                                        = p(j + 1)·u(k)·tᵏ          substitute line 24.11.3
+                                                        = u(k)·p(j + 1)·tᵏ          algebra
                     requires (k − 1) + 1 ∈ ℕ₀: from 24.11.5
                     requires k ∈ {0, …, j + 1}: from 24.11.2
                     requires p(j + 1) ∈ ℂ: from 11
                     requires u(k) ∈ ℂ: mun:function-value f := u, from 14, 24.11.2
 
-    24.12. For all k ∈ {0, …, j + 1}, v(k)·q(j + 1)·t^k ∈ ℂ.
+    24.12. For all k ∈ {0, …, j + 1}, v(k)·q(j + 1)·tᵏ ∈ ℂ.
            proof
            let k ∈ {0, …, j + 1}                                      (K18)
 
            24.12.1. v(k) ∈ ℂ
                     mun:function-value f := v, from K18, 16
 
-           24.12.2. v(k)·q(j + 1)·t^k ∈ ℂ
+           24.12.2. v(k)·q(j + 1)·tᵏ ∈ ℂ
                     membership, from 12, 24.12.1
 
     24.13. For all k ∈ {0, …, j}, v(k) ∈ ℂ.
@@ -994,7 +1024,7 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
            24.13.2. v(k) ∈ ℂ
                     mun:function-value f := v, from 16, 24.13.1
 
-    24.14. For all k ∈ {0, …, j}, v(k)·q(j + 1)·t^k ∈ ℂ.
+    24.14. For all k ∈ {0, …, j}, v(k)·q(j + 1)·tᵏ ∈ ℂ.
            proof
            let k ∈ {0, …, j}                                          (K20)
 
@@ -1004,11 +1034,11 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
            24.14.2. v(k) ∈ ℂ
                     mun:function-value f := v, from 16, 24.14.1
 
-           24.14.3. v(k)·q(j + 1)·t^k ∈ ℂ
+           24.14.3. v(k)·q(j + 1)·tᵏ ∈ ℂ
                     membership, from 12, 24.14.2
                     requires k ∈ {0, …, j + 1}: from 24.14.1
 
-    24.15. For all k ∈ {0, …, j}, v(k)·q(j + 1)·t^k = q(j + 1)·(c(k)·t^k).
+    24.15. For all k ∈ {0, …, j}, v(k)·q(j + 1)·tᵏ = q(j + 1)·(c(k)·tᵏ).
            proof
            requires k ∈ {0, …, j + 1}: from 24.15.1
            let k ∈ {0, …, j}                                          (K21)
@@ -1020,25 +1050,25 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
                     instantiate k := k in line 23, from K21
                     requires k ∈ {0, …, j + 1}: from 24.15.1
 
-           24.15.3. v(k)·q(j + 1)·t^k = q(j + 1)·(c(k)·t^k)
+           24.15.3. v(k)·q(j + 1)·tᵏ = q(j + 1)·(c(k)·tᵏ)
                     calculation
-                      v(k)·q(j + 1)·t^k = c(k)·q(j + 1)·t^k             substitute line 24.15.2
-                                        = q(j + 1)·(c(k)·t^k)           algebra
+                      v(k)·q(j + 1)·tᵏ = c(k)·q(j + 1)·tᵏ               substitute line 24.15.2
+                                        = q(j + 1)·(c(k)·tᵏ)            algebra
                     requires k ∈ {0, …, j + 1}: from 24.15.1
                     requires q(j + 1) ∈ ℂ: from 12
-                    requires c(k) ∈ ℂ: mun:function-value f := c, from K21, 9
+                    requires c(k) ∈ ℂ: mun:function-value f := c, from K21
 
-    24.16. For all k ∈ {0, …, j + 1}, d(k)·t^k ∈ ℂ.
+    24.16. For all k ∈ {0, …, j + 1}, d(k)·tᵏ ∈ ℂ.
            proof
            let k ∈ {0, …, j + 1}                                      (K22)
 
            24.16.1. d(k) ∈ ℂ
                     mun:function-value f := d, from K22, 18
 
-           24.16.2. d(k)·t^k ∈ ℂ
+           24.16.2. d(k)·tᵏ ∈ ℂ
                     membership, from 24.16.1
 
-    24.17. For all k ∈ {0, …, j + 1}, u(k)·p(j + 1)·t^k − v(k)·q(j + 1)·t^k ∈ ℂ.
+    24.17. For all k ∈ {0, …, j + 1}, u(k)·p(j + 1)·tᵏ − v(k)·q(j + 1)·tᵏ ∈ ℂ.
            proof
            let k ∈ {0, …, j + 1}                                      (K23)
 
@@ -1048,69 +1078,869 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
            24.17.2. v(k) ∈ ℂ
                     mun:function-value f := v, from K23, 16
 
-           24.17.3. u(k)·p(j + 1)·t^k − v(k)·q(j + 1)·t^k ∈ ℂ
+           24.17.3. u(k)·p(j + 1)·tᵏ − v(k)·q(j + 1)·tᵏ ∈ ℂ
                     membership, from 11, 12, 24.17.1, 24.17.2
 
-    24.18. For all k ∈ {0, …, j + 1}, u(k)·p(j + 1)·t^k − v(k)·q(j + 1)·t^k = d(k)·t^k.
+    24.18. For all k ∈ {0, …, j + 1}, u(k)·p(j + 1)·tᵏ − v(k)·q(j + 1)·tᵏ = d(k)·tᵏ.
            proof
            let k ∈ {0, …, j + 1}                                      (K24)
 
            24.18.1. d(k) = u(k)·p(j + 1) − v(k)·q(j + 1)
                     D4, from K24
 
-           24.18.2. u(k)·p(j + 1)·t^k − v(k)·q(j + 1)·t^k = d(k)·t^k
+           24.18.2. u(k)·p(j + 1)·tᵏ − v(k)·q(j + 1)·tᵏ = d(k)·tᵏ
                     calculation
-                      u(k)·p(j + 1)·t^k − v(k)·q(j + 1)·t^k = (u(k)·p(j + 1) − v(k)·q(j + 1))·t^k    algebra
-                                                            = d(k)·t^k                                substitute line 24.18.1
+                      u(k)·p(j + 1)·tᵏ − v(k)·q(j + 1)·tᵏ = (u(k)·p(j + 1) − v(k)·q(j + 1))·tᵏ       algebra
+                                                            = d(k)·tᵏ                                 substitute line 24.18.1
                     requires k ∈ {0, …, j + 1}: from K24
                     requires p(j + 1) ∈ ℂ: from 11
                     requires q(j + 1) ∈ ℂ: from 12
                     requires u(k) ∈ ℂ: mun:function-value f := u, from K24, 14
                     requires v(k) ∈ ℂ: mun:function-value f := v, from K24, 16
 
-    24.19. Σ(k = 0 to j + 1) u(k)·p(j + 1)·t^k = Σ(k = 1 to j + 1) u(k)·p(j + 1)·t^k
+    24.19. Σ(k = 0 to j + 1) u(k)·p(j + 1)·tᵏ = Σ(k = 1 to j + 1) u(k)·p(j + 1)·tᵏ
            calculation
-             Σ(k = 0 to j + 1) u(k)·p(j + 1)·t^k = u(0)·p(j + 1)·t^0 + Σ(k = 1 to j + 1) u(k)·p(j + 1)·t^k    mun:sum-first-complex n := j + 1
-                                                 = 0·p(j + 1)·t^0 + Σ(k = 1 to j + 1) u(k)·p(j + 1)·t^k       substitute line 20
-                                                 = Σ(k = 1 to j + 1) u(k)·p(j + 1)·t^k                        algebra
+             Σ(k = 0 to j + 1) u(k)·p(j + 1)·tᵏ = u(0)·p(j + 1)·t⁰ + Σ(k = 1 to j + 1) u(k)·p(j + 1)·tᵏ       mun:sum-first-complex n := j + 1
+                                                 = 0·p(j + 1)·t⁰ + Σ(k = 1 to j + 1) u(k)·p(j + 1)·tᵏ         substitute line 20
+                                                 = Σ(k = 1 to j + 1) u(k)·p(j + 1)·tᵏ                         algebra
            requires u : {0, …, j + 1} → ℂ: from 14
            requires 0 ∈ {0, …, j + 1}: from 19
            requires p(j + 1) ∈ ℂ: from 11
            requires for all k ∈ {1, …, j + 1}, u(k) ∈ ℂ: from 24.9
 
-    24.20. (p(j + 1)·t)·Σ(k = 0 to j) c(k)·t^k = Σ(k = 0 to j + 1) u(k)·p(j + 1)·t^k
+    24.20. (p(j + 1)·t)·Σ(k = 0 to j) c(k)·tᵏ = Σ(k = 0 to j + 1) u(k)·p(j + 1)·tᵏ
            calculation
-             (p(j + 1)·t)·Σ(k = 0 to j) c(k)·t^k = Σ(k = 0 to j) (p(j + 1)·t)·(c(k)·t^k)                  mun:sum-scaled-complex a := 0, b := j, c := p(j + 1)·t, from 24.3
-                                                 = Σ(k = 0 to j) p(j + 1)·c(k)·t^(k + 1)                  mun:sum-termwise-complex a := 0, b := j, from 24.4, 24.5, 24.6
-                                                 = Σ(k = 1 to j + 1) p(j + 1)·c(k − 1)·t^((k − 1) + 1)    mun:sum-shift-complex a := 0, b := j, c := 1, from 24.5
-                                                 = Σ(k = 1 to j + 1) u(k)·p(j + 1)·t^k                    mun:sum-termwise-complex a := 1, b := j + 1, from 24.10, 24.11
-                                                 = Σ(k = 0 to j + 1) u(k)·p(j + 1)·t^k                    24.19
-           requires for all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t^((k − 1) + 1) ∈ ℂ: from 24.7
+             (p(j + 1)·t)·Σ(k = 0 to j) c(k)·tᵏ = Σ(k = 0 to j) (p(j + 1)·t)·(c(k)·tᵏ)                    mun:sum-scaled-complex a := 0, b := j, c := p(j + 1)·t, from 24.3
+                                                 = Σ(k = 0 to j) p(j + 1)·c(k)·tᵏ⁺¹                       mun:sum-termwise-complex a := 0, b := j, from 24.4, 24.5, 24.6
+                                                 = Σ(k = 1 to j + 1) p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹    mun:sum-shift-complex a := 0, b := j, c := 1, from 24.5
+                                                 = Σ(k = 1 to j + 1) u(k)·p(j + 1)·tᵏ                     mun:sum-termwise-complex a := 1, b := j + 1, from 24.10, 24.11
+                                                 = Σ(k = 0 to j + 1) u(k)·p(j + 1)·tᵏ                     24.19
+           requires for all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ ∈ ℂ: from 24.7
 
-    24.21. Σ(k = 0 to j + 1) v(k)·q(j + 1)·t^k = q(j + 1)·Σ(k = 0 to j) c(k)·t^k
+    24.21. Σ(k = 0 to j + 1) v(k)·q(j + 1)·tᵏ = q(j + 1)·Σ(k = 0 to j) c(k)·tᵏ
            calculation
-             Σ(k = 0 to j + 1) v(k)·q(j + 1)·t^k = Σ(k = 0 to j) v(k)·q(j + 1)·t^k + v(j + 1)·q(j + 1)·t^(j + 1)    mun:sum-extended-complex a := 0, n := j, from 24.12
-                                                 = Σ(k = 0 to j) v(k)·q(j + 1)·t^k + 0·q(j + 1)·t^(j + 1)             substitute line 22
-                                                 = Σ(k = 0 to j) v(k)·q(j + 1)·t^k                                    algebra
-                                                 = Σ(k = 0 to j) q(j + 1)·(c(k)·t^k)                                  mun:sum-termwise-complex a := 0, b := j, from 24.14, 24.15
-                                                 = q(j + 1)·Σ(k = 0 to j) c(k)·t^k                                    mun:sum-scaled-complex a := 0, b := j, c := q(j + 1)
+             Σ(k = 0 to j + 1) v(k)·q(j + 1)·tᵏ = Σ(k = 0 to j) v(k)·q(j + 1)·tᵏ + v(j + 1)·q(j + 1)·tʲ⁺¹           mun:sum-extended-complex a := 0, n := j, from 24.12
+                                                 = Σ(k = 0 to j) v(k)·q(j + 1)·tᵏ + 0·q(j + 1)·tʲ⁺¹                   substitute line 22
+                                                 = Σ(k = 0 to j) v(k)·q(j + 1)·tᵏ                                     algebra
+                                                 = Σ(k = 0 to j) q(j + 1)·(c(k)·tᵏ)                                   mun:sum-termwise-complex a := 0, b := j, from 24.14, 24.15
+                                                 = q(j + 1)·Σ(k = 0 to j) c(k)·tᵏ                                     mun:sum-scaled-complex a := 0, b := j, c := q(j + 1)
            requires j ≥ 0: inequalities, from K4
            requires j + 1 ∈ {0, …, j + 1}: from 21
            requires q(j + 1) ∈ ℂ: from 12
            requires for all k ∈ {0, …, j}, v(k) ∈ ℂ: from 24.13
 
-    24.22. ∏(x = 1 to j + 1) (t·p(x) − q(x)) = Σ(k = 0 to j + 1) d(k)·t^k
+    24.22. ∏(x = 1 to j + 1) (t·p(x) − q(x)) = Σ(k = 0 to j + 1) d(k)·tᵏ
            calculation
              ∏(x = 1 to j + 1) (t·p(x) − q(x)) = (∏(x = 1 to j) (t·p(x) − q(x)))·(t·p(j + 1) − q(j + 1))                      mun:product-extended-complex a := 1, n := j, from 24.2
-                                               = (Σ(k = 0 to j) c(k)·t^k)·(t·p(j + 1) − q(j + 1))                                substitute line 24.1
-                                               = (p(j + 1)·t)·Σ(k = 0 to j) c(k)·t^k − q(j + 1)·Σ(k = 0 to j) c(k)·t^k           algebra
-                                               = Σ(k = 0 to j + 1) u(k)·p(j + 1)·t^k − q(j + 1)·Σ(k = 0 to j) c(k)·t^k           substitute line 24.20
-                                               = Σ(k = 0 to j + 1) u(k)·p(j + 1)·t^k − Σ(k = 0 to j + 1) v(k)·q(j + 1)·t^k       substitute line 24.21
-                                               = Σ(k = 0 to j + 1) (u(k)·p(j + 1)·t^k − v(k)·q(j + 1)·t^k)                       mun:sum-difference-complex a := 0, b := j + 1, from 24.8, 24.12
-                                               = Σ(k = 0 to j + 1) d(k)·t^k                                                      mun:sum-termwise-complex a := 0, b := j + 1, from 24.16, 24.17, 24.18
+                                               = (Σ(k = 0 to j) c(k)·tᵏ)·(t·p(j + 1) − q(j + 1))                                 substitute line 24.1
+                                               = (p(j + 1)·t)·Σ(k = 0 to j) c(k)·tᵏ − q(j + 1)·Σ(k = 0 to j) c(k)·tᵏ             algebra
+                                               = Σ(k = 0 to j + 1) u(k)·p(j + 1)·tᵏ − q(j + 1)·Σ(k = 0 to j) c(k)·tᵏ             substitute line 24.20
+                                               = Σ(k = 0 to j + 1) u(k)·p(j + 1)·tᵏ − Σ(k = 0 to j + 1) v(k)·q(j + 1)·tᵏ         substitute line 24.21
+                                               = Σ(k = 0 to j + 1) (u(k)·p(j + 1)·tᵏ − v(k)·q(j + 1)·tᵏ)                         mun:sum-difference-complex a := 0, b := j + 1, from 24.8, 24.12
+                                               = Σ(k = 0 to j + 1) d(k)·tᵏ                                                       mun:sum-termwise-complex a := 0, b := j + 1, from 24.16, 24.17, 24.18
            requires 1 ≤ j + 1: inequalities, from K4
            requires p(j + 1) ∈ ℂ: from 11
            requires q(j + 1) ∈ ℂ: from 12
 
-25. There is c : {0, …, j + 1} → ℂ with for all t ∈ ℂ, ∏(x = 1 to j + 1) (t·p(x) − q(x)) = Σ(k = 0 to j + 1) c(k)·t^k.
+25. There is c : {0, …, j + 1} → ℂ with for all t ∈ ℂ, ∏(x = 1 to j + 1) (t·p(x) − q(x)) = Σ(k = 0 to j + 1) c(k)·tᵏ.
     exhibit, from 18, 24
+
+theorem power-sum-on-the-reals
+  note        The derivative of a sum of powers at every real, a term at a
+              time.
+  let a : ℕ₀ → ℝ                                                      (H1)
+  let n ∈ ℕ₀                                                          (H2)
+  let h : ℝ → ℝ                                                       (H3)
+  assume for all x ∈ ℝ, h(x) = Σ(k = 0 to n + 1) a(k)·xᵏ             (H4)
+  then h is differentiable on ℝ. For all x ∈ ℝ, h′(x) = Σ(k = 0 to n) (k + 1)·a(k + 1)·xᵏ.
+
+1.  ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+2.  For all c ∈ ℝ, h has derivative Σ(k = 0 to n) (k + 1)·a(k + 1)·cᵏ at c.
+    proof
+    let c ∈ ℝ                                                         (K1)
+
+    2.1.  (c − 1, c + 1) ⊆ ℝ
+          mun:open-interval-real a := c − 1, b := c + 1
+
+    2.2.  h has derivative Σ(k = 0 to n) (k + 1)·a(k + 1)·cᵏ at c
+          thm:derivative-finite-sum D := ℝ, r := 1, from H4, 1, 2.1
+
+3.  For all c ∈ ℝ, h is differentiable at c.
+    proof
+    let c ∈ ℝ                                                         (K2)
+
+    3.1.  There exists L ∈ ℝ such that h has derivative L at c.
+          exhibit, from 2
+
+    3.2.  h is differentiable at c
+          def:differentiable-at, from 3.1
+
+4.  h is differentiable on ℝ
+    def:differentiable-on, from 3
+
+5.  For all x ∈ ℝ, h′(x) = Σ(k = 0 to n) (k + 1)·a(k + 1)·xᵏ.
+    proof
+    let x ∈ ℝ                                                         (K3)
+
+    5.1.  h has derivative Σ(k = 0 to n) (k + 1)·a(k + 1)·xᵏ at x
+          instantiate c := x in line 2
+
+    5.2.  h′(x) = Σ(k = 0 to n) (k + 1)·a(k + 1)·xᵏ
+          thm:derivative-value D := ℝ, c := x, from 1, 5.1
+
+6.  h is differentiable on ℝ. For all x ∈ ℝ, h′(x) = Σ(k = 0 to n) (k + 1)·a(k + 1)·xᵏ.
+    join 4, 5
+
+theorem polynomial-on-the-reals
+  note        On the real line F is a sum of powers with real coefficients,
+              0 after the last, so it has a derivative everywhere. That
+              derivative is a sum of powers too, so it has one as well and is
+              continuous.
+  let F : ℂ → ℂ                                                       (H1)
+  assume F is a polynomial with integer coefficients                  (H2)
+  let f : ℝ → ℝ                                                       (H3)
+  assume for all x ∈ ℝ, f(x) = F(x)                                   (H4)
+  then f is continuous on ℝ. f is differentiable on ℝ. f′ : ℝ → ℝ. f′ is continuous on ℝ.
+
+1.  There is n ∈ ℕ₀ with there is a : {0, …, n} → ℤ with F(z) = Σ(k = 0 to n) a(k)·zᵏ for all z ∈ ℂ.
+    P2, from H2
+
+2.  n ∈ ℕ₀. a : {0, …, n} → ℤ. F(z) = Σ(k = 0 to n) a(k)·zᵏ for all z ∈ ℂ.
+    obtain n, a from line 1
+
+let b(k) = a(k)    if k ≤ n
+           0       otherwise,  for k ∈ ℕ₀                             (D1)
+    reads the coefficients with 0 after them
+
+3.  For all k ∈ ℕ₀, b(k) ∈ ℝ.
+    proof
+    let k ∈ ℕ₀                                                        (K1)
+
+    3.1.  k ≤ n or not k ≤ n
+          axi:excluded-middle P := k ≤ n
+
+    3.2.  b(k) ∈ ℝ
+          cases, from 3.1
+
+          case
+          assume k ≤ n                                                (C1)
+
+          3.2.1.  b(k) = a(k)
+                  D1, from C1
+
+          3.2.2.  k ∈ {0, …, n}
+                  def:range-between a := 0, b := n
+                  requires 0 ≤ k: inequalities, from K1
+                  requires k ≤ n: from C1
+
+          3.2.3.  a(k) ∈ ℤ
+                  mun:function-value f := a, from 3.2.2
+
+          3.2.4.  b(k) ∈ ℝ
+                  membership, from 3.2.1, 3.2.3
+
+          case
+          assume not k ≤ n                                            (C2)
+
+          3.2.5.  b(k) = 0
+                  D1, from C2
+
+          3.2.6.  b(k) ∈ ℝ
+                  membership, from 3.2.5
+
+4.  b : ℕ₀ → ℝ
+    mun:function-into, from 3
+    requires b is a function on ℕ₀: from D1
+
+5.  b(n + 1) = 0
+    D1
+    requires not n + 1 ≤ n: inequalities
+
+6.  b((n + 1) + 1) = 0
+    D1
+    requires not (n + 1) + 1 ≤ n: inequalities
+
+7.  For all x ∈ ℝ, f(x) = Σ(k = 0 to n + 1) b(k)·xᵏ.
+    proof
+    let x ∈ ℝ                                                         (K2)
+
+    7.1.  For all k ∈ {0, …, n}, a(k)·xᵏ = b(k)·xᵏ.
+          proof
+          let k ∈ {0, …, n}                                           (K3)
+
+          7.1.1.  k ≤ n
+                  mun:range-bounds a := 0, b := n, from K3
+
+          7.1.2.  b(k) = a(k)
+                  D1, from 7.1.1
+
+          7.1.3.  a(k)·xᵏ = b(k)·xᵏ
+                  substitute b(k) = a(k) (line 7.1.2)
+
+    7.2.  For all k ∈ {0, …, n + 1}, b(k)·xᵏ ∈ ℝ.
+          proof
+          let k ∈ {0, …, n + 1}                                       (K4)
+
+          7.2.1.  b(k) ∈ ℝ
+                  instantiate k := k in line 3
+
+          7.2.2.  b(k)·xᵏ ∈ ℝ
+                  membership, from 7.2.1
+
+    7.3.  For all k ∈ {0, …, n}, b(k)·xᵏ ∈ ℝ.
+          proof
+          let k ∈ {0, …, n}                                           (K5)
+
+          7.3.1.  b(k) ∈ ℝ
+                  instantiate k := k in line 3
+
+          7.3.2.  b(k)·xᵏ ∈ ℝ
+                  membership, from 7.3.1
+
+    7.4.  Σ(k = 0 to n) b(k)·xᵏ ∈ ℝ
+          mun:sum-real a := 0, b := n, from 7.3
+
+    7.5.  F(x) = Σ(k = 0 to n) a(k)·xᵏ
+          instantiate z := x in line 2
+
+    7.6.  f(x) = Σ(k = 0 to n + 1) b(k)·xᵏ
+          calculation
+            f(x) = F(x)                                          instantiate x := x in H4
+                 = Σ(k = 0 to n) a(k)·xᵏ                         7.5
+                 = Σ(k = 0 to n) b(k)·xᵏ                         mun:sum-termwise a := 0, b := n, from 7.1, 7.3
+                 = Σ(k = 0 to n) b(k)·xᵏ + 0·xⁿ⁺¹                algebra
+                 = Σ(k = 0 to n) b(k)·xᵏ + b(n + 1)·xⁿ⁺¹         substitute line 5
+                 = Σ(k = 0 to n + 1) b(k)·xᵏ                     mun:sum-last, from 7.2
+          requires Σ(k = 0 to n) b(k)·xᵏ ∈ ℝ: from 7.4
+
+8.  f is differentiable on ℝ. For all x ∈ ℝ, f′(x) = Σ(k = 0 to n) (k + 1)·b(k + 1)·xᵏ.
+    thm:power-sum-on-the-reals a := b, h := f, from 4, 7
+
+9.  ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+10. f is continuous on ℝ
+    thm:differentiable-on-continuous D := ℝ, from 8, 9
+
+11. f′ : ℝ → ℝ
+    mun:derivative-type D := ℝ, from 8, 9
+
+let d(k) = (k + 1)·b(k + 1), for k ∈ ℕ₀                               (D2)
+    reads the derivative's coefficients
+
+12. For all k ∈ ℕ₀, d(k) ∈ ℝ.
+    proof
+    let k ∈ ℕ₀                                                        (K6)
+
+    12.1. b(k + 1) ∈ ℝ
+          instantiate k := k + 1 in line 3
+
+    12.2. d(k) ∈ ℝ
+          membership, from D2, 12.1
+
+13. d : ℕ₀ → ℝ
+    mun:function-into, from 12
+    requires d is a function on ℕ₀: from D2
+
+14. d(n + 1) = 0
+    calculation
+      d(n + 1) = ((n + 1) + 1)·b((n + 1) + 1)      D2
+               = ((n + 1) + 1)·0                   substitute line 6
+               = 0                                 algebra
+
+15. For all x ∈ ℝ, f′(x) = Σ(k = 0 to n + 1) d(k)·xᵏ.
+    proof
+    let x ∈ ℝ                                                         (K7)
+
+    15.1. For all k ∈ {0, …, n}, (k + 1)·b(k + 1)·xᵏ = d(k)·xᵏ.
+          proof
+          let k ∈ {0, …, n}                                           (K8)
+
+          15.1.1. d(k) = (k + 1)·b(k + 1)
+                  D2
+
+          15.1.2. (k + 1)·b(k + 1)·xᵏ = d(k)·xᵏ
+                  substitute d(k) = (k + 1)·b(k + 1) (line 15.1.1)
+
+    15.2. For all k ∈ {0, …, n + 1}, d(k)·xᵏ ∈ ℝ.
+          proof
+          let k ∈ {0, …, n + 1}                                       (K9)
+
+          15.2.1. d(k) ∈ ℝ
+                  instantiate k := k in line 12
+
+          15.2.2. d(k)·xᵏ ∈ ℝ
+                  membership, from 15.2.1
+
+    15.3. For all k ∈ {0, …, n}, d(k)·xᵏ ∈ ℝ.
+          proof
+          let k ∈ {0, …, n}                                           (K10)
+
+          15.3.1. d(k) ∈ ℝ
+                  instantiate k := k in line 12
+
+          15.3.2. d(k)·xᵏ ∈ ℝ
+                  membership, from 15.3.1
+
+    15.4. For all k ∈ {0, …, n}, (k + 1)·b(k + 1)·xᵏ ∈ ℝ.
+          proof
+          let k ∈ {0, …, n}                                           (K11)
+
+          15.4.1. b(k + 1) ∈ ℝ
+                  instantiate k := k + 1 in line 3
+
+          15.4.2. (k + 1)·b(k + 1)·xᵏ ∈ ℝ
+                  membership, from 15.4.1
+
+    15.5. Σ(k = 0 to n) d(k)·xᵏ ∈ ℝ
+          mun:sum-real a := 0, b := n, from 15.3
+
+    15.6. f′(x) = Σ(k = 0 to n + 1) d(k)·xᵏ
+          calculation
+            f′(x) = Σ(k = 0 to n) (k + 1)·b(k + 1)·xᵏ             instantiate x := x in line 8
+                  = Σ(k = 0 to n) d(k)·xᵏ                         mun:sum-termwise a := 0, b := n, from 15.1, 15.3, 15.4
+                  = Σ(k = 0 to n) d(k)·xᵏ + 0·xⁿ⁺¹                algebra
+                  = Σ(k = 0 to n) d(k)·xᵏ + d(n + 1)·xⁿ⁺¹         substitute line 14
+                  = Σ(k = 0 to n + 1) d(k)·xᵏ                     mun:sum-last, from 15.2
+          requires Σ(k = 0 to n) d(k)·xᵏ ∈ ℝ: from 15.5
+
+16. f′ is differentiable on ℝ
+    thm:power-sum-on-the-reals a := d, h := f′, from 11, 13, 15
+
+17. f′ is continuous on ℝ
+    thm:differentiable-on-continuous D := ℝ, f := f′, from 9, 11, 16
+
+18. f is continuous on ℝ. f is differentiable on ℝ. f′ : ℝ → ℝ. f′ is continuous on ℝ.
+    join 10, 8, 11, 17
+
+mundane theorem descending-powers-step
+  note        One more power: multiply the sum by t, which raises every
+              exponent by 1, and add the new constant term a(m + 1).
+  let m ∈ ℕ₀                                                          (H1)
+  let a : ℕ₀ → ℝ                                                      (H2)
+  let t ∈ ℝ                                                           (H3)
+  then Σ(j = 0 to m + 1) a(j)·t^((m + 1) − j) = t·(Σ(j = 0 to m) a(j)·t^(m − j)) + a(m + 1)
+
+1.  For all j ∈ {0, …, m}, a(j)·t^((m + 1) − j) = t·(a(j)·t^(m − j)).
+    proof
+    requires m − j ∈ ℕ₀: from 1.1
+    requires (m + 1) − j ∈ ℕ₀: from 1.3
+    let j ∈ {0, …, m}                                                 (K1)
+
+    1.1.  m − j ∈ ℕ₀
+          mun:range-difference a := 0, n := m, from K1
+
+    1.2.  (m − j) + 1 = (m + 1) − j
+          algebra
+
+    1.3.  (m + 1) − j ∈ ℕ₀
+          membership, from 1.1, 1.2
+
+    1.4.  t^((m + 1) − j) = t^(m − j)·t
+          calculation
+            t^((m + 1) − j) = t^((m − j) + 1)      substitute line 1.2
+                            = t^(m − j)·t          mun:exponent-step a := t, m := m − j
+          requires m − j ∈ ℕ₀: from 1.1
+          requires (m + 1) − j ∈ ℕ₀: from 1.3
+
+    1.5.  a(j)·t^((m + 1) − j) = t·(a(j)·t^(m − j))
+          algebra, from 1.4
+          requires m − j ∈ ℕ₀: from 1.1
+          requires (m + 1) − j ∈ ℕ₀: from 1.3
+          requires a(j) ∈ ℝ: from H2
+
+2.  For all j ∈ {0, …, m}, a(j)·t^((m + 1) − j) ∈ ℝ.
+    proof
+    requires (m + 1) − j ∈ ℕ₀: from 2.2
+    let j ∈ {0, …, m}                                                 (K2)
+
+    2.1.  j ∈ {0, …, m + 1}
+          mun:range-extended, from K2
+
+    2.2.  (m + 1) − j ∈ ℕ₀
+          mun:range-difference a := 0, n := m + 1, from 2.1
+
+    2.3.  a(j)·t^((m + 1) − j) ∈ ℝ
+          membership, from 2.2
+          requires a(j) ∈ ℝ: from H2
+
+3.  (m + 1) − (m + 1) = 0
+    algebra
+
+4.  Σ(j = 0 to m) a(j)·t^((m + 1) − j) = t·(Σ(j = 0 to m) a(j)·t^(m − j))
+    calculation
+      Σ(j = 0 to m) a(j)·t^((m + 1) − j) = Σ(j = 0 to m) t·(a(j)·t^(m − j))        mun:sum-termwise a := 0, b := m, from 1
+           = t·(Σ(j = 0 to m) a(j)·t^(m − j))                                      mun:sum-scaled a := 0, b := m, c := t
+    requires for all j ∈ {0, …, m}, a(j)·t^((m + 1) − j) ∈ ℝ: from 2
+
+5.  Σ(j = 0 to m + 1) a(j)·t^((m + 1) − j) = t·(Σ(j = 0 to m) a(j)·t^(m − j)) + a(m + 1)
+    calculation
+      Σ(j = 0 to m + 1) a(j)·t^((m + 1) − j) = Σ(j = 0 to m) a(j)·t^((m + 1) − j) + a(m + 1)·t^((m + 1) − (m + 1))      mun:sum-last n := m
+           = Σ(j = 0 to m) a(j)·t^((m + 1) − j) + a(m + 1)·t⁰          substitute line 3
+           = t·(Σ(j = 0 to m) a(j)·t^(m − j)) + a(m + 1)·t⁰            substitute line 4
+           = t·(Σ(j = 0 to m) a(j)·t^(m − j)) + a(m + 1)               algebra
+    requires (m + 1) − (m + 1) = 0: from 3
+    requires for all j ∈ {0, …, m}, a(j)·t^((m + 1) − j) ∈ ℝ: from 2
+    requires a(m + 1) ∈ ℝ: from H2
+
+
+theorem difference-of-polynomial-values
+  note        P(x, M) is a(0)·xᴹ + a(1)·xᴹ⁻¹ + … + a(M). t − u divides
+              P(t, m + 1) − P(u, m + 1), and the coefficients of what is
+              left are P(u, 0), P(u, 1), …, P(u, m), the numbers synthetic
+              division by t − u writes. By induction on m.
+  let a : ℕ₀ → ℝ                                                      (H1)
+  let t ∈ ℝ                                                           (H2)
+  let u ∈ ℝ                                                           (H3)
+  let m ∈ ℕ₀                                                          (H4)
+  then Σ(j = 0 to m + 1) a(j)·t^((m + 1) − j) − Σ(j = 0 to m + 1) a(j)·u^((m + 1) − j) = (t − u)·(Σ(j = 0 to m) (Σ(l = 0 to j) a(l)·u^(j − l))·t^(m − j))
+
+let P(x, M) = Σ(j = 0 to M) a(j)·x^(M − j), for x ∈ ℝ, M ∈ ℕ₀         (D1)
+     reads the polynomial of degree M with the coefficients a(0), …, a(M)
+
+1.  For all x ∈ ℝ, for all M ∈ ℕ₀, P(x, M + 1) = x·P(x, M) + a(M + 1).
+    proof
+    let x ∈ ℝ                                                         (K1)
+    let M ∈ ℕ₀                                                        (K2)
+
+    1.1.  P(x, M + 1) = x·P(x, M) + a(M + 1)
+          mun:descending-powers-step m := M, t := x, from D1
+
+2.  For all x ∈ ℝ, for all M ∈ ℕ₀, P(x, M) ∈ ℝ.
+    proof
+    let x ∈ ℝ                                                         (K3)
+    let M ∈ ℕ₀                                                        (K4)
+
+    2.1.  P(x, M) ∈ ℝ
+          membership, from D1
+
+3.  For all x ∈ ℝ, P(x, 0) = a(0).
+    proof
+    let x ∈ ℝ                                                         (K5)
+
+    3.1.  P(x, 0) = a(0)
+          calculation
+            P(x, 0) = Σ(j = 0 to 0) a(j)·x^(0 − j)      D1
+                    = a(0)·x^(0 − 0)                    mun:sum-single a := 0
+                    = a(0)·x⁰                           arithmetic
+                    = a(0)                              algebra
+          requires a(0) ∈ ℝ: from H1
+
+let b(j) = P(u, j), for j ∈ ℕ₀                                        (D2)
+     reads the j-th coefficient of what is left after division by t − u
+
+4.  For all j ∈ ℕ₀, b(j) ∈ ℝ.
+    proof
+    let j ∈ ℕ₀                                                        (K6)
+
+    4.1.  b(j) ∈ ℝ
+          membership, from D2
+          requires P(u, j) ∈ ℝ: instantiate x := u, M := j in line 2
+
+5.  b : ℕ₀ → ℝ
+    mun:function-into, from 4
+    requires b is a function on ℕ₀: from D2
+
+6.  P(t, 0) = a(0)
+    instantiate x := t in line 3
+
+7.  P(u, 0) = a(0)
+    instantiate x := u in line 3
+
+8.  For all M ∈ ℕ₀, P(t, M + 1) − P(u, M + 1) = (t − u)·(Σ(j = 0 to M) b(j)·t^(M − j)).
+    induction on M starting at 0
+
+    base
+    8.1.  P(t, 0 + 1) = t·a(0) + a(0 + 1)
+          calculation
+            P(t, 0 + 1) = t·P(t, 0) + a(0 + 1)      instantiate x := t, M := 0 in line 1
+                        = t·a(0) + a(0 + 1)         substitute line 6
+
+    8.2.  P(u, 0 + 1) = u·a(0) + a(0 + 1)
+          calculation
+            P(u, 0 + 1) = u·P(u, 0) + a(0 + 1)      instantiate x := u, M := 0 in line 1
+                        = u·a(0) + a(0 + 1)         substitute line 7
+
+    8.3.  For all j ∈ {0, …, 0}, b(j)·t^(0 − j) ∈ ℝ.
+          proof
+          requires 0 − j ∈ ℕ₀: from 8.3.1
+          let j ∈ {0, …, 0}                                           (K7)
+
+          8.3.1.  0 − j ∈ ℕ₀
+                  mun:range-difference a := 0, n := 0, from K7
+
+          8.3.2.  b(j)·t^(0 − j) ∈ ℝ
+                  membership, from 8.3.1
+                  requires b(j) ∈ ℝ: from 5
+
+    8.4.  Σ(j = 0 to 0) b(j)·t^(0 − j) = a(0)
+          calculation
+            Σ(j = 0 to 0) b(j)·t^(0 − j) = b(0)·t^(0 − 0)      mun:sum-single a := 0
+                                         = b(0)·t⁰             arithmetic
+                                         = b(0)                algebra
+                                         = P(u, 0)             D2
+                                         = a(0)                7
+          requires b(0) ∈ ℝ: from 5
+          requires for all j ∈ {0, …, 0}, b(j)·t^(0 − j) ∈ ℝ: from 8.3
+
+    8.5.  P(t, 0 + 1) − P(u, 0 + 1) = (t − u)·(Σ(j = 0 to 0) b(j)·t^(0 − j))
+          calculation
+            P(t, 0 + 1) − P(u, 0 + 1) = (t·a(0) + a(0 + 1)) − P(u, 0 + 1)                    substitute line 8.1
+                                      = (t·a(0) + a(0 + 1)) − (u·a(0) + a(0 + 1))            substitute line 8.2
+                                      = (t − u)·a(0)                                         algebra
+                                      = (t − u)·(Σ(j = 0 to 0) b(j)·t^(0 − j))               substitute line 8.4
+          requires a(0) ∈ ℝ: from H1
+          requires a(0 + 1) ∈ ℝ: from H1
+
+    step
+    let M ∈ ℕ₀                                                        (K8)
+    assume step 8 is true for M, the induction hypothesis             (IH)
+
+    8.6.  P(t, M + 1 + 1) = t·P(t, M + 1) + a(M + 1 + 1)
+          instantiate x := t, M := M + 1 in line 1
+
+    8.7.  P(u, M + 1 + 1) = u·P(u, M + 1) + a(M + 1 + 1)
+          instantiate x := u, M := M + 1 in line 1
+
+    8.8.  Σ(j = 0 to M + 1) b(j)·t^((M + 1) − j) = t·(Σ(j = 0 to M) b(j)·t^(M − j)) + b(M + 1)
+          mun:descending-powers-step m := M, a := b, from 5
+
+    8.9.  b(M + 1) = P(u, M + 1)
+          D2
+
+    8.10. P(t, M + 1 + 1) − P(u, M + 1 + 1) = (t − u)·(Σ(j = 0 to M + 1) b(j)·t^((M + 1) − j))
+          calculation
+            P(t, M + 1 + 1) − P(u, M + 1 + 1) = (t·P(t, M + 1) + a(M + 1 + 1)) − P(u, M + 1 + 1)                        substitute line 8.6
+                 = (t·P(t, M + 1) + a(M + 1 + 1)) − (u·P(u, M + 1) + a(M + 1 + 1))                                      substitute line 8.7
+                 = t·(P(t, M + 1) − P(u, M + 1)) + (t − u)·P(u, M + 1)                                                  algebra
+                 = t·((t − u)·(Σ(j = 0 to M) b(j)·t^(M − j))) + (t − u)·P(u, M + 1)                                     substitute IH
+                 = t·((t − u)·(Σ(j = 0 to M) b(j)·t^(M − j))) + (t − u)·b(M + 1)                                        substitute line 8.9
+                 = (t − u)·(t·(Σ(j = 0 to M) b(j)·t^(M − j)) + b(M + 1))                                                algebra
+                 = (t − u)·(Σ(j = 0 to M + 1) b(j)·t^((M + 1) − j))                                                     substitute line 8.8
+          requires P(t, M + 1) ∈ ℝ: instantiate x := t, M := M + 1 in line 2
+          requires P(u, M + 1) ∈ ℝ: instantiate x := u, M := M + 1 in line 2
+          requires a(M + 1 + 1) ∈ ℝ: from H1
+          requires b(M + 1) ∈ ℝ: from 5
+          requires Σ(j = 0 to M) b(j)·t^(M − j) ∈ ℝ: mun:sum-real a := 0, b := M, from 5
+
+9.  P(t, m + 1) − P(u, m + 1) = (t − u)·(Σ(j = 0 to m) b(j)·t^(m − j))
+    instantiate M := m in line 8
+
+10. Σ(j = 0 to m + 1) a(j)·t^((m + 1) − j) − Σ(j = 0 to m + 1) a(j)·u^((m + 1) − j) = (t − u)·(Σ(j = 0 to m) (Σ(l = 0 to j) a(l)·u^(j − l))·t^(m − j))
+    restate D1, D2, 9
+
+
+theorem sum-of-roots
+  note        By induction on m. Dividing by t − r(m + 1) leaves a polynomial
+              of degree m with the roots r(1), …, r(m), whose first two
+              coefficients are a(0) and a(0)·r(m + 1) + a(1).
+  let m ∈ ℕ                                                           (H1)
+  let a : ℕ₀ → ℝ                                                      (H2)
+  let r : {1, …, m} → ℝ be one-to-one                                 (H3)
+  assume for all k ∈ {1, …, m}, Σ(j = 0 to m) a(j)·r(k)^(m − j) = 0   (H4)
+  then a(0)·(Σ(k = 1 to m) r(k)) = −a(1)
+
+1.  For all b : ℕ₀ → ℝ, for all x ∈ ℝ, Σ(j = 0 to 0) b(j)·x^(0 − j) = b(0).
+    proof
+    let b : ℕ₀ → ℝ                                                    (K1)
+    let x ∈ ℝ                                                         (K2)
+
+    1.1.  Σ(j = 0 to 0) b(j)·x^(0 − j) = b(0)
+          calculation
+            Σ(j = 0 to 0) b(j)·x^(0 − j) = b(0)·x^(0 − 0)      mun:sum-single a := 0
+                                         = b(0)·x⁰             arithmetic
+                                         = b(0)                algebra
+          requires b(0) ∈ ℝ: from K1
+
+2.  For all b : ℕ₀ → ℝ, for all x ∈ ℝ, Σ(j = 0 to 1) b(j)·x^(1 − j) = b(0)·x + b(1).
+    proof
+    let b : ℕ₀ → ℝ                                                    (K3)
+    let x ∈ ℝ                                                         (K4)
+
+    2.1.  Σ(j = 0 to 1) b(j)·x^(1 − j) = x·(Σ(j = 0 to 0) b(j)·x^(0 − j)) + b(1)
+          mun:descending-powers-step m := 0, a := b, t := x
+
+    2.2.  Σ(j = 0 to 0) b(j)·x^(0 − j) = b(0)
+          instantiate b := b, x := x in line 1, from K3
+
+    2.3.  Σ(j = 0 to 1) b(j)·x^(1 − j) = b(0)·x + b(1)
+          calculation
+            Σ(j = 0 to 1) b(j)·x^(1 − j) = x·(Σ(j = 0 to 0) b(j)·x^(0 − j)) + b(1)      2.1
+                                         = x·b(0) + b(1)                                substitute line 2.2
+                                         = b(0)·x + b(1)                                    algebra
+          requires b(0) ∈ ℝ: from K3
+          requires b(1) ∈ ℝ: from K3
+
+3.  For all M ∈ ℕ, for all b : ℕ₀ → ℝ, for all s : ℕ → ℝ, if (for all k, l ∈ {1, …, M}, if s(k) = s(l) then k = l) and (for all k ∈ {1, …, M}, Σ(j = 0 to M) b(j)·s(k)^(M − j) = 0) then b(0)·(Σ(k = 1 to M) s(k)) = −b(1).
+    induction on M starting at 1
+
+    base
+    by          proof
+    let b : ℕ₀ → ℝ                                                    (K5)
+    let s : ℕ → ℝ                                                     (K6)
+    assume (for all k, l ∈ {1, …, 1}, if s(k) = s(l) then k = l) and (for all k ∈ {1, …, 1}, Σ(j = 0 to 1) b(j)·s(k)^(1 − j) = 0)  (C1)
+
+    3.1.  For all k ∈ {1, …, 1}, Σ(j = 0 to 1) b(j)·s(k)^(1 − j) = 0.
+          restate C1
+
+    3.2.  Σ(j = 0 to 1) b(j)·s(1)^(1 − j) = 0
+          instantiate k := 1 in line 3.1
+          requires 1 ∈ {1, …, 1}: mun:range-end
+
+    3.3.  Σ(j = 0 to 1) b(j)·s(1)^(1 − j) = b(0)·s(1) + b(1)
+          instantiate b := b, x := s(1) in line 2, from K5
+          requires s(1) ∈ ℝ: from K6
+
+    3.4.  b(0)·s(1) + b(1) = 0
+          transitivity, from 3.3, 3.2
+
+    3.5.  Σ(k = 1 to 1) s(k) = s(1)
+          mun:sum-single a := 1
+
+    3.6.  b(0)·(Σ(k = 1 to 1) s(k)) = −b(1)
+          calculation
+            b(0)·(Σ(k = 1 to 1) s(k)) = b(0)·s(1)      substitute line 3.5
+                                      = −b(1)          algebra, from 3.4
+          requires s(1) ∈ ℝ: from K6
+          requires b(0) ∈ ℝ: from K5
+          requires b(1) ∈ ℝ: from K5
+
+    step
+    let M ∈ ℕ                                                         (K7)
+    assume step 3 is true for M, the induction hypothesis             (IH)
+    by          proof
+    let b : ℕ₀ → ℝ                                                    (K8)
+    let s : ℕ → ℝ                                                     (K9)
+    assume (for all k, l ∈ {1, …, M + 1}, if s(k) = s(l) then k = l) and (for all k ∈ {1, …, M + 1}, Σ(j = 0 to M + 1) b(j)·s(k)^((M + 1) − j) = 0)  (C2)
+
+    3.7.  For all k, l ∈ {1, …, M + 1}, if s(k) = s(l) then k = l.
+          restate C2
+
+    3.8.  For all k ∈ {1, …, M + 1}, Σ(j = 0 to M + 1) b(j)·s(k)^((M + 1) − j) = 0.
+          restate C2
+
+    let u = s(M + 1), a real number                                   (D1)
+           membership, from K9
+           reads the last root
+
+    let c(j) = Σ(l = 0 to j) b(l)·u^(j − l), for j ∈ ℕ₀               (D2)
+           reads the j-th coefficient of what is left after division by t − u
+
+    3.9.  M + 1 ∈ {1, …, M + 1}
+          mun:range-end
+
+    3.10. Σ(j = 0 to M + 1) b(j)·s(M + 1)^((M + 1) − j) = 0
+          instantiate k := M + 1 in line 3.8, from 3.9
+
+    3.11. Σ(j = 0 to M + 1) b(j)·u^((M + 1) − j) = 0
+          substitute s(M + 1) = u (D1) into line 3.10
+
+    3.12. For all j ∈ ℕ₀, c(j) ∈ ℝ.
+          proof
+          let j ∈ ℕ₀                                                  (K10)
+
+          3.12.1. c(j) ∈ ℝ
+                  membership, from D2
+
+    3.13. c : ℕ₀ → ℝ
+          mun:function-into, from 3.12
+          requires c is a function on ℕ₀: from D2
+
+    3.14. For all k ∈ {1, …, M}, Σ(j = 0 to M) c(j)·s(k)^(M − j) = 0.
+          proof
+          note at another root t − u is not 0, so what is left is 0 there
+          let k ∈ {1, …, M}                                           (K11)
+
+          3.14.1. k ∈ {1, …, M + 1}
+                  mun:range-extended, from K11
+
+          3.14.2. Σ(j = 0 to M + 1) b(j)·s(k)^((M + 1) − j) = 0
+                  instantiate k := k in line 3.8, from 3.14.1
+
+          3.14.3. Σ(j = 0 to M + 1) b(j)·s(k)^((M + 1) − j) − Σ(j = 0 to M + 1) b(j)·u^((M + 1) − j) = (s(k) − u)·(Σ(j = 0 to M) c(j)·s(k)^(M − j))
+                  thm:difference-of-polynomial-values m := M, a := b, t := s(k), from D2
+                  requires s(k) ∈ ℝ: from K9
+
+          3.14.4. (s(k) − u)·(Σ(j = 0 to M) c(j)·s(k)^(M − j)) = 0
+                  calculation
+                    (s(k) − u)·(Σ(j = 0 to M) c(j)·s(k)^(M − j)) = Σ(j = 0 to M + 1) b(j)·s(k)^((M + 1) − j) − Σ(j = 0 to M + 1) b(j)·u^((M + 1) − j)      3.14.3
+                         = 0 − Σ(j = 0 to M + 1) b(j)·u^((M + 1) − j)      substitute line 3.14.2
+                         = 0 − 0                                           substitute line 3.11
+                         = 0                                               arithmetic
+
+          3.14.5. not (s(k) − u = 0)
+                  contradiction
+                  suppose s(k) − u = 0                                (S1)
+
+                  3.14.5.1. s(k) = s(M + 1)
+                            algebra, from D1, S1
+                            requires s(k) ∈ ℝ: from K9
+
+                  3.14.5.2. k = M + 1
+                            instantiate k := k, l := M + 1 in line 3.7, from 3.9, 3.14.1, 3.14.5.1
+
+                  3.14.5.3. k ≤ M
+                            mun:range-bounds, from K11
+
+                  3.14.5.4. M + 1 ≤ M
+                            substitute k = M + 1 (line 3.14.5.2) into line 3.14.5.3
+
+                  3.14.5.5. not M + 1 ≤ M
+                            inequalities, contradicting 3.14.5.4
+
+          3.14.6. s(k) − u = 0 or Σ(j = 0 to M) c(j)·s(k)^(M − j) = 0
+                  mun:zero-product, from 3.14.4
+                  requires s(k) ∈ ℝ: from K9
+                  requires Σ(j = 0 to M) c(j)·s(k)^(M − j) ∈ ℝ: mun:sum-real a := 0, b := M, from 3.13
+
+          3.14.7. Σ(j = 0 to M) c(j)·s(k)^(M − j) = 0
+                  mun:disjunctive-syllogism-left, from 3.14.5, 3.14.6
+
+    3.15. For all k, l ∈ {1, …, M}, if s(k) = s(l) then k = l.
+          proof
+          let k ∈ {1, …, M}                                           (K12)
+          let l ∈ {1, …, M}                                           (K13)
+          assume s(k) = s(l)                                          (K14)
+
+          3.15.1. k ∈ {1, …, M + 1}
+                  mun:range-extended, from K12
+
+          3.15.2. l ∈ {1, …, M + 1}
+                  mun:range-extended, from K13
+
+          3.15.3. k = l
+                  instantiate k := k, l := l in line 3.7, from K14, 3.15.1, 3.15.2
+
+    3.16. c(0)·(Σ(k = 1 to M) s(k)) = −c(1)
+          instantiate b := c, s := s in IH, from K9, 3.13, 3.14, 3.15
+
+    3.17. Σ(l = 0 to 0) b(l)·u^(0 − l) = b(0)
+          instantiate b := b, x := u in line 1, from K8
+
+    3.18. Σ(l = 0 to 1) b(l)·u^(1 − l) = b(0)·u + b(1)
+          instantiate b := b, x := u in line 2, from K8
+
+    3.19. c(0) = b(0)
+          calculation
+            c(0) = Σ(l = 0 to 0) b(l)·u^(0 − l)      D2
+                 = b(0)                              3.17
+
+    3.20. c(1) = b(0)·u + b(1)
+          calculation
+            c(1) = Σ(l = 0 to 1) b(l)·u^(1 − l)      D2
+                 = b(0)·u + b(1)                     3.18
+
+    3.21. Σ(k = 1 to M + 1) s(k) = Σ(k = 1 to M) s(k) + u
+          calculation
+            Σ(k = 1 to M + 1) s(k) = Σ(k = 1 to M) s(k) + s(M + 1)      mun:sum-extended a := 1, n := M
+                                   = Σ(k = 1 to M) s(k) + u             D1
+          requires M ≥ 1: from K7
+
+    3.22. b(0)·(Σ(k = 1 to M + 1) s(k)) = −b(1)
+          calculation
+            b(0)·(Σ(k = 1 to M + 1) s(k)) = b(0)·(Σ(k = 1 to M) s(k) + u)      substitute line 3.21
+                 = b(0)·(Σ(k = 1 to M) s(k)) + b(0)·u                          algebra
+                 = c(0)·(Σ(k = 1 to M) s(k)) + b(0)·u                          substitute line 3.19
+                 = −c(1) + b(0)·u                                              substitute line 3.16
+                 = −(b(0)·u + b(1)) + b(0)·u                                   substitute line 3.20
+                 = −b(1)                                                       algebra
+          requires b(0) ∈ ℝ: from K8
+          requires b(1) ∈ ℝ: from K8
+
+let f(k) = r(k)      if k ∈ {1, …, m}
+           0         otherwise,  for k ∈ ℕ                            (D3)
+     reads the roots, followed by zeros
+
+4.  For all k ∈ {1, …, m}, f(k) = r(k).
+    proof
+    let k ∈ {1, …, m}                                                 (K15)
+
+    4.1.  f(k) = r(k)
+          D3, from K15
+
+5.  For all k ∈ {1, …, m}, r(k) ∈ ℝ.
+    proof
+    let k ∈ {1, …, m}                                                 (K16)
+
+    5.1.  r(k) ∈ ℝ
+          mun:function-value f := r, from K16
+
+6.  For all k ∈ ℕ, f(k) ∈ ℝ.
+    proof
+    let k ∈ ℕ                                                         (K17)
+
+    6.1.  k ∈ {1, …, m} or k ∉ {1, …, m}
+          axi:excluded-middle P := k ∈ {1, …, m}
+
+    6.2.  f(k) ∈ ℝ
+          cases, from 6.1
+
+          case
+          assume k ∈ {1, …, m}                                        (C3)
+
+          6.2.1.  f(k) = r(k)
+                  instantiate k := k in line 4, from C3
+
+          6.2.2.  f(k) ∈ ℝ
+                  membership, from 6.2.1
+                  requires r(k) ∈ ℝ: instantiate k := k in line 5, from C3
+
+          case
+          assume k ∉ {1, …, m}                                        (C4)
+
+          6.2.3.  f(k) = 0
+                  D3, from C4
+
+          6.2.4.  f(k) ∈ ℝ
+                  membership, from 6.2.3
+
+7.  f : ℕ → ℝ
+    mun:function-into, from 6
+    requires f is a function on ℕ: from D3
+
+8.  r : {1, …, m} → ℝ and for all k, l ∈ {1, …, m}, if r(k) = r(l) then k = l
+    def:one-to-one, from H3
+
+9.  For all k, l ∈ {1, …, m}, if f(k) = f(l) then k = l.
+    proof
+    let k ∈ {1, …, m}                                                 (K18)
+    let l ∈ {1, …, m}                                                 (K19)
+    assume f(k) = f(l)                                                (K20)
+
+    9.1.  f(k) = r(k)
+          instantiate k := k in line 4, from K18
+
+    9.2.  f(l) = r(l)
+          instantiate k := l in line 4, from K19
+
+    9.3.  r(k) = r(l)
+          transitivity, from 9.1, K20, 9.2
+
+    9.4.  k = l
+          instantiate k := k, l := l in line 8, from K18, K19, 9.3
+
+10. For all k ∈ {1, …, m}, Σ(j = 0 to m) a(j)·f(k)^(m − j) = 0.
+    proof
+    let k ∈ {1, …, m}                                                 (K21)
+
+    10.1. Σ(j = 0 to m) a(j)·r(k)^(m − j) = 0
+          instantiate k := k in H4, from K21
+
+    10.2. f(k) = r(k)
+          instantiate k := k in line 4, from K21
+
+    10.3. Σ(j = 0 to m) a(j)·f(k)^(m − j) = 0
+          substitute f(k) = r(k) (line 10.2) into line 10.1
+
+11. a(0)·(Σ(k = 1 to m) f(k)) = −a(1)
+    instantiate M := m, b := a, s := f in line 3, from H2, 7, 9, 10
+
+12. Σ(k = 1 to m) f(k) = Σ(k = 1 to m) r(k)
+    mun:sum-termwise a := 1, b := m, from 4
+    requires for all k ∈ {1, …, m}, f(k) ∈ ℝ: from 6
+
+13. a(0)·(Σ(k = 1 to m) r(k)) = −a(1)
+    substitute Σ(k = 1 to m) f(k) = Σ(k = 1 to m) r(k) (line 12) into line 11
+

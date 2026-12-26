@@ -55,10 +55,12 @@ impl<'a> Elaborator<'a> {
     }
 
     /// A closed proof of `one = other`, two maps of two arguments or more
-    /// that differ only in the letters they bind. A map of three or more
-    /// holds a map of one inside it, whose letters are renamed first with
-    /// the outer two kept (`class_alpha`), and carried up through the outer
-    /// map (`mpoeq3ia`); the outer two are then renamed (`map_of_two_renamed`).
+    /// that differ only in the letters they bind. What the rule binds is
+    /// renamed first with the outer two kept, and carried up through the
+    /// outer map (`mpoeq3ia`); the outer two are then renamed
+    /// (`map_of_two_renamed`). A map of three or more holds a map of one as
+    /// its rule (`class_alpha`), and a recursion's step a conditional, whose
+    /// first value, f′ of (f′)⁽ᵏ⁾, binds letters of its own (`rebound_proof`).
     fn map_of_several_renamed(
         &mut self,
         one: &Term,
@@ -75,10 +77,14 @@ impl<'a> Elaborator<'a> {
             put.insert(their, Term::var(mine));
         }
         let inner = theirs[4].substitute(&put);
-        if self.rpn(&inner) == self.rpn(&ours[4]) || ours[4].label() != Some("cmpt") {
+        if self.rpn(&inner) == self.rpn(&ours[4]) {
             return self.map_of_two_renamed(one, other);
         }
-        let Some(renamed) = self.class_alpha(&ours[4], &inner)? else {
+        let renamed = match ours[4].label() {
+            Some("cmpt") => self.class_alpha(&ours[4], &inner)?,
+            _ => self.rebound_proof(&ours[4], &inner)?.built(),
+        };
+        let Some(renamed) = renamed else {
             return Ok(None);
         };
         let mut kids = ours.to_vec();
@@ -115,7 +121,7 @@ impl<'a> Elaborator<'a> {
     /// rule with the first letter renamed stands between the two, and each
     /// renaming is shown of one letter. None where the maps differ in more,
     /// or keep a letter, which the lemma holds apart from the other.
-    fn map_of_two_renamed(
+    pub(super) fn map_of_two_renamed(
         &mut self,
         one: &Term,
         other: &Term,
@@ -183,11 +189,19 @@ impl<'a> Elaborator<'a> {
         if label == "cmpo" {
             return self.map_of_several_renamed(one, other);
         }
-        if lookup(rules::CLASS_BOUND, &label).is_some() {
+        if rules::binder(&label).is_some_and(|b| b.class) {
             // The renaming lemmas hold their two letters apart, so they are
             // asked only where the letters differ.
-            let letters = label != "cmpt"
-                || self.rpn(&one.children()[0]) != self.rpn(&other.children()[0]);
+            let letters = match rules::walked(&label) {
+                Some(b) => {
+                    self.rpn(&one.children()[b.letter])
+                        != self.rpn(&other.children()[b.letter])
+                }
+                None => true,
+            };
+            if !letters && label != "cmpt" {
+                return Ok(self.parts_renamed_under_one_letter(one, other)?.built());
+            }
             if letters && (label == "cmpt" || label == "crab") {
                 if let Some(p) = self.renamed_over_a_domain_apart(one, other)? {
                     return Ok(Some(p));

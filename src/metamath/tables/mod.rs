@@ -13,7 +13,7 @@ use std::collections::BTreeSet;
 use indexmap::IndexMap;
 use num_traits::{ToPrimitive, Zero};
 
-use super::calculators::Revalued;
+use super::calculators::{Respelling, Revalued};
 use super::field::{self, Value};
 use super::matcher::ChainLink;
 use super::provenance::{from_requires, rests_on_only, MEMBERSHIP};
@@ -103,6 +103,10 @@ pub enum Row {
     /// `mulcomd`, where the item's record says set.mm writes them so
     /// (`metamath-reads factors swapped`).
     Swapped,
+    /// Two values of a function the checker took as one, at a letter a term
+    /// around them binds: u(k + 1 − 1) and u(k) inside Σ(k = 1 to n)
+    /// (`Elaborator::closed_respelt`).
+    Respelt(Vec<Respelling>),
 }
 
 /// The maps each of two terms a walk carries one to the other may read as
@@ -113,6 +117,10 @@ pub enum Row {
 pub struct MapsRead {
     pub given: Vec<Rpn>,
     pub want: Vec<Rpn>,
+    /// The other rows the record has the two met by, walked inside a rule
+    /// once it is read: the + 0 of h(ξ) = ∏(ξ + 0 − i)ᵖ dropped
+    /// (`Row::Identity`), or a set's other form (`Row::OtherForm`).
+    pub met_by: Vec<Row>,
 }
 
 impl MapsRead {
@@ -121,6 +129,7 @@ impl MapsRead {
         MapsRead {
             given: self.want.clone(),
             want: self.given.clone(),
+            met_by: self.met_by.clone(),
         }
     }
 
@@ -426,7 +435,6 @@ pub(in crate::metamath) fn moved_letter(
         (Some("wral" | "wrex" | "crab"), 1) => &[2],
         (Some("cmpt"), 0) => &[1],
         (Some("csu" | "cprod"), 2) => &[0],
-        (Some("cdit"), 0) => &[1, 2],
         _ => &[],
     };
     let kids = term.children();

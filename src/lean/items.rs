@@ -6,7 +6,7 @@
 //! and `lake build` checks each mapped record against Mathlib, as a
 //! citation's test checks it against set.mm in the Metamath build.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::rc::Rc;
 use std::{iter, ptr};
 
@@ -14,26 +14,28 @@ use indexmap::IndexMap;
 use rustc_hash::FxBuildHasher;
 
 use super::doc::file::{Binder as Doc, DeclProof, Declaration};
-use super::expr::{LetterType, Writer, GENERAL};
+use super::expr::{FunctionTypes, LetterType, Writer, GENERAL};
 use super::names::{module_of, snake};
 use super::sets::set_type_in;
 use super::statement::{binders, Asked, Binder, MapDomain, StatedAt};
 use super::templates::Num;
+use crate::checker::record::SymbolRecursion;
 use crate::checker::{written, CheckedCorpus};
 use crate::citing::things::ThingTypes;
 use crate::citing::{finite, number_sets, Group, HypothesisAt, Want};
+use crate::corpus::define::{KindSaid, SlotKind, Thing};
 use crate::corpus::{Called, ItemKind, Record};
 use crate::formula::notation_id::NotationId;
 use crate::formula::symbol::Symbol;
 use crate::formula::{Binds, Node, Sort, Sorts, Whole};
 use crate::notations::{
-    ABSOLUTE_VALUE, ADDITIVE, APPLICATION, BICONDITIONAL, CARDINALITY,
-    COMMA_CONJUNCTION, CONDITIONAL, CONJUNCTION, DISJUNCTION, DIVIDED, EMPTY_SET,
-    EQUALITY, FINITE, FLOOR, FOR_ALL, FUNCTIONS_FROM, FUNCTION_TYPE, IMPLICATION,
-    INCIDENT, INTEGER_RANGE, INTEGRAL, JOINS, LISTED_FOUR, LISTED_THREE, LISTED_TWO,
+    ABSOLUTE_VALUE, ADDITIVE, APPLICATION, BICONDITIONAL, CARDINALITY, CLOSED_INTERVAL,
+    COMMA_CONJUNCTION, CONDITIONAL, CONJUNCTION, DISJUNCTION, DIVIDED, DOMAIN,
+    EMPTY_SET, EQUALITY, FINITE, FLOOR, FOR_ALL, FUNCTIONS_FROM, FUNCTION_TYPE,
+    IMPLICATION, INCIDENT, INTEGER_RANGE, JOINS, LISTED_FOUR, LISTED_THREE, LISTED_TWO,
     LOGICAL_NOT, MEMBERSHIP, MULTIPLICATIVE, NAME, NUMBER_SYSTEMS, NUMERAL, ONE_TO_ONE,
-    ONE_TO_ONE_ONTO, ONTO, ORDER, PERMUTATIONS, POWER, POWERSET, PRODUCT, PRODUCT_OVER,
-    SET_OPERATIONS, SINGLETON, SUBSET, SUM, SUM_OVER, SUPERSCRIPT, THERE_ARE,
+    ONE_TO_ONE_ONTO, ONTO, OPEN_INTERVAL, ORDER, PERMUTATIONS, POWER, POWERSET,
+    PRODUCT, PRODUCT_OVER, SET_OPERATIONS, SINGLETON, SUBSET, SUM, SUM_OVER, THERE_ARE,
     THERE_ARE_TWO, THERE_IS, UNARY_MINUS,
 };
 use crate::notations::{
@@ -60,10 +62,6 @@ pub struct Sentence {
     /// sentences joined, the fields that take this one, `["2", "1"]` for
     /// `.2.1`.
     pub part: Vec<&'static str>,
-    /// The arithmetic the page writes in the whole of the declaration's
-    /// statement, what it asks included, which the gate's read-back
-    /// compares with what Lean elaborated (`readback`).
-    pub arithmetic: BTreeMap<String, usize>,
     /// What its general letters range over; None where it has none.
     pub general: Option<General>,
     /// The domain each of its maps is on, by the map's letter: the X of `f
@@ -139,7 +137,6 @@ const ALGEBRAIC: &[NotationId] = &[
     ADDITIVE,
     MULTIPLICATIVE,
     POWER,
-    SUPERSCRIPT,
     UNARY_MINUS,
     EQUALITY,
     ORDER,
@@ -407,6 +404,232 @@ fn general_kind(
     })
 }
 
+/// What a phrase's definition record says of its slots, which
+/// `slot_binder` reads.
+struct SlotSaid<'r> {
+    record: &'r Record,
+    /// The sorts the checker read the record's lines to give its letters.
+    sorts: Option<&'r Sorts>,
+    /// The set each condition of the define's `for` part puts its slot in,
+    /// ℝ of `h ∈ ℝ` (`LibraryReading::slot_sets`).
+    sets: Option<&'r IndexMap<String, Node>>,
+    /// The item's sentences, which may take a function slot's domain, `x ∈
+    /// the domain of f`.
+    said: &'r [&'r Node],
+    /// Whether the item compares numbers by order or integrates over
+    /// reals, which puts a function of numbers among the reals.
+    ordered: bool,
+    /// Each symbol a define gives by recursion, by its notation's name
+    /// (`LibraryReading::symbol_recursions`): f⁽ⁿ⁾ is a function of the
+    /// type of the f in its slot.
+    symbols: &'r IndexMap<String, SymbolRecursion>,
+}
+
+/// The Lean binder of a slot of a phrase's define, and of the set beside it
+/// where it has one.
+struct SlotBinder {
+    ty: LetterType,
+    /// The numbers of the function's companion domain set, `(D_f : Set
+    /// ℝ)`, where the slot has one (`domain_sets`).
+    domain: Option<Num>,
+    /// The page's ℕ or ℕ₀ its `for` part puts it in, where it does: the
+    /// slot is an integer, with its order beside it, `0 ≤ n`, as a
+    /// theorem's letter of either is (`Writer::introduce`).
+    whole: Option<super::expr::System>,
+}
+
+/// A slot of a phrase's define its `for` part puts in ℕ or ℕ₀
+/// (`SlotBinder::whole`).
+struct WholeSlot {
+    name: String,
+    system: super::expr::System,
+}
+
+impl WholeSlot {
+    /// The slot's order beside its integer, `(hn : 0 ≤ n)`, as a theorem's
+    /// `let n ∈ ℕ₀` states it (`statement::binders`). No line of the record
+    /// states it: the `for` part is no hypothesis the groups ask.
+    fn order_fact(&self) -> Route<Binder> {
+        let Some(order) = self.system.order() else {
+            return Route::no("an order of a slot in no whole numbers");
+        };
+        let name = super::names::letter(&self.name);
+        let int = super::doc::LeanType::Num(Num::Int);
+        super::expr::relation_of(
+            order,
+            super::expr::Printed::numeral("0", int.clone()),
+            super::expr::Printed::letter(name.clone(), int),
+        )
+        .map(|says| Binder::Fact {
+            name: format!("h{name}"),
+            says,
+            at: None,
+        })
+    }
+}
+
+/// The Lean binder a slot of a phrase's define takes, from what the record
+/// says of it, in this order:
+/// - a function its `for` or `where` part says it is: `f a function from
+///   reals to reals` is `f : ℝ → ℝ`; `a is a function from numbers to
+///   numbers` takes and gives reals where the item orders numbers, as its
+///   sets of numbers do, and complex numbers where it does not;
+/// - a function of numbers its sorts make it, typed as `numbers` is, the
+///   f of `x ∈ the domain of f` alone, whose values nothing sorts, as well;
+/// - a number its `for` part puts in ℤ, ℚ, ℝ or ℂ, `h ∈ ℝ`, of that type,
+///   which holds the membership whole (`whole_type`); one it puts in ℕ or
+///   ℕ₀, `n ∈ ℕ₀`, an integer with its order beside it.
+///
+/// A function's Lean type is total, so one whose domain the item's
+/// sentences take, `the domain of f`, has a set of the numbers it takes
+/// beside it, which stands for that domain.
+///
+/// None where the record says none of these, and the slot is typed as any
+/// other letter of an item is.
+fn slot_binder(said: &SlotSaid<'_>, slot: &str) -> Option<SlotBinder> {
+    let numbers = match said.ordered {
+        true => Num::Real,
+        false => Num::Complex,
+    };
+    let num_of = |thing: Thing| match thing {
+        Thing::Reals => Some(Num::Real),
+        Thing::Numbers => Some(numbers),
+        Thing::Points => None,
+    };
+    // The slot's domain is named by `the domain of f`, and by a symbol given
+    // by recursion with f in its slot, f⁽ᵏ⁾, whose Lean function takes the
+    // domain of the function in its slot (`lean::theorem::symbols`).
+    let domain_named = said.said.iter().flat_map(|n| n.walk()).any(|n| {
+        let names_domain = n.notation() == DOMAIN
+            || said.symbols.contains_key(n.notation_name().as_ref());
+        names_domain
+            && n.children()
+                .first()
+                .is_some_and(|g| g.is_name() && *g.text() == *slot)
+    });
+    let function = |from: Num, to: Num| SlotBinder {
+        ty: LetterType::function(from, to),
+        domain: domain_named.then_some(from),
+        whole: None,
+    };
+    let kind = said.record.slot_kinds.iter().find(|k| k.slot == slot);
+    if let Some(SlotKind {
+        kind: KindSaid::Function { from, to },
+        ..
+    }) = kind
+    {
+        return Some(function(num_of(*from)?, num_of(*to)?));
+    }
+    let of_function = |s: &Sort| {
+        matches!(s.full(), Some(Whole::Function(from, to))
+            if matches!(**from, Whole::Number)
+                && matches!(**to, Whole::Number | Whole::Open))
+    };
+    if said
+        .sorts
+        .and_then(|s| s.get(slot))
+        .is_some_and(of_function)
+    {
+        return Some(function(numbers, numbers));
+    }
+    let set = said.sets.and_then(|s| s.get(slot))?;
+    // A slot in the domain of a function is a number of the type the
+    // function takes: c of `c ∈ the domain of f⁽ⁿ⁾`, of f a function from
+    // reals to reals, is a real.
+    if let (DOMAIN, [g]) = (set.notation(), set.children()) {
+        let function = match said.symbols.get(g.notation_name().as_ref()) {
+            Some(_) => g.children().first()?,
+            None => g,
+        };
+        if !function.is_name() || *function.text() == *slot {
+            return None;
+        }
+        let FunctionTypes { from, .. } =
+            slot_binder(said, &function.text())?.ty.of_one()?;
+        return Some(SlotBinder {
+            ty: LetterType::Number(from),
+            domain: None,
+            whole: None,
+        });
+    }
+    let system = super::expr::system_of(set)?;
+    Some(SlotBinder {
+        ty: LetterType::Number(super::expr::letter_type(system)),
+        domain: None,
+        whole: system.order().map(|_| system),
+    })
+}
+
+/// The Lean type of slot `slot` of the phrase define whose record is
+/// `record`, read from the whole record as an item of it types the slot
+/// (`slot_binder`): what a define's other Lean declarations, a symbol's
+/// function among them, take the slot as. None where the record says
+/// nothing of it, or where the slot has an order beside it, which such a
+/// declaration does not take. A function slot's companion domain set is
+/// the declaration's own to give, as a symbol's function takes one
+/// (`lean::theorem::symbols`).
+pub fn slot_type(
+    checked: &CheckedCorpus,
+    record: &Record,
+    slot: &str,
+) -> Option<LetterType> {
+    let full = format!("{}/{}", record.module(), record.name);
+    // What the record's groups ask and give, each phrase written out as its
+    // meaning, as its item reads them (`item`).
+    let phrases =
+        written::library_phrases(&checked.corpus.records, &checked.library.groups);
+    let graph = written::graph_letters(&record.hypotheses, &record.path);
+    let groups: Vec<Group> = checked
+        .library
+        .groups
+        .get(&full)
+        .and_then(Option::as_ref)?
+        .iter()
+        .map(|g| {
+            written::group_written(
+                g,
+                &phrases,
+                &checked.grammar,
+                graph.as_ref(),
+                checked
+                    .library
+                    .function_types
+                    .get(&full)
+                    .map_or(&[][..], Vec::as_slice),
+            )
+        })
+        .collect();
+    let said: Vec<&Node> = groups
+        .iter()
+        .flat_map(|g| g.asked().chain(g.gives.iter()))
+        .collect();
+    let said = said.as_slice();
+    let sorts = checked
+        .corpus
+        .records
+        .iter()
+        .position(|r| ptr::eq(r, record))
+        .and_then(|i| checked.library.record_sorts.get(&i));
+    let ordered = said
+        .iter()
+        .flat_map(|n| n.walk())
+        .any(|n| n.notation() == ORDER);
+    let said_of = SlotSaid {
+        record,
+        sorts,
+        sets: checked.library.slot_sets.get(&full),
+        said,
+        ordered,
+        symbols: &checked.library.symbol_recursions,
+    };
+    match slot_binder(&said_of, slot)? {
+        SlotBinder {
+            ty, whole: None, ..
+        } => Some(ty),
+        SlotBinder { .. } => None,
+    }
+}
+
 /// The letter of a line `f : D → X` from a set of numbers into a set of
 /// things, and its map type; None for any other line, or a letter already
 /// typed.
@@ -624,7 +847,15 @@ fn free_letters(
                 .map(|e| e.text().to_string())
         })
         .collect();
-    let mut fixed = BTreeSet::new();
+    // An interval's ends are real, as `sets` writes them.
+    let mut fixed: BTreeSet<String> = stated
+        .iter()
+        .flat_map(|n| n.walk())
+        .filter(|n| matches!(n.notation(), CLOSED_INTERVAL | OPEN_INTERVAL))
+        .flat_map(|n| n.children().to_vec())
+        .filter(|end| end.is_name())
+        .map(|end| end.text().to_string())
+        .collect();
     for n in stated.iter().flat_map(|n| n.walk()) {
         let Route::Built(t) = w.template(&n) else {
             continue;
@@ -637,6 +868,17 @@ fn free_letters(
             }
         }
     }
+    // A letter the statement itself puts in ℝ, the x of "x is irrational
+    // means x ∈ ℝ and x ∉ ℚ", is held there as a notation's ℝ slot holds
+    // it: a general field has no ℝ inside it to say the membership in.
+    fixed.extend(
+        stated
+            .iter()
+            .flat_map(|n| n.walk())
+            .filter_map(|n| super::statement::introduces(&n))
+            .filter(|(_, s)| super::expr::letter_type(*s) == Num::Real)
+            .map(|(letter, _)| letter),
+    );
     let introduced: Vec<String> = group
         .asked()
         .chain(functions)
@@ -644,7 +886,6 @@ fn free_letters(
             super::statement::range_letter(n)
                 .or_else(|| function_gives(w, n).map(|(l, _)| l))
                 .or_else(|| super::statement::introduces(n).map(|(l, _)| l))
-                .or_else(|| super::statement::introduces_polynomial(n))
         })
         .collect();
     group
@@ -777,14 +1018,18 @@ pub fn prefix(record: &Record) -> &'static str {
 /// The module that holds a record's items: `Parley.Items.Stdlib.Divisibility`
 /// for the records of `corpus/stdlib/divisibility.records`.
 pub fn items_module(record: &Record) -> String {
-    module_of(&format!("items/{}", record.module()))
+    items_module_of(record.module())
+}
+
+/// The Lean module holding the items of the records of a module of the
+/// library, `Parley.Items.Tests.…`.
+pub fn items_module_of(module: &str) -> String {
+    module_of(&format!("items/{module}"))
 }
 
 /// The record of an item, by its full name.
-pub fn record_of<'c>(checked: &'c CheckedCorpus, full: &str) -> Option<&'c Record> {
-    checked
-        .corpus
-        .records
+pub fn record_of<'c>(records: &'c [Record], full: &str) -> Option<&'c Record> {
+    records
         .iter()
         .find(|r| format!("{}/{}", r.module(), r.name) == full)
 }
@@ -859,6 +1104,58 @@ fn shaped_letters(said: &[Want]) -> Vec<ShapedLetter> {
         .collect()
 }
 
+/// A function slot of a phrase's define that `slot_binder` gives a
+/// companion domain set, with the numbers the set holds.
+struct UntypedFunction {
+    name: String,
+    num: Num,
+}
+
+/// The set a define's function takes for its domain where no line types
+/// it, `(D_f : Set ℝ)` beside `(f : ℝ → ℝ)`: the Lean function is total,
+/// and the meaning speaks of the points f is defined at.
+struct DomainSet {
+    /// The function's letter on the page.
+    function: String,
+    /// The set's Lean name.
+    name: String,
+    ty: LetterType,
+}
+
+/// A set of its own for each function `slot_binder` gives one, held as
+/// that function's domain in `w`, so that `the domain of f` is the set. Its
+/// name is `D_` and the function's, primed until no letter of the item has
+/// it.
+fn domain_sets(
+    w: &mut Writer,
+    untyped: &[UntypedFunction],
+    free: &[FreeLetter],
+) -> Vec<DomainSet> {
+    let mut out: Vec<DomainSet> = Vec::new();
+    for f in untyped {
+        let taken = |name: &str| {
+            free.iter().any(|l| super::names::letter(&l.name) == name)
+                || w.letters.keys().any(|l| super::names::letter(l) == name)
+                || out.iter().any(|d| d.name == name)
+        };
+        let mut name = format!("D_{}", super::names::letter(&f.name));
+        while taken(&name) {
+            name.push('\'');
+        }
+        let ty = LetterType::Set(super::expr::Members::Numbers(f.num));
+        w.domains.insert(
+            f.name.clone(),
+            super::expr::Printed::letter(name.clone(), ty.lean_type()),
+        );
+        out.push(DomainSet {
+            function: f.name.clone(),
+            name,
+            ty,
+        });
+    }
+    out
+}
+
 pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<Item> {
     let full = format!("{}/{}", record.module(), record.name);
     let Some(Some(groups)) = checked.library.groups.get(&full) else {
@@ -878,7 +1175,19 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
     let graph = written::graph_letters(&record.hypotheses, &record.path);
     let groups: Vec<Group> = groups
         .iter()
-        .map(|g| written::group_written(g, &phrases, writer.grammar, graph.as_ref()))
+        .map(|g| {
+            written::group_written(
+                g,
+                &phrases,
+                writer.grammar,
+                graph.as_ref(),
+                checked
+                    .library
+                    .function_types
+                    .get(&full)
+                    .map_or(&[][..], Vec::as_slice),
+            )
+        })
         .collect();
     for (gi, group) in groups.iter().enumerate() {
         // What the checker read the group's lines to say of its terms
@@ -892,6 +1201,8 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                 writer.templates,
                 writer.ctx,
                 writer.targets,
+                writer.commuting,
+                writer.symbols,
             );
             for g in &groups_let {
                 w.letters.insert(g.group.clone(), LetterType::Group);
@@ -1001,13 +1312,13 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                 }
             }
             // Any other set of numbers is of reals where the item compares
-            // numbers by order or integrates over reals, and of complex
+            // numbers by order, and of complex
             // numbers where it does neither, as its number letters are
             // (`free_letters`).
             let ordered = said
                 .iter()
                 .flat_map(|n| n.walk())
-                .any(|n| n.notation() == ORDER || n.notation() == INTEGRAL);
+                .any(|n| n.notation() == ORDER);
             let of_numbers = |s: &Sort| {
                 matches!(s.full(), Some(Whole::Set(m))
                     if matches!(**m, Whole::Number))
@@ -1043,37 +1354,49 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                 w.letters.insert(name.clone(), ty.clone());
                 sets.push((name, ty));
             }
-            // A phrase's function of numbers no line types, the a of its
-            // `where a is a function from numbers to numbers`: of reals
-            // where the item orders numbers, as its sets of numbers are, and
-            // of complex numbers where it does not.
-            let of_function = |s: &Sort| {
-                matches!(s.full(), Some(Whole::Function(from, to))
-                    if matches!(**from, Whole::Number)
-                        && matches!(**to, Whole::Number))
-            };
+            // Each slot of a phrase's define, typed by what the record says
+            // of it, and a function's companion domain set beside it
+            // (`slot_binder`).
             let typed_by_line = |name: &str| {
                 functions.iter().chain(said.iter().copied()).any(|n| {
                     n.notation() == FUNCTION_TYPE
                         && n.children().first().is_some_and(|f| *f.text() == *name)
                 })
             };
+            let mut untyped: Vec<UntypedFunction> = Vec::new();
+            let mut whole_slots: Vec<WholeSlot> = Vec::new();
             for f in free.iter().filter(|_| record.phrase.is_some()) {
-                let sorted = sorts.and_then(|s| s.get(f.name.as_str()));
-                if w.letters.contains_key(&f.name)
-                    || !sorted.is_some_and(of_function)
-                    || typed_by_line(&f.name)
-                {
+                if w.letters.contains_key(&f.name) || typed_by_line(&f.name) {
                     continue;
                 }
-                let num = match ordered {
-                    true => Num::Real,
-                    false => Num::Complex,
+                let said_of = SlotSaid {
+                    record,
+                    sorts,
+                    sets: checked.library.slot_sets.get(&full),
+                    said: &said,
+                    ordered,
+                    symbols: &checked.library.symbol_recursions,
                 };
-                let ty = LetterType::function(num, num);
-                w.letters.insert(f.name.clone(), ty.clone());
-                sets.push((f.name.clone(), ty));
+                let Some(binder) = slot_binder(&said_of, &f.name) else {
+                    continue;
+                };
+                w.letters.insert(f.name.clone(), binder.ty.clone());
+                if let Some(system) = binder.whole {
+                    w.introduce(&f.name, system);
+                    whole_slots.push(WholeSlot {
+                        name: f.name.clone(),
+                        system,
+                    });
+                }
+                sets.push((f.name.clone(), binder.ty));
+                if let Some(num) = binder.domain {
+                    untyped.push(UntypedFunction {
+                        name: f.name.clone(),
+                        num,
+                    });
+                }
             }
+            let domain_sets = domain_sets(&mut w, &untyped, &free);
             let listed = |n: &Node| {
                 matches!(
                     n.notation(),
@@ -1290,6 +1613,20 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     ty: ty.clone(),
                     general,
                 });
+                for s in whole_slots.iter().filter(|s| s.name == *name) {
+                    match s.order_fact() {
+                        Route::Built(fact) => statements.push(fact),
+                        Route::Declined(d) => return Route::Declined(d),
+                    }
+                }
+                for d in domain_sets.iter().filter(|d| d.function == *name) {
+                    statements.push(Binder::Letter {
+                        name: d.name.clone(),
+                        page: d.name.clone(),
+                        ty: d.ty.clone(),
+                        general: false,
+                    });
+                }
             }
             // A graph the item lets is the function sending each edge to its
             // ends, after its vertices and edges, which it is a graph on
@@ -1410,9 +1747,6 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                 Route::Built(b) => statements.into_iter().chain(b).collect(),
                 Route::Declined(d) => return Route::Declined(d),
             };
-            // The types written as a guard beside the function, which the
-            // statement's arithmetic counts.
-            let mut guarded: Vec<Node> = Vec::new();
             for typed in maps {
                 let [f, from, to] = typed.tree.children() else {
                     continue;
@@ -1453,7 +1787,6 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     at: Some(StatedAt::Hypothesis(typed.at)),
                 });
                 w.domains.insert(f.text().to_string(), a);
-                guarded.push(typed.tree.clone());
             }
             let prop = match w.formula(says) {
                 Route::Built(p) => p,
@@ -1473,20 +1806,12 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
             } else {
                 format!("{base}_{}", sentences.len() + 1)
             };
-            // What the statement writes: the group's facts, each map's guard,
-            // and a map into a set of matrices, whose line is its fact.
-            let mut stated: Vec<Node> = group.asked().cloned().collect();
-            stated.extend(guarded);
-            stated.extend(into_matrices.iter().map(|t| t.tree.clone()));
-            stated.push(says.clone());
-            let arithmetic = super::readback::page_arithmetic(&w, &stated);
             sentences.push(Sentence {
                 decl: format!("{module}.{name}"),
                 binders,
                 says: says.clone(),
                 prop,
                 part: Vec::new(),
-                arithmetic,
                 general: kind,
                 domains: w.domains.clone(),
             });

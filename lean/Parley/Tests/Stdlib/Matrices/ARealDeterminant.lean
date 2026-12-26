@@ -2,6 +2,7 @@ module
 
 public import Functions
 public import Matrices
+public import Sums
 public import Batteries.Util.ExtendedBinder
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
@@ -40,7 +41,7 @@ public section
 namespace Parley.Tests.Stdlib.Matrices.ARealDeterminant
 
 theorem a_real_determinant (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) :
-    Matrix.det A = (∑ᶠ σ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) n : Set ℤ)), ((LeanBridges.Functions.sgn σ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) n, (LeanBridges.Matrices.entry A x (LeanBridges.Functions.valueOf σ x) : ℝ)) : ℝ)) := by
+    Matrix.det A = (∑ᶠ σ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) n : Set ℤ)), ((LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) n : Set ℤ) σ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) n, (LeanBridges.Matrices.entry A x (σ x) : ℝ)) : ℝ)) := by
   -- 1. def:determinant
   exact (Parley.Items.Stdlib.Matrices.def_determinant (n := n) hH1 (A := A))
 

@@ -1,6 +1,7 @@
 import definition         stdlib/sets/union
 import definition         stdlib/sets/intersection
 import definition         stdlib/sets/set-builder
+import definition         stdlib/divisibility/even
 import definition         stdlib/sets/powerset
 import definition         stdlib/sets/pair
 import definition         stdlib/sets/singleton

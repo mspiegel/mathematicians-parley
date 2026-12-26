@@ -10,7 +10,7 @@ use super::*;
 use crate::citing::conjuncts_in;
 use crate::formula::page;
 use crate::matching::Meeting;
-use crate::notations::{INTEGER_RANGE, MEMBERSHIP, MOD, NUMBER_SYSTEMS};
+use crate::notations::{CONJUNCTION, INTEGER_RANGE, MEMBERSHIP, MOD, NUMBER_SYSTEMS};
 use crate::rules::System;
 
 /// The child indices that lead from `node` to a part of the shape of `part`,
@@ -129,9 +129,16 @@ pub(super) struct Restated {
 
 /// How many parts a sentence holds, as the checker counts them
 /// (`citing::conjuncts_in`): each "and" in it taken apart, and a chain of
-/// equations into its links.
+/// equations into its links. An "and" a phrase's meaning writes is one
+/// part (`Writer::page_and_sides`), as the checker read the page.
 pub(super) fn conjunct_count(node: &Node, w: &Writer) -> usize {
-    conjuncts_in(node, w.ctx, w.grammar).len()
+    match w.page_and_sides(node) {
+        Some(AndSides { left, right }) => {
+            conjunct_count(left, w) + conjunct_count(right, w)
+        }
+        None if w.and_sides(node).is_some() => 1,
+        None => conjuncts_in(node, w.ctx, w.grammar).len(),
+    }
 }
 
 /// A proof of a claim said "for all", made of a proof of its body: the
@@ -343,14 +350,67 @@ pub(super) struct NonNegative {
     pub(super) proof: Printed,
 }
 
-/// The parts of what a "there is" says of its letters, as Lean states the
-/// "there is", `statement`: each letter it binds taken off with its guard,
-/// in order, and given the name the obtain gives it, `obtained`, and what is
-/// said of them taken apart at `∧`. Empty where `statement` binds no letter.
-pub(super) fn lean_body_parts(
+/// What a "there is" says of its letters, as Lean states it.
+pub(super) struct StatedBody<'n> {
+    /// It whole, grouped as Lean groups it.
+    whole: Printed,
+    /// The page's tree of it.
+    page: &'n Node,
+    /// It taken apart at `∧` where `page` is an "and" the page writes
+    /// (`parts_along`).
+    pub(super) parts: Vec<Printed>,
+}
+
+impl StatedBody<'_> {
+    /// The `count` parts from `from` on as Lean's pattern gives them to one
+    /// name, the "and" that holds those and no other. None where none does.
+    pub(super) fn spanning(
+        &self,
+        from: usize,
+        count: usize,
+        w: &Writer,
+    ) -> Option<Printed> {
+        fn within(
+            term: &Printed,
+            node: Option<&Node>,
+            from: usize,
+            count: usize,
+            w: &Writer,
+        ) -> Option<Printed> {
+            let held = |t: &Printed, n: Option<&Node>| match n {
+                Some(n) => parts_along(t, n, w).len(),
+                None => conjoined_parts(t).len(),
+            };
+            if from == 0 && count == held(term, node) {
+                return Some(bare_term(term).clone());
+            }
+            let AndSides { left, right } = and_sides(term)?;
+            let (left_node, right_node) = match node.map(|n| (n, w.page_and_sides(n))) {
+                Some((_, Some(page))) => (Some(page.left), Some(page.right)),
+                Some((n, None)) if w.and_sides(n).is_some() => return None,
+                _ => (None, None),
+            };
+            let before = held(&left, left_node);
+            match from >= before {
+                true => within(&right, right_node, from - before, count, w),
+                false => within(&left, left_node, from, count, w),
+            }
+        }
+        within(&self.whole, Some(self.page), from, count, w)
+    }
+}
+
+/// What a "there is" says of its letters, as Lean states the "there is",
+/// `statement`: each letter it binds taken off with its guard, in order,
+/// and given the name the obtain gives it, `obtained`. `said` is the page's
+/// tree of it. None where `statement` binds no letter, or more than the
+/// obtain names.
+pub(super) fn stated_body<'n>(
     statement: &Printed,
     obtained: &[String],
-) -> Vec<Printed> {
+    said: &'n Node,
+    w: &Writer,
+) -> Option<StatedBody<'n>> {
     fn unbracketed(t: &Printed) -> &Printed {
         match &t.kind {
             TermKind::Paren(inner) => unbracketed(inner),
@@ -367,9 +427,7 @@ pub(super) fn lean_body_parts(
         ..
     } = &unbracketed(at).kind
     {
-        let Some(name) = obtained.get(given.len()) else {
-            return Vec::new();
-        };
+        let name = obtained.get(given.len())?;
         given.insert(
             letter.clone(),
             Printed::letter(super::super::names::letter(name), letter_ty.clone()),
@@ -377,12 +435,35 @@ pub(super) fn lean_body_parts(
         at = body;
     }
     if given.is_empty() {
-        return Vec::new();
+        return None;
     }
-    conjoined_parts(at)
-        .iter()
-        .map(|p| p.substituted(&given))
-        .collect()
+    let whole = at.substituted(&given);
+    Some(StatedBody {
+        parts: parts_along(&whole, said, w),
+        whole,
+        page: said,
+    })
+}
+
+/// The parts of `term` taken apart where `node`, the page's tree of it,
+/// is an "and" the page writes: an "and" a phrase's meaning writes, `True ∧
+/// ¬ 2 ∣ m` of m is odd, stays one part, as the checker counted it.
+pub(super) fn parts_along(term: &Printed, node: &Node, w: &Writer) -> Vec<Printed> {
+    match (w.page_and_sides(node), and_sides(term)) {
+        (Some(page), Some(lean)) => {
+            let mut out = parts_along(&lean.left, page.left, w);
+            out.extend(parts_along(&lean.right, page.right, w));
+            out
+        }
+        (None, Some(_)) if w.and_sides(node).is_some() => {
+            let mut t = term;
+            while let TermKind::Paren(inner) = &t.kind {
+                t = inner;
+            }
+            vec![t.clone()]
+        }
+        _ => conjoined_parts(term),
+    }
 }
 
 /// The parts of a statement Lean joins by "and", in order, each without
@@ -427,6 +508,48 @@ pub(super) fn conjunct_path(term: &Printed, k: usize) -> Option<Vec<&'static str
         }
         None => (k == 0).then(Vec::new),
     }
+}
+
+/// A part of an "and" the page writes, as Lean states it.
+pub(super) struct PartSaid {
+    /// The projections that take it from a proof of the whole.
+    pub(super) path: Vec<&'static str>,
+    /// Its place in the page's "and".
+    pub(super) at: Vec<usize>,
+    pub(super) says: Printed,
+}
+
+/// How many parts the page joins by "and" in `page`: one where it is none.
+pub(super) fn parts_joined(page: &Node) -> usize {
+    match (page.notation(), page.children()) {
+        (CONJUNCTION, [left, right]) => parts_joined(left) + parts_joined(right),
+        _ => 1,
+    }
+}
+
+/// Part `k` of the parts the page joins by "and" in `page`, which Lean
+/// states as `term`: divided where the page's "and"s stand and nowhere else,
+/// as Lean writes one part of the page as an "and" of its own, "σ : A → A is
+/// one-to-one" as what σ maps and that it is injective. None where `term` is
+/// no "and" where the page writes one.
+pub(super) fn part_said(page: &Node, term: &Printed, k: usize) -> Option<PartSaid> {
+    let (CONJUNCTION, [left, right]) = (page.notation(), page.children()) else {
+        return (k == 0).then(|| PartSaid {
+            path: Vec::new(),
+            at: Vec::new(),
+            says: bare_term(term).clone(),
+        });
+    };
+    let sides = and_sides(term)?;
+    let before = parts_joined(left);
+    let (side, field, page, said, at) = match k < before {
+        true => (0, "1", left, sides.left, k),
+        false => (1, "2", right, sides.right, k - before),
+    };
+    let mut part = part_said(page, &said, at)?;
+    part.path.insert(0, field);
+    part.at.insert(0, side);
+    Some(part)
 }
 
 /// A set as Lean writes it, with the proof that it is finite
@@ -493,6 +616,15 @@ pub(super) struct Conversion<'a> {
 /// `Set.Finite.cast_ncard_eq (p : S.Finite)`: a finite set's count as a
 /// natural number, cast to ℕ∞, is its count in ℕ∞.
 pub(super) fn cast_ncard_eq(ShownFinite { set, proof }: &ShownFinite) -> Printed {
+    // ∅ in a place that gives its type, whose proof is told no other.
+    if set.text() == "∅" {
+        return Printed::applied(
+            "Set.Finite.cast_ncard_eq",
+            super::super::doc::Source::Mathlib,
+            vec![t::bracket(proof.clone())],
+            super::super::doc::LeanType::Prop,
+        );
+    }
     // Told its type, `({a} : Set α)`, as the count writes it.
     let typed = match &set.ty {
         Some(ty) => Printed::cast(set.clone(), ty.clone()),
@@ -511,6 +643,38 @@ pub(super) fn cast_ncard_eq(ShownFinite { set, proof }: &ShownFinite) -> Printed
         vec![t::bracket(ascribed(proof.clone(), says))],
         super::super::doc::LeanType::Prop,
     )
+}
+
+/// The rules that take a finite set's count in ℕ∞ to its count in ℕ
+/// (`cast_ncard_eq`); of ∅ both counts to 0, since the page's one ∅ may be
+/// two in Lean, a set of functions in one place and of numbers in another.
+pub(super) fn count_rules(finite: &ShownFinite) -> Vec<doc::Rule> {
+    if finite.set.text() == "∅" {
+        return ["Set.encard_empty", "Set.ncard_empty"]
+            .map(|l| t::forwards(t::lemma(l)))
+            .to_vec();
+    }
+    vec![t::backwards(cast_ncard_eq(finite))]
+}
+
+/// `parley_zpow_toNat (n := e) (h := q)`: the rule writing an integer power
+/// to an exponent at least 0 as the natural power, `a ^ e.toNat`.
+pub(super) fn natural_power(exponent: &NonNegative) -> doc::Rule {
+    let named = |name: &str, value: &Printed| Arg::Named {
+        name: name.to_string(),
+        value: value.clone(),
+    };
+    t::forwards(Printed {
+        kind: TermKind::App {
+            head: Box::new(t::bridge_lemma(
+                "parley_zpow_toNat",
+                BridgeModule::PowerTactics,
+            )),
+            args: vec![named("n", &exponent.exponent), named("h", &exponent.proof)],
+            explicit: false,
+        },
+        ty: Some(LeanType::Prop),
+    })
 }
 
 /// A citation whose item writes a term in one form and the claim in the
@@ -534,28 +698,7 @@ pub(super) fn forms_converted(
         identities,
         numeral_to_nat,
     } = c;
-    let powers = whole.iter().map(|w| {
-        t::forwards(Printed {
-            kind: super::super::doc::TermKind::App {
-                head: Box::new(t::bridge_lemma(
-                    "parley_zpow_toNat",
-                    BridgeModule::PowerTactics,
-                )),
-                args: vec![
-                    super::super::doc::Arg::Named {
-                        name: "n".to_string(),
-                        value: w.exponent.clone(),
-                    },
-                    super::super::doc::Arg::Named {
-                        name: "h".to_string(),
-                        value: w.proof.clone(),
-                    },
-                ],
-                explicit: false,
-            },
-            ty: Some(super::super::doc::LeanType::Prop),
-        })
-    });
+    let powers = whole.iter().map(natural_power);
     let rules = finite
         .iter()
         .map(|shown| t::backwards(cast_ncard_eq(shown)))
@@ -706,6 +849,13 @@ pub(super) fn things_of_type(ty: &super::super::doc::LeanType) -> Vec<usize> {
 
 /// `show s by t`: a term saying s, proved by t.
 pub(super) fn shown(says: Printed, proof: super::super::doc::Proof) -> Printed {
+    // `show s by exact t`: Lean's `show` takes a proof after "by".
+    let proof = match proof {
+        super::super::doc::Proof::Term(t) => {
+            super::super::doc::Proof::By(Tactic::Exact(t))
+        }
+        by => by,
+    };
     Printed::of(
         super::super::doc::TermKind::Show {
             says: Box::new(says),

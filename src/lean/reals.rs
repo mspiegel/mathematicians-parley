@@ -319,6 +319,8 @@ enum Kind {
     Trig(Trig),
     /// A power to a whole number below 0.
     Power,
+    /// n! of a whole number.
+    Factorial,
 }
 
 impl<'a> Work<'a> {
@@ -438,6 +440,13 @@ impl<'a> Work<'a> {
             Kind::Exp => self.exp_law(node),
             Kind::Trig(f) => self.trig_law(node, f),
             Kind::Power => self.power_law(node, &value),
+            Kind::Factorial => Route::Built(Law {
+                tactics: vec![t::call(
+                    "norm_num",
+                    vec![t::rules(vec![t::lemma("Nat.factorial")])],
+                )],
+                leaves: self.real_term(&value),
+            }),
         };
         let Law { tactics, leaves } = match law {
             Route::Built(l) => l,
@@ -2154,6 +2163,9 @@ fn kind_of(term: &Term) -> Option<Kind> {
     }
     if surds::applies(term, "ce") {
         return Some(Kind::Exp);
+    }
+    if surds::applies(term, "cfa") {
+        return Some(Kind::Factorial);
     }
     if let Some(f) = Trig::of(term) {
         return Some(Kind::Trig(f));

@@ -4,7 +4,6 @@ public import Functions
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Int.Order.Basic
-public import Mathlib.Data.Set.CoeSort
 public import Mathlib.Data.Set.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.Defs
@@ -25,7 +24,7 @@ public section
 
 namespace Parley.Tests.Stdlib.Matrices.ARealSign
 
-theorem a_real_sign (n : ℤ) (hH1 : 0 ≤ n) (σ : ↥((Set.Icc (1 : ℤ) n : Set ℤ)) → ℤ) (hH2 : σ ∈ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) n : Set ℤ)) :
+theorem a_real_sign (n : ℤ) (hH1 : 0 ≤ n) (σ : ℤ → ℤ) (hH2 : σ ∈ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) n : Set ℤ)) :
     True := by
   -- 1. mun:sign, from H2
   exact trivial

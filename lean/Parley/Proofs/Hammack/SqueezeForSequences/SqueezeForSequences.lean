@@ -6,10 +6,7 @@ public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
-public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.Order.Defs.PartialOrder
-public import Mathlib.Order.Filter.AtTopBot.Defs
-public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -22,11 +19,8 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
-public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Numbers
+public import Parley.Items.Stdlib.Sequences
 
 /-! Written from proofs/hammack/squeeze-for-sequences.proof by parley build lean. -/
 
@@ -34,16 +28,16 @@ public section
 
 namespace Parley.Proofs.Hammack.SqueezeForSequences.SqueezeForSequences
 
-theorem squeeze_for_sequences (a : ℤ → ℝ) (b : ℤ → ℝ) (c : ℤ → ℝ) (L : ℝ) (hH5 : ∃ M : ℤ, ∀ n : ℤ, 0 < n → n > M → a n ≤ b n ∧ b n ≤ c n) (hH6 : Filter.Tendsto (fun n : ℤ => (a n : ℝ)) Filter.atTop (nhds L)) (hH7 : Filter.Tendsto (fun n : ℤ => (c n : ℝ)) Filter.atTop (nhds L)) :
-    Filter.Tendsto (fun n : ℤ => (b n : ℝ)) Filter.atTop (nhds L) := by
+theorem squeeze_for_sequences (a : ℤ → ℝ) (b : ℤ → ℝ) (c : ℤ → ℝ) (L : ℝ) (hH5 : ∃ M : ℤ, ∀ n : ℤ, 0 < n → n > M → a n ≤ b n ∧ b n ≤ c n) (hH6 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < ε))) (hH7 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (c n - L) < ε))) :
+    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (b n - L) < ε))) := by
   -- the theorem. proof
   have hG : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (b n - L) < ε)) := by
     intro ε
     intro hA1
-    -- 1. def:tends-to x := a, from H6
-    have s1 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < ε)) := by exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := a) (L := L))).mp hH6
-    -- 2. def:tends-to x := c, from H7
-    have s2 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (c n - L) < ε)) := by exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := c) (L := L))).mp hH7
+    -- 1. def:sequence-limit x := a, from H6
+    have s1 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < ε)) := hH6
+    -- 2. def:sequence-limit x := c, from H7
+    have s2 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (c n - L) < ε)) := hH7
     -- 3. instantiate ε := ε in line 1, from A1
     have s3 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < ε) := by exact (s1 ε hA1)
     -- 4. instantiate ε := ε in line 2, from A1
@@ -99,7 +93,7 @@ theorem squeeze_for_sequences (a : ℤ → ℝ) (b : ℤ → ℝ) (c : ℤ → �
       exact ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := b n) (c := L) (δ := ε))).mpr ⟨s15_11.1, s15_11.2⟩
     -- 16. exhibit, from 15
     exact ⟨P + Q + R, add_pos (add_pos (s5a) (s6a)) (s8a), s15⟩
-  -- the suffices line. def:tends-to x := b, from G
-  exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := b) (L := L))).mpr hG
+  -- the suffices line. def:sequence-limit x := b, from G
+  exact hG
 
 end Parley.Proofs.Hammack.SqueezeForSequences.SqueezeForSequences

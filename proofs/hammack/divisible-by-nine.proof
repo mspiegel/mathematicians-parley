@@ -4,11 +4,11 @@ import mundane theorem    stdlib/divisibility/divides-multiple
 import mundane theorem    stdlib/numbers/exponent-sum
 
 theorem divisible-by-nine
-  note        By induction on n: 4^(3(m + 1)) + 8 is 64·(4^(3m) + 8) − 504,
-              and 9 divides both 64·(4^(3m) + 8) and 504 = 9·56.
+  note        By induction on n: 4³⁽ᵐ⁺¹⁾ + 8 is 64·(4³ᵐ + 8) − 504,
+              and 9 divides both 64·(4³ᵐ + 8) and 504 = 9·56.
   let n ∈ ℕ₀                                                          (H1)
-  then        9 divides 4^(3n) + 8
-  suffices    for all m ∈ ℕ₀, 9 divides 4^(3m) + 8                    (G)
+  then        9 divides 4³ⁿ + 8
+  suffices    for all m ∈ ℕ₀, 9 divides 4³ᵐ + 8                       (G)
               instantiate m := n in G
   by          induction on m starting at 0
 
@@ -26,22 +26,22 @@ assume G is true for m, the induction hypothesis                      (IH)
 3.  3(m + 1) = 3m + 3
     algebra
 
-4.  4^(3(m + 1)) = 4^(3m)·4^3
+4.  4³⁽ᵐ⁺¹⁾ = 4³ᵐ·4³
     calculation
-      4^(3(m + 1)) = 4^(3m + 3)      substitute line 3
-                   = 4^(3m)·4^3      mun:exponent-sum a := 4, m := 3m, n := 3
+      4³⁽ᵐ⁺¹⁾ = 4³ᵐ⁺³      substitute line 3
+                   = 4³ᵐ·4³       mun:exponent-sum a := 4, m := 3m, n := 3
 
-5.  9 divides (4^(3m) + 8)·64
-    mun:divides-multiple e := 9, a := 4^(3m) + 8, x := 64, from IH
+5.  9 divides (4³ᵐ + 8)·64
+    mun:divides-multiple e := 9, a := 4³ᵐ + 8, x := 64, from IH
 
 6.  9 divides 504
     def:divides d := 9, n := 504
     requires 504 = 9·56: arithmetic
 
-7.  9 divides (4^(3m) + 8)·64 − 504
-    mun:divides-difference d := 9, a := (4^(3m) + 8)·64, b := 504, from 5, 6
+7.  9 divides (4³ᵐ + 8)·64 − 504
+    mun:divides-difference d := 9, a := (4³ᵐ + 8)·64, b := 504, from 5, 6
 
-8.  9 divides 4^(3(m + 1)) + 8
+8.  9 divides 4³⁽ᵐ⁺¹⁾ + 8
     substitute
-      9 divides (4^(3m) + 8)·64 − 504      7
-      9 divides 4^(3(m + 1)) + 8           algebra, from 4
+      9 divides (4³ᵐ + 8)·64 − 504      7
+      9 divides 4³⁽ᵐ⁺¹⁾ + 8           algebra, from 4

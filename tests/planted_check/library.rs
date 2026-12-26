@@ -37,9 +37,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "a parity inspection decides with its record not naming it",
             vec![edit(
-                "corpus/stdlib/divisibility.records",
-                Some("  then        n is odd ↔ there is k ∈ ℤ with n = 2k + 1\n  decided     arithmetic, inspection".to_string()),
-                "  then        n is odd ↔ there is k ∈ ℤ with n = 2k + 1\n  decided     arithmetic".to_string(),
+                "corpus/stdlib/divisibility.proof",
+                Some("       reads n is an integer 2 does not divide\n       decided arithmetic, inspection".to_string()),
+                "       reads n is an integer 2 does not divide\n       decided arithmetic".to_string(),
             )],
             "step 6 asks inspection to decide a word odd defines",
         )
@@ -105,7 +105,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "a record proved by a proof that cites it",
             vec![
-                edit("corpus/stdlib/numbers.records", Some("  lean-proof  stdlib/numbers/abs-bounds".to_string()), "  lean-proof  stdlib/calculus/convergent-bounded".to_string()),
+                edit("corpus/stdlib/numbers.records", Some("  lean-proof  stdlib/numbers/abs-bounds".to_string()), "  lean-proof  stdlib/sequences/convergent-bounded".to_string()),
             ],
             "theorem convergent-bounded cites itself",
         ),
@@ -140,11 +140,11 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "stop declaring which pattern is a negation of which",
             vec![
-                edit("corpus/db/notation.records", Some("  level       predicate\n  negates     pattern 3 is logical-not of pattern 2".to_string()), "  level       predicate".to_string()),
+                edit("corpus/db/notation.records", Some("  pattern     _ is traversable        _ is not traversable\n  sort        α → formula\n  level       predicate\n  negates     pattern 2 is logical-not of pattern 1".to_string()), "  pattern     _ is traversable        _ is not traversable\n  sort        α → formula\n  level       predicate".to_string()),
             ],
-            "step 2.4 says it contradicts 2.3, and neither is the other negated",
+            "step 7 supposes something that is neither its claim negated nor the thing its claim negates",
         )
-        .seen_in("proofs/hammack/cube-minus-one-even-gives-odd.proof"),
+        .seen_in("proofs/wiedijk/konigsberg.proof"),
         case(
             "drop a hole from the term a notation builds",
             vec![
@@ -243,42 +243,42 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "introduce a symbol and say nothing it stands for",
             vec![
-                edit("corpus/stdlib/numbers.records", Some("definition irrational\n  then        x is irrational".to_string()), "definition irrational\n  symbol      irr\n  then        x is irrational".to_string()),
+                edit("corpus/stdlib/numbers.records", Some("definition rational\n  then        x ∈ ℚ".to_string()), "definition rational\n  symbol      irr\n  then        x ∈ ℚ".to_string()),
             ],
             "says nothing it stands for",
         ),
         case(
             "define a term and name no symbol for it",
             vec![
-                edit("corpus/stdlib/numbers.records", Some("definition irrational\n  then        x is irrational".to_string()), "definition irrational\n  defines     cr cq cdif\n  then        x is irrational".to_string()),
+                edit("corpus/stdlib/numbers.records", Some("definition rational\n  then        x ∈ ℚ".to_string()), "definition rational\n  defines     cr cq cdif\n  then        x ∈ ℚ".to_string()),
             ],
             "names no symbol for it",
         ),
         case(
             "introduce a symbol nothing writes",
             vec![
-                edit("corpus/stdlib/numbers.records", Some("definition irrational\n  then        x is irrational".to_string()), "definition irrational\n  symbol      irr\n  defines     cr cq cdif\n  then        x is irrational".to_string()),
+                edit("corpus/stdlib/numbers.records", Some("definition rational\n  then        x ∈ ℚ".to_string()), "definition rational\n  symbol      irr\n  defines     cr cq cdif\n  then        x ∈ ℚ".to_string()),
             ],
             "cannot be reached",
         ),
         case(
             "introduce a symbol in more than one token",
             vec![
-                edit("corpus/stdlib/numbers.records", Some("definition irrational\n  then        x is irrational".to_string()), "definition irrational\n  symbol      irr ational\n  defines     cr cq cdif\n  then        x is irrational".to_string()),
+                edit("corpus/stdlib/numbers.records", Some("definition rational\n  then        x ∈ ℚ".to_string()), "definition rational\n  symbol      irr ational\n  defines     cr cq cdif\n  then        x ∈ ℚ".to_string()),
             ],
             "is not one token",
         ),
         case(
             "introduce one symbol from two definitions",
             vec![
-                edit("corpus/stdlib/numbers.records", Some("definition irrational\n  then        x is irrational ↔ x ∈ ℝ and x ∉ ℚ".to_string()), "definition irrational\n  symbol      dup\n  defines     cr\n  then        x is irrational ↔ x ∈ ℝ and x ∉ ℚ\n\ndefinition twice\n  symbol      dup\n  defines     cq\n  then        x is irrational ↔ x ∈ ℝ and x ∉ ℚ".to_string()),
+                edit("corpus/stdlib/numbers.records", Some("definition rational\n  then        x ∈ ℚ ↔ there are p ∈ ℤ and q ∈ ℕ with x = p/q".to_string()), "definition rational\n  symbol      dup\n  defines     cr\n  then        x ∈ ℚ ↔ there are p ∈ ℤ and q ∈ ℕ with x = p/q\n\ndefinition twice\n  symbol      dup\n  defines     cq\n  then        x ∈ ℚ ↔ there are p ∈ ℤ and q ∈ ℕ with x = p/q".to_string()),
             ],
             "is already introduced by",
         ),
         case(
             "state a field twice, which reads as one field joined",
             vec![
-                edit("corpus/stdlib/numbers.records", Some("definition irrational\n  then        x is irrational".to_string()), "definition irrational\n  metamath-proof eldif\n  then        x is irrational".to_string()),
+                edit("corpus/stdlib/numbers.records", Some("definition rational\n  then        x ∈ ℚ".to_string()), "definition rational\n  metamath-proof eldif\n  then        x ∈ ℚ".to_string()),
             ],
             "a second time",
         ),

@@ -1,13 +1,84 @@
-//! Sums, series, integrals, limits and numbers.
+//! Sums and numbers.
 
 use super::*;
-use crate::citing;
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_SEVERAL, CONDITIONAL, DERIVATIVE,
-    IMPLICATION, INTEGRAL, MINUS,
+    APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_SEVERAL, COMMA_CONJUNCTION,
+    CONDITIONAL, IMPLICATION, MAP, MINUS,
 };
 
 impl Writer<'_> {
+    /// A map given by its values applied to a term, as its value there: the
+    /// map sending n ∈ ℕ to 1/n at a is `1 / a`, one written form of it
+    /// beside the page's own 1/a, and not `(fun n : ℤ => 1 / n) a`. None
+    /// for any other application, and for a map whose value holds a
+    /// statement, a derivative's "the L such that …": what its parts bound
+    /// is recorded with the map's own letter
+    /// (`citing::bounds::PartBounds`), and not with the term it is at.
+    fn map_value(&self, node: &Node) -> Option<Node> {
+        let (APPLICATION, [map, arg]) = (node.notation(), node.children()) else {
+            return None;
+        };
+        let (MAP, [letter, _, body]) = (map.notation(), map.children()) else {
+            return None;
+        };
+        let holds_statement = body.walk().iter().any(|n| {
+            self.ctx.conjunctions.contains(&n.notation())
+                || matches!(
+                    n.notation(),
+                    FOR_ALL | THERE_IS | COMMA_CONJUNCTION | IMPLICATION | CONDITIONAL
+                )
+        });
+        if holds_statement {
+            return None;
+        }
+        let mut put = Binding::new();
+        put.insert(letter.text(), arg.clone());
+        Some(matching::substitute_apart_by(
+            body,
+            &put,
+            &self.grammar.binders(),
+        ))
+    }
+
+    /// The writer of a map's value at an argument (`map_value`): a root in
+    /// the rule is written as the rule writes it at the map's own letter, so
+    /// what the page bounds there, r² − t² ≥ 0 of t ↦ √(r² − t²), is read
+    /// with the argument put for the letter. None where the page bounds no
+    /// term with that letter, or the node applies no map.
+    fn writer_at_argument(&self, node: &Node) -> Option<Writer<'_>> {
+        let [map, arg] = node.children() else {
+            return None;
+        };
+        let [letter, _, _] = map.children() else {
+            return None;
+        };
+        let mut put = Binding::new();
+        put.insert(letter.text(), arg.clone());
+        let named = letter.text();
+        let at_argument: Vec<bounds::Bound> = self
+            .page_bounds
+            .terms
+            .iter()
+            .filter(|b| b.term.names().contains(&*named))
+            .map(|b| bounds::Bound {
+                term: matching::substitute_apart_by(
+                    &b.term,
+                    &put,
+                    &self.grammar.binders(),
+                ),
+                ..b.clone()
+            })
+            .collect();
+        if at_argument.is_empty() {
+            return None;
+        }
+        let mut writer = self.with_letters(self.letters.clone());
+        Rc::make_mut(&mut writer.page_bounds)
+            .terms
+            .extend(at_argument);
+        Some(writer)
+    }
+
     /// Σ(k = a to b) t, `∑ k ∈ Finset.Icc a b, t`, and ∏ alike, its index ranging over
     /// the integers from a to b, and t computed in `at`. It is bracketed
     /// wherever it stands in more, since its body reaches as far right as
@@ -83,242 +154,6 @@ impl Writer<'_> {
         ))
     }
 
-    /// Σ(k = a to ∞) t, the value of a series: the limit of its partial
-    /// sums, `Filter.limUnder Filter.atTop (fun n : ℤ => ∑ k ∈ Finset.Icc a n, t)`,
-    /// as set.mm and the series-sum item take it. Mathlib's `∑'` is 0 for a
-    /// series that converges only conditionally, 1 − 1/3 + 1/5 − …, so it is
-    /// not used. The partial sums run over a letter the series does not use.
-    pub(super) fn series(&self, node: &Node, at: Num) -> Route<Printed> {
-        let [index, from, term] = node.children() else {
-            return Route::no("a series of other than three parts");
-        };
-        if !index.is_name() {
-            return Route::no("a series whose index is no letter");
-        }
-        // Wanted in ℂ, F(L) of a series L: the real series, cast up.
-        if at > Num::Real {
-            return match self.series(node, Num::Real) {
-                Route::Built(s) => self.raise(s, Num::Real, at),
-                Route::Declined(d) => Route::Declined(d),
-            };
-        }
-        if at != Num::Real {
-            return Route::no("a series computed in other than ℝ");
-        }
-        let used: Vec<String> =
-            node.walk().iter().map(|n| n.text().to_string()).collect();
-        let Some(upper) = ["n", "m", "N", "M", "j"]
-            .into_iter()
-            .find(|l| !used.iter().any(|u| u == l))
-        else {
-            return Route::no(
-                "a series using every letter its partial sums could run over",
-            );
-        };
-        let mut inner = self.with_letters(self.letters.clone());
-        let system = match citing::index_system(from) {
-            Some(rules::System::N) => System::Positive,
-            Some(rules::System::N0) => System::NonNegative,
-            _ => System::Type(Num::Int),
-        };
-        inner.introduce(&index.text(), system);
-        let (start, body) =
-            match (self.number_fixed(from, Num::Int), inner.number(term, at)) {
-                (Route::Built(s), Route::Built(b)) => (s, b),
-                (Route::Declined(d), _) | (_, Route::Declined(d)) => {
-                    return Route::Declined(d)
-                }
-            };
-        let body = Printed::cast(body, self.num_type(at));
-        let int = LeanType::Num(Num::Int);
-        let partial = Printed::of(
-            super::super::doc::TermKind::Bound {
-                form: super::super::doc::BoundForm::BigOp {
-                    product: false,
-                    finite: false,
-                    set: Box::new(icc(start, Printed::letter(upper, int.clone()))),
-                    need: 0,
-                },
-                letter: super::super::names::letter(&index.text()),
-                letter_ty: int.clone(),
-                body: Box::new(body),
-            },
-            self.num_type(at),
-        );
-        let sums = Printed::of(
-            super::super::doc::TermKind::Quantified {
-                quant: super::super::doc::Quant::Fun,
-                letter: upper.to_string(),
-                letter_ty: int.clone(),
-                guard: None,
-                body: Box::new(partial),
-                bounded: false,
-            },
-            LeanType::Fun {
-                from: Box::new(int),
-                to: Box::new(self.num_type(at)),
-            },
-        );
-        Route::Built(Printed::applied(
-            "Filter.limUnder",
-            super::super::doc::Source::Mathlib,
-            vec![
-                Printed::head("Filter.atTop", super::super::doc::Source::Mathlib),
-                sums,
-            ],
-            self.num_type(at),
-        ))
-    }
-
-    /// ∫(a to b) t dx, the integral from a to b, `∫ x in a..b, t`: Mathlib's
-    /// interval integral, which runs from its first end to its second and is
-    /// negated backwards, as set.mm's directed integral is. The letter is a
-    /// real there, and the term is computed in ℝ.
-    pub(super) fn integral(&self, node: &Node, at: Num) -> Route<Printed> {
-        let [from, to, term, letter] = node.children() else {
-            return Route::no("an integral of other than four parts");
-        };
-        if !letter.is_name() {
-            return Route::no("an integral whose letter is no letter");
-        }
-        if at != Num::Real {
-            return Route::no("an integral computed in other than ℝ");
-        }
-        let mut inner = self.with_letters(self.letters.clone());
-        inner
-            .letters
-            .insert(letter.text().to_string(), LetterType::Number(Num::Real));
-        let (a, b, body) = match (
-            self.number(from, Num::Real),
-            self.number(to, Num::Real),
-            inner.number(term, Num::Real),
-        ) {
-            (Route::Built(a), Route::Built(b), Route::Built(t)) => (a, b, t),
-            (Route::Declined(d), _, _)
-            | (_, Route::Declined(d), _)
-            | (_, _, Route::Declined(d)) => return Route::Declined(d),
-        };
-        let real = LeanType::Num(Num::Real);
-        let body = Printed::cast(body, real.clone());
-        Route::Built(Printed::of(
-            super::super::doc::TermKind::Bound {
-                form: super::super::doc::BoundForm::Integral {
-                    from: Box::new(a),
-                    to: Box::new(b),
-                },
-                letter: super::super::names::letter(&letter.text()),
-                letter_ty: real.clone(),
-                body: Box::new(body),
-            },
-            real,
-        ))
-    }
-
-    /// x(n) → L as n → ∞: `Filter.Tendsto (fun n : ℤ => x n) Filter.atTop
-    /// (nhds L)`, the letter an integer in ℕ as any page letter in ℕ is, and
-    /// the term and its limit computed in the type that holds both. Where
-    /// the integers start, no limit sees.
-    pub(super) fn tends_to(&self, node: &Node) -> Route<Printed> {
-        let [term, limit, letter] = node.children() else {
-            return Route::no("a limit of other than three parts");
-        };
-        if !letter.is_name() {
-            return Route::no("a limit whose index is no letter");
-        }
-        let mut inner = self.with_letters(self.letters.clone());
-        inner.introduce(&letter.text(), System::Positive);
-        // A limit is of real numbers, as the tends-to item states it: the
-        // sequence and its limit are in ℝ at least, 1/n among them.
-        let at = match (inner.carrier(term), self.carrier(limit)) {
-            (Route::Built(a), Route::Built(b)) => a.max(b).max(Num::Real),
-            (Route::Declined(d), _) | (_, Route::Declined(d)) => {
-                return Route::Declined(d)
-            }
-        };
-        let (body, l) = match (inner.number(term, at), self.number(limit, at)) {
-            (Route::Built(b), Route::Built(l)) => (b, l),
-            (Route::Declined(d), _) | (_, Route::Declined(d)) => {
-                return Route::Declined(d)
-            }
-        };
-        let mathlib = || super::super::doc::Source::Mathlib;
-        // Filter.Tendsto (fun n : ℤ => x n) Filter.atTop (nhds L).
-        let int = LeanType::Num(Num::Int);
-        let sequence = Printed::of(
-            super::super::doc::TermKind::Quantified {
-                quant: super::super::doc::Quant::Fun,
-                letter: super::super::names::letter(&letter.text()),
-                letter_ty: int.clone(),
-                guard: None,
-                body: Box::new(Printed::cast(body, self.num_type(at))),
-                bounded: false,
-            },
-            LeanType::Fun {
-                from: Box::new(int),
-                to: Box::new(self.num_type(at)),
-            },
-        );
-        let near = Printed::applied("nhds", mathlib(), vec![l], LeanType::Prop);
-        Route::Built(Printed::applied(
-            "Filter.Tendsto",
-            mathlib(),
-            vec![sequence, Printed::head("Filter.atTop", mathlib()), near],
-            LeanType::Prop,
-        ))
-    }
-
-    /// f tends to L at c: `Filter.Tendsto f (nhdsWithin c (D \ {c})) (nhds
-    /// L)`, the limit of f at c taken over its domain D with c left out, as
-    /// the limit-at definition reads it (`domain_of`).
-    pub(super) fn function_limit(&self, node: &Node) -> Route<Printed> {
-        let [f, limit, at] = node.children() else {
-            return Route::no("a function limit of other than three parts");
-        };
-        if !f.is_name() {
-            return Route::no("a limit of a function that has no name");
-        }
-        if !matches!(
-            self.letters.get(f.text().as_str()),
-            Some(LetterType::Function { to: Num::Real, .. })
-        ) {
-            return Route::no(format!("{} is no function into ℝ", f.text()));
-        }
-        let Some(domain) = self.domain_of(&f.text()) else {
-            return Route::no(format!(
-                "a limit of {}, whose domain no line gives",
-                f.text()
-            ));
-        };
-        let (l, c) = match (self.number(limit, Num::Real), self.number(at, Num::Real)) {
-            (Route::Built(l), Route::Built(c)) => (l, c),
-            (Route::Declined(d), _) | (_, Route::Declined(d)) => {
-                return Route::Declined(d)
-            }
-        };
-        let mathlib = || super::super::doc::Source::Mathlib;
-        // Filter.Tendsto f (nhdsWithin c (D \ {c})) (nhds L).
-        let Some(set) = domain.ty.clone() else {
-            return Route::no("a limit over a domain with no Lean type");
-        };
-        let without = match relation_of(
-            "\\",
-            as_argument(domain),
-            listed_set(vec![c.clone()], set),
-        ) {
-            Route::Built(w) => w,
-            Route::Declined(d) => return Route::Declined(d),
-        };
-        let within =
-            Printed::applied("nhdsWithin", mathlib(), vec![c, without], LeanType::Prop);
-        let near = Printed::applied("nhds", mathlib(), vec![l], LeanType::Prop);
-        Route::Built(Printed::applied(
-            "Filter.Tendsto",
-            mathlib(),
-            vec![self.function_letter(&f.text()), within, near],
-            LeanType::Prop,
-        ))
-    }
-
     /// There is a bijection from A to B: `∃ g : α → β, Set.BijOn g A B`,
     /// α and β the types of A's and B's members. The map's letter is one
     /// neither set uses.
@@ -361,183 +196,6 @@ impl Writer<'_> {
                     LeanType::Prop,
                 ))
             }
-            (Route::Declined(d), _) | (_, Route::Declined(d)) => Route::Declined(d),
-        }
-    }
-
-    /// f is differentiable on U: each point of U is inside f's domain D, D
-    /// about it, and f has a derivative there, `∀ x ∈ U, D ∈ nhds x ∧
-    /// DifferentiableAt ℝ f x`. set.mm takes a derivative only at a point
-    /// inside the domain, where it is Lean's `deriv f`; of f between number
-    /// systems, D is all of ℝ and only the derivative is said. f may be a
-    /// derivative itself, f′ (`differentiable_at`).
-    pub(super) fn differentiable(&self, node: &Node) -> Route<Printed> {
-        let [f, set] = node.children() else {
-            return Route::no("a differentiability of other than a function and a set");
-        };
-        let u = match self.numbers_at(set, Num::Real) {
-            Route::Built(s) => s,
-            Route::Declined(d) => return Route::Declined(d),
-        };
-        let mut free = ["x", "y", "z", "t", "w", "v"]
-            .into_iter()
-            .filter(|l| !self.letters.contains_key(*l) && !f.names().contains(*l));
-        let (Some(x), Some(y)) = (free.next(), free.next()) else {
-            return Route::no("a differentiability using every letter it could bind");
-        };
-        let real = LeanType::Num(Num::Real);
-        let said = match self.differentiable_at(f, Printed::letter(x, real.clone()), y)
-        {
-            Route::Built(s) => s,
-            Route::Declined(d) => return Route::Declined(d),
-        };
-        let member = Printed::letter(x, real.clone());
-        let guard = match relation_of("∈", member, as_argument(u)) {
-            Route::Built(g) => g,
-            Route::Declined(d) => return Route::Declined(d),
-        };
-        Route::Built(Printed::of(
-            super::super::doc::TermKind::Quantified {
-                quant: super::super::doc::Quant::ForAll,
-                letter: x.to_string(),
-                letter_ty: real,
-                guard: Some(Box::new(guard)),
-                body: Box::new(said),
-                bounded: true,
-            },
-            LeanType::Prop,
-        ))
-    }
-
-    /// That f has a derivative at `point`, as set.mm takes one: `point` is
-    /// inside f's domain and f is differentiable there. Of a function
-    /// letter, its domain D where a line gives one, `D ∈ nhds p ∧
-    /// DifferentiableAt ℝ f p`. Of a derivative g′, whose domain is where g
-    /// has a derivative, `{y | …g at y…} ∈ nhds p ∧ DifferentiableAt ℝ
-    /// (deriv g) p`, `y` the letter that set binds.
-    fn differentiable_at(&self, f: &Node, point: Printed, y: &str) -> Route<Printed> {
-        let real = LeanType::Num(Num::Real);
-        let near = |domain: Printed| {
-            relation_of(
-                "∈",
-                domain,
-                Printed::applied(
-                    "nhds",
-                    super::super::doc::Source::Mathlib,
-                    vec![point.clone()],
-                    LeanType::Set(Box::new(LeanType::Set(Box::new(real.clone())))),
-                ),
-            )
-        };
-        let domain = match (f.notation(), f.children()) {
-            (DERIVATIVE, [g]) => {
-                let at_y = match self.differentiable_at(
-                    g,
-                    Printed::letter(y, real.clone()),
-                    y,
-                ) {
-                    Route::Built(a) => a,
-                    Route::Declined(d) => return Route::Declined(d),
-                };
-                Some(super::super::sets::set_of(y, real.clone(), at_y))
-            }
-            _ if f.is_name()
-                && matches!(
-                    self.letters
-                        .get(f.text().as_str())
-                        .and_then(LetterType::of_one),
-                    Some(FunctionTypes {
-                        from: Num::Real,
-                        to: Num::Real
-                    })
-                ) =>
-            {
-                // The domain stands bracketed as an argument does, as a
-                // map's domain is written everywhere it is named.
-                match (
-                    self.domains.contains_key(f.text().as_str()),
-                    self.domain_of(&f.text()),
-                ) {
-                    (true, Some(d)) => Some(as_argument(d)),
-                    (false, Some(_)) => None,
-                    (_, None) => {
-                        return Route::no(format!(
-                            "a derivative of {}, whose domain no line gives",
-                            f.text()
-                        ))
-                    }
-                }
-            }
-            _ => {
-                return Route::no(format!(
-                    "{} is no function from ℝ to ℝ",
-                    self.grammar.print(f)
-                ))
-            }
-        };
-        let function = match self.function_printed(f) {
-            Route::Built(g) => g,
-            Route::Declined(d) => return Route::Declined(d),
-        };
-        let at = Printed::applied(
-            "DifferentiableAt",
-            super::super::doc::Source::Mathlib,
-            vec![
-                Printed::constant(
-                    "ℝ",
-                    super::super::doc::Source::Mathlib,
-                    LeanType::Universe,
-                ),
-                function,
-                point.clone(),
-            ],
-            LeanType::Prop,
-        );
-        match domain {
-            Some(d) => match near(d) {
-                Route::Built(inside) => conjunction(inside, at),
-                Route::Declined(d) => Route::Declined(d),
-            },
-            None => Route::Built(at),
-        }
-    }
-
-    /// f is continuous on D, `ContinuousOn f D`, of a function into ℝ and a
-    /// set of reals: `predicate` is what goes before f. f is a function
-    /// letter, or a map of reals into ℝ, `(fun x : ℝ => f x)`.
-    pub(super) fn continuous(&self, node: &Node, predicate: &str) -> Route<Printed> {
-        let [f, set] = node.children() else {
-            return Route::no("a continuity of other than a function and a set");
-        };
-        let letter = f.is_name()
-            && matches!(
-                self.letters.get(f.text().as_str()),
-                Some(LetterType::Function { to: Num::Real, .. })
-            );
-        // A map of reals, or a derivative f′, into ℝ.
-        let derived =
-            super::arguments::MapRule::of(f).is_some() || f.notation() == DERIVATIVE;
-        let map = derived
-            && matches!(
-                self.function_type(f),
-                Route::Built(FunctionTypes {
-                    from: Num::Real,
-                    to: Num::Real
-                })
-            );
-        if !letter && !map {
-            return Route::no(format!(
-                "{} is no function into ℝ",
-                self.grammar.print(f)
-            ));
-        }
-        match (self.function_printed(f), self.numbers_at(set, Num::Real)) {
-            (Route::Built(g), Route::Built(s)) => Route::Built(Printed::applied(
-                predicate,
-                super::super::doc::Source::Mathlib,
-                vec![g, s],
-                LeanType::Prop,
-            )),
             (Route::Declined(d), _) | (_, Route::Declined(d)) => Route::Declined(d),
         }
     }
@@ -631,11 +289,33 @@ impl Writer<'_> {
                 Route::Declined(d) => Route::Declined(d),
             };
         }
+        // The one member of a set of numbers a property holds of, a number
+        // of the set's type.
+        if let Some(own) = self.described_number(node) {
+            let own = match own {
+                Route::Built(n) => n,
+                Route::Declined(d) => return Route::Declined(d),
+            };
+            return match self.description(node) {
+                Route::Built(t) => self.raise(t, own, at),
+                Route::Declined(d) => Route::Declined(d),
+            };
+        }
         // A term the page says once is in ℕ₀, n or 2k + 1 of letters in
         // ℕ, where Lean wants a natural number: the integer it is, taken to
         // ℕ, which its fact 0 ≤ t brings back.
         if at == Num::Nat && !self.natural(node) && self.said_whole(node) {
-            return match self.number(node, Num::Int) {
+            // Numerals alone, 3 − 1, told they are integers, which Lean would
+            // compute in ℕ, where `toNat` is no field.
+            let told =
+                |t: Printed| match self.pinned(node) || node.notation() == NUMERAL {
+                    true => t,
+                    false => Printed::cast(
+                        super::super::tactics::bracket(t),
+                        super::super::doc::LeanType::Num(Num::Int),
+                    ),
+                };
+            return match self.number(node, Num::Int).map(told) {
                 Route::Built(t) => Route::Built(Printed::of(
                     super::super::doc::TermKind::ToNat(Box::new(t)),
                     super::super::doc::LeanType::Num(Num::Nat),
@@ -682,12 +362,6 @@ impl Writer<'_> {
         if is_big_operator(node) {
             return self.sum(node, at);
         }
-        if node.notation() == SERIES {
-            return self.series(node, at);
-        }
-        if node.notation() == INTEGRAL {
-            return self.integral(node, at);
-        }
         match node.notation() {
             NAME => match self.letters.get(node.text().as_str()) {
                 Some(LetterType::Number(n)) if *n == at => {
@@ -715,6 +389,12 @@ impl Writer<'_> {
             APPLICATION | APPLICATION_TO_PAIR
                 if self.library_function(node).is_none() =>
             {
+                if let Some(value) = self.map_value(node) {
+                    return match self.writer_at_argument(node) {
+                        Some(writer) => writer.number(&value, at),
+                        None => self.number(&value, at),
+                    };
+                }
                 let applied = match self.applied(node) {
                     Route::Built(t) => t,
                     Route::Declined(d) => return Route::Declined(d),

@@ -40,7 +40,9 @@ theorem fourth_powers_and_the_double_angle (x : ℝ) :
   -- 3. calculation
   calc Real.cos x ^ 4 - Real.sin x ^ 4 = (Real.cos x ^ 2 - Real.sin x ^ 2) * (Real.sin x ^ 2 + Real.cos x ^ 2) := by ring1
     _ = (Real.cos x ^ 2 - Real.sin x ^ 2) * 1 := congrArg (fun t : ℝ => (Real.cos x ^ 2 - Real.sin x ^ 2) * t) s1
-    _ = Real.cos x * Real.cos x - Real.sin x * Real.sin x := by ring1
+    _ = Real.cos x * Real.cos x - Real.sin x * Real.sin x := by
+        refine (show (Real.cos x ^ 2 - Real.sin x ^ 2) * 1 = Real.cos x * Real.cos x - Real.sin x * Real.sin x ↔ Real.cos x ^ 2 - Real.sin x ^ 2 = Real.cos x * Real.cos x - Real.sin x * Real.sin x by simp only [mul_one]).mpr ?_
+        ring1
     _ = Real.cos (x + x) := by
         have hI : Real.cos (x + x) = Real.cos x * Real.cos x - Real.sin x * Real.sin x := by exact_mod_cast ((Parley.Items.Stdlib.Trigonometry.thm_cos_add (a := (x : ℂ)) (b := (x : ℂ))))
         exact hI.symm

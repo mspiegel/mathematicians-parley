@@ -1,0 +1,50 @@
+theorem a-point-of-an-equal-function
+  note        f = g says f and g have one domain, so a point of f's is a point of g's.
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  let c ∈ the domain of f                                             (H5)
+  assume f = g                                                        (H6)
+  then c ∈ the domain of g
+
+1.  c ∈ the domain of g
+    substitute f = g (H6) into H5
+
+theorem an-equal-function-has-the-type
+  note        The type of f, on the set f = g is said on, is g's.
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  assume f = g                                                        (H5)
+  then g : D → ℝ
+
+1.  g : D → ℝ
+    substitute f = g (H5) into H3
+
+theorem an-equal-function-has-the-domain-of-the-letter
+  note        The domain of f is what a "for all" runs over.
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  assume f = g                                                        (H5)
+  assume for all x ∈ the domain of f, x > 0                           (H6)
+  then for all x ∈ the domain of g, x > 0
+
+1.  For all x ∈ the domain of g, x > 0.
+    substitute f = g (H5) into H6
+
+theorem an-equal-function-has-the-domain-and-the-value
+  note        The domain of f and a value of f on it, in one line.
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  assume f = g                                                        (H5)
+  assume for all x ∈ the domain of f, f(x) > 0                        (H6)
+  then for all x ∈ the domain of g, g(x) > 0
+
+1.  For all x ∈ the domain of g, g(x) > 0.
+    substitute f = g (H5) into H6

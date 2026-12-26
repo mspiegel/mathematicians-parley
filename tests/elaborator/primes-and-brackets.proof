@@ -1,4 +1,9 @@
-import mundane theorem    stdlib/calculus/derivative-real
+import definition         stdlib/derivatives/derivative
+import definition         stdlib/derivatives/differentiable-on
+import definition         stdlib/continuity/continuous-on
+import mundane theorem    stdlib/derivatives/derivative-real-on
+import mundane theorem    stdlib/derivatives/open-within-closed
+import mundane theorem    stdlib/calculus/interval-real
 
 theorem prime-name
   let c ∈ ℝ                                                           (H1)
@@ -8,20 +13,6 @@ theorem prime-name
 
 1.  c′ − c = 1
     algebra, from H3
-
-theorem derivative-names
-  let a ∈ ℝ                                                           (H1)
-  let b ∈ ℝ                                                           (H2)
-  let f : [a, b] → ℝ                                                  (H3)
-  assume f is differentiable on (a, b)                                (H4)
-  assume f′ is continuous on (a, b)                                   (H5)
-  assume f′ is differentiable on (a, b)                               (H6)
-  let x ∈ (a, b)                                                      (H7)
-  assume f′′(x) = 0                                                   (H8)
-  then f′(x) ∈ ℝ
-
-1.  f′(x) ∈ ℝ
-    mun:derivative-real, from H4, H7
 
 theorem order-apart
   let a ∈ ℝ                                                           (H1)
@@ -43,3 +34,19 @@ theorem bracketed-formula
 
 1.  a ≤ a
     instantiate x := a in H2
+
+theorem derivative-names
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let f : [a, b] → ℝ                                                  (H3)
+  assume f is differentiable on (a, b)                                (H4)
+  assume f′ is continuous on (a, b)                                   (H5)
+  assume f′ is differentiable on (a, b)                               (H6)
+  let x ∈ (a, b)                                                      (H7)
+  assume f′′(x) = 0                                                   (H8)
+  then f′(x) ∈ ℝ
+
+1.  f′(x) ∈ ℝ
+    mun:derivative-real-on D := [a, b], U := (a, b), from H4, H7
+    requires [a, b] ⊆ ℝ: mun:interval-real
+    requires (a, b) ⊆ [a, b]: mun:open-within-closed

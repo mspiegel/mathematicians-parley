@@ -1,0 +1,32 @@
+import definition         stdlib/derivatives/derivative
+import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/derivatives/nth-derivative
+import definition         stdlib/taylor/taylor-polynomial
+import theorem            stdlib/taylor/derivative-first
+import theorem            stdlib/taylor/taylor-polynomial-derivative
+import mundane theorem    stdlib/sets/subset-self
+
+theorem the-second-derivative-of-the-derivative
+  let g : ℝ → ℝ                                                       (H1)
+  then (g′)⁽²⁾ = g⁽²⁺¹⁾
+
+1.  (g′)⁽²⁾ = g⁽²⁺¹⁾
+    thm:derivative-first D := ℝ, f := g, k := 2
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem the-taylor-polynomial-of-degree-three-differentiated
+  let g : ℝ → ℝ                                                       (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume b ∈ the domain of g⁽²⁺¹⁾                                     (H3)
+  let R : ℝ → ℝ                                                       (H4)
+  assume R = the Taylor polynomial of g of degree 2 + 1 at b          (H5)
+  let S : ℝ → ℝ                                                       (H6)
+  assume S = the Taylor polynomial of g′ of degree 2 at b             (H7)
+  then R has derivative S(1) at 1
+
+1.  For all x ∈ ℝ, R has derivative S(x) at x.
+    thm:taylor-polynomial-derivative D := ℝ, f := g, n := 2, c := b, P := R, Q := S, from H3, H5, H7
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+2.  R has derivative S(1) at 1
+    instantiate x := 1 in line 1

@@ -123,7 +123,7 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
       -- 5.5.3. D1, from K2
       have r351_1 : 0 < p - 2 := by exact s5_3
       have s5_5_3 : f a = LeanBridges.Divisibility.mod ((a : ℝ) ^ (p - 2)) (p : ℝ) := by simp (disch := omega) only [hD1]
-      -- 5.5.4. substitute f(a) = (a^(p − 2)) mod p (line 5.5.3) into line 5.5.2
+      -- 5.5.4. substitute f(a) = (aᵖ⁻²) mod p (line 5.5.3) into line 5.5.2
       exact Eq.subst (motive := (fun t : ℝ => ∃ m : ℤ, (m : ℝ) = t ∧ m ∈ Finset.Icc (0 : ℤ) (p - 1))) s5_5_3.symm s5_5_2
     -- 5.6. proof
     have s5_6 : ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → (∃ m : ℤ, (m : ℝ) = f a) := by
@@ -160,7 +160,7 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
         have c1 : p - 2 + 1 = p - 1 := by ring1
         have row1 : (a : ℚ) ^ (p - 1) = (a : ℚ) ^ (p - 2) * (a : ℚ) := by (have h := Eq.subst (motive := (fun t : ℤ => (a : ℚ) ^ t = (a : ℚ) ^ (p - 2) * (a : ℚ))) c1 s5_7_3; push_cast at h ⊢; exact_mod_cast h)
         exact row1
-      -- 5.7.5. mun:mod-congruent x := a^(p − 2), n := p
+      -- 5.7.5. mun:mod-congruent x := aᵖ⁻², n := p
       have r390_1 : 0 < p - 2 := by exact s5_3
       have s5_7_5 : ∃ m : ℤ, (m : ℚ) = (a : ℚ) ^ (p - 2) ∧ m ≡ m % p [ZMOD p] := by
         have whole1 : ((a : ℚ) : ℚ) ^ (p - 2).toNat = (a : ℚ) ^ (p - 2) := by rw [← zpow_natCast, Int.toNat_of_nonneg (le_of_lt r390_1)]
@@ -169,7 +169,7 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
       -- 5.7.6. D1, from K4
       have r394_1 : 0 < p - 2 := by exact s5_3
       have s5_7_6 : (f a : ℝ) = LeanBridges.Divisibility.mod ((a : ℝ) ^ (p - 2)) (p : ℝ) := by simp (disch := omega) only [hD1_f]
-      -- 5.7.7. substitute f(a) = (a^(p − 2)) mod p (line 5.7.6) into line 5.7.5
+      -- 5.7.7. substitute f(a) = (aᵖ⁻²) mod p (line 5.7.6) into line 5.7.5
       have r398_1 : 0 < p - 2 := by exact s5_3
       have s5_7_7 : ∃ m : ℤ, (m : ℚ) = (a : ℚ) ^ (p - 2) ∧ m ≡ f a [ZMOD p] := by
         have whole1 : ((a : ℚ) : ℚ) ^ (p - 2).toNat = (a : ℚ) ^ (p - 2) := by rw [← zpow_natCast, Int.toNat_of_nonneg (le_of_lt r398_1)]
@@ -186,7 +186,7 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
         have s5_7_7 := parley_witness_at s5_7_7 (a ^ (p - 2).toNat) (by (push_cast; simp only [whole1]))
         refine ⟨((a ^ (p - 2).toNat) * a), by (push_cast; simp only [whole1]), ?_⟩
         (exact (Parley.Proofs.Wiedijk.DivisibilityByThree.CongruentTimes.congruent_times (a := f a) (b := (a ^ (p - 2).toNat)) (c := a) (n := p) hH1 s5_7_7.symm))
-      -- 5.7.9. substitute a^(p − 1) = a^(p − 2)·a (line 5.7.4) into line 5.7.8
+      -- 5.7.9. substitute aᵖ⁻¹ = aᵖ⁻²·a (line 5.7.4) into line 5.7.8
       have r406_1 : 0 ≤ p - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := p) hH1)
       have s5_7_9 : ∃ m : ℤ, (m : ℚ) = (a : ℚ) ^ (p - 1) ∧ f a * a ≡ m [ZMOD p] := by
         have whole1 : ((a : ℚ) : ℚ) ^ (p - 1).toNat = (a : ℚ) ^ (p - 1) := by rw [← zpow_natCast, Int.toNat_of_nonneg r406_1]

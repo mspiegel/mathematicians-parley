@@ -11,16 +11,20 @@
 //! The value a step citing the define takes is proved from `frr2`
 //! (`elaborate::recursion`).
 
+use std::collections::BTreeSet;
+use std::slice;
+
 use indexmap::IndexMap;
 
 use super::reading::map_over;
-use super::state::Elaborator;
+use super::state::{self, Elaborator};
+use crate::checker::record::SymbolRecursion;
 use crate::corpus::{ArgumentRole, HeadArgument, Recursion, RecursionRule};
 use crate::formula::page::Written;
 use crate::formula::Node;
 use crate::outcome::Checked;
-use crate::t;
 use crate::term::Rpn;
+use crate::{t, targets};
 
 /// Where each argument of a recursion's functions stands in the point the
 /// recursion is taken at: the indices, in bracket order, as one tuple, and
@@ -235,6 +239,9 @@ pub struct Recurrence {
     /// The operation taking a point and the function below it to the
     /// values there, G = (z ∈ _V, f ∈ _V ↦ …).
     pub step: Rpn,
+    /// G with the letters its rules' values bind spelt as the rules spell
+    /// them, where `step` spells them apart: a symbol's (`recurrence`).
+    pub step_as_written: Option<Rpn>,
     /// G's two letters, the point's and the function's.
     pub point_letter: String,
     pub function_letter: String,
@@ -245,6 +252,27 @@ pub struct Recurrence {
     pub free_function: String,
     /// frecs(T, D, G).
     pub function: Rpn,
+    /// What fills the symbol's slot, where its one name is a symbol a
+    /// define gives, `f♯⁽ᵏ⁾`, which is written as F at its point wherever
+    /// it stands (`symbol_function`) and has no map of its own. None of a
+    /// define by recursion of named functions.
+    pub slot: Option<SlotFilled>,
+}
+
+/// A symbol's slot and the term in it: f of `f⁽ᵏ⁾` and g′ of `(g′)⁽ᵏ⁾`. The
+/// define's rules are written with the letter, and read with the term.
+#[derive(Clone, Debug)]
+pub struct SlotFilled {
+    pub letter: String,
+    pub term: Rpn,
+}
+
+/// The symbol a recursion gives, as a page writes it
+/// (`Elaborator::recurrence`).
+struct SymbolWritten {
+    /// The name of its notation.
+    notation: String,
+    slot: SlotFilled,
 }
 
 impl Recurrence {
@@ -255,9 +283,28 @@ impl Recurrence {
 
     /// G's rule, the values of the names at G's point.
     pub fn step_rule(&self, me: &Elaborator<'_>) -> Rpn {
-        let map = me.to_term(&self.step);
+        let map = me.to_term(self.step_as_written.as_ref().unwrap_or(&self.step));
         me.rpn(&map.children()[4])
     }
+}
+
+/// A recursion's parts as trees (`Elaborator::recurrence`).
+#[derive(Clone, Copy)]
+struct RulesRead<'r> {
+    /// The set each argument runs over, in bracket order.
+    sets: &'r [Node],
+    /// Each rule's value, in the order written.
+    values: &'r [Node],
+}
+
+/// A symbol given by recursion with a term in its slot, by which its
+/// function is kept (`Elaborator::symbol_function`).
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct SymbolKey {
+    /// The name of the notation the symbol is written by.
+    pub notation: String,
+    /// The term in its slot.
+    pub slot: Rpn,
 }
 
 /// While a recursion's rules are read: the names whose calls are values of
@@ -267,6 +314,10 @@ pub struct CallsRead {
     pub names: Vec<String>,
     pub function: Rpn,
     pub shape: PointShape,
+    /// Where the recursion gives a symbol, the name of the notation the
+    /// symbol is written by: a call is the symbol written, `f♯⁽ᵏ⁾`, its
+    /// index its one argument.
+    pub symbol: Option<String>,
 }
 
 impl CallsRead {
@@ -295,59 +346,21 @@ impl<'a> Elaborator<'a> {
         if let Some(maps) = self.recursion_maps.get(label) {
             return Ok(maps.clone());
         }
-        let shape = PointShape::of(said);
-        let mut over = Vec::new();
+        let mut sets = Vec::new();
         for a in &said.arguments {
-            let written = Written::new(&a.domain, &self.thm.path, line);
-            let node = self.read_one(&written)?;
-            over.push(self.term(&node)?);
+            sets.push(self.read_one(&Written::new(&a.domain, &self.thm.path, line))?);
         }
-        let domain = shape.domain(&over);
-        let order = self.order_of(said, &shape, &over)?;
-        let point_letter = self.spare_var()?;
-        let function_letter = self.spare_var()?;
-        let free_point = self.spare_var()?;
-        let free_function = self.spare_var()?;
-        let point = t!(point_letter, "cv");
-        let calls = CallsRead {
-            names: said.names.clone(),
-            function: t!(function_letter, "cv"),
-            shape: shape.clone(),
+        let mut trees = Vec::new();
+        for rule in &said.rules {
+            trees.push(self.read_one(&rule.rule.written(&self.thm.path, line))?);
+        }
+        let read = RulesRead {
+            sets: &sets,
+            values: &trees,
         };
-        let mut values = Vec::new();
-        for name in &said.names {
-            let rules: Vec<&RecursionRule> = said.rules_of(name).collect();
-            let Some((last, before)) = rules.split_last() else {
-                return Err(self.unreached(line, format!("{name} is given by no rule")));
-            };
-            let letters = self.letters_at(last, &shape, &point)?;
-            let mut value = self.rule_read(last, line, &letters, &calls)?;
-            for rule in before.iter().rev() {
-                let Some(condition) = self.head_condition(rule, said, &point, &over)?
-                else {
-                    return Err(self.unreached(
-                        line,
-                        format!(
-                            "{} holds everywhere, and a rule is written after it",
-                            rule.head_written()
-                        ),
-                    ));
-                };
-                let letters = self.letters_at(rule, &shape, &point)?;
-                let read = self.rule_read(rule, line, &letters, &calls)?;
-                value = t!(condition, read, value, "cif");
-            }
-            values.push(value);
-        }
-        let step = t!(
-            point_letter,
-            function_letter,
-            "cvv",
-            "cvv",
-            tuple_of(&values),
-            "cmpo"
-        );
-        let function = t!(domain, order.term(), step, "cfrecs");
+        let function = self.recurrence(said, read, line, None)?;
+        let made = &self.recursions[&function];
+        let (shape, over) = (made.shape.clone(), made.over.clone());
         let mut maps = IndexMap::new();
         for (at, name) in said.names.iter().enumerate() {
             let mut vars = Vec::new();
@@ -359,6 +372,182 @@ impl<'a> Elaborator<'a> {
             let body = part_of(&value, at, said.names.len());
             maps.insert(name.clone(), map_over(&vars, &over, body));
         }
+        self.recursion_maps.insert(label.to_string(), maps.clone());
+        Ok(maps)
+    }
+
+    /// The function a symbol a define gives by recursion is, with `slot`
+    /// in the symbol's slot: frecs(T, D, G) on the index alone, its rules
+    /// read as the checker read them (`SymbolRecursion::values`) with the
+    /// slot's letter standing for `slot` (`SYNTAX.md`, a symbol given by
+    /// recursion). The symbol at an index is the function's value there,
+    /// written where it stands (`Elaborator::term`). Made once for each
+    /// term in the slot, and kept.
+    pub fn symbol_function(
+        &mut self,
+        notation: &str,
+        symbol: &SymbolRecursion,
+        slot: &Node,
+    ) -> Checked<Rpn> {
+        let filled = self.term(slot)?;
+        // The function's rules are read as kernel terms (`recurrence`), and a
+        // target's hole is none.
+        if filled.tokens().iter().any(|t| targets::is_hole(t.as_str())) {
+            return Err(
+                self.unreached(self.at, "a symbol with a target's hole in its slot")
+            );
+        }
+        let key = SymbolKey {
+            notation: notation.to_string(),
+            slot: filled.clone(),
+        };
+        if let Some(function) = self.symbol_functions.get(&key) {
+            return Ok(function.clone());
+        }
+        // f′ in the slot is one term whatever letters it binds, and its
+        // function is made once: another would draw letters of its own for
+        // everything the rules bind.
+        let made = self.symbol_functions.iter().find_map(|(other, function)| {
+            (other.notation == key.notation && self.rebound(&other.slot, &key.slot))
+                .then(|| function.clone())
+        });
+        if let Some(function) = made {
+            self.symbol_functions.insert(key, function.clone());
+            return Ok(function);
+        }
+        let kept = self.names.insert(symbol.slot.clone(), filled.clone());
+        let read = RulesRead {
+            sets: slice::from_ref(&symbol.index_set),
+            values: &symbol.values,
+        };
+        let function = self.recurrence(
+            &symbol.recursion,
+            read,
+            self.at,
+            Some(SymbolWritten {
+                notation: notation.to_string(),
+                slot: SlotFilled {
+                    letter: symbol.slot.clone(),
+                    term: filled,
+                },
+            }),
+        );
+        match kept {
+            Some(t) => self.names.insert(symbol.slot.clone(), t),
+            None => self.names.shift_remove(&symbol.slot),
+        };
+        let function = function?;
+        self.symbol_functions.insert(key, function.clone());
+        Ok(function)
+    }
+
+    /// How a define by recursion is built (`Recurrence`), from its rules
+    /// as `read`: kept by its function, which is given back. `symbol` is
+    /// the symbol the recursion gives, where it gives one, whose calls are
+    /// the symbol written.
+    fn recurrence(
+        &mut self,
+        said: &Recursion,
+        read: RulesRead<'_>,
+        line: usize,
+        symbol: Option<SymbolWritten>,
+    ) -> Checked<Rpn> {
+        let shape = PointShape::of(said);
+        let trees = read.values;
+        let mut over = Vec::new();
+        for set in read.sets {
+            over.push(self.term(set)?);
+        }
+        let domain = shape.domain(&over);
+        let order = self.order_of(said, &shape, &over)?;
+        let filled = symbol.as_ref().map(|s| s.slot.term.clone());
+        let mut drawn = BTreeSet::new();
+        let point_letter = self.function_letter(filled.as_ref(), &mut drawn)?;
+        let function_letter = self.function_letter(filled.as_ref(), &mut drawn)?;
+        let free_point = self.function_letter(filled.as_ref(), &mut drawn)?;
+        let free_function = self.function_letter(filled.as_ref(), &mut drawn)?;
+        let point = t!(point_letter, "cv");
+        let (notation, slot) = match symbol {
+            Some(s) => (Some(s.notation), Some(s.slot)),
+            None => (None, None),
+        };
+        let calls = CallsRead {
+            names: said.names.clone(),
+            function: t!(function_letter, "cv"),
+            shape: shape.clone(),
+            symbol: notation,
+        };
+        let tree_of = |rule: &RecursionRule| {
+            said.rules
+                .iter()
+                .position(|r| r == rule)
+                .and_then(|i| trees.get(i))
+                .cloned()
+        };
+        let mut values = Vec::new();
+        for name in &said.names {
+            let rules: Vec<&RecursionRule> = said.rules_of(name).collect();
+            let Some((last, before)) = rules.split_last() else {
+                return Err(self.unreached(line, format!("{name} is given by no rule")));
+            };
+            let Some(tree) = tree_of(last) else {
+                return Err(self.unreached(line, "a rule with no value read"));
+            };
+            let letters = self.letters_at(last, &shape, &point)?;
+            let mut value = self.rule_read(&tree, &letters, &calls)?;
+            for rule in before.iter().rev() {
+                let Some(condition) = self.head_condition(rule, said, &point, &over)?
+                else {
+                    return Err(self.unreached(
+                        line,
+                        format!(
+                            "{} holds everywhere, and a rule is written after it",
+                            rule.head_written()
+                        ),
+                    ));
+                };
+                let Some(tree) = tree_of(rule) else {
+                    return Err(self.unreached(line, "a rule with no value read"));
+                };
+                let letters = self.letters_at(rule, &shape, &point)?;
+                let read = self.rule_read(&tree, &letters, &calls)?;
+                value = t!(condition, read, value, "cif");
+            }
+            values.push(value);
+        }
+        let step_of = |values: &[Rpn]| {
+            t!(
+                point_letter,
+                function_letter,
+                "cvv",
+                "cvv",
+                tuple_of(values),
+                "cmpo"
+            )
+        };
+        // A symbol's function stands inside the values its rules give, as
+        // their calls, so the letters those values bind are spelt apart in
+        // the function: a value read out under its rule's own letter holds
+        // the function, and a binder of that letter over it could be
+        // neither carried nor renamed. G as the rules spell it is kept
+        // beside, and taken at each point (`step_at`).
+        let (step, step_as_written) = match slot.is_some() {
+            true => {
+                let bound = self.letters_bound(&self.to_term(&tuple_of(&values)));
+                let mut apart = state::Binding::new();
+                for letter in bound {
+                    let fresh = self.function_letter(filled.as_ref(), &mut drawn)?;
+                    apart.insert(letter, self.var_of(&fresh));
+                }
+                let moved: Vec<Rpn> = values
+                    .iter()
+                    .map(|v| self.rpn(&self.to_term(v).substitute(&apart)))
+                    .collect();
+                (step_of(&moved), Some(step_of(&values)))
+            }
+            false => (step_of(&values), None),
+        };
+        let function = t!(domain, order.term(), step, "cfrecs");
         self.recursions.insert(
             function.clone(),
             Recurrence {
@@ -368,15 +557,48 @@ impl<'a> Elaborator<'a> {
                 domain,
                 order,
                 step,
+                step_as_written,
                 point_letter,
                 function_letter,
                 free_point,
                 free_function,
-                function,
+                function: function.clone(),
+                slot,
             },
         );
-        self.recursion_maps.insert(label.to_string(), maps.clone());
-        Ok(maps)
+        Ok(function)
+    }
+
+    /// A letter for a recursion's function to bind, none of `drawn`, which
+    /// it is added to. The functions of a symbol at two slots, f⁽ᵏ⁾ and
+    /// (f′)⁽ᵏ⁾, stand beside each other and bind the same letters; one
+    /// standing in the other's slot, `filled`, keeps its own, so that no
+    /// letter is bound inside a binder of itself. A letter once drawn here
+    /// is no name's (`spare_var`). A recursion that gives no symbol draws
+    /// its letters fresh.
+    fn function_letter(
+        &mut self,
+        filled: Option<&Rpn>,
+        drawn: &mut BTreeSet<String>,
+    ) -> Checked<String> {
+        let Some(slot) = filled else {
+            return self.spare_var();
+        };
+        let again = self
+            .symbol_letters
+            .iter()
+            .find(|l| !drawn.contains(*l) && !slot.has(l))
+            .cloned();
+        let letter = match again {
+            Some(letter) => letter,
+            None => {
+                let letter = self.spare_var()?;
+                self.symbol_letters.push(letter.clone());
+                letter
+            }
+        };
+        drawn.insert(letter.clone());
+        Ok(letter)
     }
 
     /// The order a recursion's calls are below their heads by
@@ -483,18 +705,15 @@ impl<'a> Elaborator<'a> {
         self.term(&Node::numeral(&n.to_string()))
     }
 
-    /// `rule`'s value as a term, each letter its head binds read as
+    /// A rule's value `node` as a term, each letter its head binds read as
     /// `letters` gives it and each call of the define's names as `calls`
-    /// reads it. The rule is written on the define's `line`.
-    pub(in crate::metamath) fn rule_read(
+    /// reads it.
+    fn rule_read(
         &mut self,
-        rule: &RecursionRule,
-        line: usize,
+        node: &Node,
         letters: &IndexMap<String, Rpn>,
         calls: &CallsRead,
     ) -> Checked<Rpn> {
-        let written = rule.rule.written(&self.thm.path, line);
-        let node = self.read_one(&written)?;
         let kept_calls = self.recurring.replace(calls.clone());
         let kept: Vec<(String, Option<Rpn>)> = letters
             .keys()
@@ -503,7 +722,7 @@ impl<'a> Elaborator<'a> {
         for (letter, term) in letters {
             self.names.insert(letter.clone(), term.clone());
         }
-        let read = self.term(&node);
+        let read = self.term(node);
         for (letter, was) in kept {
             match was {
                 Some(t) => self.names.insert(letter, t),

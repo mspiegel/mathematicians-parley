@@ -22,6 +22,28 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "a value step 1 gives: the chain of equations Q = x = 1 stands inside another formula, and a chain is a whole sentence",
         ),
+        // `m is also a B` adds to what the sentence before it asks of m,
+        // which has to introduce m (`SYNTAX.md`).
+        case(
+            "is also said of a letter the sentence before does not introduce",
+            vec![edit(
+                "tests/elaborator/a-claim-followed-by-is-also.proof",
+                Some("  then there is m ∈ ℤ with a < m. m is also".to_string()),
+                "  then there is m ∈ ℤ with a < m. a is also".to_string(),
+            )],
+            "`a is also a …` follows a sentence `there is a … with …`, which introduces a, and none stands before it",
+        ),
+        // Without the "also" the sentence is a claim of its own, where the
+        // letter the "there is" binds means nothing.
+        case(
+            "a claim about a letter bound in the sentence before",
+            vec![edit(
+                "tests/elaborator/a-claim-followed-by-is-also.proof",
+                Some("  then there is m ∈ ℤ with a < m. m is also an".to_string()),
+                "  then there is m ∈ ℤ with a < m. m is an".to_string(),
+            )],
+            "the statement writes m, which it does not introduce",
+        ),
         // A chain of equations is a whole sentence (`SYNTAX.md`), never a
         // part of another formula.
         case(
@@ -32,6 +54,52 @@ pub(super) fn cases() -> Vec<Case> {
                 "  assume if x = 1 then x = y = z                                      (H4)\n  then y + 1 = z + 1".to_string(),
             )],
             "the chain of equations x = y = z stands inside another formula, and a chain is a whole sentence",
+        ),
+        // A chain of inequalities goes one way (`SYNTAX.md`, `GRAMMAR.md`
+        // "A chain of inequalities"): a sign going the other way, or an
+        // equation after an inequality, says nothing of the first term
+        // against the last, and is told so in words of its own.
+        case(
+            "a chain of inequalities turned",
+            vec![edit(
+                "tests/elaborator/inequality-chains.proof",
+                Some("assume 0 < x ≤ y < 1".to_string()),
+                "assume 0 < x ≤ y > 1".to_string(),
+            )],
+            "`>` after `≤` turns the chain: inequalities chain going one way, `<` and `≤` together or `>` and `≥` together, and equations chain with `=` alone",
+        ),
+        case(
+            "an equation after a chain of inequalities",
+            vec![edit(
+                "tests/elaborator/inequality-chains.proof",
+                Some("assume x ≠ 0 and 2 > x ≥ 1".to_string()),
+                "assume x ≠ 0 and 2 > x = 1".to_string(),
+            )],
+            "`=` after `>` turns the chain",
+        ),
+        // Under `not` a chain is written in brackets, since `not 0 < x < 1`
+        // could deny the first inequality or the chain.
+        case(
+            "a chain of inequalities under not",
+            vec![edit(
+                "tests/elaborator/inequality-chains.proof",
+                Some("assume x ≠ 0 and 2 > x ≥ 1".to_string()),
+                "assume x ≠ 0 and not 2 > x ≥ 1".to_string(),
+            )],
+            "a chain of inequalities is an `and`, and under `not` it is written in brackets, as `not (0 < x < 1)`",
+        ),
+        // A phrase a define gives stands at its own level, unordered against
+        // `not`, whether it opens on a word or a letter: after `not` it takes
+        // brackets, as `not (n is odd)` does (`SYNTAX.md`, a phrase may bind
+        // a letter).
+        case(
+            "a limit after not without brackets",
+            vec![edit(
+                "tests/elaborator/limit-define.proof",
+                Some("  then not (lim(t → c) g(t) = M)".to_string()),
+                "  then not lim(t → c) g(t) = M".to_string(),
+            )],
+            "`not` and `lim` are not ordered against each other, so which is inside the other is written with brackets",
         ),
         // A define a file writes outside its theorems is read whether or not
         // a theorem uses it.
@@ -173,7 +241,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("proofs/wiedijk/cantor.proof", Some("  let A be a set                                                      (H1)".to_string()), "  let A ≠ B                                                           (H1)".to_string()),
             ],
-            "none of the 13 introductions",
+            "none of the 12 introductions",
         ),
         // Renaming the isosceles points to a and n makes the distance |an| spell
         // the declared word `an`, which is what the capital-letter convention has
@@ -188,7 +256,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "obtain a name without stating its sort",
             vec![
-                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("1.  k ∈ ℤ. n = 2k + 1.\n    obtain k: def:odd, from H2".to_string()), "1.  n = 2k + 1.\n    obtain k: def:odd, from H2".to_string()),
+                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("1.  k ∈ ℤ. n = 2k + 1.\n    obtain k: mun:odd-form, from H2".to_string()), "1.  n = 2k + 1.\n    obtain k: mun:odd-form, from H2".to_string()),
             ],
             "without stating its sort",
         ),
@@ -229,9 +297,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "write a claim in a notation nobody declared",
             vec![
-                edit("proofs/wiedijk/infinitely-many-primes.proof", Some("4.  p > 1\n    def:prime, from 3".to_string()), "4.  p exceeds 1\n    def:prime, from 3".to_string()),
+                edit("proofs/wiedijk/infinitely-many-primes.proof", Some("4.  p > 1\n    def:prime, from 3".to_string()), "4.  p outstrips 1\n    def:prime, from 3".to_string()),
             ],
-            "'p exceeds 1' does not read past 'exceeds', a word no notation in scope writes",
+            "'p outstrips 1' does not read past 'outstrips', a word no notation in scope writes",
         ),
         case(
             "close a bracket nothing opened",
@@ -243,7 +311,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "write a formula that reads two ways because nothing says what a name is",
             vec![
-                edit("proofs/wiedijk/subsets.proof", Some("10. |T| = 2^k".to_string()), "10. |W| = 2^k".to_string()),
+                edit("proofs/wiedijk/subsets.proof", Some("10. |T| = 2ᵏ".to_string()), "10. |W| = 2^k".to_string()),
             ],
             "'|W| = 2^k' reads as absolute-value or as cardinality, and nothing says what W is",
         ),
@@ -310,16 +378,16 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "put a set of numbers inside a set of sets of numbers",
             vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("3.  S ⊆ [a, b]\n".to_string()), "3.  S ⊆ 𝒫[a, b]\n".to_string()),
+                edit("proofs/wiedijk/reals-uncountable.proof", Some("7.  S ⊆ ℝ\n".to_string()), "7.  S ⊆ 𝒫ℝ\n".to_string()),
             ],
             "𝒫: a set of sets of numbers where a set of numbers is wanted",
         ),
         case(
             "say an element of a set of numbers exists as a set",
             vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("    6.1.  s ∈ [a, b]\n          def:set-builder, from D1, K1\n".to_string()), "    6.1.  s ∈ [a, b]\n          def:set-builder, from D1, K1\n          requires s exists: from K1\n".to_string()),
+                edit("proofs/wiedijk/reals-uncountable.proof", Some("                  obtain j: def:set-builder u := y, from D4, Y\n".to_string()), "                  obtain j: def:set-builder u := y, from D4, Y\n                  requires y exists: from Y\n".to_string()),
             ],
-            "the requires line of step 6.1: 's exists': s is a number, and `_ exists` wants a set",
+            "the requires line of step 10.1.1: 'y exists': y is a number, and `_ exists` wants a set",
         ),
         // A set declared of any sort stays of any sort. `let a be a set` makes
         // add-element-bijection's X a set of sets, and subsets-count, whose X
@@ -357,7 +425,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "assert more in a membership let line",
             vec![
-                edit("proofs/wiedijk/lhopital.proof", Some("  let x ∈ (a, b) ∖ {c}                                                (H11)\n".to_string()), "  let x ∈ (a, b) ∖ {c} and x ≠ a                                      (H11)\n".to_string()),
+                edit("tests/elaborator/a-conjunct-of-a-cited-line.proof", Some("  let x ∈ (a, b) ∖ {c}                                                (H5)\n".to_string()), "  let x ∈ (a, b) ∖ {c} and x ≠ a                                      (H5)\n".to_string()),
             ],
             "`let x ∈ (a, b) ∖ {c} and x ≠ a` says more than what it introduces is",
         ),
@@ -400,23 +468,24 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("proofs/wiedijk/lagrange.proof", Some("let G be a finite group with operation · and identity e".to_string()), "let G be a finite group with operation ·".to_string()),
             ],
-            "is none of the 13 introductions",
+            "is none of the 12 introductions",
         ),
         // A polynomial says what it takes (`SYNTAX.md`): without its type
-        // the line is no introduction, and its type is from ℂ to ℂ.
+        // the line is no introduction, and one on the reals is not what an
+        // item about a function from ℂ to ℂ asks for.
         case(
             "let a polynomial without its type",
             vec![
                 edit("proofs/wiedijk/factor.proof", Some("let p : ℂ → ℂ be a polynomial".to_string()), "let p be a polynomial".to_string()),
             ],
-            "is none of the 13 introductions",
+            "is none of the 12 introductions",
         ),
         case(
             "let a polynomial on the reals",
             vec![
                 edit("proofs/wiedijk/factor.proof", Some("let p : ℂ → ℂ be a polynomial".to_string()), "let p : ℝ → ℝ be a polynomial".to_string()),
             ],
-            "says a polynomial takes or gives something other than complex numbers",
+            "which asks p : ℂ → ℂ, and p is declared p : ℝ → ℝ, whose domain does not hold ℂ",
         ),
         // Levels the precedence order leaves unrelated need brackets whichever
         // side each stands on: a trailing "for all" takes one relation, and
@@ -434,7 +503,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("proofs/wiedijk/cantor.proof", Some("2.  For all x ∈ A, f(x) ≠ B.".to_string()), "2.  For every x ∈ A, f(x) ≠ B.".to_string()),
             ],
-            "for-all does not fit",
+            "'For every x ∈ A, f(x) ≠ B' does not read past 'every', a word no notation in scope writes",
         ),
         case(
             "mix and with or without brackets",
@@ -485,7 +554,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "write a bound in place of a set in an item that declares none",
             vec![
-                edit("corpus/stdlib/calculus.records", Some("  ε, δ range over ℝ\n".to_string()), String::new()),
+                edit("corpus/stdlib/polynomials.records", Some("  δ ranges over ℝ\n".to_string()), String::new()),
             ],
             "nothing says what set δ belongs to",
         ),
@@ -541,9 +610,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "the word line before a label",
             vec![
-                edit("proofs/wiedijk/fundamental-calculus.proof", Some("instantiate x := c in H7, from 3".to_string()), "instantiate x := c in line H7, from 3".to_string()),
+                edit("proofs/wiedijk/reals-uncountable.proof", Some("instantiate n := k + 1 in H2, from 3.2".to_string()), "instantiate n := k + 1 in line H2, from 3.2".to_string()),
             ],
-            "a label never carries the word \"line\": `in H7`",
+            "a label never carries the word \"line\": `in H2`",
         ),
         case(
             "a hyphen for the minus sign inside brackets",
@@ -566,16 +635,68 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "the requires line of step 5: no token at '¿ 0' in '1 − a ¿ 0'",
         ),
-        // A function to a power is refused: its n-th derivative is written
-        // with the order in parentheses, f^(n).
+        // A raised exponent is the term it spells lowered, and one that
+        // spells no term is refused as its ^ spelling would be.
         case(
-            "a function to a power without the parentheses",
+            "a raised exponent that spells no term",
             vec![edit(
-                "tests/elaborator/an-nth-derivative.proof",
-                Some("  assume f^(n)(c) = 0    (H4)\n".to_string()),
-                "  assume f^n(c) = 0    (H4)\n".to_string(),
+                "tests/elaborator/raised-exponents.proof",
+                Some("  assume aᵏ⁺¹ = 1    (H3)".to_string()),
+                "  assume aᵏ⁺ = 1    (H3)".to_string(),
             )],
-            "f is a function from numbers to numbers, and `_^_` wants a matrix or a number",
+            "the `assume` line: 'aᵏ⁺ = 1' has 3 token(s) left over, starting at 'ᵏ⁺'",
+        ),
+        // A function named by its rule writes its one letter twice.
+        case(
+            "a function named by its rule with two letters",
+            vec![edit(
+                "tests/elaborator/a-function-by-its-rule.proof",
+                Some("(the function P on ℝ with P(x) = 2x)(y) = 4".to_string()),
+                "(the function P on ℝ with Q(x) = 2x)(y) = 4".to_string(),
+            )],
+            "`the function _ on _ with _(_) = _` writes P and Q where it names one letter twice",
+        ),
+        // A function named by its rule is the map, applied only at a point
+        // of the set it is on, which a line says.
+        case(
+            "a function named by its rule applied outside the set it is on",
+            vec![edit(
+                "tests/elaborator/a-function-by-its-rule.proof",
+                Some("assume (the function P on ℝ with P(x) = 2x)(y) = 4".to_string()),
+                "assume (the function P on ℕ with P(x) = 2x)(y) = 4".to_string(),
+            )],
+            "step 1 reads a map at a value, which asks for y ∈ ℕ, and nothing the step names says it",
+        ),
+        // The domain is of a function, and of nothing else.
+        case(
+            "the domain of a number",
+            vec![edit(
+                "tests/elaborator/the-domain-of-a-function.proof",
+                Some("  let c ∈ the domain of f    (H3)".to_string()),
+                "  let c ∈ the domain of 3    (H3)".to_string(),
+            )],
+            "'c ∈ the domain of 3': '3' is a number, and `the domain of _` wants a function",
+        ),
+        // A description's value is claimed from a line saying no other
+        // member has the property.
+        case(
+            "a description's value without the uniqueness line",
+            vec![edit(
+                "tests/elaborator/the-one-such-that.proof",
+                Some("    thm:the-one, from H2, H3".to_string()),
+                "    thm:the-one, from H2".to_string(),
+            )],
+            "step 1 cites thm:the-one, which asks for for all y ∈ ℝ, if 2 · y = 6 then y = v, and what it cites does not supply it",
+        ),
+        // A verb phrase's slots are the letters its meaning uses.
+        case(
+            "a verb phrase leaving out a letter its meaning uses",
+            vec![edit(
+                "tests/elaborator/is-and-verb-phrases.proof",
+                Some("define exceeds: x exceeds y means".to_string()),
+                "define exceeds: x exceeds means".to_string(),
+            )],
+            "define D2: its meaning writes y, which is no letter of its phrase and nothing in it binds",
         ),
         case(
             "a line number after into without the word line, in an induction",
@@ -586,19 +707,16 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "a line number after `into` carries the word \"line\": `into line 1.2.6`",
         ),
-        // Two functions compared whole are refused. The Lean build relies on
-        // it: a Lean function has values off the set the page gives it, so
-        // f(x) = x and g(x) = x² on X = {0} are equal on the page and not in
-        // Lean. A language that lets `=` compare functions needs the Lean
-        // writer to refuse or bridge such a comparison first.
+        // f⁽ⁿ⁾ is the n-th derivative; fⁿ would be a power of a function,
+        // which is no number.
         case(
-            "compare two maps with = (the Lean writer must refuse it before the language allows it)",
+            "a function to a power without the parentheses",
             vec![edit(
-                "proofs/wiedijk/planted.proof",
-                None,
-                "theorem planted\n  let X be a set    (H1)\n  let Y be a set    (H2)\n  let f : X → Y    (H3)\n  let g : X → Y    (H4)\n  assume f = g    (H5)\n  then f = g\n\n1.  f = g\n    restate H5\n".to_string(),
+                "tests/elaborator/an-nth-derivative.proof",
+                Some("  assume f⁽ⁿ⁾(c) = 0    (H4)\n".to_string()),
+                "  assume fⁿ(c) = 0    (H4)\n".to_string(),
             )],
-            "puts the function f where `_ = _` takes a term",
+            "'fⁿ(c) = 0': f is a function, and a power of a function is not read",
         ),
     ]
 }

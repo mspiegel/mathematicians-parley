@@ -1,8 +1,6 @@
 module
 
 public import Mathlib.Algebra.Order.Field.Basic
-public import Mathlib.Algebra.Ring.Int.Defs
-public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
@@ -14,8 +12,8 @@ public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
@@ -30,10 +28,10 @@ public section
 
 namespace Parley.Proofs.Setmm.OddSquareLessOneOverEight.OddSquareLessOneOverEight
 
-theorem odd_square_less_one_over_eight (n : ℤ) (hH2 : Odd n) :
+theorem odd_square_less_one_over_eight (n : ℤ) (hH2 : True ∧ ¬ (2 : ℤ) ∣ n) :
     (∃ m : ℤ, (m : ℚ) = ((n : ℚ) ^ 2 - 1) / 8) := by
-  -- 1. obtain k: def:odd, from H2
-  obtain ⟨k, s1⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := n))).mp hH2
+  -- 1. obtain k: mun:odd-form, from H2
+  obtain ⟨k, s1⟩ := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := n))).mp hH2
   -- 2. algebra, from 1
   have s2 : ((n : ℚ) ^ 2 - 1) / 8 = (k : ℚ) * ((k : ℚ) + 1) / 2 := by
     have s1_w : (n : ℚ) = 2 * (k : ℚ) + 1 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s1; push_cast at h; linear_combination h

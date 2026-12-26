@@ -1,5 +1,6 @@
 import definition         stdlib/divisibility/divides
 import definition         stdlib/divisibility/odd
+import mundane theorem    stdlib/divisibility/odd-form
 
 theorem odd-before-even
   note        If N = 2k + 1 then N + 1 = 2(k + 1). If N + 1 = 2j then
@@ -12,7 +13,7 @@ direction
 assume N is odd                                                       (D1)
 
 1.  k ∈ ℤ. N = 2k + 1.
-    obtain k: def:odd, from D1
+    obtain k: mun:odd-form, from D1
 
 2.  N + 1 = 2(k + 1)
     algebra, from 1
@@ -30,4 +31,4 @@ assume 2 divides N + 1                                                (D2)
     algebra, from 4
 
 6.  N is odd
-    def:odd n := N, from 5
+    mun:odd-form n := N, from 5

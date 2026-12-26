@@ -1,6 +1,5 @@
 module
 
-public import Geometry
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Group.Unbundled.Abs
@@ -8,16 +7,22 @@ public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.AddTorsor
+public import Mathlib.Analysis.Normed.Group.Defs
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Normed.Ring.Basic
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
+public import Mathlib.Data.Set.Defs
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Affine
+public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
@@ -50,9 +55,9 @@ theorem same_arc_angles (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (O : ℂ) (hH6 :
     EuclideanGeometry.angle A C B = EuclideanGeometry.angle A D B := by
   -- 1. mun:same-side-off-line P := C, Q := D, from H9
   have s1a : A ≠ B := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_1 (A := A) (B := B) (P := C) (Q := D) hH9)
-  have s1b : ¬ C ∈ LeanBridges.Geometry.line A B := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_2 (A := A) (B := B) (P := C) (Q := D) hH9)
+  have s1b : ¬ Collinear ℝ {A, B, C} := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_2 (A := A) (B := B) (P := C) (Q := D) hH9)
   -- 2. mun:same-side-off-line P := C, Q := D, from H9
-  have s2 : ¬ D ∈ LeanBridges.Geometry.line A B := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_3 (A := A) (B := B) (P := C) (Q := D) hH9)
+  have s2 : ¬ Collinear ℝ {A, B, D} := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_3 (A := A) (B := B) (P := C) (Q := D) hH9)
   -- 3. mun:off-line-apart P := C, from 1
   have s3 : C ≠ A := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := A) (B := B) (P := C) s1a s1b)
   -- 4. mun:off-line-apart P := C, from 1
@@ -165,9 +170,9 @@ theorem same_arc_angles (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (O : ℂ) (hH6 :
   -- 33. algebra, from 32
   have s33 : Complex.arg ((B - C) / (A - C)) = Complex.arg ((B - D) / (A - D)) := by linear_combination s32
   -- 34. calculation
-  have r5132_1 : A ≠ B := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_1 (A := A) (B := B) (P := C) (Q := D) hH9)
-  calc EuclideanGeometry.angle A C B = abs (Complex.arg ((B - C) / (A - C))) := by exact (Parley.Items.Stdlib.Geometry.mun_signed_angle_size (P := A) (Q := C) (R := B) (Ne.symm s3) (Ne.symm s4) r5132_1).symm
+  have r5154_1 : A ≠ B := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_1 (A := A) (B := B) (P := C) (Q := D) hH9)
+  calc EuclideanGeometry.angle A C B = abs (Complex.arg ((B - C) / (A - C))) := by exact (Parley.Items.Stdlib.Geometry.mun_signed_angle_size (P := A) (Q := C) (R := B) (Ne.symm s3) (Ne.symm s4) r5154_1).symm
     _ = abs (Complex.arg ((B - D) / (A - D))) := congrArg (fun t : ℝ => abs t) s33
-    _ = EuclideanGeometry.angle A D B := by exact (Parley.Items.Stdlib.Geometry.mun_signed_angle_size (P := A) (Q := D) (R := B) (Ne.symm s5) (Ne.symm s6) r5132_1)
+    _ = EuclideanGeometry.angle A D B := by exact (Parley.Items.Stdlib.Geometry.mun_signed_angle_size (P := A) (Q := D) (R := B) (Ne.symm s5) (Ne.symm s6) r5154_1)
 
 end Parley.Stdlib.Geometry.SameArcAngles

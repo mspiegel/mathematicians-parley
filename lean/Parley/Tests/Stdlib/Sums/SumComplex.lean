@@ -23,7 +23,7 @@ namespace Parley.Tests.Stdlib.Sums.SumComplex
 
 theorem sum_complex (n : ℤ) (hH1 : 0 < n) (t : ℤ → ℂ) :
     True := by
-  -- 1. mun:sums-sum-complex a := 1, b := n, from H2
+  -- 1. mun:sums-sum-complex a := 1, b := n
   exact trivial
 
 end Parley.Tests.Stdlib.Sums.SumComplex

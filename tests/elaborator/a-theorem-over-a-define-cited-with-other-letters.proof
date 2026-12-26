@@ -1,3 +1,5 @@
+import definition         stdlib/integrals/integral
+
 define Q(n) := ∫(0 to 1) t^n dt, for n ∈ ℕ₀                              (D1)
        reads an integral over t
 

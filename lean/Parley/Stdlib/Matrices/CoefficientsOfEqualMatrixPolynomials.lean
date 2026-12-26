@@ -68,18 +68,18 @@ theorem coefficients_of_equal_matrix_polynomials (n : ℤ) (hH1 : 0 < n) (d : �
       have s1_5_1 : ∀ m : ℤ, m ∈ Finset.Icc 0 d → p m * t ^ m.toNat = t ^ m.toNat * LeanBridges.Matrices.entry (X m) i j := by
         intro m hK4
         have hK4_bounds := Finset.mem_Icc.mp hK4
-        -- 1.5.1.1. mun:function-value f := p, from K4, 1.2
+        -- 1.5.1.1. mun:function-value f := p, from K4
         -- 1.5.1.2. calculation
-        have r1833_1 : m ∈ Finset.Icc (0 : ℤ) d := by exact hK4
+        have r1799_1 : m ∈ Finset.Icc (0 : ℤ) d := by exact hK4
         calc p m * t ^ m.toNat = t ^ m.toNat * p m := by ring1
           _ = t ^ m.toNat * LeanBridges.Matrices.entry (X m) i j := by simp (disch := omega) only [hD1]
       -- 1.5.2. proof
       have s1_5_2 : ∀ m : ℤ, m ∈ Finset.Icc 0 d → q m * t ^ m.toNat = t ^ m.toNat * LeanBridges.Matrices.entry (Y m) i j := by
         intro m hK5
         have hK5_bounds := Finset.mem_Icc.mp hK5
-        -- 1.5.2.1. mun:function-value f := q, from K5, 1.4
+        -- 1.5.2.1. mun:function-value f := q, from K5
         -- 1.5.2.2. calculation
-        have r1846_1 : m ∈ Finset.Icc (0 : ℤ) d := by exact hK5
+        have r1812_1 : m ∈ Finset.Icc (0 : ℤ) d := by exact hK5
         calc q m * t ^ m.toNat = t ^ m.toNat * q m := by ring1
           _ = t ^ m.toNat * LeanBridges.Matrices.entry (Y m) i j := by simp (disch := omega) only [hD2]
       -- 1.5.3. membership, from 1.2
@@ -88,16 +88,14 @@ theorem coefficients_of_equal_matrix_polynomials (n : ℤ) (hH1 : 0 < n) (d : �
       have s1_5_5 : (∑ m ∈ Finset.Icc (0 : ℤ) d, t ^ m.toNat • X m) = (∑ m ∈ Finset.Icc (0 : ℤ) d, t ^ m.toNat • Y m) := by exact (hH5 t)
       -- 1.5.6. calculation
       calc (∑ m ∈ Finset.Icc (0 : ℤ) d, (p m * t ^ m.toNat : ℝ)) = (∑ m ∈ Finset.Icc (0 : ℤ) d, (t ^ m.toNat * LeanBridges.Matrices.entry (X m) i j : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun m : ℤ => p m * t ^ m.toNat)) (u := (fun m : ℤ => t ^ m.toNat * LeanBridges.Matrices.entry (X m) i j)) (a := (0 : ℤ)) (b := d) s1_5_1)
-        _ = LeanBridges.Matrices.entry (∑ m ∈ Finset.Icc (0 : ℤ) d, t ^ m.toNat • X m) i j := by
-            have hI : LeanBridges.Matrices.entry (∑ k ∈ Finset.Icc (0 : ℤ) d, t ^ k.toNat • X k) i j = (∑ k ∈ Finset.Icc (0 : ℤ) d, (t ^ k.toNat * LeanBridges.Matrices.entry (X k) i j : ℝ)) := by exact ((Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum_of_multiples (c := (fun m : ℤ => t ^ m.toNat)) (n := n) hH1 (a := (0 : ℤ)) (b := d) (X := X) (Set.mapsTo_univ _ _) (i := i) hK1 (j := j) hK2))
-            exact hI.symm
+        _ = LeanBridges.Matrices.entry (∑ m ∈ Finset.Icc (0 : ℤ) d, t ^ m.toNat • X m) i j := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum_of_multiples (c := (fun m : ℤ => t ^ m.toNat)) (n := n) hH1 (a := (0 : ℤ)) (b := d) (X := X) (Set.mapsTo_univ _ _) (i := i) hK1 (j := j) hK2).symm
         _ = LeanBridges.Matrices.entry (∑ m ∈ Finset.Icc (0 : ℤ) d, t ^ m.toNat • Y m) i j := congrArg (fun u : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ => LeanBridges.Matrices.entry u i j) s1_5_5
         _ = (∑ m ∈ Finset.Icc (0 : ℤ) d, (t ^ m.toNat * LeanBridges.Matrices.entry (Y m) i j : ℝ)) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum_of_multiples (c := (fun m : ℤ => t ^ m.toNat)) (n := n) hH1 (a := (0 : ℤ)) (b := d) (X := Y) (Set.mapsTo_univ _ _) (i := i) hK1 (j := j) hK2)
         _ = (∑ m ∈ Finset.Icc (0 : ℤ) d, (q m * t ^ m.toNat : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun m : ℤ => t ^ m.toNat * LeanBridges.Matrices.entry (Y m) i j)) (u := (fun m : ℤ => q m * t ^ m.toNat)) (a := (0 : ℤ)) (b := d) (fun m h_m => (s1_5_2 m h_m).symm))
-    -- 1.6. thm:coefficients-of-equal-polynomials a := p, b := q, from H6, 1.2, 1.4, 1.5
+    -- 1.6. thm:coefficients-of-equal-polynomials a := p, b := q, from H6, 1.5
     have s1_6 : p k = q k := by exact (Parley.Items.Stdlib.Polynomials.thm_coefficients_of_equal_polynomials (a := p) (b := q) (d := d) hH2 s1_5 (k := k) hH6)
     -- 1.7. calculation
-    have r1872_1 : k ∈ Finset.Icc (0 : ℤ) d := by exact hH6
+    have r1838_1 : k ∈ Finset.Icc (0 : ℤ) d := by exact hH6
     calc LeanBridges.Matrices.entry (X k) i j = p k := by simp (disch := omega) only [hD1]
       _ = q k := congrArg (fun t : ℝ => t) s1_6
       _ = LeanBridges.Matrices.entry (Y k) i j := by simp (disch := omega) only [hD2]

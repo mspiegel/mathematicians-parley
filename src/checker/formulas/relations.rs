@@ -1,8 +1,8 @@
 //! What an algebra step leaves unsaid, relations and orders.
 
 use super::super::record::{
-    AlgebraMade, Combination, Combined, MatricesCombined, MatrixCombined, NonzeroBy,
-    NotZero, OneByOneRead, PiecesTakenOut, Rescaled, RowAndColumn, Scaled,
+    Absolute, AlgebraMade, Combination, Combined, MatricesCombined, MatrixCombined,
+    NonzeroBy, NotZero, OneByOneRead, PiecesTakenOut, Rescaled, RowAndColumn, Scaled,
     TurnedOneByOne,
 };
 use super::*;
@@ -147,7 +147,7 @@ pub fn combinations(thm: &Theorem, known: &Known, library: &Library) -> Combinat
     // A requires line of a let or an `assume` is one of the step it would
     // be, and a row is a step's alone.
     for step in thm.steps.iter().chain(&carried) {
-        let rows = row_reasons(thm, step);
+        let rows = row_reasons(thm, step, known);
         let claims = step
             .requires
             .iter()
@@ -168,11 +168,12 @@ pub fn combinations(thm: &Theorem, known: &Known, library: &Library) -> Combinat
 
 /// The reasons of a step's calculation rows and substitution rows, each
 /// read as the requires line it is (`ChainLine::reason`).
-fn row_reasons(thm: &Theorem, step: &Step) -> Vec<Requires> {
-    let substituted: Vec<Requires> = match substitute_rows(&step.just, &thm.path) {
-        Some(Ok(rows)) => rows.into_iter().filter_map(|r| r.reason).collect(),
-        _ => Vec::new(),
-    };
+fn row_reasons(thm: &Theorem, step: &Step, known: &Known) -> Vec<Requires> {
+    let substituted: Vec<Requires> =
+        match substitute_rows(&step.just, &thm.path, known.rows_met()) {
+            Some(Ok(rows)) => rows.into_iter().filter_map(|r| r.reason).collect(),
+            _ => Vec::new(),
+        };
     chain_links(&step.just, &thm.path)
         .into_iter()
         .filter_map(|link| link.line.reason)
@@ -730,7 +731,7 @@ pub fn cleared(
         }
         // A calculation's rows and a substitution's, each by the line its
         // reason is on.
-        let rows = row_reasons(thm, step);
+        let rows = row_reasons(thm, step, known);
         let claims = step
             .requires
             .iter()
@@ -953,39 +954,25 @@ pub(super) fn nonzero_bound_in(
                     }
                     let by = match how {
                         NonzeroHow::Stated(line) => {
-                            // The line it is read from: itself where a line
-                            // states it, or the fact implying it.
-                            let Some(k) = held
-                                .stated
-                                .iter()
-                                .position(|s| known.alike(s, line))
-                                .or_else(|| {
-                                    held.stated.iter().position(|s| {
-                                        implied_facts(s, known.env, &known.sorts)
-                                            .iter()
-                                            .any(|i| known.alike(i, line))
-                                    })
-                                })
-                            else {
+                            let Some(by) = stated_nonzero_by(
+                                line, None, at, &held, known, library,
+                            ) else {
                                 continue;
                             };
-                            // `with_unequal` is `ClosureClaim::read`'s, so
-                            // every line it holds has its place.
-                            let Some(place) = held.stated_in[k].clone() else {
+                            by
+                        }
+                        NonzeroHow::Absolute { line, way } => {
+                            let Some(by) = stated_nonzero_by(
+                                line,
+                                Some(way),
+                                at,
+                                &held,
+                                known,
+                                library,
+                            ) else {
                                 continue;
                             };
-                            NonzeroBy::Stated {
-                                line: line.clone(),
-                                from: held.stated[k].clone(),
-                                place: super::rows::stated_place(
-                                    at,
-                                    &held,
-                                    &held.stated[k],
-                                    known,
-                                    library,
-                                ),
-                                at: place,
-                            }
+                            by
                         }
                         NonzeroHow::Numerals => NonzeroBy::Numerals,
                         NonzeroHow::Positive(shown) => {
@@ -1006,6 +993,42 @@ pub(super) fn nonzero_bound_in(
         }
     }
     out
+}
+
+/// A divisor's ≠ 0 read from `line`, a fact the claim rests on, with how it
+/// meets the divisor where it speaks of an absolute value (`absolute`):
+/// the line it is read from, itself where a line states it or the fact
+/// implying it, and where the page writes that. None where no line held
+/// says it.
+fn stated_nonzero_by(
+    line: &Node,
+    absolute: Option<Absolute>,
+    at: &ClosureClaim,
+    held: &MembershipIn,
+    known: &Known,
+    library: &Library,
+) -> Option<NonzeroBy> {
+    let k = held
+        .stated
+        .iter()
+        .position(|s| known.alike(s, line))
+        .or_else(|| {
+            held.stated.iter().position(|s| {
+                implied_facts(s, known.env, &known.sorts)
+                    .iter()
+                    .any(|i| known.alike(i, line))
+            })
+        })?;
+    // `with_unequal` is `ClosureClaim::read`'s, so every line it holds has
+    // its place.
+    let place = held.stated_in[k].clone()?;
+    Some(NonzeroBy::Stated {
+        line: line.clone(),
+        from: held.stated[k].clone(),
+        place: super::rows::stated_place(at, held, &held.stated[k], known, library),
+        at: place,
+        absolute,
+    })
 }
 
 /// What an `algebra` step that holds combines, as `algebra_unsaid` asks of
@@ -1868,27 +1891,37 @@ pub fn transitivity_links(
             let each = links.iter().zip(&chain).zip(&s.just.refs);
             let linked = each
                 .enumerate()
-                .map(|(i, ((link, read), r))| ChainLink {
-                    said: link.said.clone(),
-                    at: order_line(thm, s, r, &link.said, known, library),
-                    turned: read.turned,
-                    joint: match i.checked_sub(1).map(|before| &chain[before]) {
-                        Some(before) => known
-                            .alike_how(&before.right, &read.left)
-                            .unwrap_or_default(),
-                        None => Meeting::default(),
-                    },
-                    define_facing: thm
-                        .defines
-                        .iter()
-                        .any(|d| d.label == *r)
-                        .then(|| define_named_facing(thm, s, r, &link.said, known))
-                        .flatten(),
-                    define_met: defines
+                .map(|(i, ((link, read), r))| {
+                    let define_met = defines
                         .contains(r.as_str())
                         .then(|| define_equation_meeting(&link.said, r, known))
                         .flatten()
-                        .flatten(),
+                        .flatten();
+                    ChainLink {
+                        said: link.said.clone(),
+                        at: order_line(thm, s, r, &link.said, known, library),
+                        turned: read.turned,
+                        joint: match i.checked_sub(1).map(|before| &chain[before]) {
+                            Some(before) => known
+                                .alike_how(&before.right, &read.left)
+                                .unwrap_or_default(),
+                            None => Meeting::default(),
+                        },
+                        define_facing: defines
+                            .contains(r.as_str())
+                            .then(|| {
+                                define_link_facing(
+                                    thm,
+                                    s,
+                                    r,
+                                    &link.said,
+                                    define_met.as_ref(),
+                                    known,
+                                )
+                            })
+                            .flatten(),
+                        define_met,
+                    }
                 })
                 .collect();
             let met = chain_ends_met(thm, s, &links, known)?;
@@ -2219,13 +2252,7 @@ pub(super) fn rows_order(
     let RowReason::Cited(r) = &written.first()?.reason else {
         return None;
     };
-    let read: Vec<Related> = written
-        .iter()
-        .map(|row| {
-            let node = known.parse(&row.formula.formula().ok()?).ok()?;
-            Related::of(&node)
-        })
-        .collect::<Option<_>>()?;
+    let read = rows_related(&written, known)?;
     // The relation of the line the first row writes out, as
     // `check_inequality_rows` finds it.
     let said = line_relations(step, r, known).into_iter().find(|line| {
@@ -2281,6 +2308,58 @@ pub(super) fn manipulation_order(
     known: &Known,
     library: &Library,
 ) -> Option<OrderStep> {
+    let read = manipulation_read(thm, step, req, known, &library.targets)?;
+    let weakened = match (&read.reason, read.fact.rel) {
+        (RowReason::Weakening, Rel::Ne) => Some(weakened_of(read.from.rel)?),
+        _ => None,
+    };
+    let from = order_line(thm, step, &read.cited, &read.from.said, known, library)?;
+    Some(OrderStep {
+        sentences: vec![vec![OrderPart {
+            uses: vec![from],
+            split: Vec::new(),
+            restates: None,
+            weakened,
+            combination: None,
+        }]],
+    })
+}
+
+/// An `inequalities` step's rows, each read as the single relation it is
+/// (`check_inequality_rows`); None where one does not read as one.
+fn rows_related(written: &[Row], known: &Known) -> Option<Vec<Related>> {
+    written
+        .iter()
+        .map(|row| {
+            let node = known.parse(&row.formula.formula().ok()?).ok()?;
+            Related::of(&node)
+        })
+        .collect()
+}
+
+/// A requires line naming one manipulation, read as
+/// `check_requires_manipulations` reads it (`manipulation_read`).
+struct ManipulationRead {
+    /// The manipulation, as the row it would be.
+    reason: RowReason,
+    /// The line's fact.
+    fact: Related,
+    /// The label of the one line it cites.
+    cited: String,
+    /// The relation of that line the manipulation makes the fact of.
+    from: Related,
+}
+
+/// The requires line `req` of `step` read as one manipulation of the line
+/// it cites; None of any other requires line, and of one whose fact is no
+/// manipulation of that line (`check_requires_manipulations` reports it).
+fn manipulation_read(
+    thm: &Theorem,
+    step: &Step,
+    req: &Requires,
+    known: &Known,
+    targets: &Targets,
+) -> Option<ManipulationRead> {
     let Ok(by) = &req.by else {
         return None;
     };
@@ -2298,25 +2377,48 @@ pub(super) fn manipulation_order(
         }
         _ => None,
     };
-    let targets = &library.targets;
-    let line = line_relations(step, cited, known)
+    let from = line_relations(step, cited, known)
         .into_iter()
         .find(|line| {
             row_follows(line, &fact, &reason, term.as_ref(), known, targets)
         })?;
-    let weakened = match (&reason, fact.rel) {
-        (RowReason::Weakening, Rel::Ne) => Some(weakened_of(line.rel)?),
-        _ => None,
-    };
-    Some(OrderStep {
-        sentences: vec![vec![OrderPart {
-            uses: vec![order_line(thm, step, cited, &line.said, known, library)?],
-            split: Vec::new(),
-            restates: None,
-            weakened,
-            combination: None,
-        }]],
+    Some(ManipulationRead {
+        reason,
+        fact,
+        cited: cited.clone(),
+        from,
     })
+}
+
+/// The notations whose parts stand in no order that each `inequalities`
+/// row after the first and the row above write in more than one order, by
+/// the row's line; and that each requires line naming one manipulation
+/// and the relation it is made of write so, by the requires line
+/// (`CheckedTheorem::rows_commuted`).
+pub fn rows_commuted(
+    thm: &Theorem,
+    known: &Known,
+    targets: &Targets,
+) -> IndexMap<usize, Vec<String>> {
+    let mut out = IndexMap::new();
+    let carried = thm.carried_requires();
+    for step in thm.steps.iter().chain(&carried) {
+        if let Some(Ok(written)) = rows(&step.just, &thm.path) {
+            if let Some(read) = rows_related(&written, known) {
+                for (i, row) in written.iter().enumerate().skip(1) {
+                    let pair = [read[i - 1].said.clone(), read[i].said.clone()];
+                    out.insert(row.line, targets.written_in_other_orders(&pair));
+                }
+            }
+        }
+        for req in &step.requires {
+            if let Some(read) = manipulation_read(thm, step, req, known, targets) {
+                let pair = [read.from.said, read.fact.said];
+                out.insert(req.line, targets.written_in_other_orders(&pair));
+            }
+        }
+    }
+    out
 }
 
 /// Where the relation `said` of the line `r` a step cites stands: the
@@ -2646,7 +2748,7 @@ pub fn substitute_row_ends(
         if !just.head.is(Method::Substitute) || just.equation.is_some() {
             continue;
         }
-        let Some(Ok(rows)) = substitute_rows(just, &thm.path) else {
+        let Some(Ok(rows)) = substitute_rows(just, &thm.path, known.rows_met()) else {
             continue;
         };
         let (Some(first), Some(last)) = (rows.first(), rows.last()) else {
@@ -2717,7 +2819,7 @@ pub fn check_substitute_rows(report: &mut Report, thm: &Theorem, known: &Known) 
             );
             continue;
         }
-        let rows = match substitute_rows(just, &thm.path) {
+        let rows = match substitute_rows(just, &thm.path, known.rows_met()) {
             None => continue,
             Some(Err(p)) => {
                 report.say(&p.path, p.line, p.message);

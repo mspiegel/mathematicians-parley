@@ -437,7 +437,7 @@ pub(in crate::checker) fn one_formula_parts(
         }
         // A substitute's rows, and each one's own reason as a chain line's
         // is read: the change it makes, and each value and equation it gives.
-        if let Some(Ok(rows)) = substitute_rows(&s.just, &thm.path) {
+        if let Some(Ok(rows)) = substitute_rows(&s.just, &thm.path, known.rows_met()) {
             for row in &rows {
                 let what = || format!("a row of {}", s.called());
                 add(row.line, what(), &row.formula);
@@ -532,12 +532,11 @@ pub fn defined_words(
                 );
             }
         }
-        let (Some((text, line)), Some(record_sorts)) =
-            (r.conclusions.first(), sorts.get(&i))
+        let (Some(stated), Some(record_sorts)) = (r.conclusions.first(), sorts.get(&i))
         else {
             continue;
         };
-        let stated = Written::new(text, &r.path, *line).formula();
+        let stated = stated.formula();
         let Ok(node) = stated.and_then(|s| s.read(env.g, record_sorts)) else {
             continue;
         };

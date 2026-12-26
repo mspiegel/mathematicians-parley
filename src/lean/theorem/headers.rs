@@ -199,24 +199,24 @@ pub(super) fn writes_outside_to_nat(t: &Printed, u: &Printed) -> bool {
 }
 
 /// The two sets of a subset, `A ⊆ B`; None of anything else.
-pub(super) fn subset_sides(says: &Printed) -> Option<SubsetSides> {
+fn subset_sides(says: &Printed) -> Option<SetsCarried> {
     match &unparenthesized(says).kind {
         super::super::doc::TermKind::Infix { op, lhs, rhs } if op.symbol == "⊆" => {
-            Some(SubsetSides {
-                smaller: (**lhs).clone(),
-                larger: (**rhs).clone(),
+            Some(SetsCarried {
+                from: (**lhs).clone(),
+                into: (**rhs).clone(),
             })
         }
         _ => None,
     }
 }
 
-/// The two sets of a subset, `A` and `B` of `A ⊆ B`.
-pub(super) struct SubsetSides {
-    /// The set said to be a subset, `A`.
-    pub(super) smaller: Printed,
-    /// The set it is in, `B`.
-    pub(super) larger: Printed,
+/// The two sets a line carries a membership between (`sets_carried`).
+pub(super) struct SetsCarried {
+    /// The set a member is taken from, `A` of `A ⊆ B`.
+    pub(super) from: Printed,
+    /// The set the line puts it in, `B`.
+    pub(super) into: Printed,
 }
 
 /// The range a term is, `Finset.Icc` or `Set.Icc`, of the set itself or of
@@ -272,13 +272,38 @@ pub(super) fn is_constant(t: &Printed, name: &str) -> bool {
 /// The set a statement `Set.MapsTo f X Y` says the map takes X into, Y;
 /// None for any other statement.
 pub(super) fn maps_to_codomain(statement: &Printed) -> Option<&Printed> {
+    maps_to_sets(statement).map(|sets| sets.into)
+}
+
+/// The two sets of a statement `Set.MapsTo f X Y`; None for any other
+/// statement.
+fn maps_to_sets(statement: &Printed) -> Option<MapsToSets<'_>> {
     let TermKind::App { head, args, .. } = &bare_term(statement).kind else {
         return None;
     };
-    let [.., Arg::Explicit(to)] = args.as_slice() else {
+    let [.., Arg::Explicit(from), Arg::Explicit(into)] = args.as_slice() else {
         return None;
     };
-    is_constant(head, "Set.MapsTo").then_some(to)
+    is_constant(head, "Set.MapsTo").then_some(MapsToSets { from, into })
+}
+
+/// The sets of `Set.MapsTo f X Y`.
+struct MapsToSets<'a> {
+    /// The set the map takes, X.
+    from: &'a Printed,
+    /// The set its values are in, Y.
+    into: &'a Printed,
+}
+
+/// The sets a line carries a membership between: `A` to `B` of `A ⊆ B`, and
+/// `X` to `Y` of `Set.MapsTo f X Y`. None for any other line.
+pub(super) fn sets_carried(says: &Printed) -> Option<SetsCarried> {
+    subset_sides(says).or_else(|| {
+        maps_to_sets(says).map(|sets| SetsCarried {
+            from: sets.from.clone(),
+            into: sets.into.clone(),
+        })
+    })
 }
 
 /// Whether `statement` is `Set.MapsTo f X Y`.
@@ -610,6 +635,25 @@ pub(super) struct ThingsGiven {
 }
 
 impl ThingsGiven {
+    /// The type the numbers given a type variable's things are taken at:
+    /// where a set of numbers is given, {m ∈ {1, …, x} : …}, the least that
+    /// holds the members of each set given and each member; otherwise at
+    /// least the type a calculation's row is worked in, `worked_in`. A row
+    /// of ℚ that counts a set of integers leaves its members in ℤ.
+    pub(super) fn taken_at(
+        &self,
+        var: usize,
+        worked_in: Option<super::super::templates::Num>,
+    ) -> super::super::templates::Num {
+        let given = self.at.get(&var).copied();
+        match given {
+            Some(at) if self.numbers.contains(&var) => at,
+            _ => given
+                .max(worked_in)
+                .unwrap_or(super::super::templates::Num::Nat),
+        }
+    }
+
     /// What an item's members are here, its things given numbers or sets
     /// put for them at any depth: a property of sets of α, given sets of
     /// integers, is one of `Set ℤ`. `at` is the type each variable's
@@ -849,6 +893,19 @@ impl HeaderReading {
         for a in &self.arguments {
             let x = Node::name(Sort::none(), &a.name);
             w = w.in_domain(&x, &a.domain);
+            // A whole number of its domain, k of "for k ∈ ℕ₀" or "for k ∈
+            // {0, …, n}": a power to it is a natural power here as on every
+            // line that writes the rule out.
+            let system = match a.domain.notation() {
+                NUMBER_SYSTEMS => super::super::expr::system_of(&a.domain),
+                INTEGER_RANGE => {
+                    Some(super::super::expr::range_letter_system(&a.domain))
+                }
+                _ => None,
+            };
+            if let Some(s @ (System::Positive | System::NonNegative)) = system {
+                w.introduce(&a.name, s);
+            }
         }
         w
     }
@@ -1089,86 +1146,6 @@ pub(super) fn rule_tree(
         [one] => rec.page.get(one).cloned(),
         _ => None,
     }
-}
-
-/// The arithmetic the page writes in the recursions and functions a
-/// theorem's header lets, as their hypotheses state them
-/// (`header_recursions`): each rule's value, and each k + 1 a rule's head
-/// writes.
-pub(super) fn recursion_arithmetic(
-    writer: &Writer,
-    thm: &Theorem,
-    rec: &CheckedTheorem,
-) -> BTreeMap<String, usize> {
-    let mut out = BTreeMap::new();
-    for d in thm.defines.iter().filter(|d| !rec.opened_in_proof(thm, d)) {
-        match corpus::define_parts(&d.text) {
-            Route::Built(DefineParts::Recursion(r)) => {
-                for (op, n) in recursion_counts(writer, &r, d, rec) {
-                    *out.entry(op).or_insert(0) += n;
-                }
-            }
-            // A function the header lets by its value: the value, which its
-            // hypothesis states (`header_function`).
-            Route::Built(DefineParts::One(one))
-                if !one.params.is_empty()
-                    && !rec.shapes.entrywise.contains(&one.name) =>
-            {
-                let values: Vec<Node> = rec
-                    .page
-                    .entries()
-                    .filter(|(key, _)| key.line == d.line)
-                    .map(|(_, n)| n.clone())
-                    .filter(|n| !matches!(n.notation(), NUMBER_SYSTEMS | INTEGER_RANGE))
-                    .filter(|n| !n.is_name())
-                    .collect();
-                // The value as `header_function` reads it, knowing its
-                // argument is in the set; the rest as it stands.
-                let reading = header_reading(writer, d, &one, rec).built();
-                let (inside, rest): (Vec<Node>, Vec<Node>) =
-                    values.into_iter().partition(|n| {
-                        reading.as_ref().is_some_and(|r| {
-                            writer.grammar.print(&r.body) == writer.grammar.print(n)
-                        })
-                    });
-                let mut counts = super::super::readback::page_arithmetic(writer, &rest);
-                if let Some(r) = &reading {
-                    let w = r.inside(writer);
-                    for (op, n) in super::super::readback::page_arithmetic(&w, &inside)
-                    {
-                        *counts.entry(op).or_insert(0) += n;
-                    }
-                }
-                for (op, n) in counts {
-                    *out.entry(op).or_insert(0) += n;
-                }
-            }
-            // A matrix the header writes entry by entry: its value, which its
-            // hypothesis states, and its rows and its columns, which its
-            // `Matrix` type writes each once, as the record sizes it
-            // (`header_entrywise`).
-            Route::Built(DefineParts::One(one))
-                if rec.shapes.entrywise.contains(&one.name) =>
-            {
-                let mut written: Vec<Node> = rec
-                    .page
-                    .entries()
-                    .filter(|(key, _)| key.line == d.line)
-                    .map(|(_, n)| n.clone())
-                    .filter(|n| n.notation() != INTEGER_RANGE && !n.is_name())
-                    .collect();
-                if let Some(shape) = rec.shapes.letters.get(&one.name) {
-                    written.extend([shape.rows.clone(), shape.columns.clone()]);
-                }
-                for (op, n) in super::super::readback::page_arithmetic(writer, &written)
-                {
-                    *out.entry(op).or_insert(0) += n;
-                }
-            }
-            _ => {}
-        }
-    }
-    out
 }
 
 /// The recursions and functions a theorem's header lets, `let F(0) = 0,

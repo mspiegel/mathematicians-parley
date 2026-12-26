@@ -1,0 +1,58 @@
+define small: x is small means
+       −1 < x and x < 1                                                (D1)
+       reads x is between −1 and 1
+
+define exceeds: x exceeds y means
+       y < x                                                           (D2)
+       reads x is more than y
+
+define reaches: x reaches y within d means
+       x − y < d and y − x < d                                         (D3)
+       reads x is closer to y than d
+
+theorem a-number-near-zero-is-small
+  note        An "is" phrase without an article is cited by its define's label.
+  let a ∈ ℝ    (H1)
+  assume −1 < a and a < 1    (H2)
+  then a is small
+
+1.  a is small
+    D1 x := a, from H2
+
+theorem not-small-is-is-not-small
+  note        Its negation puts "not" after "is", one formula with not (…).
+  let x ∈ ℝ    (H1)
+  assume x is not small    (H2)
+  then not (x is small)
+
+1.  not (x is small)
+    restate H2
+
+theorem a-larger-number-exceeds
+  note        A verb phrase, read as its meaning.
+  let a ∈ ℝ    (H1)
+  let b ∈ ℝ    (H2)
+  assume b < a    (H3)
+  then a exceeds b
+
+1.  a exceeds b
+    D2 x := a, y := b, from H3
+
+theorem does-not-exceed-is-not-exceeds
+  note        A verb phrase's negation writes "does not" and the plain form.
+  let x ∈ ℝ    (H1)
+  let y ∈ ℝ    (H2)
+  assume x does not exceed y    (H3)
+  then not (x exceeds y)
+
+1.  not (x exceeds y)
+    restate H3
+
+theorem a-verb-phrase-of-three-slots
+  note        A verb phrase with words between its slots.
+  let a ∈ ℝ    (H1)
+  assume a reaches 0 within 1    (H2)
+  then a − 0 < 1 and 0 − a < 1
+
+1.  a − 0 < 1 and 0 − a < 1
+    D3 x := a, y := 0, d := 1, from H2

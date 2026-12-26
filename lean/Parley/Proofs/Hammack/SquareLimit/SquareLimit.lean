@@ -9,10 +9,9 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Set.Defs
-public import Mathlib.Data.Set.Operations
 public import Mathlib.Order.Basic
-public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Finset.Defs
+public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
@@ -31,12 +30,9 @@ public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
 public import Mathlib.Tactic.Set
 public import Mathlib.Tactic.SetNotationForOrder
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
-public import Parley.Items.Stdlib.Calculus
+public import Parley.Items.Stdlib.Limits
 public import Parley.Items.Stdlib.Numbers
-public import Parley.Items.Stdlib.Sets
+public import Parley.Stdlib.Limits.PuncturedIntervalReal
 
 /-! Written from proofs/hammack/square-limit.proof by parley build lean. -/
 
@@ -45,21 +41,21 @@ public section
 namespace Parley.Proofs.Hammack.SquareLimit.SquareLimit
 
 theorem square_limit (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = x ^ 2 - 2) :
-    Filter.Tendsto f (nhdsWithin 3 ((Set.univ : Set ℝ) \ {3})) (nhds 7) := by
+    (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (3 - δ) (3 + δ) : Set ℝ) \ ({(3 : ℝ)} : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - 3) ∧ abs (x - 3) < δ → abs (f x - 7) < ε))) := by
   -- the theorem. proof
-  have hG : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, x ≠ 3 ∧ abs (x - 3) < δ → abs (f x - 7) < ε)) := by
+  have hG : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (3 - δ) (3 + δ) : Set ℝ) \ ({(3 : ℝ)} : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - 3) ∧ abs (x - 3) < δ → abs (f x - 7) < ε)) := by
     intro ε
     intro hA1
     set m : ℝ := min 1 (ε / 7) with hD1
     -- 1. inequalities
     have s1 : 0 < ε / 7 := by linarith only [hA1]
     -- 2. mun:lt-min z := 0, x := 1, y := ε/7
-    have r38_1 : 0 < ε / 7 := by exact s1
-    have s2 : 0 < min 1 (ε / 7) := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := (1 : ℝ)) (y := ε / 7))).mpr ⟨by norm_num, r38_1⟩
+    have r37_1 : 0 < ε / 7 := by exact s1
+    have s2 : 0 < min 1 (ε / 7) := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := (1 : ℝ)) (y := ε / 7))).mpr ⟨by norm_num, r37_1⟩
     -- 3. inequalities, from D1, 2
     have s3 : m > 0 := by linarith only [s2, hD1]
     -- 4. proof
-    have s4 : ∀ x : ℝ, x ≠ 3 ∧ abs (x - 3) < m → abs (f x - 7) < ε := by
+    have s4 : ∀ x : ℝ, 0 < abs (x - 3) ∧ abs (x - 3) < m → abs (f x - 7) < ε := by
       intro x
       intro hA2
       -- 4.1. mun:lt-min z := |x − 3|, x := 1, y := ε/7, from A2, D1
@@ -92,16 +88,17 @@ theorem square_limit (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = x ^ 2 - 2) :
         have row1 : abs (f x - 7) = abs (x + 3) * abs (x - 3) := Eq.subst (motive := (fun t : ℝ => abs t = abs (x + 3) * abs (x - 3))) c1 s4_12
         exact row1
       -- 4.14. calculation
-      have r95_1 : ε / 7 > 0 := by linarith only [hA1]
+      have r94_1 : ε / 7 > 0 := by linarith only [hA1]
       calc abs (f x - 7) = abs (x + 3) * abs (x - 3) := s4_13
         _ < abs (x + 3) * (ε / 7) := by exact ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := abs (x - 3)) (y := ε / 7) (c := abs (x + 3)) s4_9.1)).mp s4_1.2
         _ = ε / 7 * abs (x + 3) := by ring1
-        _ ≤ ε / 7 * 7 := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := abs (x + 3)) (y := (7 : ℝ)) (c := ε / 7) s4_10 r95_1)
+        _ ≤ ε / 7 * 7 := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := abs (x + 3)) (y := (7 : ℝ)) (c := ε / 7) s4_10 r94_1)
         _ = ε := by ring1
-    -- 5. exhibit, from 3, 4
-    exact ⟨m, ⟨s3, s4⟩⟩
-  -- the suffices line. def:limit-at D := ℝ, c := 3, L := 7, from G
-  have r20_1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
-  exact ((Parley.Items.Stdlib.Calculus.def_limit_at (f := f) (D := (Set.univ : Set ℝ)) r20_1 (c := (3 : ℝ)) (L := (7 : ℝ)))).mpr (by simpa only [gt_iff_lt, Set.mem_univ, forall_const] using hG)
+    -- 5. mun:punctured-interval-real a := 3, δ := m
+    have s5 : (Set.Ioo (3 - m) (3 + m) : Set ℝ) \ ({(3 : ℝ)} : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Stdlib.Limits.PuncturedIntervalReal.punctured_interval_real (f := f) (a := (3 : ℝ)) (δ := m))
+    -- 6. exhibit, from 3, 4, 5
+    exact ⟨m, ⟨⟨s3, s5⟩, s4⟩⟩
+  -- the suffices line. def:limit a := 3, L := 7, from G
+  exact hG
 
 end Parley.Proofs.Hammack.SquareLimit.SquareLimit

@@ -12,12 +12,12 @@ theorem de-moivre
               cos and sin, gives cos((k + 1)x) + i·sin((k + 1)x).
   let x ∈ ℝ                                                           (H1)
   let n ∈ ℕ₀                                                          (H2)
-  then (cos(x) + i·sin(x))^n = cos(n·x) + i·sin(n·x)
+  then (cos(x) + i·sin(x))ⁿ = cos(n·x) + i·sin(n·x)
 
 1.  i·i = −1
     def:i
 
-2.  For all k ∈ ℕ₀, (cos(x) + i·sin(x))^k = cos(k·x) + i·sin(k·x).
+2.  For all k ∈ ℕ₀, (cos(x) + i·sin(x))ᵏ = cos(k·x) + i·sin(k·x).
     induction on k starting at 0
 
     base
@@ -30,9 +30,9 @@ theorem de-moivre
     2.3.  1 + i·sin(0) = 1 + i·0
           substitute sin(0) = 0 (real arithmetic)
 
-    2.4.  (cos(x) + i·sin(x))^0 = cos(0·x) + i·sin(0·x)
+    2.4.  (cos(x) + i·sin(x))⁰ = cos(0·x) + i·sin(0·x)
           calculation
-            (cos(x) + i·sin(x))^0 = 1                         algebra
+            (cos(x) + i·sin(x))⁰ = 1                          algebra
                                   = 1 + i·0                   algebra
                                   = 1 + i·sin(0)              2.3
                                   = cos(0) + i·sin(0)         2.2
@@ -52,9 +52,9 @@ theorem de-moivre
     2.7.  k·x + x = (k + 1)·x
           algebra
 
-    2.8.  (cos(x) + i·sin(x))^(k + 1) = cos((k + 1)·x) + i·sin((k + 1)·x)
+    2.8.  (cos(x) + i·sin(x))ᵏ⁺¹ = cos((k + 1)·x) + i·sin((k + 1)·x)
           calculation
-            (cos(x) + i·sin(x))^(k + 1) = (cos(x) + i·sin(x))^k·(cos(x) + i·sin(x))                  mun:exponent-step a := cos(x) + i·sin(x), m := k
+            (cos(x) + i·sin(x))ᵏ⁺¹ = (cos(x) + i·sin(x))ᵏ·(cos(x) + i·sin(x))                        mun:exponent-step a := cos(x) + i·sin(x), m := k
                 = (cos(k·x) + i·sin(k·x))·(cos(x) + i·sin(x))                                        substitute IH
                 = cos(k·x)·cos(x) + i·(sin(k·x)·cos(x) + cos(k·x)·sin(x)) + (i·i)·(sin(k·x)·sin(x))  algebra
                 = cos(k·x)·cos(x) + i·(sin(k·x)·cos(x) + cos(k·x)·sin(x)) + (−1)·(sin(k·x)·sin(x))   substitute line 1
@@ -64,5 +64,5 @@ theorem de-moivre
                 = cos((k + 1)·x) + i·sin((k + 1)·x)                                                  substitute line 2.7
           requires i ∈ ℂ: mun:i-complex
 
-3.  (cos(x) + i·sin(x))^n = cos(n·x) + i·sin(n·x)
+3.  (cos(x) + i·sin(x))ⁿ = cos(n·x) + i·sin(n·x)
     instantiate k := n in line 2

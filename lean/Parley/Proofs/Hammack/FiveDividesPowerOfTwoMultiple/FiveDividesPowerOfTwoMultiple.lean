@@ -46,7 +46,7 @@ theorem five_divides_power_of_two_multiple (a : ℤ) (n : ℤ) (hH2 : 0 < n) (hH
       intro hA
       -- 1. arithmetic
       have s1 : (2 ^ 0 : ℤ) = 1 := by norm_num
-      -- 2. substitute 2^0 = 1 (line 1) into A
+      -- 2. substitute 2⁰ = 1 (line 1) into A
       have s2 : (5 : ℤ) ∣ 1 * c := Eq.subst (motive := (fun t : ℤ => (5 : ℤ) ∣ t * c)) s1 hA
       -- 3. restate 2
       simpa only [one_mul] using s2
@@ -57,7 +57,7 @@ theorem five_divides_power_of_two_multiple (a : ℤ) (n : ℤ) (hH2 : 0 < n) (hH
       have s4 : (2 ^ (k + 1).toNat : ℤ) = 2 ^ k.toNat * 2 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (2 : ℤ)) (m := k) hK)
       -- 5. algebra, from 4
       have s5 : 2 ^ (k + 1).toNat * c = 2 ^ k.toNat * (2 * c) := by linear_combination (c) * s4
-      -- 6. substitute 2^(k + 1)·c = 2^k·(2·c) (line 5) into A
+      -- 6. substitute 2ᵏ⁺¹·c = 2ᵏ·(2·c) (line 5) into A
       have s6 : (5 : ℤ) ∣ 2 ^ k.toNat * (2 * c) := Eq.subst (motive := (fun t : ℤ => (5 : ℤ) ∣ t)) s5 hA
       -- 7. instantiate c := 2·c in IH, from 6
       have s7 : (5 : ℤ) ∣ 2 * c := by exact (hIH (2 * c) s6)

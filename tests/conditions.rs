@@ -91,7 +91,7 @@ fn every_partial_operation_states_a_condition_that_reads() {
             "_2 ∈ ℕ₀ or _1 ≠ 0",
             "_1 > 0 or (_1 ≥ 0 and _2 > 0)",
             "_1 ≥ 0",
-            "_1 is odd or _2 ≥ 0",
+            "not (2 divides _1) or _2 ≥ 0",
             "_1 ∈ the permutations of @set1",
             "_1 ∈ ℕ and _2 ∈ ℕ",
             "_1 ∈ ℕ and _2 ∈ ℕ",

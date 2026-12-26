@@ -122,6 +122,342 @@ mundane theorem image-monotone
   metamath-hypotheses H2
   lean-proof  Set.image_mono (Set.inter_subset_inter_right X h1)
 
+mundane theorem function-domain
+  let f : X → Y                                                       (H1)
+  then        the domain of f = X
+  metamath-proof fdm
+  lean-proof  rfl
+  note        A function's type names its domain.
+
+mundane theorem function-by-rule-domain
+  let A be a set                                                      (H1)
+  let E be a function on A                                            (H2)
+  then        the domain of (the function g on A with g(x) = E(x)) = A
+  metamath-proof metamath-bridges/functions/gdmmptfv
+  lean-proof  rfl
+  note        A function named by its rule is defined on the set its rule
+              is given on, whatever the rule: E is given for a map,
+              `E := (the map sending c ∈ A to e)`, and the item is then
+              said of e.
+
+mundane theorem function-by-rule-on
+  let A be a set                                                      (H1)
+  let E be a function on A                                            (H2)
+  then        (the function g on A with g(x) = E(x)) is a function on A
+  metamath-proof metamath-bridges/functions/gfnmptfv
+  lean-proof  trivial
+  note        A function named by its rule is a function on the set its rule
+              is given on, E given for a map as `function-by-rule-domain`'s
+              is.
+
+mundane theorem function-sum-value
+  let X be a set                                                      (H1)
+  let Y be a set                                                      (H2)
+  let f : X → ℝ                                                       (H3)
+  let g : Y → ℝ                                                       (H4)
+  let x ∈ X                                                           (H5)
+  assume x ∈ Y                                                        (H6)
+  then        (f + g)(x) = f(x) + g(x)
+  metamath-proof metamath-bridges/pointwise/gofval
+  metamath-hypotheses none, none, H3, H4, H5, H6
+  note        Functions add at each point where both are defined
+              (`SYNTAX.md`, functions combine at each point).
+  lean-proof  rfl
+
+mundane theorem function-sum-domain
+  let X be a set                                                      (H1)
+  let Y be a set                                                      (H2)
+  let f : X → ℝ                                                       (H3)
+  let g : Y → ℝ                                                       (H4)
+  then        the domain of f + g = (the domain of f) ∩ (the domain of g)
+  metamath-proof metamath-bridges/pointwise/gofdm
+  metamath-hypotheses none, none, H3, H4
+  note        f + g is defined where both f and g are.
+  lean-proof  rfl
+
+mundane theorem function-difference-value
+  let X be a set                                                      (H1)
+  let Y be a set                                                      (H2)
+  let f : X → ℝ                                                       (H3)
+  let g : Y → ℝ                                                       (H4)
+  let x ∈ X                                                           (H5)
+  assume x ∈ Y                                                        (H6)
+  then        (f − g)(x) = f(x) − g(x)
+  metamath-proof metamath-bridges/pointwise/gofval
+  metamath-hypotheses none, none, H3, H4, H5, H6
+  lean-proof  rfl
+
+mundane theorem function-difference-domain
+  let X be a set                                                      (H1)
+  let Y be a set                                                      (H2)
+  let f : X → ℝ                                                       (H3)
+  let g : Y → ℝ                                                       (H4)
+  then        the domain of f − g = (the domain of f) ∩ (the domain of g)
+  metamath-proof metamath-bridges/pointwise/gofdm
+  metamath-hypotheses none, none, H3, H4
+  lean-proof  rfl
+
+mundane theorem function-product-value
+  let X be a set                                                      (H1)
+  let Y be a set                                                      (H2)
+  let f : X → ℝ                                                       (H3)
+  let g : Y → ℝ                                                       (H4)
+  let x ∈ X                                                           (H5)
+  assume x ∈ Y                                                        (H6)
+  then        (f·g)(x) = f(x)·g(x)
+  metamath-proof metamath-bridges/pointwise/gofval
+  metamath-hypotheses none, none, H3, H4, H5, H6
+  lean-proof  rfl
+
+mundane theorem function-product-domain
+  let X be a set                                                      (H1)
+  let Y be a set                                                      (H2)
+  let f : X → ℝ                                                       (H3)
+  let g : Y → ℝ                                                       (H4)
+  then        the domain of f·g = (the domain of f) ∩ (the domain of g)
+  metamath-proof metamath-bridges/pointwise/gofdm
+  metamath-hypotheses none, none, H3, H4
+  lean-proof  rfl
+
+mundane theorem number-times-function-value
+  let X be a set                                                      (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let x ∈ X                                                           (H4)
+  then        (c·f)(x) = c·f(x)
+  metamath-proof metamath-bridges/pointwise/gofcval1
+  metamath-hypotheses none, H2, H3, H4
+  note        A number beside a function acts at every point of its domain.
+  lean-proof  rfl
+
+mundane theorem number-times-function-domain
+  let X be a set                                                      (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then        the domain of c·f = the domain of f
+  metamath-proof metamath-bridges/pointwise/gofcdm1
+  metamath-hypotheses none, H2, H3
+  lean-proof  rfl
+
+mundane theorem function-plus-number-value
+  let X be a set                                                      (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let x ∈ X                                                           (H4)
+  then        (f + c)(x) = f(x) + c
+  metamath-proof metamath-bridges/pointwise/gofcval2
+  metamath-hypotheses none, H2, H3, H4
+  lean-proof  rfl
+
+mundane theorem function-plus-number-domain
+  let X be a set                                                      (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then        the domain of f + c = the domain of f
+  metamath-proof metamath-bridges/pointwise/gofcdm2
+  metamath-hypotheses none, H2, H3
+  lean-proof  rfl
+
+mundane theorem number-plus-function-value
+  let X be a set                                                      (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let x ∈ X                                                           (H4)
+  then        (c + f)(x) = c + f(x)
+  metamath-proof metamath-bridges/pointwise/gofcval1
+  metamath-hypotheses none, H2, H3, H4
+  lean-proof  rfl
+
+mundane theorem number-plus-function-domain
+  let X be a set                                                      (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then        the domain of c + f = the domain of f
+  metamath-proof metamath-bridges/pointwise/gofcdm1
+  metamath-hypotheses none, H2, H3
+  lean-proof  rfl
+
+mundane theorem function-minus-number-value
+  let X be a set                                                      (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let x ∈ X                                                           (H4)
+  then        (f − c)(x) = f(x) − c
+  metamath-proof metamath-bridges/pointwise/gofcval2
+  metamath-hypotheses none, H2, H3, H4
+  lean-proof  rfl
+
+mundane theorem function-minus-number-domain
+  let X be a set                                                      (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then        the domain of f − c = the domain of f
+  metamath-proof metamath-bridges/pointwise/gofcdm2
+  metamath-hypotheses none, H2, H3
+  lean-proof  rfl
+
+mundane theorem number-minus-function-value
+  let X be a set                                                      (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let x ∈ X                                                           (H4)
+  then        (c − f)(x) = c − f(x)
+  metamath-proof metamath-bridges/pointwise/gofcval1
+  metamath-hypotheses none, H2, H3, H4
+  lean-proof  rfl
+
+mundane theorem number-minus-function-domain
+  let X be a set                                                      (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then        the domain of c − f = the domain of f
+  metamath-proof metamath-bridges/pointwise/gofcdm1
+  metamath-hypotheses none, H2, H3
+  lean-proof  rfl
+
+mundane theorem function-sum-on
+  let X be a set                                                      (H1)
+  let Y be a set                                                      (H2)
+  let f : X → ℝ                                                       (H3)
+  let g : Y → ℝ                                                       (H4)
+  then        f + g is a function on X ∩ Y
+  metamath-proof metamath-bridges/pointwise/gofn
+  metamath-hypotheses none, none, H3, H4
+  note        f + g is defined at the points both f and g are.
+  lean-proof  trivial
+
+mundane theorem function-difference-on
+  let X be a set                                                      (H1)
+  let Y be a set                                                      (H2)
+  let f : X → ℝ                                                       (H3)
+  let g : Y → ℝ                                                       (H4)
+  then        f − g is a function on X ∩ Y
+  metamath-proof metamath-bridges/pointwise/gofn
+  metamath-hypotheses none, none, H3, H4
+  lean-proof  trivial
+
+mundane theorem function-product-on
+  let X be a set                                                      (H1)
+  let Y be a set                                                      (H2)
+  let f : X → ℝ                                                       (H3)
+  let g : Y → ℝ                                                       (H4)
+  then        f·g is a function on X ∩ Y
+  metamath-proof metamath-bridges/pointwise/gofn
+  metamath-hypotheses none, none, H3, H4
+  lean-proof  trivial
+
+mundane theorem number-times-function-on
+  let X be a set                                                      (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then        c·f is a function on X
+  metamath-proof metamath-bridges/pointwise/gofcfn1
+  metamath-hypotheses none, H2, H3
+  lean-proof  trivial
+
+mundane theorem function-plus-number-on
+  let X be a set                                                      (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then        f + c is a function on X
+  metamath-proof metamath-bridges/pointwise/gofcfn2
+  metamath-hypotheses none, H2, H3
+  lean-proof  trivial
+
+mundane theorem number-plus-function-on
+  let X be a set                                                      (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then        c + f is a function on X
+  metamath-proof metamath-bridges/pointwise/gofcfn1
+  metamath-hypotheses none, H2, H3
+  lean-proof  trivial
+
+mundane theorem function-minus-number-on
+  let X be a set                                                      (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then        f − c is a function on X
+  metamath-proof metamath-bridges/pointwise/gofcfn2
+  metamath-hypotheses none, H2, H3
+  lean-proof  trivial
+
+mundane theorem number-minus-function-on
+  let X be a set                                                      (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then        c − f is a function on X
+  metamath-proof metamath-bridges/pointwise/gofcfn1
+  metamath-hypotheses none, H2, H3
+  lean-proof  trivial
+
+mundane theorem function-sum-type
+  let X ⊆ ℝ                                                           (H1)
+  let Y ⊆ ℝ                                                           (H2)
+  let f : X → ℝ                                                       (H3)
+  let g : Y → ℝ                                                       (H4)
+  then        f + g : X ∩ Y → ℝ
+  metamath-proof stdlib/functions/function-sum-type
+  lean-proof  stdlib/functions/function-sum-type
+
+mundane theorem function-difference-type
+  let X ⊆ ℝ                                                           (H1)
+  let Y ⊆ ℝ                                                           (H2)
+  let f : X → ℝ                                                       (H3)
+  let g : Y → ℝ                                                       (H4)
+  then        f − g : X ∩ Y → ℝ
+  metamath-proof stdlib/functions/function-difference-type
+  lean-proof  stdlib/functions/function-difference-type
+
+mundane theorem function-product-type
+  let X ⊆ ℝ                                                           (H1)
+  let Y ⊆ ℝ                                                           (H2)
+  let f : X → ℝ                                                       (H3)
+  let g : Y → ℝ                                                       (H4)
+  then        f·g : X ∩ Y → ℝ
+  metamath-proof stdlib/functions/function-product-type
+  lean-proof  stdlib/functions/function-product-type
+
+mundane theorem number-times-function-type
+  let X ⊆ ℝ                                                           (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then        c·f : X → ℝ
+  metamath-proof stdlib/functions/number-times-function-type
+  lean-proof  stdlib/functions/number-times-function-type
+
+mundane theorem function-plus-number-type
+  let X ⊆ ℝ                                                           (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then        f + c : X → ℝ
+  metamath-proof stdlib/functions/function-plus-number-type
+  lean-proof  stdlib/functions/function-plus-number-type
+
+mundane theorem number-plus-function-type
+  let X ⊆ ℝ                                                           (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then        c + f : X → ℝ
+  metamath-proof stdlib/functions/number-plus-function-type
+  lean-proof  stdlib/functions/number-plus-function-type
+
+mundane theorem function-minus-number-type
+  let X ⊆ ℝ                                                           (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then        f − c : X → ℝ
+  metamath-proof stdlib/functions/function-minus-number-type
+  lean-proof  stdlib/functions/function-minus-number-type
+
+mundane theorem number-minus-function-type
+  let X ⊆ ℝ                                                           (H1)
+  let f : X → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then        c − f : X → ℝ
+  metamath-proof stdlib/functions/number-minus-function-type
+  lean-proof  stdlib/functions/number-minus-function-type
+
 mundane theorem function-into
   let E be a function on X                                            (H1)
   assume for all x ∈ X, E(x) ∈ Y                                      (H2)
@@ -246,3 +582,15 @@ mundane theorem bijection-onto
               pairing of X with Y is a function from X onto Y. That it is
               one-to-one as well is not said, since no proof asks it.
   lean-proof  by obtain ⟨f, hf⟩ := h1; exact ⟨f, hf.mapsTo, hf.mapsTo, hf.surjOn⟩
+
+mundane theorem equal-functions-at-a-point
+  let X be a set                                                      (H1)
+  let Y be a set                                                      (H2)
+  let Z be a set                                                      (H3)
+  let f : X → Z                                                       (H4)
+  let g : Y → Z                                                       (H5)
+  assume f = g                                                        (H6)
+  let c ∈ X                                                           (H7)
+  then        c ∈ Y. f(c) = g(c).
+  metamath-proof stdlib/functions/equal-functions-at-a-point
+  lean-proof  h1.1 ▸ h2 ; h1.2 h2

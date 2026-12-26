@@ -189,7 +189,8 @@ impl<'a> Elaborator<'a> {
                 "an identity element dropped where the record places no drop",
             ));
         };
-        let shown = self.drop_shown(&placed.step, &placed.drop, where_, held)?;
+        let shown =
+            self.drop_shown(&placed.step, &placed.drop, &placed.bound, where_, held)?;
         let offered = Facts::new();
         self.know(&offered, shown.claim, shown.proof);
         let goal_rpn = t!(self.rpn(term), self.rpn(kept), "wceq");
@@ -409,73 +410,25 @@ impl<'a> Elaborator<'a> {
         out
     }
 
+    /// The set variables the binders in `term` bind whose terms mention
+    /// `letter`: those a value put for `letter` could be caught by. A part
+    /// that does not mention it is passed over whole.
+    pub fn letters_bound_around(&self, term: &Term, letter: Symbol) -> Vars {
+        let mut out = Vars::new();
+        let mut rest = vec![term.clone()];
+        while let Some(node) = rest.pop() {
+            if node.variable().is_some() || !node.names().contains(&letter) {
+                continue;
+            }
+            out.extend(self.binder_letters(&node));
+            rest.extend(node.children().iter().cloned());
+        }
+        out
+    }
+
     /// The set variables `node` binds as its own children (`letters_bound`).
     fn binder_letters(&self, node: &Term) -> Vec<Symbol> {
         if node.label() == Some("cv") {
-            return Vec::new();
-        }
-        node.children()
-            .iter()
-            .filter_map(|c| c.variable_symbol())
-            .filter(|v| self.is_setvar(&self.float_of(v)))
-            .collect()
-    }
-
-    /// The term with each letter a binder binds moved to one nothing holds,
-    /// where a class inside the binder binds that letter again: a cited
-    /// theorem's `A. k e. NN0 ( ( k e. NN0 |-> B ) ` k ) ...`, its own k
-    /// put where the citing proof's map for F binds k too. A theorem that
-    /// keeps its two letters apart cannot be applied with both at one
-    /// letter. None when no letter is left to move one to.
-    pub fn unshadowed(&self, term: &Term) -> Option<Term> {
-        let mut seen = vec![term.clone()];
-        self.unshadowed_in(term, &mut seen)
-    }
-
-    pub(super) fn unshadowed_in(
-        &self,
-        node: &Term,
-        seen: &mut Vec<Term>,
-    ) -> Option<Term> {
-        if node.variable().is_some() {
-            return Some(node.clone());
-        }
-        let mut node = node.clone();
-        for letter in self.bound_here(&node) {
-            let rebinds = node.children().iter().any(|c| {
-                c.variable_symbol() != Some(letter)
-                    && self.letters_bound(c).contains(&letter)
-            });
-            if !rebinds {
-                continue;
-            }
-            let refs: Vec<&Term> = seen.iter().collect();
-            let fresh = self.unheld(&refs)?;
-            seen.push(fresh.clone());
-            let name = self.rpn(&Term::var(letter));
-            let spare = self.rpn(&fresh);
-            let kids = node
-                .children()
-                .iter()
-                .map(|c| match c.variable_symbol() == Some(letter) {
-                    true => fresh.clone(),
-                    false => self.free_renamed(c, &name, &spare),
-                })
-                .collect();
-            node = node.with_children(kids);
-        }
-        let kids = node
-            .children()
-            .iter()
-            .map(|c| self.unshadowed_in(c, seen))
-            .collect::<Option<Vec<_>>>()?;
-        Some(node.with_children(kids))
-    }
-
-    /// The set variables a node binds itself: those standing directly under
-    /// it, where it is not `cv` (`letters_bound`).
-    pub(super) fn bound_here(&self, node: &Term) -> Vec<Symbol> {
-        if node.variable().is_some() || node.label() == Some("cv") {
             return Vec::new();
         }
         node.children()
@@ -524,20 +477,53 @@ impl<'a> Elaborator<'a> {
         found
     }
 
+    /// Whether `term` is a map a phrase on the page means, f′ of f
+    /// (`phrase_maps`).
+    pub(in crate::metamath) fn is_phrase_map(&self, term: &Term) -> bool {
+        term.variable().is_none()
+            && term.label() == Some("cmpt")
+            && !self.phrase_maps.is_empty()
+            && self.phrase_maps.contains(&self.side_key(term))
+    }
+
+    /// `term` with `kids` for its parts, a phrase's map still where `term`
+    /// is one: F′ with F written out.
+    pub(in crate::metamath) fn phrase_kept(
+        &mut self,
+        term: &Term,
+        kids: Vec<Term>,
+    ) -> Term {
+        let out = term.with_children(kids);
+        if self.is_phrase_map(term) {
+            let map = self.side_key(&out);
+            self.phrase_maps.insert(map);
+        }
+        out
+    }
+
     /// The term with each defined name, and each map applied to an argument,
     /// read as what it stands for (`named_body`, `applied_body`), parts
     /// first, and nothing else changed: no rule rewrites it and no pair is
-    /// put in order, so its other parts are spelt as the page spelt them.
+    /// put in order, so its other parts are spelt as the page spelt them. A
+    /// phrase applied to an argument, f′(c), is such a part.
     pub fn read_out(&mut self, term: &Term) -> Term {
         if term.variable().is_some() || term.children().is_empty() {
             return term.clone();
         }
         let kids: Vec<Term> =
             term.children().iter().map(|c| self.read_out(c)).collect();
-        let parts = term.with_children(kids);
+        let parts = self.phrase_kept(term, kids);
         let binding = self.binding.clone();
         if let Some(body) = self.named_body(&parts, &binding) {
             return self.read_out(&body);
+        }
+        let of_a_phrase = parts.label() == Some("cfv")
+            && parts
+                .children()
+                .last()
+                .is_some_and(|f| self.is_phrase_map(f));
+        if of_a_phrase {
+            return parts;
         }
         if let Some(body) = self.applied_body(&parts) {
             return self.read_out(&body);

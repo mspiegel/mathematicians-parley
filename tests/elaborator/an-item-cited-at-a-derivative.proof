@@ -1,0 +1,101 @@
+import definition         stdlib/derivatives/derivative
+import definition         stdlib/derivatives/differentiable-at
+import definition         stdlib/derivatives/nth-derivative
+import mundane theorem    stdlib/derivatives/derivative-function
+import mundane theorem    stdlib/functions/function-domain
+import mundane theorem    stdlib/sums/sum-termwise
+
+theorem the-letter-of-the-cited-sum
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let n ∈ ℕ₀                                                          (H3)
+  let c ∈ ℝ                                                           (H4)
+  let a : {0, …, n} → ℝ                                               (H5)
+  assume for all t ∈ ℝ, for all k ∈ {0, …, n}, f⁽ᵏ⁾(c)/k!·(t − c)ᵏ = a(k)·(t − c)ᵏ    (H6)
+  assume for all t ∈ ℝ, for all k ∈ {0, …, n}, f⁽ᵏ⁾(c)/k!·(t − c)ᵏ ∈ ℝ    (H7)
+  then for all t ∈ ℝ, Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(t − c)ᵏ = Σ(k = 0 to n) a(k)·(t − c)ᵏ
+
+1.  For all t ∈ ℝ, Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(t − c)ᵏ = Σ(k = 0 to n) a(k)·(t − c)ᵏ.
+    proof
+    let t ∈ ℝ                                                         (K1)
+
+    1.1.  For all k ∈ {0, …, n}, f⁽ᵏ⁾(c)/k!·(t − c)ᵏ = a(k)·(t − c)ᵏ.
+          instantiate t := t in H6
+
+    1.2.  For all k ∈ {0, …, n}, f⁽ᵏ⁾(c)/k!·(t − c)ᵏ ∈ ℝ.
+          instantiate t := t in H7
+
+    1.3.  Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(t − c)ᵏ = Σ(k = 0 to n) a(k)·(t − c)ᵏ
+          mun:sum-termwise a := 0, b := n, from 1.1, 1.2
+
+theorem the-domain-of-the-derivative-of-a-function
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  then the domain of f′ = {t ∈ ℝ : f is differentiable at t}
+
+1.  f′ : {t ∈ ℝ : f is differentiable at t} → ℝ
+    mun:derivative-function, from H1
+
+2.  the domain of f′ = {t ∈ ℝ : f is differentiable at t}
+    mun:function-domain, from 1
+
+theorem the-domain-of-a-symbol-obtained
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  assume there exists E ⊆ ℝ such that f⁽ᵏ⁾ : E → ℝ                    (H4)
+  then the domain of f⁽ᵏ⁾ ⊆ ℝ
+
+1.  E ⊆ ℝ. f⁽ᵏ⁾ : E → ℝ.
+    obtain E from H4
+
+2.  the domain of f⁽ᵏ⁾ = E
+    mun:function-domain, from 1
+
+3.  the domain of f⁽ᵏ⁾ ⊆ ℝ
+    substitute the domain of f⁽ᵏ⁾ = E (line 2) into line 1
+
+theorem the-derivatives-of-seven-functions
+  note        Each function's derivatives are a recursion, whose letters the
+              seven share.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let h : D → ℝ                                                       (H4)
+  let p : D → ℝ                                                       (H5)
+  let q : D → ℝ                                                       (H6)
+  let r : D → ℝ                                                       (H7)
+  let s : D → ℝ                                                       (H8)
+  then f⁽⁰⁾ = f. g⁽⁰⁾ = g. h⁽⁰⁾ = h. p⁽⁰⁾ = p. q⁽⁰⁾ = q. r⁽⁰⁾ = r. s⁽⁰⁾ = s
+
+1.  f⁽⁰⁾ = f
+    def:nth-derivative
+
+2.  g⁽⁰⁾ = g
+    def:nth-derivative
+
+3.  h⁽⁰⁾ = h
+    def:nth-derivative
+
+4.  p⁽⁰⁾ = p
+    def:nth-derivative
+
+5.  q⁽⁰⁾ = q
+    def:nth-derivative
+
+6.  r⁽⁰⁾ = r
+    def:nth-derivative
+
+7.  s⁽⁰⁾ = s
+    def:nth-derivative
+
+8.  f⁽⁰⁾ = f. g⁽⁰⁾ = g. h⁽⁰⁾ = h. p⁽⁰⁾ = p. q⁽⁰⁾ = q. r⁽⁰⁾ = r. s⁽⁰⁾ = s
+    join 1, 2, 3, 4, 5, 6, 7
+
+theorem the-second-derivative-as-a-recursion-starts
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  then ((f′)′)⁽⁰⁾ = (f′)′
+
+1.  ((f′)′)⁽⁰⁾ = (f′)′
+    def:nth-derivative

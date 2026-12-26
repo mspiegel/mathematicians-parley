@@ -1,0 +1,633 @@
+import definition         stdlib/calculus/open-interval
+import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/numbers/abs
+import definition         stdlib/numbers/min
+import mundane theorem    stdlib/calculus/open-interval-real
+import definition         stdlib/continuity/continuous-at
+import theorem            stdlib/continuity/continuous-at-epsilon
+import theorem            stdlib/derivatives/derivative-from-square-bound
+import theorem            stdlib/derivatives/derivative-shift
+import theorem            stdlib/derivatives/differentiable-continuous
+import mundane theorem    stdlib/derivatives/derivative-combination
+import mundane theorem    stdlib/functions/function-domain
+import mundane theorem    stdlib/numbers/abs-difference-lt
+import mundane theorem    stdlib/numbers/abs-difference-swap
+import mundane theorem    stdlib/numbers/abs-positive
+import mundane theorem    stdlib/numbers/abs-square
+import mundane theorem    stdlib/numbers/less-scaled
+import mundane theorem    stdlib/numbers/lt-min
+import mundane theorem    stdlib/numbers/min-real
+import mundane theorem    stdlib/numbers/nonneg-or-neg
+import mundane theorem    stdlib/numbers/square-less
+import mundane theorem    stdlib/numbers/square-nonneg
+import mundane theorem    stdlib/sets/subset-self
+import definition         stdlib/trigonometry/cos
+import definition         stdlib/trigonometry/sin
+
+mundane theorem cos-of-abs
+  let x ∈ ℝ                                                           (H1)
+  then cos(|x|) = cos(x)
+
+1.  x ≥ 0 or x < 0
+    mun:nonneg-or-neg
+
+2.  cos(|x|) = cos(x)
+    cases, from 1
+
+    case
+    assume x ≥ 0                                                      (C1)
+
+    2.1.  |x| = x
+          def:abs, from C1
+
+    2.2.  cos(|x|) = cos(x)
+          substitute |x| = x (line 2.1)
+
+    case
+    assume x < 0                                                      (C2)
+
+    2.3.  |x| = −x
+          def:abs, from C2
+
+    2.4.  cos(|x|) = cos(x)
+          calculation
+            cos(|x|) = cos(−x)      substitute line 2.3
+                     = cos(x)       mun:cos-negative a := x
+
+theorem cos-above-parabola
+  note        With a = |x|/2, cos(x) is cos(a + a) = 1 − 2·sin(a)², and
+              sin(a) is below a.
+  let x ∈ ℝ                                                           (H1)
+  assume 0 < |x| < π                                                  (H2)
+  then 1 − x²/2 < cos(x)
+
+let a = |x|/2, a real number                                          (D1)
+    membership
+    reads half the size of x
+
+1.  0 < |x|/2
+    inequalities
+      0 < |x|        H2
+      0 < |x|/2      multiplying by 1/2
+
+2.  |x|/2 < π/2
+    inequalities
+      |x| < π          H2
+      |x|/2 < π/2      multiplying by 1/2
+
+3.  0 < a
+    substitute a = |x|/2 (D1) into line 1
+
+4.  a < π/2
+    substitute a = |x|/2 (D1) into line 2
+
+5.  π/2 < π
+    real arithmetic
+
+6.  a < π
+    transitivity, from 4, 5
+
+7.  a ∈ (0, π/2)
+    def:open-interval a := 0, b := π/2, x := a, from 3, 4
+
+8.  a ∈ (0, π)
+    def:open-interval a := 0, b := π, x := a, from 3, 6
+
+9.  sin(a) < a
+    thm:sin-below-angle, from 7
+
+10. 0 < sin(a)
+    mun:sin-positive, from 8
+
+11. sin(a)² < a²
+    mun:square-less x := sin(a), y := a, from 9
+    requires 0 ≤ sin(a): weakening, from 10
+    requires 0 ≤ a: weakening, from 3
+
+12. |x|² = x²
+    mun:abs-square
+
+13. a² = x²/4
+    calculation
+      a² = (|x|/2)²      D1
+         = |x|²/4        algebra
+         = x²/4          substitute line 12
+
+14. a + a = |x|
+    algebra, from D1
+
+15. sin(a)² + cos(a)² = 1
+    mun:sin-cos-squares
+
+16. cos(x) = 1 − 2·sin(a)²
+    calculation
+      cos(x) = cos(|x|)                           mun:cos-of-abs
+             = cos(a + a)                         substitute line 14
+             = cos(a)·cos(a) − sin(a)·sin(a)      thm:cos-add a := a, b := a
+             = 1 − 2·sin(a)²                      algebra, from 15
+
+17. 1 − 2·a² < 1 − 2·sin(a)²
+    inequalities
+      sin(a)² < a²                      11
+      −2·sin(a)² > −2·a²                multiplying by −2
+      1 − 2·sin(a)² > 1 − 2·a²          adding 1
+      1 − 2·a² < 1 − 2·sin(a)²          restate
+
+18. 1 − x²/2 < cos(x)
+    calculation
+      1 − x²/2 = 1 − 2·(x²/4)       algebra
+               = 1 − 2·a²           substitute line 13
+               < 1 − 2·sin(a)²      17
+               = cos(x)             16
+
+theorem sin-over-angle
+  note        For x > 0 this is x·cos(x) < sin(x) < x divided by x. Neither
+              cos(x) nor sin(x)/x changes when x changes sign.
+  let x ∈ ℝ                                                           (H1)
+  assume 0 < |x| < π/2                                                (H2)
+  then cos(x) < sin(x)/x < 1
+
+1.  x ≠ 0
+    mun:abs-positive, from H2
+
+let a = |x|, a real number                                            (D1)
+    membership
+    reads the size of x
+
+2.  0 < a < π/2
+    substitute a = |x| (D1) into H2
+
+3.  a ∈ (0, π/2)
+    def:open-interval a := 0, b := π/2, x := a, from 2
+
+4.  sin(a) < a. a·cos(a) < sin(a).
+    thm:sin-below-angle, from 3
+
+5.  a ≠ 0
+    inequalities
+      0 < a      2
+      a > 0      restate
+      a ≠ 0      weakening
+
+6.  x ≥ 0 or x < 0
+    mun:nonneg-or-neg
+
+7.  sin(a)/a = sin(x)/x
+    cases, from 6
+
+    case
+    assume x ≥ 0                                                      (C1)
+
+    7.1.  |x| = x
+          def:abs, from C1
+
+    7.2.  a = x
+          transitivity, from D1, 7.1
+
+    7.3.  sin(a)/a = sin(x)/x
+          substitute a = x (line 7.2)
+          requires a ≠ 0: from 5
+          requires x ≠ 0: from 1
+
+    case
+    assume x < 0                                                      (C2)
+
+    7.4.  |x| = −x
+          def:abs, from C2
+
+    7.5.  a = −x
+          transitivity, from D1, 7.4
+
+    7.6.  sin(−x) = −sin(x)
+          mun:sin-negative a := x
+
+    7.7.  sin(a)/a = sin(x)/x
+          calculation
+            sin(a)/a = sin(−x)/(−x)        substitute line 7.5
+                     = (−sin(x))/(−x)      substitute line 7.6
+                     = sin(x)/x            algebra
+          requires a ≠ 0: from 5
+          requires x ≠ 0: from 1
+
+8.  a·(sin(a)/a) = sin(a)
+    algebra, from 5
+
+9.  a·cos(a) < a·(sin(a)/a)
+    transitivity, from 4, 8
+    requires a ≠ 0: from 5
+
+10. cos(a) < sin(a)/a
+    mun:less-scaled x := cos(a), y := sin(a)/a, c := a, from 2, 9
+
+11. a·(sin(a)/a) < a·1
+    calculation
+      a·(sin(a)/a) = sin(a)      8
+                   < a           4
+                   = a·1         algebra
+    requires a ≠ 0: from 5
+
+12. sin(a)/a < 1
+    mun:less-scaled x := sin(a)/a, y := 1, c := a, from 2, 11
+
+13. cos(a) = cos(x)
+    calculation
+      cos(a) = cos(|x|)      D1
+             = cos(x)        mun:cos-of-abs
+
+14. cos(x) < sin(a)/a
+    substitute cos(a) = cos(x) (line 13) into line 10
+    requires a ≠ 0: from 5
+
+15. cos(x) < sin(x)/x
+    substitute sin(a)/a = sin(x)/x (line 7) into line 14
+    requires x ≠ 0: from 1
+
+16. sin(x)/x < 1
+    substitute sin(a)/a = sin(x)/x (line 7) into line 12
+    requires x ≠ 0: from 1
+
+17. cos(x) < sin(x)/x < 1
+    join 15, 16
+
+theorem derivative-cos-at-zero
+  note        1 − cos(x) is between 0 and x²/2 near 0.
+  let f : ℝ → ℝ                                                       (H1)
+  assume for all x ∈ ℝ, f(x) = cos(x)                                 (H2)
+  then f has derivative 0 at 0
+
+1.  0 < π
+    real arithmetic
+
+2.  (0 − π, 0 + π) ⊆ ℝ
+    mun:open-interval-real a := 0 − π, b := 0 + π
+
+3.  ℝ ⊆ ℝ
+    mun:subset-self
+
+4.  f(0) = 1
+    calculation
+      f(0) = cos(0)      instantiate x := 0 in H2
+           = 1           mun:cos-zero
+
+5.  For all x ∈ ℝ, if 0 < |x − 0| < π then |f(x) − f(0) − 0·(x − 0)| ≤ (x − 0)².
+    proof
+    let x ∈ ℝ                                                         (K1)
+    assume 0 < |x − 0| < π                                            (A1)
+
+    5.1.  1 − x²/2 < cos(x)
+          thm:cos-above-parabola, from A1
+
+    5.2.  cos(x) ≤ 1
+          mun:cos-bounded a := x
+
+    5.3.  0 ≤ 1 − cos(x)
+          inequalities
+            cos(x) ≤ 1          5.2
+            0 ≤ 1 − cos(x)      adding −cos(x)
+
+    5.4.  1 − cos(x) ≤ x²/2
+          inequalities
+            1 − x²/2 < cos(x)      5.1
+            1 − cos(x) < x²/2      adding x²/2 − cos(x)
+            1 − cos(x) ≤ x²/2      weakening
+
+    5.5.  x² ≥ 0
+          mun:square-nonneg
+
+    5.6.  x²/2 ≤ x²
+          inequalities
+            x² ≥ 0            5.5
+            x²/2 ≥ 0          multiplying by 1/2
+            x² ≥ x²/2         adding x²/2
+            x²/2 ≤ x²         restate
+
+    5.7.  f(x) = cos(x)
+          instantiate x := x in H2
+
+    5.8.  cos(x) − 1 − 0·(x − 0) = cos(x) − 1
+          algebra
+
+    5.9.  |f(x) − f(0) − 0·(x − 0)| ≤ (x − 0)²
+          calculation
+            |f(x) − f(0) − 0·(x − 0)| = |cos(x) − f(0) − 0·(x − 0)|      substitute line 5.7
+                                      = |cos(x) − 1 − 0·(x − 0)|         substitute line 4
+                                      = |cos(x) − 1|                     substitute line 5.8
+                                      = |1 − cos(x)|                     mun:abs-difference-swap x := cos(x), y := 1
+                                      = 1 − cos(x)                       def:abs x := 1 − cos(x), from 5.3
+                                      ≤ x²/2                             5.4
+                                      ≤ (x − 0)²                         5.6
+
+6.  f has derivative 0 at 0
+    thm:derivative-from-square-bound D := ℝ, c := 0, L := 0, r := π, from 1, 2, 3, 5
+
+theorem derivative-sin-at-zero
+  note        sin(x)/x lies between cos(x) and 1, and cos is continuous at 0,
+              where it is 1.
+  ε, δ range over ℝ
+  let f : ℝ → ℝ                                                       (H1)
+  assume for all x ∈ ℝ, f(x) = sin(x)                                 (H2)
+  then        f has derivative 1 at 0
+  suffices    for all ε > 0, there exists δ > 0 such that (0 − δ, 0 + δ) ⊆ the domain of f, and (|(f(x) − f(0))/(x − 0) − 1| < ε for all x ∈ ℝ with 0 < |x − 0| < δ)    (G)
+              def:has-derivative c := 0, L := 1, from G
+  by          proof
+
+let ε ∈ ℝ                                                             (K1)
+assume ε > 0                                                          (A1)
+
+let k(x) = cos(x), for x ∈ ℝ                                          (D1)
+    reads the cosine as a function on ℝ
+
+1.  ℝ ⊆ ℝ
+    mun:subset-self
+
+2.  For all x ∈ ℝ, k(x) = cos(x).
+    D1
+
+3.  k has derivative 0 at 0
+    thm:derivative-cos-at-zero f := k, from 2
+
+4.  k is continuous at 0
+    thm:differentiable-continuous D := ℝ, f := k, c := 0, L := 0, from 1, 3
+
+5.  For all ε > 0, there exists δ > 0 such that |k(x) − k(0)| < ε for all x ∈ ℝ with |x − 0| < δ.
+    thm:continuous-at-epsilon D := ℝ, f := k, c := 0, from 1, 4
+
+6.  There exists δ > 0 such that |k(x) − k(0)| < ε for all x ∈ ℝ with |x − 0| < δ.
+    instantiate ε := ε in line 5, from A1
+
+7.  p ∈ ℝ. p > 0. |k(x) − k(0)| < ε for all x ∈ ℝ with |x − 0| < p.
+    obtain p from line 6
+
+let m = min(p, π/2), a real number                                    (D2)
+    mun:min-real x := p, y := π/2
+    reads the smaller of p and π/2
+
+8.  0 < π/2
+    real arithmetic
+
+9.  0 < m
+    mun:lt-min z := 0, x := p, y := π/2, from D2, 7, 8
+
+10. (0 − m, 0 + m) ⊆ ℝ
+    mun:open-interval-real a := 0 − m, b := 0 + m
+
+11. (0 − m, 0 + m) ⊆ the domain of f
+    substitute
+      (0 − m, 0 + m) ⊆ ℝ                    10
+      (0 − m, 0 + m) ⊆ the domain of f      mun:function-domain
+
+12. f(0) = 0
+    calculation
+      f(0) = sin(0)      instantiate x := 0 in H2
+           = 0           mun:sin-zero
+
+13. k(0) = 1
+    calculation
+      k(0) = cos(0)      D1
+           = 1           mun:cos-zero
+
+14. |(f(x) − f(0))/(x − 0) − 1| < ε for all x ∈ ℝ with 0 < |x − 0| < m
+    proof
+    let x ∈ ℝ                                                         (K2)
+    assume 0 < |x − 0| < m                                            (A2)
+
+    14.1.  |x| < p. |x| < π/2.
+           mun:lt-min z := |x|, x := p, y := π/2, from A2, D2
+
+    14.2.  cos(x) < sin(x)/x < 1
+           thm:sin-over-angle, from A2, 14.1
+
+    14.3.  x ≠ 0
+           mun:abs-positive, from A2
+
+    14.4.  |k(x) − k(0)| < ε
+           instantiate x := x in line 7, from 14.1
+
+    14.5.  k(x) = cos(x)
+           instantiate x := x in line 2
+
+    14.6.  |cos(x) − 1| < ε
+           substitute
+             |k(x) − k(0)| < ε        14.4
+             |cos(x) − k(0)| < ε      substitute line 14.5
+             |cos(x) − 1| < ε         substitute line 13
+
+    14.7.  1 − ε < cos(x)
+           mun:abs-difference-lt x := cos(x), c := 1, δ := ε, from 14.6
+
+    14.8.  1 − ε < sin(x)/x
+           transitivity, from 14.2, 14.7
+           requires x ≠ 0: from 14.3
+
+    14.9.  1 < 1 + ε
+           inequalities
+             ε > 0          A1
+             0 < ε          restate
+             1 < 1 + ε      adding 1
+
+    14.10. sin(x)/x < 1 + ε
+           transitivity, from 14.2, 14.9
+           requires x ≠ 0: from 14.3
+
+    14.11. |sin(x)/x − 1| < ε
+           mun:abs-difference-lt x := sin(x)/x, c := 1, δ := ε, from 14.3, 14.8, 14.10
+
+    14.12. f(x) = sin(x)
+           instantiate x := x in H2
+
+    14.13. |(f(x) − f(0))/(x − 0) − 1| < ε
+           substitute
+             |sin(x)/x − 1| < ε                        14.11
+             |f(x)/x − 1| < ε                          substitute line 14.12
+             |(f(x) − f(0))/(x − 0) − 1| < ε           substitute line 12
+           requires x ≠ 0: from 14.3
+           requires f(x) ∈ ℝ: from H1
+
+15. There exists δ > 0 such that (0 − δ, 0 + δ) ⊆ the domain of f, and (|(f(x) − f(0))/(x − 0) − 1| < ε for all x ∈ ℝ with 0 < |x − 0| < δ).
+    exhibit, from 9, 11, 14
+
+theorem derivative-sin
+  note        sin(x) = sin(x − c)·cos(c) + cos(x − c)·sin(c), and at c the
+              derivatives of sin(x − c) and cos(x − c) are 1 and 0.
+  let f : ℝ → ℝ                                                       (H1)
+  assume for all x ∈ ℝ, f(x) = sin(x)                                 (H2)
+  let c ∈ ℝ                                                           (H3)
+  then f has derivative cos(c) at c
+
+let s(x) = sin(x), for x ∈ ℝ                                          (D1)
+    reads the sine as a function on ℝ
+
+let k(x) = cos(x), for x ∈ ℝ                                          (D2)
+    reads the cosine as a function on ℝ
+
+let u(x) = sin(x − c), for x ∈ ℝ                                      (D3)
+    reads the sine moved c to the right
+
+let v(x) = cos(x − c), for x ∈ ℝ                                      (D4)
+    reads the cosine moved c to the right
+
+1.  For all x ∈ ℝ, s(x) = sin(x).
+    D1
+
+2.  For all x ∈ ℝ, k(x) = cos(x).
+    D2
+
+3.  s has derivative 1 at 0
+    thm:derivative-sin-at-zero f := s, from 1
+
+4.  k has derivative 0 at 0
+    thm:derivative-cos-at-zero f := k, from 2
+
+5.  c − c = 0
+    algebra
+
+6.  s has derivative 1 at c − c
+    substitute c − c = 0 (line 5) into line 3
+
+7.  k has derivative 0 at c − c
+    substitute c − c = 0 (line 5) into line 4
+
+8.  For all x ∈ ℝ, u(x) = s(x − c).
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    8.1.  u(x) = s(x − c)
+          calculation
+            u(x) = sin(x − c)      D3
+                 = s(x − c)        D1
+
+9.  For all x ∈ ℝ, v(x) = k(x − c).
+    proof
+    let x ∈ ℝ                                                         (K2)
+
+    9.1.  v(x) = k(x − c)
+          calculation
+            v(x) = cos(x − c)      D4
+                 = k(x − c)        D2
+
+10. u has derivative 1 at c
+    thm:derivative-shift g := s, h := u, b := c, from 6, 8
+
+11. v has derivative 0 at c
+    thm:derivative-shift g := k, h := v, b := c, from 7, 9
+
+12. ℝ ⊆ ℝ
+    mun:subset-self
+
+13. For all x ∈ ℝ, f(x) = cos(c)·u(x) − (−sin(c))·v(x).
+    proof
+    let x ∈ ℝ                                                         (K3)
+
+    13.1. x = (x − c) + c
+          algebra
+
+    13.2. f(x) = cos(c)·u(x) − (−sin(c))·v(x)
+          calculation
+            f(x) = sin(x)                                               instantiate x := x in H2
+                 = sin((x − c) + c)                                     substitute line 13.1
+                 = sin(x − c)·cos(c) + cos(x − c)·sin(c)      thm:sin-add a := x − c, b := c
+                 = cos(c)·sin(x − c) − (−sin(c))·cos(x − c)      algebra
+                 = cos(c)·u(x) − (−sin(c))·cos(x − c)            D3
+                 = cos(c)·u(x) − (−sin(c))·v(x)                  D4
+
+14. f has derivative cos(c)·1 − (−sin(c))·0 at c
+    mun:derivative-combination D := ℝ, f := u, g := v, h := f, p := cos(c), q := (−sin(c)), L := 1, M := 0, from 10, 11, 12, 13
+
+15. cos(c)·1 − (−sin(c))·0 = cos(c)
+    algebra
+
+16. f has derivative cos(c) at c
+    substitute cos(c)·1 − (−sin(c))·0 = cos(c) (line 15) into line 14
+
+theorem derivative-cos
+  note        cos(x) = cos(x − c)·cos(c) − sin(x − c)·sin(c), and at c the
+              derivatives of cos(x − c) and sin(x − c) are 0 and 1.
+  let f : ℝ → ℝ                                                       (H1)
+  assume for all x ∈ ℝ, f(x) = cos(x)                                 (H2)
+  let c ∈ ℝ                                                           (H3)
+  then f has derivative −sin(c) at c
+
+let s(x) = sin(x), for x ∈ ℝ                                          (D1)
+    reads the sine as a function on ℝ
+
+let k(x) = cos(x), for x ∈ ℝ                                          (D2)
+    reads the cosine as a function on ℝ
+
+let u(x) = sin(x − c), for x ∈ ℝ                                      (D3)
+    reads the sine moved c to the right
+
+let v(x) = cos(x − c), for x ∈ ℝ                                      (D4)
+    reads the cosine moved c to the right
+
+1.  For all x ∈ ℝ, s(x) = sin(x).
+    D1
+
+2.  For all x ∈ ℝ, k(x) = cos(x).
+    D2
+
+3.  s has derivative 1 at 0
+    thm:derivative-sin-at-zero f := s, from 1
+
+4.  k has derivative 0 at 0
+    thm:derivative-cos-at-zero f := k, from 2
+
+5.  c − c = 0
+    algebra
+
+6.  s has derivative 1 at c − c
+    substitute c − c = 0 (line 5) into line 3
+
+7.  k has derivative 0 at c − c
+    substitute c − c = 0 (line 5) into line 4
+
+8.  For all x ∈ ℝ, u(x) = s(x − c).
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    8.1.  u(x) = s(x − c)
+          calculation
+            u(x) = sin(x − c)      D3
+                 = s(x − c)        D1
+
+9.  For all x ∈ ℝ, v(x) = k(x − c).
+    proof
+    let x ∈ ℝ                                                         (K2)
+
+    9.1.  v(x) = k(x − c)
+          calculation
+            v(x) = cos(x − c)      D4
+                 = k(x − c)        D2
+
+10. u has derivative 1 at c
+    thm:derivative-shift g := s, h := u, b := c, from 6, 8
+
+11. v has derivative 0 at c
+    thm:derivative-shift g := k, h := v, b := c, from 7, 9
+
+12. ℝ ⊆ ℝ
+    mun:subset-self
+
+13. For all x ∈ ℝ, f(x) = cos(c)·v(x) − sin(c)·u(x).
+    proof
+    let x ∈ ℝ                                                         (K3)
+
+    13.1. x = (x − c) + c
+          algebra
+
+    13.2. f(x) = cos(c)·v(x) − sin(c)·u(x)
+          calculation
+            f(x) = cos(x)                                               instantiate x := x in H2
+                 = cos((x − c) + c)                                     substitute line 13.1
+                 = cos(x − c)·cos(c) − sin(x − c)·sin(c)      thm:cos-add a := x − c, b := c
+                 = cos(c)·cos(x − c) − sin(c)·sin(x − c)      algebra
+                 = cos(c)·v(x) − sin(c)·sin(x − c)            D4
+                 = cos(c)·v(x) − sin(c)·u(x)                  D3
+
+14. f has derivative cos(c)·0 − sin(c)·1 at c
+    mun:derivative-combination D := ℝ, f := v, g := u, h := f, p := cos(c), q := sin(c), L := 0, M := 1, from 10, 11, 12, 13
+
+15. cos(c)·0 − sin(c)·1 = −sin(c)
+    algebra
+
+16. f has derivative −sin(c) at c
+    substitute cos(c)·0 − sin(c)·1 = −sin(c) (line 15) into line 14

@@ -1,7 +1,6 @@
 module
 
 public import PowerTactics
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -23,10 +22,10 @@ public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.GCD
 public import Mathlib.Tactic.NormNum.Ineq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
@@ -52,11 +51,11 @@ lemma triple_parameters (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ
   -- 1. obtain k: lem:triple-scaled, from H4
   obtain ⟨k, s1a, ⟨⟨⟨⟨s1b, s1c⟩, s1d⟩, s1e⟩, s1f⟩⟩ := (Parley.Proofs.Wiedijk.PythagoreanTriples.TripleScaled.triple_scaled (a := a) hH1 (b := b) hH2 (c := c) hH3 hH4)
   -- 2. lem:even-leg a := a/k, b := b/k, c := c/k, from 1
-  have s2 : (∃ m : ℤ, (m : ℚ) = (a : ℚ) / (k : ℚ) ∧ Even m) ∨ (∃ m : ℤ, (m : ℚ) = (b : ℚ) / (k : ℚ) ∧ Even m) := by
+  have s2 : (∃ m : ℤ, (m : ℚ) = (a : ℚ) / (k : ℚ) ∧ (2 : ℤ) ∣ m) ∨ (∃ m : ℤ, (m : ℚ) = (b : ℚ) / (k : ℚ) ∧ (2 : ℤ) ∣ m) := by
     have whole1 : ∃ m : ℤ, (m : ℚ) = (a : ℚ) / (k : ℚ) := by obtain ⟨m, _, hm⟩ := s1b; exact ⟨m, by exact_mod_cast hm⟩
     have whole2 : ∃ m : ℤ, (m : ℚ) = (b : ℚ) / (k : ℚ) := by obtain ⟨m, _, hm⟩ := s1c; exact ⟨m, by exact_mod_cast hm⟩
     have s1e := parley_witness_at (parley_witness_at s1e (Classical.choose whole1 : ℤ) (by (push_cast; simp only [Classical.choose_spec whole1, Classical.choose_spec whole2]))) (Classical.choose whole2 : ℤ) (by (push_cast; simp only [Classical.choose_spec whole1, Classical.choose_spec whole2]))
-    have named_claim : Even (Classical.choose whole1 : ℤ) ∨ Even (Classical.choose whole2 : ℤ) := by exact (Parley.Proofs.Wiedijk.PythagoreanTriples.EvenLeg.even_leg (a := (Classical.choose whole1 : ℤ)) (by obtain ⟨w, hw0, hw⟩ := s1b; have e : Classical.choose whole1 = w := Int.cast_injective ((Classical.choose_spec whole1).trans hw.symm); omega) (b := (Classical.choose whole2 : ℤ)) (by obtain ⟨w, hw0, hw⟩ := s1c; have e : Classical.choose whole2 = w := Int.cast_injective ((Classical.choose_spec whole2).trans hw.symm); omega) (c := (Classical.choose s1d)) (by linarith only [(Classical.choose_spec s1d).1]) (by (have h := s1f; rw [← (Classical.choose_spec s1d).2, ← Classical.choose_spec whole1, ← Classical.choose_spec whole2] at h; exact_mod_cast h)))
+    have named_claim : (2 : ℤ) ∣ (Classical.choose whole1 : ℤ) ∨ (2 : ℤ) ∣ (Classical.choose whole2 : ℤ) := by exact (Parley.Proofs.Wiedijk.PythagoreanTriples.EvenLeg.even_leg (a := (Classical.choose whole1 : ℤ)) (by obtain ⟨w, hw0, hw⟩ := s1b; have e : Classical.choose whole1 = w := Int.cast_injective ((Classical.choose_spec whole1).trans hw.symm); omega) (b := (Classical.choose whole2 : ℤ)) (by obtain ⟨w, hw0, hw⟩ := s1c; have e : Classical.choose whole2 = w := Int.cast_injective ((Classical.choose_spec whole2).trans hw.symm); omega) (c := (Classical.choose s1d)) (by linarith only [(Classical.choose_spec s1d).1]) (by (have h := s1f; rw [← (Classical.choose_spec s1d).2, ← Classical.choose_spec whole1, ← Classical.choose_spec whole2] at h; exact_mod_cast h)))
     exact Or.imp (fun h => ⟨(Classical.choose whole1 : ℤ), by (push_cast; simp only [Classical.choose_spec whole1, Classical.choose_spec whole2]), h⟩) (fun h => ⟨(Classical.choose whole2 : ℤ), by (push_cast; simp only [Classical.choose_spec whole1, Classical.choose_spec whole2]), h⟩) named_claim
   -- 3. cases, from 2
   have s3 : ∃ k : ℤ, 0 < k ∧ (∃ m : ℤ, 0 < m ∧ (∃ n : ℤ, 0 < n ∧ (c = k * (m ^ 2 + n ^ 2) ∧ ({a, b} : Set ℤ) = ({k * (m ^ 2 - n ^ 2), 2 * k * m * n} : Set ℤ)))) := by
@@ -82,15 +81,15 @@ lemma triple_parameters (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ
       exact ⟨k, s1a, m, s3_1a, n, s3_1b, ⟨s3_4, s3_5⟩⟩
     · skip
       -- 3.7. mun:gcd-commutes a := b/k, b := a/k
-      have r654_1 : ∃ m : ℤ, (m : ℚ) = (b : ℚ) / (k : ℚ) := by
+      have r656_1 : ∃ m : ℤ, (m : ℚ) = (b : ℚ) / (k : ℚ) := by
         have whole1 : ∃ m : ℤ, (m : ℚ) = (b : ℚ) / (k : ℚ) := by obtain ⟨m, _, hm⟩ := s1c; exact ⟨m, by exact_mod_cast hm⟩
         exact ⟨(Classical.choose whole1 : ℤ), by (push_cast; simp only [Classical.choose_spec whole1])⟩
-      have r654_2 : ∃ m : ℤ, (m : ℚ) = (a : ℚ) / (k : ℚ) := by
+      have r656_2 : ∃ m : ℤ, (m : ℚ) = (a : ℚ) / (k : ℚ) := by
         have whole1 : ∃ m : ℤ, (m : ℚ) = (a : ℚ) / (k : ℚ) := by obtain ⟨m, _, hm⟩ := s1b; exact ⟨m, by exact_mod_cast hm⟩
         exact ⟨(Classical.choose whole1 : ℤ), by (push_cast; simp only [Classical.choose_spec whole1])⟩
       have s3_7 : ∃ m : ℤ, (m : ℚ) = (b : ℚ) / (k : ℚ) ∧ (∃ m₀ : ℤ, (m₀ : ℚ) = (a : ℚ) / (k : ℚ) ∧ (Int.gcd m m₀ : ℤ) = (Int.gcd m₀ m : ℤ)) := by
-        have whole1 : ∃ m : ℤ, (m : ℚ) = (b : ℚ) / (k : ℚ) := by obtain ⟨m, hm⟩ := r654_1; exact ⟨m, by exact_mod_cast hm⟩
-        have whole2 : ∃ m : ℤ, (m : ℚ) = (a : ℚ) / (k : ℚ) := by obtain ⟨m, hm⟩ := r654_2; exact ⟨m, by exact_mod_cast hm⟩
+        have whole1 : ∃ m : ℤ, (m : ℚ) = (b : ℚ) / (k : ℚ) := by obtain ⟨m, hm⟩ := r656_1; exact ⟨m, by exact_mod_cast hm⟩
+        have whole2 : ∃ m : ℤ, (m : ℚ) = (a : ℚ) / (k : ℚ) := by obtain ⟨m, hm⟩ := r656_2; exact ⟨m, by exact_mod_cast hm⟩
         refine ⟨(Classical.choose whole1 : ℤ), by (push_cast; simp only [Classical.choose_spec whole1, Classical.choose_spec whole2]), (Classical.choose whole2 : ℤ), by (push_cast; simp only [Classical.choose_spec whole1, Classical.choose_spec whole2]), ?_⟩
         (exact (Parley.Items.Stdlib.Divisibility.mun_gcd_commutes (a := (Classical.choose whole1 : ℤ)) (b := (Classical.choose whole2 : ℤ))))
       -- 3.8. calculation

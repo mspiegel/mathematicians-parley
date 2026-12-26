@@ -2,29 +2,29 @@ import mundane theorem    stdlib/divisibility/divides-multiple
 import mundane theorem    stdlib/numbers/exponent-step
 
 theorem divisor-of-power
-  note        M^1 is M, and M^(m + 1) is M^m·M, so a divisor of M^m divides
+  note        M¹ is M, and Mᵐ⁺¹ is Mᵐ·M, so a divisor of Mᵐ divides
               the next power as well.
   let K ∈ ℤ                                                           (H1)
   let M ∈ ℤ                                                           (H2)
   let n ∈ ℕ                                                           (H3)
   assume K divides M                                                  (H4)
-  then        K divides M^n
-  suffices    for all m ∈ ℕ, K divides M^m                            (G)
+  then        K divides Mⁿ
+  suffices    for all m ∈ ℕ, K divides Mᵐ                             (G)
               instantiate m := n in G
   by          induction on m starting at 1
 
 base
-1.  K divides M^1
+1.  K divides M¹
     restate H4
 
 step
 let m ∈ ℕ                                                             (K)
 assume G is true for m, the induction hypothesis                      (IH)
 
-2.  K divides M^m·M
-    mun:divides-multiple e := K, a := M^m, x := M, from IH
+2.  K divides Mᵐ·M
+    mun:divides-multiple e := K, a := Mᵐ, x := M, from IH
 
-3.  K divides M^(m + 1)
+3.  K divides Mᵐ⁺¹
     substitute
-      K divides M^m·M          2
-      K divides M^(m + 1)      mun:exponent-step a := M
+      K divides Mᵐ·M           2
+      K divides Mᵐ⁺¹           mun:exponent-step a := M

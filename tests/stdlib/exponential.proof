@@ -1,0 +1,55 @@
+import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/derivatives/nth-derivative
+import definition         stdlib/logarithms/exp
+import mundane theorem    stdlib/exponential/exp-near-zero
+import theorem            stdlib/exponential/derivative-exp
+import theorem            stdlib/exponential/derivative-exp-multiple
+import theorem            stdlib/exponential/exp-increasing
+import theorem            stdlib/exponential/exp-nth-derivative
+
+theorem exp-near-zero-at-a-tenth
+  let y ∈ ℝ                                                           (H1)
+  assume |y/5| ≤ 1/2                                                  (H2)
+  then |exp(y/5) − 1 − y/5| ≤ 2·(y/5)²
+
+1.  |exp(y/5) − 1 − y/5| ≤ 2·(y/5)²
+    mun:exp-near-zero t := y/5, from H2
+
+theorem exp-of-minus-three-times
+  let D ⊆ ℝ                                                           (H1)
+  let g : D → ℝ                                                       (H2)
+  assume (4 − 1, 4 + 1) ⊆ D                                           (H3)
+  assume for all y ∈ D, g(y) = exp((−3)·y)                            (H4)
+  then g has derivative (−3)·exp((−3)·4) at 4
+
+1.  g has derivative (−3)·exp((−3)·4) at 4
+    thm:derivative-exp-multiple s := −3, c := 4, r := 1, from H1, H3, H4
+
+theorem exp-on-an-interval
+  let D ⊆ ℝ                                                           (H1)
+  let g : D → ℝ                                                       (H2)
+  assume (−2 − 1, −2 + 1) ⊆ D                                         (H3)
+  assume for all y ∈ D, g(y) = exp(y)                                 (H4)
+  then g has derivative exp(−2) at −2
+
+1.  g has derivative exp(−2) at −2
+    thm:derivative-exp c := −2, r := 1, from H1, H3, H4
+
+theorem the-seventh-derivative-of-exp
+  let g : ℝ → ℝ                                                       (H1)
+  assume for all y ∈ ℝ, g(y) = exp(y)                                 (H2)
+  then for all y ∈ ℝ, y ∈ the domain of g⁽⁷⁾ and g⁽⁷⁾(y) = exp(y)
+
+1.  For all k ∈ ℕ₀, for all y ∈ ℝ, y ∈ the domain of g⁽ᵏ⁾ and g⁽ᵏ⁾(y) = exp(y).
+    thm:exp-nth-derivative, from H2
+
+2.  For all y ∈ ℝ, y ∈ the domain of g⁽⁷⁾ and g⁽⁷⁾(y) = exp(y).
+    instantiate k := 7 in line 1
+
+theorem exp-in-order
+  let y ∈ ℝ                                                           (H1)
+  assume y ≤ 5                                                        (H2)
+  then exp(y) ≤ exp(5)
+
+1.  exp(y) ≤ exp(5)
+    thm:exp-increasing a := y, b := 5, from H2

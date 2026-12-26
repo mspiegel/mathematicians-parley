@@ -1,0 +1,46 @@
+import mundane theorem    stdlib/sets/in-subset
+import mundane theorem    stdlib/sets/remove-member
+
+theorem a-quotient-off-its-point-is-real
+  note        Steps 2.3 and 2.4 cite D1 inside a block whose letter x is
+              D1's own name: D1's requires line x ≠ c is said of every
+              member where D1 stands, and not of the block's x.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ D                                                           (H3)
+  then For all x ∈ D, if x ≠ c then (f(x) − f(c))/(x − c) ∈ ℝ.
+
+1.  c ∈ ℝ
+    mun:in-subset, from H1, H3
+
+let q(x) = (f(x) − f(c))/(x − c), for x ∈ D ∖ {c}                     (D1)
+    requires x ≠ c: mun:remove-member u := x, Y := D, a := c
+    reads the difference quotient of f at c
+
+2.  For all x ∈ D, if x ≠ c then (f(x) − f(c))/(x − c) ∈ ℝ.
+    proof
+    let x ∈ D                                                         (K1)
+    assume x ≠ c                                                      (A1)
+
+    2.1.  x ∈ D ∖ {c}
+          mun:remove-member u := x, Y := D, a := c, from A1, K1
+
+    2.2.  x ∈ ℝ
+          mun:in-subset, from H1, K1
+
+    2.3.  x − c ≠ 0
+          algebra, from A1, 1, 2.2
+
+    2.4.  q(x) ∈ ℝ
+          membership, from D1, H2, H3, K1, 1, 2.1, 2.2, 2.3
+
+    2.5.  q(x) = (f(x) − f(c))/(x − c)
+          D1, from 2.1
+          requires x − c ≠ 0: from 2.3
+
+    2.6.  (f(x) − f(c))/(x − c) ∈ ℝ
+          substitute
+            q(x) ∈ ℝ                       2.4
+            (f(x) − f(c))/(x − c) ∈ ℝ      substitute line 2.5
+          requires x ∈ D ∖ {c}: from 2.1
+          requires x − c ≠ 0: from 2.3

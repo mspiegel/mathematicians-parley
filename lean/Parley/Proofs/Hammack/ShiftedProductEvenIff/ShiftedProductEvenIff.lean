@@ -1,12 +1,9 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Field.Power
-public import Mathlib.Algebra.Ring.Int.Defs
-public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
@@ -17,8 +14,8 @@ public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
@@ -34,63 +31,63 @@ public section
 namespace Parley.Proofs.Hammack.ShiftedProductEvenIff.ShiftedProductEvenIff
 
 theorem shifted_product_even_iff (a : ℤ) (b : ℤ) :
-    (Even ((a - 3) * b ^ 2) ↔ Odd a ∨ Even b) := by
+    ((2 : ℤ) ∣ (a - 3) * b ^ 2 ↔ True ∧ ¬ (2 : ℤ) ∣ a ∨ (2 : ℤ) ∣ b) := by
   -- the theorem. both directions
   constructor
   · skip
     intro hD1
     -- 1. mun:even-product-factor n := a − 3, from D1
-    have s1 : Even (a - 3) ∨ Even (b ^ 2) := by exact ((Parley.Items.Stdlib.Divisibility.mun_even_product_factor (a := a - 3) (b := b ^ 2))).mp hD1
+    have s1 : (2 : ℤ) ∣ a - 3 ∨ (2 : ℤ) ∣ b ^ 2 := by exact ((Parley.Items.Stdlib.Divisibility.mun_even_product_factor (a := a - 3) (b := b ^ 2))).mp hD1
     -- 2. cases, from 1
     rcases s1 with hC1 | hC2
     · skip
-      -- 2.1. obtain k: def:even n := a − 3, from C1
-      obtain ⟨k, s2_1⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := a - 3))).mp hC1
+      -- 2.1. obtain k: mun:even-form n := a − 3, from C1
+      obtain ⟨k, s2_1⟩ := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := a - 3))).mp hC1
       -- 2.2. algebra, from 2.1
       have s2_2 : a = 2 * (k + 1) + 1 := by linear_combination s2_1
-      -- 2.3. def:odd n := a, from 2.2
-      have s2_3 : Odd a := ((Parley.Items.Stdlib.Divisibility.def_odd (n := a))).mpr ⟨k + 1, s2_2⟩
+      -- 2.3. mun:odd-form n := a, from 2.2
+      have s2_3 : True ∧ ¬ (2 : ℤ) ∣ a := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := a))).mpr ⟨k + 1, s2_2⟩
       -- 2.4. mun:or-left P := a is odd, Q := b is even, from 2.3
-      exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := Odd a) (Q := Even b) s2_3)
+      exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := True ∧ ¬ (2 : ℤ) ∣ a) (Q := (2 : ℤ) ∣ b) s2_3)
     · skip
       -- 2.5. mun:even-or-odd n := b
-      have s2_5 : Even b ∨ Odd b := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := b))
+      have s2_5 : (2 : ℤ) ∣ b ∨ True ∧ ¬ (2 : ℤ) ∣ b := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := b))
       -- 2.6. cases, from 2.5
-      have s2_6 : Even b := by
+      have s2_6 : (2 : ℤ) ∣ b := by
         rcases s2_5 with hC3 | hC4
         · skip
           exact hC3
         · skip
-          -- 2.6.1. obtain k: def:odd n := b, from C4
-          obtain ⟨k, s2_6_1⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := b))).mp hC4
+          -- 2.6.1. obtain k: mun:odd-form n := b, from C4
+          obtain ⟨k, s2_6_1⟩ := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := b))).mp hC4
           -- 2.6.2. algebra, from 2.6.1
           have s2_6_2 : b ^ 2 = 2 * (2 * k ^ 2 + 2 * k) + 1 := by linear_combination (b + 2 * k + 1) * s2_6_1
-          -- 2.6.3. def:odd n := b², from 2.6.2
-          have s2_6_3 : Odd (b ^ 2) := ((Parley.Items.Stdlib.Divisibility.def_odd (n := b ^ 2))).mpr ⟨2 * k ^ 2 + 2 * k, s2_6_2⟩
+          -- 2.6.3. mun:odd-form n := b², from 2.6.2
+          have s2_6_3 : True ∧ ¬ (2 : ℤ) ∣ b ^ 2 := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := b ^ 2))).mpr ⟨2 * k ^ 2 + 2 * k, s2_6_2⟩
           -- 2.6.4. mun:not-both n := b², from C2
-          have s2_6_4 : ¬ Odd (b ^ 2) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := b ^ 2) hC2)
+          have s2_6_4 : ¬ (True ∧ ¬ (2 : ℤ) ∣ b ^ 2) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := b ^ 2) hC2)
           exact absurd s2_6_3 s2_6_4
       -- 2.7. mun:or-right P := a is odd, Q := b is even, from 2.6
-      exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := Odd a) (Q := Even b) s2_6)
+      exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := True ∧ ¬ (2 : ℤ) ∣ a) (Q := (2 : ℤ) ∣ b) s2_6)
   · skip
     intro hD2
     -- 3. cases, from D2
     rcases hD2 with hC5 | hC6
     · skip
-      -- 3.1. obtain k: def:odd, from C5
-      obtain ⟨k, s3_1⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := a))).mp hC5
+      -- 3.1. obtain k: mun:odd-form, from C5
+      obtain ⟨k, s3_1⟩ := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := a))).mp hC5
       -- 3.2. algebra, from 3.1
       have s3_2 : a - 3 = 2 * (k - 1) := by linear_combination s3_1
-      -- 3.3. def:even n := a − 3, from 3.2
-      have s3_3 : Even (a - 3) := ((Parley.Items.Stdlib.Divisibility.def_even (n := a - 3))).mpr ⟨k - 1, s3_2⟩
+      -- 3.3. mun:even-form n := a − 3, from 3.2
+      have s3_3 : (2 : ℤ) ∣ a - 3 := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := a - 3))).mpr ⟨k - 1, s3_2⟩
       -- 3.4. mun:even-product a := a − 3, x := b², from 3.3
       exact (Parley.Items.Stdlib.Divisibility.mun_even_product (a := a - 3) s3_3 (x := b ^ 2))
     · skip
-      -- 3.5. obtain k: def:even, from C6
-      obtain ⟨k, s3_5⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := b))).mp hC6
+      -- 3.5. obtain k: mun:even-form, from C6
+      obtain ⟨k, s3_5⟩ := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := b))).mp hC6
       -- 3.6. algebra, from 3.5
       have s3_6 : (a - 3) * b ^ 2 = 2 * (2 * (a - 3) * k ^ 2) := by linear_combination (a * b + 2 * a * k - 3 * b - 6 * k) * s3_5
-      -- 3.7. def:even n := (a − 3)·b², from 3.6
-      exact ((Parley.Items.Stdlib.Divisibility.def_even (n := (a - 3) * b ^ 2))).mpr ⟨2 * (a - 3) * k ^ 2, s3_6⟩
+      -- 3.7. mun:even-form n := (a − 3)·b², from 3.6
+      exact ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := (a - 3) * b ^ 2))).mpr ⟨2 * (a - 3) * k ^ 2, s3_6⟩
 
 end Parley.Proofs.Hammack.ShiftedProductEvenIff.ShiftedProductEvenIff

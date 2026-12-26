@@ -1,0 +1,58 @@
+# Standard library: the exponential function's calculus
+#
+# That exp is its own derivative, of every order, and that it increases,
+# each proved in corpus/stdlib/exponential.proof from 1 + x ≤ exp(x) and
+# exp(a + b) = exp(a)·exp(b). What exp is, and its laws, are in
+# corpus/stdlib/logarithms.records.
+#
+# One record per item. A record begins at column 0 with its kind, axiom,
+# theorem or definition, and its name; `mundane` before the kind marks an
+# item a proof takes for granted. A proof imports each item it cites,
+# `import <header> stdlib/exponential/<name>`, where the header is the record's.
+
+mundane theorem exp-near-zero
+  let t ∈ ℝ                                                           (H1)
+  assume |t| ≤ 1/2                                                    (H2)
+  then        |exp(t) − 1 − t| ≤ 2·t²
+  metamath-proof stdlib/exponential/exp-near-zero
+  lean-proof  stdlib/exponential/exp-near-zero
+
+theorem derivative-exp-multiple
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let s ∈ ℝ                                                           (H3)
+  let c ∈ ℝ                                                           (H4)
+  let r ∈ ℝ                                                           (H5)
+  assume r > 0                                                        (H6)
+  assume (c − r, c + r) ⊆ D                                           (H7)
+  assume for all x ∈ D, h(x) = exp(s·x)                               (H8)
+  then        h has derivative s·exp(s·c) at c
+  metamath-proof stdlib/exponential/derivative-exp-multiple
+  lean-proof  stdlib/exponential/derivative-exp-multiple
+
+theorem derivative-exp
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let r ∈ ℝ                                                           (H4)
+  assume r > 0                                                        (H5)
+  assume (c − r, c + r) ⊆ D                                           (H6)
+  assume for all x ∈ D, h(x) = exp(x)                                 (H7)
+  then        h has derivative exp(c) at c
+  metamath-proof stdlib/exponential/derivative-exp
+  lean-proof  stdlib/exponential/derivative-exp
+
+theorem exp-nth-derivative
+  let f : ℝ → ℝ                                                       (H1)
+  assume for all x ∈ ℝ, f(x) = exp(x)                                 (H2)
+  then        for all k ∈ ℕ₀, for all x ∈ ℝ, x ∈ the domain of f⁽ᵏ⁾ and f⁽ᵏ⁾(x) = exp(x)
+  metamath-proof stdlib/exponential/exp-nth-derivative
+  lean-proof  stdlib/exponential/exp-nth-derivative
+
+theorem exp-increasing
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  then        exp(a) ≤ exp(b)
+  metamath-proof stdlib/exponential/exp-increasing
+  lean-proof  stdlib/exponential/exp-increasing

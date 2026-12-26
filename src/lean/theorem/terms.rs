@@ -1,20 +1,30 @@
 //! Terms, orders and rational casts of Lean statements.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::slice;
 
+use super::super::congruence::Congruences;
 use super::super::doc::{
     Arg, BoundForm, LeanType, Op, Quant, Source, Tactic, TacticArg, TermKind,
 };
 use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
-use crate::checker::record::{Narrowed, ReadWithout};
+use crate::checker::record::{CommutingMeaning, Narrowed, ReadWithout};
+use crate::checker::LibraryReading;
 use crate::citing::{conjuncts_in, part_at};
-use crate::formula::Whole;
-use crate::matching::{Context, Dropped, Flip, Meeting};
+use crate::corpus::Record;
+use crate::formula::node::ByShape;
+use crate::formula::{Grammar, Whole};
+use crate::matching::{
+    substitute_apart, Binding, Context, Dropped, Flip, Meeting, Tree,
+};
 use crate::methods::terms::Targets;
+use crate::notations::{
+    BICONDITIONAL, COMMA_CONJUNCTION, CONDITIONAL, CONJUNCTION, DISJUNCTION, EQUALITY,
+    EQUALS, IMPLICATION, LOGICAL_NOT,
+};
 use crate::notations::{INTEGER_RANGE, NUMBER_SYSTEMS, NUMERAL};
+use crate::outcome::{Built, Declined};
 use crate::rules;
 use crate::rules::{RangeWithin, RANGE_WITHIN};
 
@@ -233,9 +243,14 @@ pub(super) enum Nest {
 }
 
 impl Nest {
-    /// The parts of `node`, grouped as Lean writes them.
+    /// The parts of `node`, grouped as Lean writes them. An "and" a
+    /// phrase's meaning writes is one part, as the page wrote the phrase
+    /// (`Writer::page_and_sides`).
     pub(super) fn of(node: &Node, w: &Writer) -> Nest {
-        if let Some(AndSides { left, right }) = w.and_sides(node) {
+        if w.meaning_ands.contains(&ByShape(node.clone())) {
+            return Nest::Part(node.clone());
+        }
+        if let Some(AndSides { left, right }) = w.page_and_sides(node) {
             return Nest::And {
                 whole: node.clone(),
                 left: Box::new(Nest::of(left, w)),
@@ -557,18 +572,23 @@ pub(super) fn dropped_read(read: &ReadWithout) -> Route<DroppedRead> {
 }
 
 /// Whether the writer turns the parts of this notation, one that stands in
-/// no order, by a lemma of its own (`turning_rewrites`).
-pub(super) fn turns_notation(notation: &str) -> bool {
-    matches!(
-        notation,
-        "distance"
-            | "collinear"
-            | "forms-a-triangle"
-            | "between"
-            | "midpoint"
-            | "same-side"
-            | "opposite-sides"
-    )
+/// no order: by a lemma of its own (`turning_rewrites`), or, for a phrase
+/// define's, by the parts of its meaning as the checker recorded them
+/// (`define_swap`).
+pub(super) fn turns_notation(
+    writer: &super::super::expr::Writer,
+    notation: &str,
+) -> bool {
+    writer.commuting.contains_key(notation)
+        || matches!(
+            notation,
+            "distance"
+                | "collinear"
+                | "forms-a-triangle"
+                | "between"
+                | "same-side"
+                | "opposite-sides"
+        )
 }
 
 /// The rewrites by which `from` becomes `to`, two writings of one statement
@@ -734,27 +754,34 @@ pub(super) fn turning_rewrites(from: &Printed, to: &Printed) -> Vec<Printed> {
 
 /// Which of the two ways a flip's term is written a rewrite starts from.
 #[derive(Clone, Copy)]
-pub(super) enum Toward<'s> {
+pub(super) enum Toward {
     /// The way the first tree the checker met writes it, `Flip::term`.
     FromFirst,
     /// The way the second writes it, `Flip::turned`.
     FromSecond,
-    /// Whichever this statement holds, where the meeting's trees stand
-    /// either way round to the proof at hand.
-    Holding(&'s Printed),
+}
+
+impl Toward {
+    /// The way the statement rewritten holds each flip's term, where it is
+    /// the meeting's tree `line`, as the record holding the meeting says.
+    pub(super) fn from_line(line: Tree) -> Toward {
+        match line {
+            Tree::First => Toward::FromFirst,
+            Tree::Second => Toward::FromSecond,
+        }
+    }
 }
 
 /// The rewrites that take a statement across each flip the checker
 /// recorded (`matching::Flip`): of the two ways the flip's term is written,
 /// its own and its parts in the flip's order, the one `toward` names is
 /// rewritten to the other by an exact instance of the notation's swap
-/// lemma, `dist_comm C A` of `dist C A`. A flip whose term the statement
-/// `Toward::Holding` names holds in neither way gives none. None where a
-/// flip's notation has no lemma, or its term does not print.
+/// lemma, `dist_comm C A` of `dist C A`. None where a flip's notation has
+/// no lemma, or its term does not print.
 pub(super) fn flip_rewrites(
     writer: &super::super::expr::Writer,
     flips: &[Flip],
-    toward: Toward<'_>,
+    toward: Toward,
 ) -> Option<Vec<Printed>> {
     let applied = |lemma: &str, args: Vec<Arg>| Printed {
         kind: TermKind::App {
@@ -773,7 +800,7 @@ pub(super) fn flip_rewrites(
     };
     let mut out: Vec<Printed> = Vec::new();
     for flip in flips {
-        if !turns_notation(&flip.notation) {
+        if !turns_notation(writer, &flip.notation) {
             return None;
         }
         let (first, second) = (flip.term.clone(), flip.turned());
@@ -792,17 +819,14 @@ pub(super) fn flip_rewrites(
         let (node, idx): (Node, Vec<usize>) = match toward {
             Toward::FromFirst => (first, flip.order.clone()),
             Toward::FromSecond => (second, back()),
-            Toward::Holding(says) => {
-                let text = says.text();
-                if text.contains(&print(&first)?.text()) {
-                    (first, flip.order.clone())
-                } else if text.contains(&print(&second)?.text()) {
-                    (second, back())
-                } else {
-                    continue;
-                }
-            }
         };
+        if let Some(said) = writer.commuting.get(&flip.notation) {
+            let rewrite = define_swap(writer, said, &node, &idx).built()?;
+            if !out.iter().any(|seen| seen.text() == rewrite.text()) {
+                out.push(rewrite);
+            }
+            continue;
+        }
         let parts = points(&node)?;
         let explicit =
             |terms: Vec<Printed>| terms.into_iter().map(Arg::Explicit).collect();
@@ -820,10 +844,6 @@ pub(super) fn flip_rewrites(
                         })
                         .collect(),
                 )
-            }
-            // `M is the midpoint of AB`, its ends exchanged.
-            ("midpoint", [0, 2, 1]) => {
-                applied("LeanBridges.Geometry.midpoint_comm", explicit(parts))
             }
             ("collinear" | "forms-a-triangle", [i, j, k]) => {
                 let family = match flip.notation.as_str() {
@@ -863,16 +883,202 @@ pub(super) fn flip_rewrites(
     Some(out)
 }
 
+/// The exchange of the two slots a phrase define's `commutes` line names,
+/// at `node`, the phrase as one side writes it: a proof that its meaning
+/// there is its meaning with the parts in `idx`. It is built from how the
+/// checker met the meaning with itself swapped (`CommutingMeaning`), at
+/// what fills the slots (`swap_proof`). Declined where a part has no lemma
+/// to turn it.
+fn define_swap(
+    writer: &super::super::expr::Writer,
+    said: &CommutingMeaning,
+    node: &Node,
+    idx: &[usize],
+) -> Route<Printed> {
+    let parts: Option<Vec<Node>> = idx
+        .iter()
+        .map(|&k| node.children().get(k).cloned())
+        .collect();
+    let Some(parts) = parts else {
+        return Route::no("a phrase's swap names a slot it does not write");
+    };
+    let other = node.with_children(parts);
+    let Some(put) = slot_values(said, node) else {
+        return Route::no("a phrase written with another number of slots");
+    };
+    let flips: Vec<Flip> = said
+        .meeting
+        .flips
+        .iter()
+        .map(|f| Flip {
+            term: substitute_apart(&f.term, &put, writer.ctx),
+            ..f.clone()
+        })
+        .collect();
+    let first = meaning_at(writer, said, node);
+    let second = meaning_at(writer, said, &other);
+    let (Some(first), Some(second)) = (&first, &second) else {
+        return Route::no("a phrase written with another number of slots");
+    };
+    let trees = SwapTrees { first, second };
+    swap_proof(writer, trees, &mut Vec::new(), &flips, &said.meeting.turns)
+}
+
+/// A part of a meaning, and the part at the same place in the meaning with
+/// two slots swapped, which has the same connectives (`define_swap`).
+#[derive(Clone, Copy)]
+struct SwapTrees<'n> {
+    first: &'n Node,
+    second: &'n Node,
+}
+
+/// A proof that `trees.first`, the part of a meaning at the place `at`, is
+/// `trees.second`: the congruence of an "and", "or", "not", "if" or "if and
+/// only if" over its parts' proofs; and for any other part, each flip the
+/// checker recorded inside it turned by its notation's lemma
+/// (`flip_rewrites`), then the equation turned round by `eq_comm` or
+/// `ne_comm` where the checker recorded a turn at it. Each such part's
+/// proof states what it proves, `(… : P ↔ Q)`, which the congruences take
+/// their own from: a whole "and" is not written alone, since its later
+/// parts are written knowing the earlier. Declined where a part has no
+/// lemma to turn it or is not written.
+fn swap_proof(
+    writer: &super::super::expr::Writer,
+    trees: SwapTrees<'_>,
+    at: &mut Vec<usize>,
+    flips: &[Flip],
+    turns: &[Vec<usize>],
+) -> Route<Printed> {
+    let node = trees.first;
+    let turned = turns.iter().any(|t| t == at);
+    let congruence = match node.notation() {
+        CONJUNCTION | COMMA_CONJUNCTION => Some("and_congr"),
+        DISJUNCTION => Some("or_congr"),
+        LOGICAL_NOT => Some("not_congr"),
+        BICONDITIONAL => Some("iff_congr"),
+        IMPLICATION | CONDITIONAL => Some("imp_congr"),
+        _ => None,
+    };
+    if let (Some(lemma), false) = (congruence, turned) {
+        if node.children().len() != trees.second.children().len() {
+            return Route::no("a swapped meaning with other connectives");
+        }
+        let mut parts = Vec::new();
+        for (i, (first, second)) in node
+            .children()
+            .iter()
+            .zip(trees.second.children())
+            .enumerate()
+        {
+            at.push(i);
+            let proved =
+                swap_proof(writer, SwapTrees { first, second }, at, flips, turns);
+            at.pop();
+            match proved {
+                Built(proved) => parts.push(Arg::Explicit(t::bracket(proved))),
+                Declined(d) => return Declined(d),
+            }
+        }
+        return Built(Printed {
+            kind: TermKind::App {
+                head: Box::new(t::lemma(lemma)),
+                args: parts,
+                explicit: false,
+            },
+            ty: None,
+        });
+    }
+    let inside: Vec<Flip> = flips
+        .iter()
+        .filter(|f| f.at.starts_with(at))
+        .cloned()
+        .collect();
+    let Some(rules) = flip_rewrites(writer, &inside, Toward::FromFirst) else {
+        return Route::no("a flip inside a swapped meaning with no lemma to turn it");
+    };
+    let close = match (turned, node.notation() == EQUALITY) {
+        (false, _) => None,
+        (true, true) if node.spelling() == EQUALS => Some("eq_comm"),
+        (true, true) => Some("ne_comm"),
+        (true, false) => {
+            return Route::no(
+                "a turn recorded at a part of a meaning that is no equation",
+            )
+        }
+    };
+    let proof = match rules.is_empty() {
+        true => t::lemma(close.unwrap_or("Iff.rfl")),
+        false => {
+            let mut steps = vec![t::call(
+                "rw",
+                vec![TacticArg::Rules(
+                    rules.into_iter().map(t::forwards).collect(),
+                )],
+            )];
+            steps.extend(close.map(|c| Tactic::Exact(t::lemma(c))));
+            t::by_term(doc::Proof::By(t::steps(steps)))
+        }
+    };
+    let Some(iff) = Op::of("↔") else {
+        return Route::no("no operator ↔");
+    };
+    let first = match writer.formula(node) {
+        Built(f) => f,
+        Declined(d) => return Declined(d),
+    };
+    let second = match writer.formula(trees.second) {
+        Built(f) => f,
+        Declined(d) => return Declined(d),
+    };
+    let says = Printed::infix(iff, first, second, LeanType::Prop);
+    Built(Printed {
+        kind: TermKind::Ascribed {
+            proof: Box::new(proof),
+            says: Box::new(says),
+        },
+        ty: None,
+    })
+}
+
 /// A flip's term as Lean writes it: a distance as the real it is, anything
 /// else as a formula.
 pub(super) fn flipped_term(
     writer: &super::super::expr::Writer,
     node: &Node,
 ) -> Option<Printed> {
+    if let Some(said) = writer.commuting.get(node.notation_name().as_ref()) {
+        return writer.formula(&meaning_at(writer, said, node)?).built();
+    }
     match node.notation_name().as_ref() {
         "distance" => writer.number_fixed(node, Num::Real).built(),
         _ => writer.formula(node).built(),
     }
+}
+
+/// A phrase define's meaning at what fills its slots in `node`, which is
+/// how Lean writes the phrase.
+fn meaning_at(
+    writer: &super::super::expr::Writer,
+    said: &CommutingMeaning,
+    node: &Node,
+) -> Option<Node> {
+    let put = slot_values(said, node)?;
+    Some(substitute_apart(&said.meaning, &put, writer.ctx))
+}
+
+/// What fills each slot of a phrase define in `node`, the phrase as a line
+/// writes it; None where it fills a different number of slots.
+fn slot_values(said: &CommutingMeaning, node: &Node) -> Option<Binding> {
+    if said.slots.len() != node.children().len() {
+        return None;
+    }
+    Some(
+        said.slots
+            .iter()
+            .copied()
+            .zip(node.children().iter().cloned())
+            .collect(),
+    )
 }
 
 /// Whether `to` writes the term of a flip in its first tree's way, which a
@@ -985,15 +1191,22 @@ pub(super) fn turned_to(proof: Printed, from: &Printed, to: &Printed) -> Printed
 /// no swap lemma, a listed set, whose members the writer takes in the
 /// claim's order (`reordered`); a meeting of any other is turned by its
 /// notation's lemmas (`met_proof`).
-pub(super) fn permuted_only_listed(met: &Meeting) -> bool {
-    met.flips.iter().all(|f| !turns_notation(&f.notation))
+pub(super) fn permuted_only_listed(
+    writer: &super::super::expr::Writer,
+    met: &Meeting,
+) -> bool {
+    met.flips
+        .iter()
+        .all(|f| !turns_notation(writer, &f.notation))
 }
 
 /// Whether every notation a meeting paired in another order has a swap
 /// lemma Lean turns it by (`turns_notation`, `met_proof`): true of a
 /// meeting with no flips.
-pub(super) fn flips_turned(met: &Meeting) -> bool {
-    met.flips.iter().all(|f| turns_notation(&f.notation))
+pub(super) fn flips_turned(writer: &super::super::expr::Writer, met: &Meeting) -> bool {
+    met.flips
+        .iter()
+        .all(|f| turns_notation(writer, &f.notation))
 }
 
 /// The two sides of an "and", as Lean writes it: `a ∧ b`, bracketed or
@@ -1073,7 +1286,14 @@ pub enum Spot {
 /// What writing a theorem reads: the corpus as checked, the notations and
 /// items in Lean, and the theorems of the corpus as items in Lean.
 pub struct Sources<'a> {
-    pub checked: &'a CheckedCorpus,
+    /// The grammar the corpus's records declare, the checker's or one of
+    /// the same records loaded for a thread of its own: a grammar is not
+    /// shared between threads.
+    pub grammar: &'a Grammar,
+    /// The corpus's records.
+    pub records: &'a [Record],
+    /// Every item a citation may name, as the checker read it.
+    pub library: &'a LibraryReading,
     pub templates: &'a Templates,
     /// What each notation is to the methods' decisions, which `algebra`
     /// asks for its multipliers.
@@ -1081,25 +1301,28 @@ pub struct Sources<'a> {
     /// Every item a citation may name that has a Lean form, by full name:
     /// the library's records and the corpus's theorems.
     pub items: &'a IndexMap<String, Item>,
+    /// The lemmas that a phrase says the same of a function as of an equal
+    /// one, which put one function for another inside a phrase.
+    pub congruences: &'a Congruences,
     /// What the checker matches terms with, its identity elements among
     /// them, so that a step is read as the checker decided it.
     pub ctx: &'a Context,
 }
 
 /// The terms a theorem puts in a hole of type ℝ, the A/B of ⌊A/B⌋ (set.mm's
-/// floor being of reals), as the page prints them: each is a real wherever
+/// floor being of reals), each once as it is spelt: each is a real wherever
 /// the theorem writes it, so that a line about it meets the floor's.
-pub(super) fn held_real(rec: &CheckedTheorem, writer: &Writer) -> Vec<String> {
-    let mut out = Vec::new();
+pub(super) fn held_real(rec: &CheckedTheorem, writer: &Writer) -> Vec<Node> {
+    let mut out: Vec<Node> = Vec::new();
     for (_, node) in rec.page.entries() {
         for n in node.walk() {
             // A letter has its own type; a term of numerals alone, the 2 of
             // √2, takes the type of where it stands.
             for arg in writer.always_real_args(&n) {
-                let printed = writer.grammar.print(arg);
                 let of_letters = arg.walk().iter().any(|m| m.is_name());
-                if !arg.is_name() && of_letters && !out.contains(&printed) {
-                    out.push(printed);
+                let seen = out.iter().any(|r| r.spelt_alike(arg));
+                if !arg.is_name() && of_letters && !seen {
+                    out.push(arg.clone());
                 }
             }
         }
@@ -1152,35 +1375,6 @@ pub fn as_item(sources: &Sources, thm: &Theorem, rec: &CheckedTheorem) -> Route<
     let module = super::super::names::module_of(&thm.qualified());
     let decl = format!("{module}.{}", snake(&thm.name));
     let n = stated.conclusion.len();
-    let conclusion: Vec<Node> =
-        stated.conclusion.iter().map(|c| c.says.clone()).collect();
-    let mut arithmetic = super::super::readback::page_arithmetic(&writer, &conclusion);
-    // Each hypothesis counted as the statement writes it: before the
-    // integers it says a term is, `g(j) + 0 ∈ ℤ` as the `∃ m : ℤ` it states
-    // and not as the fact it gives what follows, each integer proved from it
-    // set aside, `g(j)` of it read without the 0 among them
-    // (`statement::binders`).
-    for sentence in hypothesis_sentences(thm, rec)
-        .into_iter()
-        .flat_map(|(_, s)| s)
-    {
-        let mut before = writer.with_letters(writer.letters.clone());
-        if let Some(name) = sentence.name.as_deref() {
-            before.integers.retain(|i| {
-                !i.proof
-                    .text()
-                    .split(|c: char| !c.is_alphanumeric() && c != '_')
-                    .any(|word| word == name)
-            });
-        }
-        let node = slice::from_ref(&sentence.node);
-        for (op, n) in super::super::readback::page_arithmetic(&before, node) {
-            *arithmetic.entry(op).or_insert(0) += n;
-        }
-    }
-    for (op, n) in recursion_arithmetic(&writer, thm, rec) {
-        *arithmetic.entry(op).or_insert(0) += n;
-    }
     let sentences = stated
         .conclusion
         .into_iter()
@@ -1191,7 +1385,6 @@ pub fn as_item(sources: &Sources, thm: &Theorem, rec: &CheckedTheorem) -> Route<
             says: c.says,
             prop: c.prop,
             part: projection_path(i, n),
-            arithmetic: arithmetic.clone(),
             general: None,
             domains: writer.domains.clone(),
         })
@@ -1204,9 +1397,10 @@ pub fn as_item(sources: &Sources, thm: &Theorem, rec: &CheckedTheorem) -> Route<
 }
 
 /// The parts of an "and" as its tree nests them, in order: ((A ∧ B) ∧ C)
-/// gives A, B, C; anything else is one part.
+/// gives A, B, C; anything else is one part, an "and" a phrase's meaning
+/// writes among them (`Writer::page_and_sides`).
 pub(super) fn and_parts<'n>(node: &'n Node, w: &Writer) -> Vec<&'n Node> {
-    match w.and_sides(node) {
+    match w.page_and_sides(node) {
         Some(AndSides { left: l, right: r }) => {
             let mut out = and_parts(l, w);
             out.extend(and_parts(r, w));
@@ -1223,7 +1417,7 @@ pub(super) fn leaf_path(
     i: usize,
     w: &Writer,
 ) -> Option<Vec<&'static str>> {
-    match w.and_sides(node) {
+    match w.page_and_sides(node) {
         Some(AndSides { left: l, right: r }) => {
             let left = and_parts(l, w).len();
             let (side, rest) = match i < left {
@@ -1454,9 +1648,11 @@ pub(super) fn rat_relation_at(
 /// holds, down to its letters and numerals, in a fixed order: ℚ's own
 /// (`Rat.cast_div`, `Rat.cast_pow`, …), never a step through ℕ.
 pub(super) fn rat_cast_lemmas(says: &Printed) -> Vec<super::super::doc::Rule> {
-    const ORDER: [&str; 15] = [
+    const ORDER: [&str; 17] = [
         "Rat.cast_sum",
+        "LeanBridges.Sums.rat_cast_finsum",
         "Rat.cast_prod",
+        "Rat.cast_abs",
         "Rat.cast_add",
         "Rat.cast_sub",
         "Rat.cast_mul",
@@ -1491,13 +1687,21 @@ pub(super) fn rat_cast_lemmas(says: &Printed) -> Vec<super::super::doc::Rule> {
                 _ => continue,
             },
             TermKind::Neg(_) => "Rat.cast_neg",
+            TermKind::App { head, .. } => match &head.kind {
+                TermKind::Const(c) if c.name == "abs" => "Rat.cast_abs",
+                _ => continue,
+            },
             TermKind::Postfix { .. } => "Rat.cast_inv",
             TermKind::Bound {
-                form: BoundForm::BigOp { product, .. },
+                form:
+                    BoundForm::BigOp {
+                        product, finite, ..
+                    },
                 ..
-            } => match product {
-                true => "Rat.cast_prod",
-                false => "Rat.cast_sum",
+            } => match (product, finite) {
+                (true, _) => "Rat.cast_prod",
+                (false, false) => "Rat.cast_sum",
+                (false, true) => "LeanBridges.Sums.rat_cast_finsum",
             },
             TermKind::Numeral(n) => match n.as_str() {
                 "0" => "Rat.cast_zero",
@@ -1879,7 +2083,9 @@ pub(super) fn lambda(
 
 /// `(fun x : A => ((f (x : B) : C) : D))`: a function of numbers taken at
 /// the members a letter runs over, A, and its values cast up to the type
-/// wanted, D, through the types it takes and gives, B and C.
+/// wanted, D, through the types it takes and gives, B and C. A map given by
+/// its values is written as its value at x (`forms::beta_reduced`), as a
+/// statement writes it.
 pub(super) fn mapped_through(
     f: Printed,
     from: super::super::doc::LeanType,
@@ -1888,7 +2094,8 @@ pub(super) fn mapped_through(
     wanted: super::super::templates::Num,
 ) -> Printed {
     let x = Printed::cast(super::super::tactics::hyp("x"), LeanType::Num(takes));
-    let value = Printed::cast(applied_to(f, x), LeanType::Num(gives));
+    let at_x = super::super::doc::forms::beta_reduced(&applied_to(f, x));
+    let value = Printed::cast(at_x, LeanType::Num(gives));
     lambda("x", from, Printed::cast(value, LeanType::Num(wanted)))
 }
 

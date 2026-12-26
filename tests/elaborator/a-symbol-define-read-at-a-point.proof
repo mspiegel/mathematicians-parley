@@ -1,0 +1,37 @@
+import definition         stdlib/sets/set-builder
+
+define halved: f♭ is the function g on {x ∈ ℝ : x > 0} with g(x) = f(x)/2,
+       for f a function from reals to reals    (D1)
+       reads f halved on the positive numbers
+
+theorem a-symbol-define-read-at-a-point
+  note        A define gives its symbol a map, and a step citing it claims
+              the symbol applied at a point is the map's rule there, from
+              a line putting the point in the map's domain.
+  let f : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  assume c > 0                                                        (H3)
+  then f♭(c) = f(c)/2
+
+1.  c ∈ {t ∈ ℝ : t > 0}
+    def:set-builder u := c, from H3
+
+2.  f♭(c) = f(c)/2
+    D1, from 1
+
+theorem a-symbol-define-read-at-a-point-of-a-named-set
+  note        As above, the line putting the point in the map's domain
+              calling the domain by a name the step cites.
+  let f : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  assume c > 0                                                        (H3)
+  then f♭(c) = f(c)/2
+
+let P = {t ∈ ℝ : t > 0}                                               (D2)
+       reads the positive numbers
+
+1.  c ∈ P
+    def:set-builder u := c, from D2, H3
+
+2.  f♭(c) = f(c)/2
+    D1, from D2, 1

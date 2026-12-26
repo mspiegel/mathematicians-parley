@@ -30,8 +30,20 @@ impl LeanType {
             LeanType::Subgroup(g) => {
                 format!("Subgroup {}", names::letter(g))
             }
-            LeanType::Within(set) => format!("↥{}", bracketed(&set.text())),
-            LeanType::Prod(a, b) => format!("{} × {}", a.text(), b.text()),
+            // × binds tighter than →, and groups to the right.
+            LeanType::Prod(a, b) => {
+                let left = match **a {
+                    LeanType::Fun { .. } | LeanType::Prod(..) => {
+                        format!("({})", a.text())
+                    }
+                    _ => a.text(),
+                };
+                let right = match **b {
+                    LeanType::Fun { .. } => format!("({})", b.text()),
+                    _ => b.text(),
+                };
+                format!("{left} × {right}")
+            }
             LeanType::Matrix {
                 rows,
                 columns,
@@ -67,7 +79,6 @@ impl Term {
             | TermKind::Section { .. } => MAX,
             TermKind::Bound { form, .. } => match form {
                 BoundForm::BigOp { .. }
-                | BoundForm::Integral { .. }
                 | BoundForm::Union { .. }
                 | BoundForm::Inter { .. } => 10,
                 BoundForm::SetOf | BoundForm::SetOfMember { .. } => MAX,
@@ -136,9 +147,9 @@ impl Term {
             TermKind::Neg(x) => format!("-{}", x.at(76)),
             // An application to a `fun` takes its type from what it is
             // given, and Lean gives it the type it is cast to: it elaborates
-            // `(Filter.limUnder … : ℂ)` at ℂ, a limit of the terms cast. Its
-            // own type said first, `((Filter.limUnder … : ℝ) : ℂ)`, casts the
-            // real limit.
+            // `(LeanBridges.Reasoning.the … : ℂ)` at ℂ, a thing described
+            // there. Its own type said first, `((LeanBridges.Reasoning.the …
+            // : ℝ) : ℂ)`, casts the real one.
             // An operation of integers, `a ^ n % p`, is elaborated so too, at
             // the type it is cast to; said as an integer first, `((a ^ n % p
             // : ℤ) : ℝ)`, it casts the integer.
@@ -237,12 +248,6 @@ impl Term {
                         body.at(67)
                     )
                 }
-                BoundForm::Integral { from, to } => format!(
-                    "∫ {letter} in {}..{}, {}",
-                    from.at(MAX),
-                    to.at(MAX),
-                    body.at(67)
-                ),
                 BoundForm::SetOf => {
                     format!("{{{letter} : {} | {}}}", letter_ty.text(), body.at(0))
                 }

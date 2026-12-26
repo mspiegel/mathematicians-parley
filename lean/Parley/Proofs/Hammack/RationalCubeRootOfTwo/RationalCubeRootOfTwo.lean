@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -22,7 +21,6 @@ public import Mathlib.Tactic.NormNum.Core
 public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
@@ -50,24 +48,24 @@ theorem rational_cube_root_of_two :
   -- 3. substitute x = p/q (line 2) into line 1
   have s3 : ((p : ℚ) / (q : ℚ)) ^ 3 = 2 := Eq.subst (motive := (fun t : ℚ => t ^ 3 = 2)) s2b s1
   -- 4. algebra, from 3
-  have r75_1 : q ≠ 0 := ne_of_gt (by linarith only [s2a])
-  have s4 : p ^ 3 = 2 * q ^ 3 := by qify at *; have hz1 : (q : ℚ) ≠ 0 := (by exact_mod_cast r75_1); linear_combination (norm := (field)) ((q : ℚ) ^ 3) * s3
-  -- 5. def:even n := p³, from 4
-  have s5 : Even (p ^ 3) := ((Parley.Items.Stdlib.Divisibility.def_even (n := p ^ 3))).mpr ⟨q ^ 3, s4⟩
+  have r77_1 : q ≠ 0 := ne_of_gt (by linarith only [s2a])
+  have s4 : p ^ 3 = 2 * q ^ 3 := by qify at *; have hz1 : (q : ℚ) ≠ 0 := (by exact_mod_cast r77_1); linear_combination (norm := (field)) ((q : ℚ) ^ 3) * s3
+  -- 5. mun:even-form n := p³, from 4
+  have s5 : (2 : ℤ) ∣ p ^ 3 := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := p ^ 3))).mpr ⟨q ^ 3, s4⟩
   -- 6. lem:even-cube n := p, from 5
-  have s6 : Even p := by exact (Parley.Proofs.Hammack.RationalCubeRootOfTwo.EvenCube.even_cube (n := p) s5)
-  -- 7. obtain r: def:even n := p, from 6
-  obtain ⟨r, s7⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := p))).mp s6
+  have s6 : (2 : ℤ) ∣ p := by exact (Parley.Proofs.Hammack.RationalCubeRootOfTwo.EvenCube.even_cube (n := p) s5)
+  -- 7. obtain r: mun:even-form n := p, from 6
+  obtain ⟨r, s7⟩ := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := p))).mp s6
   -- 8. substitute p = 2r (line 7) into line 4
   have s8 : (2 * r) ^ 3 = 2 * q ^ 3 := Eq.subst (motive := (fun t : ℤ => t ^ 3 = 2 * q ^ 3)) s7 s4
   -- 9. algebra, from 8
   have s9 : q ^ 3 = 2 * (2 * r ^ 3) := by qify at *; linear_combination (-(1 / 2 : ℚ)) * s8
-  -- 10. def:even n := q³, from 9
-  have s10 : Even (q ^ 3) := ((Parley.Items.Stdlib.Divisibility.def_even (n := q ^ 3))).mpr ⟨2 * r ^ 3, s9⟩
+  -- 10. mun:even-form n := q³, from 9
+  have s10 : (2 : ℤ) ∣ q ^ 3 := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := q ^ 3))).mpr ⟨2 * r ^ 3, s9⟩
   -- 11. lem:even-cube n := q, from 10
-  have s11 : Even q := by exact (Parley.Proofs.Hammack.RationalCubeRootOfTwo.EvenCube.even_cube (n := q) s10)
-  -- 12. obtain s: def:even n := q, from 11
-  obtain ⟨s, s12⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := q))).mp s11
+  have s11 : (2 : ℤ) ∣ q := by exact (Parley.Proofs.Hammack.RationalCubeRootOfTwo.EvenCube.even_cube (n := q) s10)
+  -- 12. obtain s: mun:even-form n := q, from 11
+  obtain ⟨s, s12⟩ := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := q))).mp s11
   -- 13. def:divides d := 2, n := p, from 7
   have s13 : (2 : ℤ) ∣ p := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (2 : ℤ)) (n := p))).mpr ⟨r, s7⟩
   -- 14. def:divides d := 2, n := q, from 12

@@ -1,0 +1,45 @@
+define average: the average of a and b is (a + b)/2, for a ∈ ℝ, b ∈ ℝ    (D1)
+       reads the number halfway between a and b
+
+define shift: the shift of f by h is the function g on ℝ with g(x) = f(x + h),
+       for f a function from reals to reals, h ∈ ℝ    (D2)
+       reads f moved h to the left
+
+theorem a-function-named-in-words
+  note        A phrase may name a function, and the define says which.
+  let f : ℝ → ℝ    (H1)
+  let h ∈ ℝ    (H2)
+  then the shift of f by h = (the function g on ℝ with g(x) = f(x + h))
+
+1.  the shift of f by h = (the function g on ℝ with g(x) = f(x + h))
+    D2
+
+theorem the-average-of-two-equal-numbers
+  note        A value named in words is the value its define gives.
+  let x ∈ ℝ    (H1)
+  then the average of x and x = x
+
+1.  the average of x and x = (x + x)/2
+    D1 a := x, b := x
+
+2.  the average of x and x = x
+    calculation
+      the average of x and x = (x + x)/2    1
+                             = x            algebra
+
+theorem a-value-named-by-let-be-the
+  note        `let m be the …` names the value the phrase does.
+  let x ∈ ℝ    (H1)
+  let y ∈ ℝ    (H2)
+  let m be the average of x and y    (D3)
+         reads the midpoint
+  then 2m = x + y
+
+1.  the average of x and y = (x + y)/2
+    D1 a := x, b := y
+
+2.  2m = x + y
+    calculation
+      2m = 2·(the average of x and y)    D3
+         = 2·((x + y)/2)                 substitute line 1
+         = x + y                         algebra

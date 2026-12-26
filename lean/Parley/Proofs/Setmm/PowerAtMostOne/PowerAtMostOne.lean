@@ -69,7 +69,7 @@ theorem power_at_most_one (a : ℝ) (n : ℤ) (hH2 : 0 ≤ n) (hH3 : 0 ≤ a) (h
         -- 6.4. transitivity, from 3, 4, 6.2, 6.3
         exact Eq.trans_le (Eq.trans (Eq.trans s3 s4) s6_2) (show (0 : ℝ) ≤ 1 by exact_mod_cast s6_3)
       · skip
-        -- 6.5. mun:multiply-le x := a^m, y := 1, c := a, from C3, IH
+        -- 6.5. mun:multiply-le x := aᵐ, y := 1, c := a, from C3, IH
         have s6_5 : a * a ^ m.toNat ≤ a * 1 := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := a ^ m.toNat) (y := (1 : ℝ)) (c := a) hIH hC3)
         -- 6.6. inequalities
         have s6_6 : a * a ^ m.toNat ≤ a := by linarith only [(show a * a ^ m.toNat ≤ a by simpa only [mul_one] using s6_5)]

@@ -35,37 +35,30 @@ definition divides
               dull fact. This is the principle recorded by the primes pilot: a
               relation is defined once, on the widest set where it makes sense.
 
-definition even
+mundane theorem even-form
   let n ∈ ℤ                                                           (H1)
   then        n is even ↔ there is k ∈ ℤ with n = 2k
-  decided     arithmetic, inspection
-  metamath-proof divides
-  metamath-reads turned factors swapped
-  lean-proof even_iff_exists_two_mul
-  note        set.mm writes 2 ∥ n and has no primitive for "even". This names the
-              word. See DATABASE.md on what def: means.
+  metamath-proof metamath-bridges/parity/gevenform
+  lean-proof Iff.rfl
+  note        The textbook's form of "n is even", which the page defines as
+              2 divides n (`def:stdlib/divisibility/even`), as set.mm writes
+              it. gevenform is even2n with its equation turned to n = 2k.
 
-              The field said `dvds`, which is not a label. df-dvds defines ∥ as
-              the pairs with an n ∈ ℤ making n·x = y, so the unfolding is the
-              same existential this statement writes. Found by checking every
-              label the database names against set.mm.
-
-definition odd
+mundane theorem odd-form
   let n ∈ ℤ                                                           (H1)
   then        n is odd ↔ there is k ∈ ℤ with n = 2k + 1
-  decided     arithmetic, inspection
-  metamath-proof metamath-bridges/parity/godd2np1
-  metamath-reads turned
-  lean-proof Iff.rfl
-  note        "n is odd" is set.mm's odd integer, n ∈ ℤ and not 2 ∥ n;
-              godd2np1 is odd2np1 with the membership joined, and is proved
-              in elaboration/stdlib/proved.mm.
+  metamath-proof metamath-bridges/parity/goddform
+  lean-proof by rw [true_and, ← even_iff_two_dvd, Int.not_even_iff_odd]; rfl
+  note        The textbook's form of "n is odd", which the page defines as
+              n ∈ ℤ and not 2 ∥ n (`def:stdlib/divisibility/odd`), set.mm's
+              odd integer; goddform is odd2np1 with the membership joined
+              and its equation turned to n = 2k + 1.
 
 mundane theorem even-or-odd
   let n ∈ ℤ                                                           (H1)
   then        n is even or n is odd
   metamath-proof metamath-bridges/parity/gevenodd
-  lean-proof Int.even_or_odd n
+  lean-proof (em _).imp_right (⟨trivial, ·⟩)
   note        zeo3 says 2 ∥ n or not 2 ∥ n of an integer; gevenodd joins H1
               to its second case, which is what "n is odd" says.
 
@@ -75,7 +68,7 @@ mundane theorem not-both
   then        n is not odd
   metamath-proof metamath-bridges/parity/gnotboth
   metamath-hypotheses H2
-  lean-proof Int.not_odd_iff_even.mpr h2
+  lean-proof fun h => h.2 h2
   note        "n is odd" says not 2 ∥ n, which H2 denies.
 
 mundane theorem odd-not-even
@@ -85,7 +78,7 @@ mundane theorem odd-not-even
   metamath-proof simpr
   note        not-both the other way: "n is not even" is the second part of
               what "n is odd" says.
-  lean-proof  Int.not_even_iff_odd.mpr h2
+  lean-proof  h2.2
 
 mundane theorem odd-not-divisible
   let n ∈ ℤ                                                           (H1)
@@ -94,7 +87,7 @@ mundane theorem odd-not-divisible
   metamath-proof simpr
   note        "not (2 divides n)" is the second part of what "n is odd"
               says, as for "n is not even".
-  lean-proof  by rw [Int.two_dvd_ne_zero]; exact Int.odd_iff.1 h2
+  lean-proof  h2.2
 
 mundane theorem odd-plus-odd
   let a ∈ ℤ                                                           (H1)
@@ -105,7 +98,7 @@ mundane theorem odd-plus-odd
   metamath-proof opoe
   note        `proofs/setmm/parity.proof` proves it as its own exercise
               (DATABASE.md).
-  lean-proof  Odd.add_odd h2 h4
+  lean-proof  by omega
 
 mundane theorem odd-minus-odd
   let a ∈ ℤ                                                           (H1)
@@ -116,7 +109,7 @@ mundane theorem odd-minus-odd
   metamath-proof omoe
   note        `proofs/setmm/parity.proof` proves it as its own exercise
               (DATABASE.md).
-  lean-proof  Odd.sub_odd h2 h4
+  lean-proof  by omega
 
 mundane theorem odd-plus-even
   let a ∈ ℤ                                                           (H1)
@@ -127,7 +120,7 @@ mundane theorem odd-plus-even
   metamath-proof metamath-bridges/parity/gopeo
   note        opeo concludes not 2 ∥ (a + b); gopeo joins a + b ∈ ℤ, which
               "is odd" says too.
-  lean-proof  Odd.add_even h2 h4
+  lean-proof  ⟨trivial, by omega⟩
 
 mundane theorem odd-minus-even
   let a ∈ ℤ                                                           (H1)
@@ -138,7 +131,7 @@ mundane theorem odd-minus-even
   metamath-proof metamath-bridges/parity/gomeo
   note        omeo concludes not 2 ∥ (a − b); gomeo joins a − b ∈ ℤ, which
               "is odd" says too.
-  lean-proof  Odd.sub_even h2 h4
+  lean-proof  ⟨trivial, by omega⟩
 
 mundane theorem even-product
   let a ∈ ℤ                                                           (H1)
@@ -158,7 +151,7 @@ mundane theorem even-product-factor
   then        a·b is even ↔ a is even or b is even
   metamath-proof euclemma with P := 2
   metamath-hypotheses none, H1, H2
-  lean-proof Int.even_mul
+  lean-proof Int.prime_two.dvd_mul
   note        thm:stdlib/divisibility/prime-divides-product at 2, said in
               the words even and odd use. An odd factor of an even product
               leaves the other even.
@@ -559,16 +552,6 @@ definition σ
               the A-th powers of the divisors of n, and σ is 1 sigma n.
   lean-proof  by lift n to ℕ using h1.le; simp only [Int.toNat_natCast]; have hS : {d : ℤ | 0 < d ∧ d ∣ (n : ℤ)} = ((n.divisors.map ⟨fun i : ℕ => (i : ℤ), Nat.cast_injective⟩ : Finset ℤ) : Set ℤ) := (by ext d; simp only [Set.mem_ofPred_eq, Finset.coe_map, Function.Embedding.coeFn_mk, Set.mem_image, Finset.mem_coe, Nat.mem_divisors]; constructor; (rintro ⟨hp, hdv⟩; refine ⟨d.natAbs, ⟨?_, (by omega)⟩, (by omega)⟩; have := Int.natAbs_dvd_natAbs.mpr hdv; simpa using this); (rintro ⟨i, ⟨hi, hn⟩, rfl⟩; exact ⟨(by exact_mod_cast Nat.pos_of_dvd_of_pos hi (by omega)), Int.natCast_dvd_natCast.mpr hi⟩)); rw [hS, finsum_mem_coe_finset, Finset.sum_map, ArithmeticFunction.sigma_one_apply]; push_cast; rfl
 
-definition perfect
-  let n ∈ ℕ                                                           (H1)
-  then        n is perfect ↔ σ(n) = 2n
-  note        The two sides are one formula in the kernel, as for
-              def:stdlib/divisibility/congruent-mod, so unfolding it says the
-              same thing the other way. A proof names it: "so n is perfect,
-              by definition".
-  metamath-proof none
-  lean-proof  by omega
-
 theorem sigma-multiplicative
   let m ∈ ℕ                                                           (H1)
   let n ∈ ℕ                                                           (H2)
@@ -867,3 +850,20 @@ theorem product-congruent
   then        ∏(x ∈ X) x·c ≡ ∏(x ∈ X) f(x) (mod n)
   metamath-proof stdlib/divisibility/product-congruent
   lean-proof  by lift n to ℕ using h4.le; rw [finprod_mem_eq_finite_toFinset_prod _ h2, finprod_mem_eq_finite_toFinset_prod _ h2, ← ZMod.intCast_eq_intCast_iff]; push_cast; exact Finset.prod_congr rfl (fun y hy => (by have h := (ZMod.intCast_eq_intCast_iff _ _ _).2 (h5 y (h2.mem_toFinset.1 hy)); push_cast at h; exact h))
+
+theorem count-of-multiples
+  let x ∈ ℕ₀                                                          (H1)
+  let d ∈ ℕ                                                           (H2)
+  then        |{m ∈ {1, …, x} : d divides m}| = ⌊x/d⌋
+  metamath-proof stdlib/divisibility/count-of-multiples
+  lean-proof  stdlib/divisibility/count-of-multiples
+  note        The multiples of 3 from 1 to 10 are 3, 6 and 9, and ⌊10/3⌋ is 3.
+
+theorem square-times-distinct-primes
+  let n ∈ ℕ                                                           (H1)
+  then        there is Y ⊆ {p ∈ {1, …, n} : p is prime and p divides n} with there is s ∈ ℕ with n = (∏(y ∈ Y) y)·s²
+  metamath-proof stdlib/divisibility/square-times-distinct-primes
+  lean-proof  stdlib/divisibility/square-times-distinct-primes
+  note        360 is (2·5)·6². Every natural number is a square times a
+              product of different primes, each dividing it: a square times
+              a squarefree number, with the squarefree part written out.

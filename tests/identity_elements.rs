@@ -10,13 +10,19 @@
 //! which the backends build. A case whose first theorem is refused is held
 //! here in memory over the repository, since the corpus checks clean.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use parley::checker::record::{CheckedTheorem, DroppedIn};
 use parley::checker::{self, checked_where, Outcome};
 use parley::formula::{Grammar, Node};
+use parley::lean::modules::ModuleTable;
+use parley::lean::names::{module_of, path_of_module};
+use parley::metamath::elaborate::Options;
+use parley::metamath::Library;
 use parley::source::{Disk, Overlay, Source};
+use parley::tools::build::lean::{self, Failure};
+use parley::tools::build::{elaborate_one, library};
 
 /// Where each case that checks is kept.
 const DIRECTORY: &str = "tests/elaborator/identity-elements";
@@ -252,6 +258,123 @@ fn a_define_reads_its_argument_in_its_domain_with_its_zero_dropped() {
         drops.contains(&(DroppedIn::Fact, "j + 0".to_string(), "j".to_string())),
         "{drops:#?}"
     );
+}
+
+#[test]
+fn a_map_read_at_a_value_drops_its_zero_where_the_record_says() {
+    assert_case("value-of-a-map");
+    let (record, g) = record_of(&disk(), &on_disk("value-of-a-map", DROPPED));
+    // h(x) read as h's rule at x, 2·x + 0, met with 2·x.
+    let drops = drops_in(&record, &g);
+    assert!(
+        drops.iter().any(|(read, at, left)| {
+            matches!(read, DroppedIn::DefineEquation { right: false, .. })
+                && at == "2 · x + 0"
+                && left == "2 · x"
+        }),
+        "{drops:#?}"
+    );
+}
+
+#[test]
+fn a_calculation_link_citing_a_define_drops_its_zero_where_the_record_says() {
+    assert_case("value-in-a-calculation");
+    let (record, g) = record_of(&disk(), &on_disk("value-in-a-calculation", DROPPED));
+    // The link's 1 + h(x) read with h's rule at x, 1 + (2·x + 0), met with
+    // 1 + 2·x.
+    let drops = drops_in(&record, &g);
+    assert!(
+        drops.iter().any(|(read, at, left)| {
+            matches!(read, DroppedIn::DefineEquation { right: false, .. })
+                && at == "2 · x + 0"
+                && left == "2 · x"
+        }),
+        "{drops:#?}"
+    );
+}
+
+#[test]
+fn a_transitivity_link_citing_a_define_drops_its_zero_where_the_record_says() {
+    assert_case("value-in-a-chain");
+    let (record, g) = record_of(&disk(), &on_disk("value-in-a-chain", DROPPED));
+    // The chain's link h(x) = 2·x, h(x) read with h's rule at x, 2·x + 0,
+    // met with 2·x.
+    let drops = drops_in(&record, &g);
+    assert!(
+        drops.iter().any(|(read, at, left)| {
+            matches!(read, DroppedIn::DefineEquation { right: false, .. })
+                && at == "2 · x + 0"
+                && left == "2 · x"
+        }),
+        "{drops:#?}"
+    );
+}
+
+/// That the theorem `theorem` of the case `file` kept on disk builds in
+/// Metamath.
+fn assert_elaborates(file: &str, theorem: &str, library: &Library) {
+    let name = on_disk(file, theorem);
+    if let Err(problem) = elaborate_one(&disk(), &name, library, Options::default()) {
+        panic!("{name} does not build in Metamath: {problem}");
+    }
+}
+
+/// The Lean the build writes of the theorem `theorem` of the case `file`
+/// kept on disk, which the build reports no failure of.
+fn lean_written(file: &str, theorem: &str) -> String {
+    let name = on_disk(file, theorem);
+    let checked = checked_where(&disk(), |n| n == name)
+        .unwrap_or_else(|said| panic!("{name} does not check:\n{}", said.complained));
+    let table = ModuleTable::read(&disk()).expect("the module table reads");
+    let made = lean::make(&checked, &table).expect("the Lean is made");
+    let failures: Vec<String> = made
+        .failures()
+        .iter()
+        .filter(|f| f.name == name)
+        .map(Failure::said)
+        .collect();
+    assert!(failures.is_empty(), "{failures:#?}");
+    let path = path_of_module(&module_of(&name));
+    made.files
+        .get(&path)
+        .unwrap_or_else(|| panic!("{path} is written"))
+        .clone()
+}
+
+/// A chain's link citing a define the other way round from its equation,
+/// `2·x = h(x)` of `h(y) = 2·y + 0`, is read turned in both backends: Lean
+/// proves the link as the page writes it, from the define's equation
+/// turned, where the checker records that it faces against it
+/// (`ChainLink::define_facing`).
+#[test]
+fn a_transitivity_link_against_a_define_builds_turned() {
+    let file = "value-in-a-chain-turned";
+    assert_case(file);
+    let (record, g) = record_of(&disk(), &on_disk(file, DROPPED));
+    let drops = drops_in(&record, &g);
+    assert!(
+        drops.iter().any(|(read, at, left)| {
+            matches!(read, DroppedIn::DefineEquation { .. })
+                && at == "2 · x + 0"
+                && left == "2 · x"
+        }),
+        "{drops:#?}"
+    );
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let library = library(root, None).expect(
+        "set.mm is found: say where it is with SET_MM, or leave a copy at the root",
+    );
+    for theorem in [CONTROL, DROPPED] {
+        assert_elaborates(file, theorem, &library);
+        let text = lean_written(file, theorem);
+        // The step's line cites the define's equation at x, `hD1 _ r`; the
+        // signature names it `hD1 :`.
+        let cites: Vec<&str> = text.lines().filter(|l| l.contains("hD1 _")).collect();
+        assert!(
+            !cites.is_empty() && cites.iter().all(|l| l.contains(").symm")),
+            "{theorem}: the link is not turned:\n{text}"
+        );
+    }
 }
 
 /// A restatement meets its claim with the line only with 1· dropped, which
