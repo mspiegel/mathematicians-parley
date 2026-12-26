@@ -72,8 +72,8 @@ theorem nearest_multiple_one_to_one (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 <
       -- 3.4.3. substitute n = 2·h + 1 (H3) into line 3.4.2
       have s3_4_3 : 2 * (n - a * x % n) < 2 * h + 1 := Eq.subst (motive := (fun t : ℤ => 2 * (n - a * x % n) < t)) hH3 s3_4_2
       -- 3.4.4. lem:at-most-half m := n − (a·x) mod n
-      have r807_1 : 2 * (n - a * x % n) ≤ 2 * h + 1 := by linarith only [s3_4_3]
-      have s3_4_4 : n - a * x % n ≤ h := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.AtMostHalf.at_most_half (h := h) (m := n - a * x % n) r807_1)
+      have r825_1 : 2 * (n - a * x % n) ≤ 2 * h + 1 := by linarith only [s3_4_3]
+      have s3_4_4 : n - a * x % n ≤ h := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.AtMostHalf.at_most_half (h := h) (m := n - a * x % n) r825_1)
       -- 3.4.5. mun:mod-less
       have s3_4_5 : a * x % n < n := by exact (Parley.Items.Stdlib.Divisibility.mun_mod_less (a := a * x) (b := n) hH1)
       -- 3.4.6. mun:integer-step m := (a·x) mod n, from 3.4.5

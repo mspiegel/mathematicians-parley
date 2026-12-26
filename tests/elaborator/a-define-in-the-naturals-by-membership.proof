@@ -1,0 +1,19 @@
+theorem named-before-the-first-step
+  note        The reason under each `let` is read before any step is. The
+              letters it finds in scope are those of the step below it.
+  let j ∈ ℕ                                                           (H1)
+  then there is n ∈ ℕ with n = 4·j + 2
+
+let k = 2·j + 1, a positive integer                                   (D1)
+    membership
+    reads an odd number
+
+let m = 2·k, a positive integer                                       (D2)
+    membership
+    reads twice that
+
+1.  m = 4·j + 2
+    algebra, from D1, D2
+
+2.  there is n ∈ ℕ with n = 4·j + 2
+    exhibit, from 1

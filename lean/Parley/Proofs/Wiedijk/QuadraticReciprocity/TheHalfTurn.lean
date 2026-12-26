@@ -64,8 +64,8 @@ theorem the_half_turn (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (h : ℤ) 
     -- 1.4. mun:pair-in-product, from 1.2, 1.3
     have s1_4 : (h + 1 - x, k + 1 - y) ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := ((Parley.Items.Stdlib.Sets.mun_pair_in_product (X := (Set.Icc (1 : ℤ) h : Set ℤ)) (Y := (Set.Icc (1 : ℤ) k : Set ℤ)) (a := h + 1 - x) (b := k + 1 - y))).mpr ⟨by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2, by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_3⟩
     -- 1.5. substitute g(x, y) = (h + 1 − x, k + 1 − y) (D6) into line 1.4
-    have r2222_1 : x ∈ Finset.Icc (1 : ℤ) h := by exact s1_1a
-    have r2222_2 : y ∈ Finset.Icc (1 : ℤ) k := by exact s1_1b
+    have r2240_1 : x ∈ Finset.Icc (1 : ℤ) h := by exact s1_1a
+    have r2240_2 : y ∈ Finset.Icc (1 : ℤ) k := by exact s1_1b
     have s1_5 : g (x, y) ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := Eq.subst (motive := (fun t : ℤ × ℤ => t ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ))) (show g (x, y) = (h + 1 - x, k + 1 - y) by simp only [hD6]).symm s1_4
     -- 1.6. substitute z = (x, y) (line 1.1) into line 1.5
     exact Eq.subst (motive := (fun t : ℤ × ℤ => g t ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ))) s1_1c.symm s1_5
@@ -91,7 +91,7 @@ theorem the_half_turn (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (h : ℤ) 
     have s5_1a : x ∈ Finset.Icc (1 : ℤ) h := Finset.mem_Icc.mpr s5_1a_obtained
     have s5_1b : y ∈ Finset.Icc (1 : ℤ) k := Finset.mem_Icc.mpr s5_1b_obtained
     -- 5.2. calculation
-    have r2258_1 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact hK3
+    have r2276_1 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact hK3
     have s5_2 : g z = (h + 1 - x, k + 1 - y) := by
       calc g z = g (x, y) := congrArg (fun t : ℤ × ℤ => g t) s5_1c
         _ = (h + 1 - x, k + 1 - y) := by simp (disch := omega) only [hD6]
@@ -113,9 +113,9 @@ theorem the_half_turn (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (h : ℤ) 
     -- 6.6. D1, from 6.2
     have s6_6 : v (x, y) = q * x - p * y := by simp (disch := omega) only [hD1 _ s6_2a _ s6_2b]
     -- 6.7. calculation
-    have r2289_1 : g z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (s1 z hK4)
-    have r2289_2 : h + 1 - x ∈ Finset.Icc (1 : ℤ) h := by exact s6_3
-    have r2289_3 : k + 1 - y ∈ Finset.Icc (1 : ℤ) k := by exact s6_4
+    have r2307_1 : g z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (s1 z hK4)
+    have r2307_2 : h + 1 - x ∈ Finset.Icc (1 : ℤ) h := by exact s6_3
+    have r2307_3 : k + 1 - y ∈ Finset.Icc (1 : ℤ) k := by exact s6_4
     have s6_7 : v (g z) = q * (h + 1 - x) - p * (k + 1 - y) := by
       calc v (g z) = v (h + 1 - x, k + 1 - y) := congrArg (fun t : ℤ × ℤ => v t) s6_2d
         _ = q * (h + 1 - x) - p * (k + 1 - y) := s6_5
@@ -126,8 +126,8 @@ theorem the_half_turn (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (h : ℤ) 
     -- 6.9. algebra
     have s6_9 : 2 * (q * (h + 1 - x) - p * (k + 1 - y)) = q * (2 * h + 1) - p * (2 * k + 1) + q - p - 2 * (q * x - p * y) := by ring1
     -- 6.10. calculation
-    have r2305_1 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact hK4
-    have r2305_3 : g z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (s1 z hK4)
+    have r2323_1 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact hK4
+    have r2323_3 : g z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (s1 z hK4)
     calc 2 * v (g z) = 2 * (q * (h + 1 - x) - p * (k + 1 - y)) := congrArg (fun t : ℤ => 2 * t) s6_7
       _ = q * (2 * h + 1) - p * (2 * k + 1) + q - p - 2 * (q * x - p * y) := s6_9
       _ = q * p - p * (2 * k + 1) + q - p - 2 * (q * x - p * y) := congrArg (fun t : ℤ => q * t - p * (2 * k + 1) + q - p - 2 * (q * x - p * y)) hH5.symm
@@ -146,10 +146,10 @@ theorem the_half_turn (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (h : ℤ) 
     -- 7.4. lem:turned-into-range, from 7.2
     have s7_4 : k + 1 - y ∈ Finset.Icc (1 : ℤ) k := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.TurnedIntoRange.turned_into_range (h := k) hH4 (x := y) s7_2b)
     -- 7.5. calculation
-    have r2333_1 : g z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (s1 z hK5)
-    have r2333_2 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact hK5
-    have r2333_3 : h + 1 - x ∈ Finset.Icc (1 : ℤ) h := by exact s7_3
-    have r2333_4 : k + 1 - y ∈ Finset.Icc (1 : ℤ) k := by exact s7_4
+    have r2351_1 : g z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (s1 z hK5)
+    have r2351_2 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact hK5
+    have r2351_3 : h + 1 - x ∈ Finset.Icc (1 : ℤ) h := by exact s7_3
+    have r2351_4 : k + 1 - y ∈ Finset.Icc (1 : ℤ) k := by exact s7_4
     calc g (g z) = g (h + 1 - x, k + 1 - y) := congrArg (fun t : ℤ × ℤ => g t) s7_2d
       _ = (h + 1 - (h + 1 - x), k + 1 - (k + 1 - y)) := by simp (disch := omega) only [hD6]
       _ = (x, y) := Prod.ext (show h + 1 - (h + 1 - x) = x by ring1) (show k + 1 - (k + 1 - y) = y by ring1)

@@ -227,4 +227,22 @@ theorem legendre_symbol_sign (p : ℤ) (h1 : 0 < p) (h2 : Nat.Prime p.toNat) (a 
   rw [← jacobiSym.legendreSym.to_jacobiSym]
   exact legendreSym.eq_one_or_neg_one p h
 
+/-- `thm:stdlib/divisibility/symbol-of-product`. -/
+theorem symbol_of_product (a m : ℤ) (h2 : 0 < m) (n : ℤ) (h3 : 0 < n) :
+    jacobiSym a (m * n).toNat = jacobiSym a m.toNat * jacobiSym a n.toNat := by
+  rw [Int.toNat_mul h2.le h3.le]
+  exact jacobiSym.mul_right' a (by omega) (by omega)
+
+/-- `thm:stdlib/divisibility/symbol-congruent`. -/
+theorem symbol_congruent (a b n : ℤ) (h3 : 0 < n) (_h4 : True ∧ ¬ (2 : ℤ) ∣ n)
+    (h5 : a ≡ b [ZMOD n]) : jacobiSym a n.toNat = jacobiSym b n.toNat := by
+  lift n to ℕ using h3.le
+  exact jacobiSym.mod_left' h5
+
+/-- `thm:stdlib/divisibility/symbol-of-square`. -/
+theorem symbol_of_square (a n : ℤ) (h2 : 0 < n) (h3 : (Int.gcd a n : ℤ) = 1) :
+    jacobiSym (a ^ 2) n.toNat = 1 := by
+  lift n to ℕ using h2.le
+  exact jacobiSym.sq_one' (by exact_mod_cast h3)
+
 end LeanBridges.Divisibility

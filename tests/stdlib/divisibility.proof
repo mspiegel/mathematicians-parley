@@ -27,6 +27,12 @@ import mundane theorem    stdlib/divisibility/odd-not-even as divisibility-odd-n
 import theorem            stdlib/divisibility/prime-divides-power as divisibility-prime-divides-power
 import theorem            stdlib/divisibility/count-of-multiples
 import theorem            stdlib/divisibility/square-times-distinct-primes
+import theorem            stdlib/divisibility/symbol-product as divisibility-symbol-product
+import theorem            stdlib/divisibility/symbol-of-product as divisibility-symbol-of-product
+import theorem            stdlib/divisibility/symbol-congruent as divisibility-symbol-congruent
+import theorem            stdlib/divisibility/symbol-of-square as divisibility-symbol-of-square
+import mundane theorem    stdlib/divisibility/symbol-over-one as divisibility-symbol-over-one
+import mundane theorem    stdlib/divisibility/symbol-of-one as divisibility-symbol-of-one
 
 theorem an-even-number-is-divisible-by-two
   let n ∈ ℤ                                                           (H1)
@@ -270,3 +276,55 @@ theorem a-square-times-different-primes
 
 1.  There is Z ⊆ {q ∈ {1, …, m} : q is prime and q divides m} with there is t ∈ ℕ with m = (∏(z ∈ Z) z)·t².
     thm:square-times-distinct-primes n := m
+
+theorem symbol-product
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let n ∈ ℕ                                                           (H3)
+  then (a·b | n) = (a | n)·(b | n)
+
+1.  (a·b | n) = (a | n)·(b | n)
+    thm:divisibility-symbol-product
+
+theorem symbol-of-product
+  let a ∈ ℤ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let n ∈ ℕ                                                           (H3)
+  then (a | m·n) = (a | m)·(a | n)
+
+1.  (a | m·n) = (a | m)·(a | n)
+    thm:divisibility-symbol-of-product
+
+theorem symbol-congruent
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let n ∈ ℕ                                                           (H3)
+  assume n is odd                                                     (H4)
+  assume a ≡ b (mod n)                                                (H5)
+  then (a | n) = (b | n)
+
+1.  (a | n) = (b | n)
+    thm:divisibility-symbol-congruent, from H4, H5
+
+theorem symbol-of-square
+  let a ∈ ℤ                                                           (H1)
+  let n ∈ ℕ                                                           (H2)
+  assume gcd(a, n) = 1                                                (H3)
+  then (a² | n) = 1
+
+1.  (a² | n) = 1
+    thm:divisibility-symbol-of-square, from H3
+
+theorem symbol-over-one
+  let a ∈ ℤ                                                           (H1)
+  then (a | 1) = 1
+
+1.  (a | 1) = 1
+    mun:divisibility-symbol-over-one
+
+theorem symbol-of-one
+  let n ∈ ℕ                                                           (H1)
+  then (1 | n) = 1
+
+1.  (1 | n) = 1
+    mun:divisibility-symbol-of-one

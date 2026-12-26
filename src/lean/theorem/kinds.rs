@@ -87,7 +87,11 @@ impl<'a> Proof<'a> {
             just,
             cited: self.rec.cited_requires.get(&kinded.shown.line),
         };
-        self.proof_of(reason, 0, fact)
+        let below = self.thm.steps.iter().position(|s| s.line > line.line);
+        let was = self.kind_before.replace(below);
+        let proof = self.proof_of(reason, 0, fact);
+        self.kind_before.set(was);
+        proof
     }
 
     /// A define naming a whole number its value is shown to be, `let e =

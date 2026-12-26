@@ -106,6 +106,22 @@ pub(super) fn place_is_exponent(start: &Node, path: &[usize]) -> bool {
     last == 1 && at_path(start, up).is_some_and(|n| n.notation() == POWER)
 }
 
+/// The path of the innermost exponent of `start` that holds the place at
+/// `path` strictly inside it, j of (−1)^(j·k). None for a place that is an
+/// exponent itself, and for one in none.
+pub(super) fn exponent_around<'p>(
+    path: &'p [usize],
+    start: &Node,
+) -> Option<&'p [usize]> {
+    if place_is_exponent(start, path) {
+        return None;
+    }
+    (1..path.len())
+        .rev()
+        .map(|n| &path[..n])
+        .find(|up| place_is_exponent(start, up))
+}
+
 /// Whether a line as the page writes it applies a function to numerals
 /// worked on, F(0 + 1) or F(1 + 1), which Lean reads as another atom than
 /// F(1) or F(2) until the numerals are worked out.

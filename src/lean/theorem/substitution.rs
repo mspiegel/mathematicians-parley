@@ -311,14 +311,29 @@ impl<'a> Proof<'a> {
         let natural_put = form(now) == NaturalForm::AsItIs && now.notation() != NUMERAL;
         let now_to_nat =
             form(now) == NaturalForm::ToNat || now.notation() == NUMERAL || natural_put;
-        let whole_was = exponent
-            && !natural_exponent
-            && form(was) == NaturalForm::ToNat
-            && now_to_nat;
+        // Put inside an exponent, 0 for j in (−1)^(j·k), where the exponent is
+        // written as its `toNat` at both values: the motive's letter is said
+        // whole, which makes its exponent one too where its build keeps a
+        // whole number whole, j·k and not j − 1.
+        let put = mark_places(&rec.start, &rec.put.places, now);
+        let whole_inside = !rec.put.places.is_empty()
+            && rec.put.places.iter().all(|p| {
+                exponent_around(p, &rec.start).is_some_and(|up| {
+                    [&rec.start, &put].into_iter().all(|at| {
+                        at_path(at, up).is_some_and(|e| form(e) == NaturalForm::ToNat)
+                    })
+                })
+            });
+        let whole_was = whole_inside
+            || exponent
+                && !natural_exponent
+                && form(was) == NaturalForm::ToNat
+                && now_to_nat;
         PutExponents {
             cast_to_nat,
             natural_exponent,
-            natural_put,
+            // Inside an exponent the `toNat` is of more than the term put.
+            natural_put: natural_put && !whole_inside,
             whole_was,
             int_exponent: exponent && !natural_exponent && !whole_was,
         }

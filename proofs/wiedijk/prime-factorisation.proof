@@ -1,18 +1,19 @@
-import theorem            stdlib/divisibility/prime-factor
-import definition         stdlib/divisibility/prime
+import mundane theorem    stdlib/divisibility/divides-multiple
 import mundane theorem    stdlib/divisibility/divides-quotient
+import mundane theorem    stdlib/divisibility/divides-self
+import definition         stdlib/divisibility/prime
+import theorem            stdlib/divisibility/prime-factor
 import mundane theorem    stdlib/functions/function-into
 import mundane theorem    stdlib/functions/function-value
 import mundane theorem    stdlib/numbers/integer-step
 import mundane theorem    stdlib/numbers/le-cases
-import mundane theorem    stdlib/numbers/pos-int-nat
 import mundane theorem    stdlib/numbers/product-positive
 import axiom              stdlib/reasoning/excluded-middle
 import mundane theorem    stdlib/sums/product-extended-set
 import mundane theorem    stdlib/sums/product-single
 import mundane theorem    stdlib/sums/product-termwise
-import mundane theorem    stdlib/sums/range-bounds
 import definition         stdlib/sums/range-between
+import mundane theorem    stdlib/sums/range-bounds
 import mundane theorem    stdlib/sums/range-extended
 
 define product-of-primes: m is a product of primes means
@@ -161,6 +162,77 @@ let h(i) = g(i)    if i ≤ j
 14. p·r is a product of primes
     D1, from 13
 
+lemma prime-taken-out
+  note        A number m above 1 has a prime factor p, and p is at least 2, so
+              what is left, r = m/p, is smaller than m. An induction on m
+              takes this step.
+  let K ∈ ℕ                                                           (H1)
+  let m ∈ {1, …, K + 1}                                               (H2)
+  assume 1 < m                                                        (H3)
+  then there is p ∈ ℕ with p is prime and p divides m and there is r ∈ {1, …, K} with r divides m and m = p·r
+
+1.  p ∈ ℕ. p is prime. p divides m.
+    obtain p: thm:prime-factor, from H3
+
+let r = m/p, a positive integer                                       (D2)
+    mun:divides-quotient n := m, d := p, from 1
+    reads what is left of m when the prime p is taken out
+
+2.  m = p·r
+    algebra, from D2
+
+3.  p > 1
+    def:prime, from 1
+
+4.  p − 1 > 0
+    inequalities, from 3
+
+5.  (p − 1)·r > 0
+    mun:product-positive x := p − 1, y := r, from D2, 4
+
+6.  m − r > 0
+    substitute
+      (p − 1)·r > 0      5
+      m − r > 0          algebra, from 2
+
+7.  r < m
+    inequalities
+      m − r > 0        6
+      m > r            adding r
+      r < m            restate
+
+8.  m ≤ K + 1
+    mun:range-bounds a := 1, b := K + 1, k := m, from H2
+
+9.  r < K + 1
+    transitivity, from 7, 8
+
+10. r + 1 ≤ K + 1
+    mun:integer-step m := r, n := K + 1, from 9
+
+11. r ≤ K
+    inequalities
+      r + 1 ≤ K + 1        10
+      r ≤ K                adding −1
+
+12. r ∈ {1, …, K}
+    def:range-between k := r, a := 1, b := K, from D2, 11
+
+13. r divides r·p
+    mun:divides-multiple
+    requires r divides r: mun:divides-self
+
+14. r divides m
+    substitute
+      r divides r·p      13
+      r divides m        algebra, from 2
+
+15. There is r ∈ {1, …, K} with r divides m and m = p·r.
+    exhibit, from 2, 12, 14
+
+16. there is p ∈ ℕ with p is prime and p divides m and there is r ∈ {1, …, K} with r divides m and m = p·r
+    exhibit, from 1, 15
+
 theorem prime-factorisation
   note        Every number from 2 on is a product of primes. A number m has
               a prime factor p, and m/p is smaller than m; m/p is 1, and m
@@ -198,120 +270,85 @@ theorem prime-factorisation
     1.5.  2 ≤ m
           mun:range-bounds a := 2, b := N + 1, k := m, from K3
 
-    1.6.  m ∈ ℕ
-          mun:pos-int-nat
-          requires 0 < m: inequalities, from 1.5
+    1.6.  m ∈ {1, …, N + 1}
+          def:range-between k := m, a := 1, b := N + 1, from 1.4
+          requires 1 ≤ m: inequalities, from 1.5
 
-    1.7.  p ∈ ℕ. p is prime. p divides m.
-          obtain p: thm:prime-factor, from 1.6
-          requires m > 1: inequalities, from 1.5
+    1.7.  p ∈ ℕ. p is prime. p divides m. There is r ∈ {1, …, N} with r divides m and m = p·r.
+          obtain p: lem:prime-taken-out, from 1.6
+          requires 1 < m: inequalities, from 1.5
 
-    let r = m/p, a positive integer                                   (D2)
-        mun:divides-quotient n := m, d := p, from 1.6, 1.7
-        reads what is left of m when the prime p is taken out
+    1.8.  r ∈ {1, …, N}. r divides m. m = p·r.
+          obtain r from line 1.7
 
-    1.8.  p > 1
-          def:prime, from 1.7
+    1.9.  1 < r or 1 = r
+          mun:le-cases x := 1, y := r, from 1.8
 
-    1.9.  m = p·r
-          algebra, from D2
-
-    1.10. p − 1 > 0
-          inequalities, from 1.8
-
-    1.11. (p − 1)·r > 0
-          mun:product-positive x := p − 1, y := r, from D2, 1.10
-
-    1.12. m − r > 0
-          substitute
-            (p − 1)·r > 0      1.11
-            m − r > 0          algebra, from 1.9
-
-    1.13. r < m
-          inequalities
-            m − r > 0        1.12
-            m > r            adding r
-            r < m            restate
-
-    1.14. r < N + 1
-          transitivity, from 1.13, 1.4
-
-    1.15. r + 1 ≤ N + 1
-          mun:integer-step m := r, n := N + 1, from 1.14
-
-    1.16. r ≤ N
-          inequalities
-            r + 1 ≤ N + 1        1.15
-            r ≤ N                adding −1
-
-    1.17. 1 < r or 1 = r
-          mun:le-cases x := 1, y := r, from D2
-
-    1.18. m is a product of primes
-          cases, from 1.17
+    1.10. m is a product of primes
+          cases, from 1.9
 
           case
           note r is a product of primes, and p is one more
           assume 1 < r                                                (C1)
 
-          1.18.1.  1 + 1 ≤ r
+          1.10.1.  1 + 1 ≤ r
                    mun:integer-step m := 1, n := r, from C1
 
-          1.18.2.  r ∈ {2, …, N}
-                   def:range-between k := r, a := 2, b := N, from 1.16
-                   requires 2 ≤ r: inequalities, from 1.18.1
+          1.10.2.  r ∈ {2, …, N}
+                   def:range-between k := r, a := 2, b := N, from 1.8
+                   requires 2 ≤ r: inequalities, from 1.10.1
 
-          1.18.3.  r is a product of primes
-                   instantiate m := r in IH, from 1.18.2
+          1.10.3.  r is a product of primes
+                   instantiate m := r in IH, from 1.10.2
 
-          1.18.4.  p·r is a product of primes
-                   lem:prime-times-product, from 1.7, 1.18.3
+          1.10.4.  p·r is a product of primes
+                   lem:prime-times-product, from 1.7, 1.10.3
 
-          1.18.5.  m is a product of primes
-                   substitute m = p·r (line 1.9) into line 1.18.4
+          1.10.5.  m is a product of primes
+                   substitute m = p·r (line 1.8) into line 1.10.4
 
           case
           note m is the prime p, a product of one prime
           assume 1 = r                                                (C2)
 
-          let e(i) = p, for i ∈ {1, …, 1}                             (D3)
+          let e(i) = p, for i ∈ {1, …, 1}                             (D2)
               reads the list holding p alone
 
-          1.18.6.  For all i ∈ {1, …, 1}, e(i) is prime.
+          1.10.6.  For all i ∈ {1, …, 1}, e(i) is prime.
                    proof
                    let i ∈ {1, …, 1}                                  (K4)
 
-                   1.18.6.1.  e(i) = p
-                              D3, from K4
+                   1.10.6.1.  e(i) = p
+                              D2, from K4
 
-                   1.18.6.2.  e(i) is prime
-                              substitute e(i) = p (line 1.18.6.1) into line 1.7
+                   1.10.6.2.  e(i) is prime
+                              substitute e(i) = p (line 1.10.6.1) into line 1.7
 
-          1.18.7.  For all i ∈ {1, …, 1}, e(i) ∈ ℕ.
-                   membership, from D3
+          1.10.7.  For all i ∈ {1, …, 1}, e(i) ∈ ℕ.
+                   membership, from D2
 
-          1.18.8.  e : {1, …, 1} → ℕ
-                   mun:function-into, from 1.18.7
-                   requires e is a function on {1, …, 1}: from D3
+          1.10.8.  e : {1, …, 1} → ℕ
+                   mun:function-into, from 1.10.7
+                   requires e is a function on {1, …, 1}: from D2
 
-          1.18.9.  e(1) = p
-                   D3
+          1.10.9.  e(1) = p
+                   D2
                    requires 1 ∈ {1, …, 1}: inspection
 
-          1.18.10. m = p
-                   substitute r = 1 (C2) into line 1.9
+          1.10.10. m = p
+                   substitute r = 1 (C2) into line 1.8
 
-          1.18.11. m = ∏(i ∈ {1, …, 1}) e(i)
+          1.10.11. m = ∏(i ∈ {1, …, 1}) e(i)
                    calculation
-                     m = p                               1.18.10
-                       = e(1)                            1.18.9
+                     m = p                               1.10.10
+                       = e(1)                            1.10.9
                        = ∏(i ∈ {1, …, 1}) e(i)           mun:product-single a := 1, t := e
 
-          1.18.12. There is k ∈ ℕ with there is f : {1, …, k} → ℕ with m = ∏(i ∈ {1, …, k}) f(i) and for all i ∈ {1, …, k}, f(i) is prime.
-                   exhibit, from 1.18.6, 1.18.8, 1.18.11
+          1.10.12. There is k ∈ ℕ with there is f : {1, …, k} → ℕ with m = ∏(i ∈ {1, …, k}) f(i) and for all i ∈ {1, …, k}, f(i) is prime.
+                   exhibit, from 1.10.6, 1.10.8, 1.10.11
 
-          1.18.13. m is a product of primes
-                   D1, from 1.18.12
+          1.10.13. m is a product of primes
+                   D1, from 1.10.12
 
 2.  For all m ∈ {2, …, n}, m is a product of primes.
     instantiate N := n in line 1

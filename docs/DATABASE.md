@@ -89,7 +89,7 @@ has, and a subject is one file:
 |---|---|---|
 | `corpus/stdlib/reasoning.records` | the laws of logic a proof cites by name | 15 |
 | `corpus/stdlib/numbers.records` | the number systems, closure, order, powers and real powers, roots, absolute value, Bernoulli's inequality | 134 |
-| `corpus/stdlib/divisibility.records` | even and odd, divisors, primes, gcd, division, congruence, Euler's φ, the sum of divisors σ, the multiples of a number counted, a number as a square times different primes, the Legendre symbol (a \| p) | 89 |
+| `corpus/stdlib/divisibility.records` | even and odd, divisors, primes, gcd, division, congruence, Euler's φ, the sum of divisors σ, the multiples of a number counted, a number as a square times different primes, the symbol (a \| n) and its product rules | 95 |
 | `corpus/stdlib/sums.records` | sums over a range, and the ranges; products over a finite set | 76 |
 | `corpus/stdlib/sets.records` | subsets, set-builder, union, intersection, difference, power set, listed sets, products | 90 |
 | `corpus/stdlib/functions.records` | functions, their values, images, and inverses, and functions added, subtracted and multiplied at each point | 60 |
@@ -795,6 +795,7 @@ not in this table is mundane; every axiom and definition is named.
 | rolle | `theorem` | "by Rolle's theorem", mean-value step 22 |
 | remainder | `theorem` | "by the remainder theorem", factor step 1 |
 | convergent-bounded, archimedean-natural | `theorem` | "a convergent sequence is bounded", harmonic step 1.2; "by the Archimedean property, choose N > 2M", harmonic-unbounded step 3 |
+| symbol-product, symbol-of-product, symbol-congruent, symbol-of-square | `theorem` | "the symbol is multiplicative", "it depends only on a modulo n", "a square has the symbol 1", circle-packing |
 | prime-powers-unique | `theorem` | "by unique factorisation", rationals-countable step 7.6 |
 | pigeonhole | `theorem` | "by the pigeonhole principle", erdos-szekeres step 1.17 |
 | continuous-sum, continuous-linear, derivative-sum, derivative-linear | `theorem` | "a sum of continuous functions is continuous", "the derivative of a sum is the sum of the derivatives", mean-value steps 11 to 16 |

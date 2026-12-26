@@ -46,8 +46,8 @@ lemma congruent_power (a : ℤ) (b : ℤ) (n : ℤ) (hH3 : 0 < n) (hH4 : a ≡ b
     induction m, h_m using LeanBridges.Functions.le_induction with
     | base =>
       -- 1.1. mun:divides-multiple e := n, a := n, x := 0
-      have r110_1 : n ∣ n := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_self (n := n))
-      have s1_1 : n ∣ n * 0 := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_multiple (e := n) (a := n) (x := (0 : ℤ)) r110_1)
+      have r128_1 : n ∣ n := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_self (n := n))
+      have s1_1 : n ∣ n * 0 := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_multiple (e := n) (a := n) (x := (0 : ℤ)) r128_1)
       -- 1.2. substitute
       have s1_2 : n ∣ a ^ 0 - b ^ 0 := by
         have c1 : n * 0 = a ^ 0 - b ^ 0 := by ring1

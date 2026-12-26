@@ -2500,6 +2500,18 @@ impl<'a> Proof<'a> {
             let mut known = Vec::new();
             return self.unfolded_proof(&wanted, parts.iter().collect(), &mut known);
         }
+        // The definition's right side, in the item's letters.
+        let meaning = self
+            .sources
+            .library
+            .groups
+            .get(&cited.item)
+            .and_then(Option::as_ref)
+            .and_then(|gs| gs.iter().flat_map(|g| &g.gives).nth(concluded.sentence))
+            .and_then(|says| match (says.notation(), says.children()) {
+                (BICONDITIONAL, [_, meaning]) => Some(meaning),
+                _ => None,
+            });
         cited.firsts.get(k)?.iter().find_map(|first| {
             let ProofSays { proof, says } = self.line_proof(&first.by).built()?;
             // The part of the definition's right side the claim is
@@ -2511,9 +2523,22 @@ impl<'a> Proof<'a> {
             let whole = parts.len() == conjoined_parts(&wanted).len();
             let (proof, says) = match concluded.part.filter(|_| !whole) {
                 Some(part) => {
-                    let at = parts.get(part)?.clone();
-                    let path = super::conversions::conjunct_path(&says, part)?;
-                    (fields(proof, &path), at)
+                    // A part that is a phrase, "a touches b" of "(a touches
+                    // b) and there is n …", is an "and" of its own in Lean,
+                    // so the line is divided where the meaning's "and"s
+                    // stand. A meaning Lean leaves a part out of, "where W
+                    // is a set", has fewer in Lean, counted there.
+                    let phrase = meaning
+                        .filter(|m| (2..parts.len()).contains(&parts_joined(m)))
+                        .and_then(|m| part_said(m, &says, part));
+                    match phrase {
+                        Some(said) => (fields(proof, &said.path), said.says),
+                        None => {
+                            let at = parts.get(part)?.clone();
+                            let path = super::conversions::conjunct_path(&says, part)?;
+                            (fields(proof, &path), at)
+                        }
+                    }
                 }
                 None => (proof, says),
             };

@@ -60,7 +60,7 @@ lemma prime_times_product (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (r :
     -- 3.1. mun:range-bounds a := 1, b := j, k := i, from K1
     have s3_1 : i ≤ j := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_2 (a := (1 : ℤ)) (b := j) (k := i) hK1)
     -- 3.2. D2, from 3.1
-    have r49_1 : i ∈ Finset.Icc (1 : ℤ) (j + 1) := by exact (Parley.Items.Stdlib.Sums.mun_range_extended (a := (1 : ℤ)) (b := j) (k := i) hK1)
+    have r50_1 : i ∈ Finset.Icc (1 : ℤ) (j + 1) := by exact (Parley.Items.Stdlib.Sums.mun_range_extended (a := (1 : ℤ)) (b := j) (k := i) hK1)
     simp (disch := omega) only [hD2, ↓ite_eq_left s3_1]
   -- 4. proof
   have s4 : ∀ i : ℤ, i ∈ Finset.Icc 1 (j + 1) → Nat.Prime (h i).toNat := by
@@ -74,12 +74,12 @@ lemma prime_times_product (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (r :
       -- 4.2.1. D2, from C1, K2
       have s4_2_1 : h i = g i := by simp (disch := omega) only [hD2, ↓ite_eq_left hC1]
       -- 4.2.2. def:range-between k := i, a := 1, b := j, from C1
-      have r69_1 : 1 ≤ i := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_1 (a := (1 : ℤ)) (b := j + 1) (k := i) hK2)
-      have s4_2_2 : i ∈ Finset.Icc (1 : ℤ) j := ((Parley.Items.Stdlib.Sums.def_range_between (k := i) (a := (1 : ℤ)) (b := j))).mpr ⟨r69_1, hC1⟩
+      have r70_1 : 1 ≤ i := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_1 (a := (1 : ℤ)) (b := j + 1) (k := i) hK2)
+      have s4_2_2 : i ∈ Finset.Icc (1 : ℤ) j := ((Parley.Items.Stdlib.Sums.def_range_between (k := i) (a := (1 : ℤ)) (b := j))).mpr ⟨r70_1, hC1⟩
       -- 4.2.3. instantiate i := i in line 2, from 4.2.2
       have s4_2_3 : Nat.Prime (g i).toNat := by exact (s2d i s4_2_2)
       -- 4.2.4. substitute h(i) = g(i) (line 4.2.1) into line 4.2.3
-      have r76_1 : 0 < g i := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (1 : ℤ) j : Set ℤ)) (E := {n : ℤ | 0 < n}) (f := g) (x := i) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s4_2_2) s2b)
+      have r77_1 : 0 < g i := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (1 : ℤ) j : Set ℤ)) (E := {n : ℤ | 0 < n}) (f := g) (x := i) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s4_2_2) s2b)
       exact Eq.subst (motive := (fun t : ℤ => Nat.Prime t.toNat)) s4_2_1.symm s4_2_3
     · skip
       -- 4.2.5. D2, from C2, K2
@@ -98,8 +98,8 @@ lemma prime_times_product (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (r :
       -- 5.2.1. D2, from C3, K3
       have s5_2_1 : h i = g i := by simp (disch := omega) only [hD2, ↓ite_eq_left hC3]
       -- 5.2.2. def:range-between k := i, a := 1, b := j, from C3
-      have r105_1 : 1 ≤ i := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_1 (a := (1 : ℤ)) (b := j + 1) (k := i) hK3)
-      have s5_2_2 : i ∈ Finset.Icc (1 : ℤ) j := ((Parley.Items.Stdlib.Sums.def_range_between (k := i) (a := (1 : ℤ)) (b := j))).mpr ⟨r105_1, hC3⟩
+      have r106_1 : 1 ≤ i := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_1 (a := (1 : ℤ)) (b := j + 1) (k := i) hK3)
+      have s5_2_2 : i ∈ Finset.Icc (1 : ℤ) j := ((Parley.Items.Stdlib.Sums.def_range_between (k := i) (a := (1 : ℤ)) (b := j))).mpr ⟨r106_1, hC3⟩
       -- 5.2.3. mun:function-value f := g, from 5.2.2
       have s5_2_3 : 0 < g i := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (1 : ℤ) j : Set ℤ)) (E := {n : ℤ | 0 < n}) (f := g) (x := i) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5_2_2) s2b)
       -- 5.2.4. substitute h(i) = g(i) (line 5.2.1) into line 5.2.3
@@ -112,28 +112,28 @@ lemma prime_times_product (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (r :
   -- 6. mun:function-into, from 5
   have s6 : Set.MapsTo h (Set.Icc (1 : ℤ) (j + 1) : Set ℤ) {n : ℤ | 0 < n} := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := h) (X := (Set.Icc (1 : ℤ) (j + 1) : Set ℤ)) (Y := {n : ℤ | 0 < n}) (by simpa only [Finset.mem_Icc, Set.mem_Icc, Set.mem_ofPred_eq] using s5))
   -- 7. mun:product-termwise a := 1, b := j, t := h, u := g, from 3
-  have r128_1 : Set.MapsTo h (Set.Icc (1 : ℤ) (j + 1) : Set ℤ) {n : ℤ | 0 < n} := by exact s6
-  have s7 : (∏ i ∈ Finset.Icc (1 : ℤ) j, (h i : ℤ)) = (∏ i ∈ Finset.Icc (1 : ℤ) j, (g i : ℤ)) := by exact (Parley.Items.Stdlib.Sums.mun_product_termwise (t := h) (u := g) (X := (Set.Icc (1 : ℤ) (j + 1) : Set ℤ)) (Z := {n : ℤ | 0 < n}) (Y := (Set.Icc (1 : ℤ) j : Set ℤ)) (W := {n : ℤ | 0 < n}) (a := (1 : ℤ)) (b := j) s3 r128_1 s2b)
+  have r129_1 : Set.MapsTo h (Set.Icc (1 : ℤ) (j + 1) : Set ℤ) {n : ℤ | 0 < n} := by exact s6
+  have s7 : (∏ i ∈ Finset.Icc (1 : ℤ) j, (h i : ℤ)) = (∏ i ∈ Finset.Icc (1 : ℤ) j, (g i : ℤ)) := by exact (Parley.Items.Stdlib.Sums.mun_product_termwise (t := h) (u := g) (X := (Set.Icc (1 : ℤ) (j + 1) : Set ℤ)) (Z := {n : ℤ | 0 < n}) (Y := (Set.Icc (1 : ℤ) j : Set ℤ)) (W := {n : ℤ | 0 < n}) (a := (1 : ℤ)) (b := j) s3 r129_1 s2b)
   -- 8. inequalities
   have s8 : ¬ j + 1 ≤ j := by linarith
   -- 9. def:range-between k := j + 1, a := 1, b := j + 1
-  have r135_1 : 1 ≤ j + 1 := by linarith only [s2a]
-  have r135_2 : j + 1 ≤ j + 1 := by linarith
-  have s9 : j + 1 ∈ Finset.Icc (1 : ℤ) (j + 1) := ((Parley.Items.Stdlib.Sums.def_range_between (k := j + 1) (a := (1 : ℤ)) (b := j + 1))).mpr ⟨r135_1, r135_2⟩
+  have r136_1 : 1 ≤ j + 1 := by linarith only [s2a]
+  have r136_2 : j + 1 ≤ j + 1 := by linarith
+  have s9 : j + 1 ∈ Finset.Icc (1 : ℤ) (j + 1) := ((Parley.Items.Stdlib.Sums.def_range_between (k := j + 1) (a := (1 : ℤ)) (b := j + 1))).mpr ⟨r136_1, r136_2⟩
   -- 10. D2, from 8, 9
   have s10 : h (j + 1) = p := by simp (disch := omega) only [hD2, ↓ite_eq_right s8]
   -- 11. substitute r = ∏(i ∈ {1, …, j}) g(i) (line 2)
-  have r143_1 : j + 1 ∈ Finset.Icc (1 : ℤ) (j + 1) := by exact s9
+  have r144_1 : j + 1 ∈ Finset.Icc (1 : ℤ) (j + 1) := by exact s9
   have s11 : (∏ i ∈ Finset.Icc (1 : ℤ) j, (g i : ℤ)) * h (j + 1) = r * h (j + 1) := congrArg (fun t : ℤ => t * h (j + 1)) s2c.symm
   -- 12. calculation
-  have r147_1 : j ≥ 1 := by exact s2a
-  have r147_3 : j + 1 ∈ Finset.Icc (1 : ℤ) (j + 1) := by exact s9
+  have r148_1 : j ≥ 1 := by exact s2a
+  have r148_3 : j + 1 ∈ Finset.Icc (1 : ℤ) (j + 1) := by exact s9
   have s12 : p * r = (∏ i ∈ Finset.Icc (1 : ℤ) (j + 1), (h i : ℤ)) := by
     calc p * r = r * p := by ring1
       _ = r * h (j + 1) := congrArg (fun t : ℤ => r * t) s10.symm
       _ = (∏ i ∈ Finset.Icc (1 : ℤ) j, (g i : ℤ)) * h (j + 1) := s11.symm
       _ = (∏ i ∈ Finset.Icc (1 : ℤ) j, (h i : ℤ)) * h (j + 1) := congrArg (fun t : ℤ => t * h (j + 1)) s7.symm
-      _ = (∏ i ∈ Finset.Icc (1 : ℤ) (j + 1), (h i : ℤ)) := by exact (Parley.Items.Stdlib.Sums.mun_product_extended_set (t := h) (a := (1 : ℤ)) (n := j) r147_1).symm
+      _ = (∏ i ∈ Finset.Icc (1 : ℤ) (j + 1), (h i : ℤ)) := by exact (Parley.Items.Stdlib.Sums.mun_product_extended_set (t := h) (a := (1 : ℤ)) (n := j) r148_1).symm
   -- 13. exhibit, from 4, 6, 12
   have s13 : ∃ k : ℤ, 0 < k ∧ (∃ f : ℤ → ℤ, Set.MapsTo f (Set.Icc (1 : ℤ) k : Set ℤ) {n : ℤ | 0 < n} ∧ (p * r = (∏ i ∈ Finset.Icc (1 : ℤ) k, (f i : ℤ)) ∧ (∀ i : ℤ, i ∈ Finset.Icc 1 k → Nat.Prime (f i).toNat))) := ⟨j + 1, add_pos (s2a) (by norm_num), h, s6, ⟨s12, s4⟩⟩
   -- 14. D1, from 13

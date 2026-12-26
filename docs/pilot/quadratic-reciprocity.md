@@ -14,7 +14,9 @@ on the lattice-point proof writes it out.
 
 The proof is `proofs/wiedijk/quadratic-reciprocity.proof`. The file proves
 Euler's criterion, Gauss's lemma, the law for all odd p and q that share no
-factor (`reciprocity-for-odd-numbers`), and the law for primes.
+factor (`reciprocity-for-odd-numbers`), and the law for primes. Then it takes
+the symbol over any odd number and proves the law there (`odd-reciprocity`),
+with the symbols of −1 and 2 that `circle-packing.md` needs.
 
 ---
 
@@ -79,6 +81,24 @@ h·k is odd only where p and q both leave 3 on dividing by 4. That is the form
 at the top of this note, and it is read off the theorem, not proved on the
 page.
 
+**Theorem (reciprocity of the symbol for odd numbers).** Let M = 2h + 1 and
+N = 2k + 1 share no factor. Then (M | N)·(N | M) = (−1)^(h·k).
+
+*Proof.* Over a number that is not prime, (a | n) is the product of the symbols
+over the primes of n. If the law holds for N with 2s + 1 and with 2t + 1, it
+holds for N with their product 2(2st + s + t) + 1, since 2st·k is even. So the
+law for primes gives it for a prime with any odd N, by induction on the
+factors of N, and then for any M in the same way. ∎
+
+**Theorem (−1 and 2).** (−1 | 2h + 1) = (−1)^h. If n is 3 or 5 modulo 8, then
+(2 | n) = −1.
+
+*Proof.* For −1 over m, let n = 4m − 1. Then n ≡ −1 (mod m), and 4m ≡ 1
+(mod n), so (m | n) = 1, and the law for m and n gives (−1 | m). For 2 with
+n = 8j + 5, let m = 4j + 3, so n = 2m − 1. Then 2m ≡ 1 (mod n), so
+(2 | n) = (m | n), and the law and the symbol of −1 over m give −1. The case
+n = 8j + 3 is alike. ∎
+
 ---
 
 ## Database items
@@ -86,7 +106,9 @@ page.
 - `corpus/db/notation.records`: `legendre-symbol`, `(a | p)`, and
   `application-to-pair`, which makes v(a, b) and v((a, b)) one formula.
 - `corpus/stdlib/divisibility.records`: `legendre-symbol`, from `lgsqr`;
-  `legendre-symbol-sign`, from `lgsabs1`; `legendre-symbol-integer`.
+  `legendre-symbol-sign`, from `lgsabs1`; `legendre-symbol-integer`. For the
+  symbol over odd numbers: `symbol-product`, `symbol-of-product`,
+  `symbol-congruent`, `symbol-over-one`, `symbol-of-one`.
 - `corpus/stdlib/sets.records`: `product-set-members`, from `elxp2`.
 
 ---

@@ -42,10 +42,10 @@ lemma product_of_multiples (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (hH2
   -- 1. mun:card-nat0, from H2
   have s1 : 0 ≤ (X.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := X) hH2)
   -- 2. mun:product-constant, from H2
-  have r927_1 : 0 ≤ (X.ncard : ℤ) := by exact s1
+  have r945_1 : 0 ≤ (X.ncard : ℤ) := by exact s1
   have s2 : (∏ᶠ x ∈ X, (a : ℤ)) = a ^ X.ncard := by exact (Parley.Items.Stdlib.Sums.mun_product_constant (X := X) hH2 (c := a))
   -- 3. calculation
-  have r931_1 : 0 ≤ (X.ncard : ℤ) := by exact s1
+  have r949_1 : 0 ≤ (X.ncard : ℤ) := by exact s1
   have s3 : (∏ᶠ x ∈ X, (a * x : ℤ)) = a ^ X.ncard * (∏ᶠ x ∈ X, (x : ℤ)) := by
     calc (∏ᶠ x ∈ X, (a * x : ℤ)) = (∏ᶠ x ∈ X, (a : ℤ)) * (∏ᶠ x ∈ X, (x : ℤ)) := by
           have hI : (∏ᶠ b ∈ X, (a * b : ℤ)) = (∏ᶠ b ∈ X, (a : ℤ)) * (∏ᶠ b ∈ X, (b : ℤ)) := by exact ((Parley.Items.Stdlib.Sums.mun_product_of_products (t := (fun x : ℤ => a)) (u := (fun x : ℤ => x)) (X := X) hH2))

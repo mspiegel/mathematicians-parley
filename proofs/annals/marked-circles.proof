@@ -1,0 +1,1304 @@
+import theorem            proofs/hammack/congruent-products/congruent-products
+import theorem            proofs/hammack/congruent-same-gcd/congruent-same-gcd
+import theorem            proofs/wiedijk/divisibility-by-three/congruent-times
+import lemma              proofs/wiedijk/perfect-numbers/odd-part
+import lemma              proofs/wiedijk/quadratic-reciprocity/congruent-by-multiple
+import lemma              proofs/wiedijk/quadratic-reciprocity/odd-natural-form
+import theorem            proofs/wiedijk/quadratic-reciprocity/odd-reciprocity
+import theorem            proofs/wiedijk/quadratic-reciprocity/symbol-of-minus-one
+import theorem            proofs/wiedijk/quadratic-reciprocity/symbol-of-two-at-five
+import theorem            proofs/wiedijk/quadratic-reciprocity/symbol-of-two-at-three
+import theorem            stdlib/divisibility/bezout
+import definition         stdlib/divisibility/congruent-mod
+import mundane theorem    stdlib/divisibility/coprime-power
+import mundane theorem    stdlib/divisibility/coprime-product
+import definition         stdlib/divisibility/divides
+import theorem            stdlib/divisibility/divides-gcd
+import mundane theorem    stdlib/divisibility/divides-multiple
+import mundane theorem    stdlib/divisibility/divides-one
+import mundane theorem    stdlib/divisibility/divides-self
+import mundane theorem    stdlib/divisibility/divides-transitive
+import definition         stdlib/divisibility/gcd
+import mundane theorem    stdlib/divisibility/gcd-commutes
+import mundane theorem    stdlib/divisibility/gcd-integer
+import mundane theorem    stdlib/divisibility/gcd-natural
+import mundane theorem    stdlib/divisibility/gcd-negative
+import mundane theorem    stdlib/divisibility/gcd-zero
+import mundane theorem    stdlib/divisibility/legendre-symbol-integer
+import definition         stdlib/divisibility/odd
+import mundane theorem    stdlib/divisibility/odd-form
+import mundane theorem    stdlib/divisibility/odd-not-divisible
+import mundane theorem    stdlib/divisibility/prime-coprime
+import theorem            stdlib/divisibility/symbol-congruent
+import mundane theorem    stdlib/divisibility/symbol-of-one
+import theorem            stdlib/divisibility/symbol-of-square
+import mundane theorem    stdlib/divisibility/symbol-over-one
+import theorem            stdlib/divisibility/symbol-product
+import mundane theorem    stdlib/divisibility/two-prime
+import mundane theorem    stdlib/numbers/exponent-step
+import mundane theorem    stdlib/numbers/exponent-sum
+import mundane theorem    stdlib/numbers/factor-positive
+import mundane theorem    stdlib/numbers/integer-sign
+import mundane theorem    stdlib/numbers/integer-step
+import mundane theorem    stdlib/numbers/minus-one-even-power
+import mundane theorem    stdlib/numbers/nat0-as-int
+import mundane theorem    stdlib/numbers/nat0-nonzero
+import mundane theorem    stdlib/numbers/product-positive
+import mundane theorem    stdlib/numbers/square-nonneg
+import mundane theorem    stdlib/reasoning/disjunctive-syllogism
+
+define marking: n marks b and c and d means
+       there is v ∈ ℤ with (v | n) = −1 and there exist s, t ∈ ℤ such that b ≡ v·s² (mod n) and c ≡ v·t² (mod n) and d ≡ v·(s + t)² (mod n)  (D1)
+       reads modulo n, the numbers b, c and d are v times the squares of s, t and s + t, for some v whose symbol over n is −1
+
+lemma multiple-of-congruent
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let n ∈ ℕ                                                           (H3)
+  assume a ≡ b (mod n)                                                (H4)
+  then there is k ∈ ℤ with a − b = n·k
+
+1.  n divides a − b
+    def:congruent-mod, from H4
+
+2.  there is k ∈ ℤ with a − b = n·k
+    def:divides, from 1
+
+lemma coprime-divisors
+  note        A common divisor of y and m divides x and n as well.
+  let x ∈ ℤ                                                           (H1)
+  let n ∈ ℕ                                                           (H2)
+  assume gcd(x, n) = 1                                                (H3)
+  let y ∈ ℤ                                                           (H4)
+  assume y divides x                                                  (H5)
+  let m ∈ ℕ                                                           (H6)
+  assume m divides n                                                  (H7)
+  then gcd(y, m) = 1
+
+1.  m ≠ 0
+    inequalities, from H6
+
+2.  not (y = 0 and m = 0)
+    contradiction
+    suppose y = 0 and m = 0                                           (S)
+
+    2.1.  m = 0
+          restate S, contradicting 1
+
+let g = gcd(y, m), a positive integer                                 (D2)
+    mun:gcd-natural, from 2
+    reads the greatest common divisor of y and m
+
+3.  g divides y
+    mun:gcd-integer, from D2
+
+4.  g divides m
+    mun:gcd-integer, from D2
+
+5.  g divides x
+    mun:divides-transitive, from H5, 3
+
+6.  g divides n
+    mun:divides-transitive, from H7, 4
+
+7.  g divides gcd(x, n)
+    thm:divides-gcd, from 5, 6
+
+8.  g divides 1
+    substitute gcd(x, n) = 1 (H3) into line 7
+
+9.  gcd(y, m) = 1
+    mun:divides-one, from D2, 8
+
+lemma coprime-factor
+  let x ∈ ℤ                                                           (H1)
+  let y ∈ ℤ                                                           (H2)
+  let n ∈ ℕ                                                           (H3)
+  assume gcd(x·y, n) = 1                                              (H4)
+  then gcd(y, n) = 1
+
+1.  y divides y·x
+    mun:divides-multiple
+    requires y divides y: mun:divides-self
+
+2.  y divides x·y
+    substitute
+      y divides y·x      1
+      y divides x·y      algebra
+
+3.  gcd(y, n) = 1
+    lem:coprime-divisors, from H4, 2
+    requires n divides n: mun:divides-self
+
+lemma same-sign
+  let u ∈ ℤ                                                           (H1)
+  let v ∈ ℤ                                                           (H2)
+  assume u·v = 1                                                      (H3)
+  assume v·v = 1                                                      (H4)
+  then u = v
+
+1.  u = v
+    calculation
+      u = u·1          algebra
+        = u·(v·v)      substitute H4
+        = (u·v)·v      algebra
+        = 1·v          substitute H3
+        = v            algebra
+
+lemma symbol-squared
+  let a ∈ ℤ                                                           (H1)
+  let n ∈ ℕ                                                           (H2)
+  assume gcd(a, n) = 1                                                (H3)
+  then (a | n)·(a | n) = 1
+
+1.  a·a = a²
+    algebra
+
+2.  (a | n)·(a | n) = 1
+    calculation
+      (a | n)·(a | n) = (a·a | n)      thm:symbol-product
+                      = (a² | n)       substitute line 1
+                      = 1              thm:symbol-of-square, from H3
+
+lemma symbol-of-power
+  let a ∈ ℤ                                                           (H1)
+  let n ∈ ℕ                                                           (H2)
+  let i ∈ ℕ₀                                                          (H3)
+  then (a^i | n) = (a | n)^i
+
+1.  (a | n) ∈ ℤ
+    mun:legendre-symbol-integer
+
+2.  For all j ∈ ℕ₀, (a^j | n) = (a | n)^j.
+    induction on j starting at 0
+
+    base
+    2.1.  a^0 = 1
+          algebra
+
+    2.2.  (a^0 | n) = (a | n)^0
+          calculation
+            (a^0 | n) = (1 | n)          substitute line 2.1
+                      = 1                mun:symbol-of-one
+                      = (a | n)^0        algebra
+          requires (a | n) ∈ ℝ: from 1
+
+    step
+    let j ∈ ℕ₀                                                        (K1)
+    assume step 2 is true for j, the induction hypothesis             (IH)
+
+    2.3.  a^(j + 1) = a^j·a
+          mun:exponent-step
+
+    2.4.  (a | n)^(j + 1) = (a | n)^j·(a | n)
+          mun:exponent-step, from 1
+
+    2.5.  (a^(j + 1) | n) = (a | n)^(j + 1)
+          calculation
+            (a^(j + 1) | n) = (a^j·a | n)              substitute line 2.3
+                            = (a^j | n)·(a | n)        thm:symbol-product
+                            = (a | n)^j·(a | n)        substitute IH
+                            = (a | n)^(j + 1)          2.4
+
+3.  (a^i | n) = (a | n)^i
+    instantiate j := i in line 2
+
+lemma whole-from-eight
+  let j ∈ ℤ                                                           (H1)
+  assume 8·(j + 1) > 0                                                (H2)
+  then j ∈ ℕ₀
+
+1.  0 < j + 1
+    inequalities
+      8·(j + 1) > 0      H2
+      j + 1 > 0          multiplying by 1/8
+      0 < j + 1          restate
+
+2.  0 + 1 ≤ j + 1
+    mun:integer-step m := 0, n := j + 1, from 1
+
+3.  0 ≤ j
+    inequalities, from 2
+
+4.  j ∈ ℕ₀
+    mun:nat0-as-int, from 3
+
+lemma five-more
+  note        A natural number n that is 5 modulo 8 is 8j + 5 with j at least
+              0.
+  let n ∈ ℕ                                                           (H1)
+  assume 8 divides n − 5                                              (H2)
+  then there is j ∈ ℕ₀ with n = 8·j + 5
+
+1.  j ∈ ℤ. n − 5 = 8·j.
+    obtain j: def:divides, from H2
+
+2.  n = 8·j + 5
+    algebra, from 1
+
+3.  n ≥ 1
+    inequalities, from H1
+
+4.  8·j + 5 ≥ 1
+    substitute n = 8·j + 5 (line 2) into line 3
+
+5.  8·(j + 1) > 0
+    inequalities, from 4
+
+6.  j ∈ ℕ₀
+    lem:whole-from-eight, from 5
+
+7.  there is j ∈ ℕ₀ with n = 8·j + 5
+    exhibit, from 2, 6
+
+lemma three-more
+  note        If −n is 5 modulo 8, then n is 8j + 3 with j at least 0.
+  let n ∈ ℕ                                                           (H1)
+  assume 8 divides −n − 5                                             (H2)
+  then there is j ∈ ℕ₀ with n = 8·j + 3
+
+1.  i ∈ ℤ. −n − 5 = 8·i.
+    obtain i: def:divides, from H2
+
+let j = −i − 1, an integer                                            (D2)
+    membership
+    reads what is left of n − 3 when 8 is taken out
+
+2.  n = 8·j + 3
+    calculation
+      n = 8·(−i − 1) + 3      algebra, from 1
+        = 8·j + 3             substitute D2
+
+3.  n ≥ 1
+    inequalities, from H1
+
+4.  8·j + 3 ≥ 1
+    substitute n = 8·j + 3 (line 2) into line 3
+
+5.  8·(j + 1) > 0
+    inequalities, from 4
+
+6.  j ∈ ℕ₀
+    lem:whole-from-eight, from 5
+
+7.  there is j ∈ ℕ₀ with n = 8·j + 3
+    exhibit, from 2, 6
+
+lemma two-over-size
+  note        The symbol of 2 over n is −1 for n of the form 8j + 5 and of
+              the form 8j + 3.
+  let a ∈ ℤ                                                           (H1)
+  assume 8 divides a − 5                                              (H2)
+  let n ∈ ℕ                                                           (H3)
+  assume a = n or a = −n                                              (H4)
+  then (2 | n) = −1
+
+1.  (2 | n) = −1
+    cases, from H4
+
+    case
+    assume a = n                                                      (C1)
+
+    1.1.  8 divides n − 5
+          substitute a = n (C1) into H2
+
+    1.2.  j ∈ ℕ₀. n = 8·j + 5.
+          obtain j: lem:five-more, from 1.1
+
+    1.3.  (2 | n) = −1
+          thm:symbol-of-two-at-five, from 1.2
+
+    case
+    assume a = −n                                                     (C2)
+
+    1.4.  8 divides −n − 5
+          substitute a = −n (C2) into H2
+
+    1.5.  j ∈ ℕ₀. n = 8·j + 3.
+          obtain j: lem:three-more, from 1.4
+
+    1.6.  (2 | n) = −1
+          thm:symbol-of-two-at-three, from 1.5
+
+lemma size-odd
+  let a ∈ ℤ                                                           (H1)
+  assume 8 divides a − 5                                              (H2)
+  let n ∈ ℕ                                                           (H3)
+  assume a = n or a = −n                                              (H4)
+  then n is odd
+
+1.  n is odd
+    cases, from H4
+
+    case
+    assume a = n                                                      (C1)
+
+    1.1.  8 divides n − 5
+          substitute a = n (C1) into H2
+
+    1.2.  j ∈ ℕ₀. n = 8·j + 5.
+          obtain j: lem:five-more, from 1.1
+
+    1.3.  n = 2·(4·j + 2) + 1
+          algebra, from 1.2
+
+    1.4.  n is odd
+          mun:odd-form, from 1.3
+
+    case
+    assume a = −n                                                     (C2)
+
+    1.5.  8 divides −n − 5
+          substitute a = −n (C2) into H2
+
+    1.6.  j ∈ ℕ₀. n = 8·j + 3.
+          obtain j: lem:three-more, from 1.5
+
+    1.7.  n = 2·(4·j + 1) + 1
+          algebra, from 1.6
+
+    1.8.  n is odd
+          mun:odd-form, from 1.7
+
+lemma size-coprime
+  let a ∈ ℤ                                                           (H1)
+  let n ∈ ℕ                                                           (H2)
+  assume a = n or a = −n                                              (H3)
+  let e ∈ ℤ                                                           (H4)
+  assume gcd(e, n) = 1                                                (H5)
+  then gcd(a, e) = 1
+
+1.  gcd(n, e) = 1
+    calculation
+      gcd(n, e) = gcd(e, n)      mun:gcd-commutes
+                = 1              H5
+
+2.  gcd(a, e) = 1
+    cases, from H3
+
+    case
+    assume a = n                                                      (C1)
+
+    2.1.  gcd(a, e) = 1
+          substitute a = n (C1) into line 1
+
+    case
+    assume a = −n                                                     (C2)
+
+    2.2.  gcd(a, e) = 1
+          calculation
+            gcd(a, e) = gcd(−n, e)      substitute C2
+                      = gcd(n, e)       mun:gcd-negative
+                      = 1               1
+
+lemma turned-over
+  note        The law of reciprocity for m and a, where a is 5 modulo 8 and
+              may be negative. If a = n, half of n − 1 is even, and the two
+              symbols are the same. If a = −n, half of n − 1 is odd, and the
+              sign this brings is the symbol of −1 over m.
+  let a ∈ ℤ                                                           (H1)
+  assume 8 divides a − 5                                              (H2)
+  let n ∈ ℕ                                                           (H3)
+  assume a = n or a = −n                                              (H4)
+  let m ∈ ℕ                                                           (H5)
+  assume m is odd                                                     (H6)
+  assume gcd(m, n) = 1                                                (H7)
+  then (m | n) = (a | m)
+
+1.  h ∈ ℕ₀. m = 2·h + 1.
+    obtain h: lem:odd-natural-form, from H6
+
+2.  (m | n)·(a | m) = 1
+    cases, from H4
+
+    case
+    assume a = n                                                      (C1)
+
+    2.1.  8 divides n − 5
+          substitute a = n (C1) into H2
+
+    2.2.  j ∈ ℕ₀. n = 8·j + 5.
+          obtain j: lem:five-more, from 2.1
+
+    2.3.  n = 2·(4·j + 2) + 1
+          algebra, from 2.2
+
+    2.4.  h·(4·j + 2) = 2(h·(2·j + 1))
+          algebra
+
+    2.5.  (−1)^(2(h·(2·j + 1))) = 1
+          mun:minus-one-even-power
+
+    2.6.  (m | n)·(a | m) = 1
+          calculation
+            (m | n)·(a | m) = (m | n)·(n | m)                substitute C1
+                            = (−1)^(h·(4·j + 2))             thm:odd-reciprocity M := m, N := n, k := 4·j + 2, from H7, 1, 2.3
+                            = (−1)^(2(h·(2·j + 1)))          substitute line 2.4
+                            = 1                              2.5
+
+    case
+    assume a = −n                                                     (C2)
+
+    2.7.  8 divides −n − 5
+          substitute a = −n (C2) into H2
+
+    2.8.  j ∈ ℕ₀. n = 8·j + 3.
+          obtain j: lem:three-more, from 2.7
+
+    2.9.  n = 2·(4·j + 1) + 1
+          algebra, from 2.8
+
+    2.10. a = (−1)·n
+          algebra, from C2
+
+    2.11. (−1 | m) = (−1)^h
+          thm:symbol-of-minus-one, from 1
+
+    2.12. (a | m) = (−1)^h·(n | m)
+          calculation
+            (a | m) = ((−1)·n | m)             substitute line 2.10
+                    = (−1 | m)·(n | m)         thm:symbol-product
+                    = (−1)^h·(n | m)           substitute line 2.11
+
+    2.13. (m | n)·(n | m) = (−1)^(h·(4·j + 1))
+          thm:odd-reciprocity M := m, N := n, k := 4·j + 1, from H7, 1, 2.9
+
+    2.14. h + h·(4·j + 1) = 2(h·(2·j + 1))
+          algebra
+
+    2.15. (−1)^(2(h·(2·j + 1))) = 1
+          mun:minus-one-even-power
+
+    2.16. (m | n) ∈ ℤ
+          mun:legendre-symbol-integer
+
+    2.17. (n | m) ∈ ℤ
+          mun:legendre-symbol-integer
+
+    2.18. (m | n)·(a | m) = 1
+          calculation
+            (m | n)·(a | m) = (m | n)·((−1)^h·(n | m))             substitute line 2.12
+                            = (−1)^h·((m | n)·(n | m))             algebra
+                            = (−1)^h·(−1)^(h·(4·j + 1))            substitute line 2.13
+                            = (−1)^(h + h·(4·j + 1))               mun:exponent-sum
+                            = (−1)^(2(h·(2·j + 1)))                substitute line 2.14
+                            = 1                                    2.15
+          requires (m | n) ∈ ℝ: from 2.16
+          requires (n | m) ∈ ℝ: from 2.17
+
+3.  gcd(a, m) = 1
+    lem:size-coprime, from H4, H7
+
+4.  (a | m)·(a | m) = 1
+    lem:symbol-squared, from 3
+
+5.  (m | n) ∈ ℤ
+    mun:legendre-symbol-integer
+
+6.  (a | m) ∈ ℤ
+    mun:legendre-symbol-integer
+
+7.  (m | n) = (a | m)
+    lem:same-sign u := (m | n), v := (a | m), from 2, 4, 5, 6
+
+lemma symbol-by-odd-part
+  note        Write e as 2^i·w with w odd. The power of 2 gives (−1)^i, and
+              the law turns the symbol of w round.
+  let a ∈ ℤ                                                           (H1)
+  assume 8 divides a − 5                                              (H2)
+  let n ∈ ℕ                                                           (H3)
+  assume a = n or a = −n                                              (H4)
+  let i ∈ ℕ₀                                                          (H5)
+  let w ∈ ℕ                                                           (H6)
+  assume w is odd                                                     (H7)
+  assume gcd(2^i·w, n) = 1                                            (H8)
+  then (2^i·w | n) = (−1)^i·(a | w)
+
+1.  gcd(w, n) = 1
+    lem:coprime-factor, from H8
+
+2.  (2 | n) = −1
+    lem:two-over-size, from H2, H4
+
+3.  (2^i | n) = (2 | n)^i
+    lem:symbol-of-power
+
+4.  (w | n) = (a | w)
+    lem:turned-over m := w, from H2, H4, H7, 1
+
+5.  (2^i·w | n) = (−1)^i·(a | w)
+    calculation
+      (2^i·w | n) = (2^i | n)·(w | n)        thm:symbol-product
+                  = (2 | n)^i·(w | n)        substitute line 3
+                  = (−1)^i·(w | n)           substitute line 2
+                  = (−1)^i·(a | w)           substitute line 4
+
+lemma natural-symbols-agree
+  note        The odd part w of e has the same symbol under a and under b,
+              because 4·a·b is a square modulo e, and so modulo w.
+  let a ∈ ℤ                                                           (H1)
+  assume 8 divides a − 5                                              (H2)
+  let n ∈ ℕ                                                           (H3)
+  assume a = n or a = −n                                              (H4)
+  let b ∈ ℤ                                                           (H5)
+  assume 8 divides b − 5                                              (H6)
+  let m ∈ ℕ                                                           (H7)
+  assume b = m or b = −m                                              (H8)
+  let e ∈ ℕ                                                           (H9)
+  assume gcd(e, n) = 1                                                (H10)
+  assume gcd(e, m) = 1                                                (H11)
+  let z ∈ ℤ                                                           (H12)
+  let t ∈ ℤ                                                           (H13)
+  assume z² − 2²·(a·b) = e·t                                          (H14)
+  then (e | n) = (e | m)
+
+1.  i ∈ ℕ₀. There is w ∈ ℕ with w is odd and e = 2ⁱ·w.
+    obtain i: lem:odd-part n := e
+
+2.  w ∈ ℕ. w is odd. e = 2^i·w.
+    obtain w from line 1
+
+3.  gcd(2^i·w, n) = 1
+    substitute e = 2^i·w (line 2) into H10
+
+4.  gcd(2^i·w, m) = 1
+    substitute e = 2^i·w (line 2) into H11
+
+5.  gcd(w, n) = 1
+    lem:coprime-factor, from 3
+
+6.  gcd(w, m) = 1
+    lem:coprime-factor, from 4
+
+7.  gcd(a, w) = 1
+    lem:size-coprime, from H4, 5
+
+8.  gcd(b, w) = 1
+    lem:size-coprime, from H8, 6
+
+9.  gcd(a·b, w) = 1
+    mun:coprime-product, from 7, 8
+
+10. not (2 divides w)
+    mun:odd-not-divisible, from 2
+
+11. gcd(2, w) = 1
+    mun:prime-coprime p := 2, a := w, from 10
+    requires 2 is prime: mun:two-prime
+
+12. gcd(2², w) = 1
+    mun:coprime-power, from 11
+
+13. gcd(2²·(a·b), w) = 1
+    mun:coprime-product, from 9, 12
+
+14. z² ≡ 2²·(a·b) (mod w)
+    lem:congruent-by-multiple a := z², b := 2²·(a·b), n := w, t := 2^i·t
+    requires z² − 2²·(a·b) = w·(2^i·t): algebra, from H14, 2
+
+15. gcd(z·z, w) = 1
+    calculation
+      gcd(z·z, w) = gcd(z², w)               algebra
+                  = gcd(2²·(a·b), w)         thm:congruent-same-gcd, from 14
+                  = 1                        13
+
+16. gcd(z, w) = 1
+    lem:coprime-factor, from 15
+
+17. (2² | w) = 1
+    thm:symbol-of-square, from 11
+
+18. (a | w) ∈ ℤ
+    mun:legendre-symbol-integer
+
+19. (b | w) ∈ ℤ
+    mun:legendre-symbol-integer
+
+20. (a·b | w) ∈ ℤ
+    mun:legendre-symbol-integer
+
+21. (a | w)·(b | w) = 1
+    calculation
+      (a | w)·(b | w) = (a·b | w)                        thm:symbol-product
+                      = 1·(a·b | w)                      algebra
+                      = (2² | w)·(a·b | w)               substitute line 17
+                      = (2²·(a·b) | w)                   thm:symbol-product
+                      = (z² | w)                         thm:symbol-congruent, from 2, 14
+                      = 1                                thm:symbol-of-square, from 16
+    requires (a·b | w) ∈ ℝ: from 20
+
+22. (b | w)·(b | w) = 1
+    lem:symbol-squared, from 8
+
+23. (a | w) = (b | w)
+    lem:same-sign u := (a | w), v := (b | w), from 18, 19, 21, 22
+
+24. (e | n) = (e | m)
+    calculation
+      (e | n) = (2^i·w | n)            substitute line 2
+              = (−1)^i·(a | w)         lem:symbol-by-odd-part, from H2, H4, 2, 3
+              = (−1)^i·(b | w)         substitute line 23
+              = (2^i·w | m)            lem:symbol-by-odd-part a := b, n := m, from H6, H8, 2, 4
+              = (e | m)                substitute line 2
+
+lemma size-not-one
+  note        The symbol of 2 is −1 over n, and it is 1 over 1.
+  let a ∈ ℤ                                                           (H1)
+  assume 8 divides a − 5                                              (H2)
+  let n ∈ ℕ                                                           (H3)
+  assume a = n or a = −n                                              (H4)
+  then n ≠ 1
+
+1.  (2 | n) = −1
+    lem:two-over-size, from H2, H4
+
+2.  n ≠ 1
+    contradiction
+    suppose n = 1                                                     (S)
+
+    2.1.  (2 | 1) = −1
+          substitute n = 1 (S) into line 1
+
+    2.2.  (2 | 1) = 1
+          mun:symbol-over-one
+
+    2.3.  1 = −1, which is impossible
+          substitute (2 | 1) = 1 (line 2.2) into line 2.1
+
+lemma minus-one-over-five-more
+  let n ∈ ℕ                                                           (H1)
+  assume 8 divides n − 5                                              (H2)
+  then (−1 | n) = 1
+
+1.  j ∈ ℕ₀. n = 8·j + 5.
+    obtain j: lem:five-more, from H2
+
+2.  n = 2·(2(2·j + 1)) + 1
+    algebra, from 1
+
+3.  (−1 | n) = 1
+    calculation
+      (−1 | n) = (−1)^(2(2·j + 1))      thm:symbol-of-minus-one, from 2
+               = 1                      mun:minus-one-even-power
+
+lemma positive-side
+  note        a·(a + b) is a² + a·b, which is above 0.
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  assume a + b > 0                                                    (H3)
+  assume a·b > 0                                                      (H4)
+  let n ∈ ℕ                                                           (H5)
+  assume a = n or a = −n                                              (H6)
+  then a = n
+
+1.  a² ≥ 0
+    mun:square-nonneg
+
+2.  a² + a·b > 0
+    inequalities, from H4, 1
+
+3.  (a + b)·a > 0
+    substitute
+      a² + a·b > 0        2
+      (a + b)·a > 0       algebra
+
+4.  a + b ≥ 0
+    inequalities
+      a + b > 0      H3
+      a + b ≥ 0      weakening
+
+5.  a > 0
+    mun:factor-positive a := a + b, b := a, from 3, 4
+
+6.  a ≠ −n
+    contradiction
+    suppose a = −n                                                    (S)
+
+    6.1.  −n > 0
+          substitute a = −n (S) into line 5
+
+    6.2.  not (−n > 0)
+          inequalities, from H5, contradicting 6.1
+
+7.  a = n
+    mun:disjunctive-syllogism, from H6, 6
+
+theorem symbols-agree
+  note        Two odd circles with curvatures a and b touch a circle with
+              curvature e. If e is negative, then a and b are positive, −1
+              has the symbol 1 over both, and −e takes the place of e.
+  let a ∈ ℤ                                                           (H1)
+  assume 8 divides a − 5                                              (H2)
+  let n ∈ ℕ                                                           (H3)
+  assume a = n or a = −n                                              (H4)
+  let b ∈ ℤ                                                           (H5)
+  assume 8 divides b − 5                                              (H6)
+  let m ∈ ℕ                                                           (H7)
+  assume b = m or b = −m                                              (H8)
+  assume a + b > 0                                                    (H9)
+  let e ∈ ℤ                                                           (H10)
+  assume gcd(e, n) = 1                                                (H11)
+  assume gcd(e, m) = 1                                                (H12)
+  let z ∈ ℤ                                                           (H13)
+  assume 2²·((a + b)·e) + 2²·(a·b) = z²                               (H14)
+  then (e | n) = (e | m)
+
+1.  e ≠ 0
+    contradiction
+    suppose e = 0                                                     (S)
+
+    1.1.  gcd(0, n) = 1
+          substitute e = 0 (S) into H11
+
+    1.2.  gcd(0, n) = n
+          calculation
+            gcd(0, n) = gcd(n, 0)      mun:gcd-commutes
+                      = n              mun:gcd-zero
+
+    1.3.  n = 1
+          transitivity, from 1.2, 1.1
+
+    1.4.  n ≠ 1
+          lem:size-not-one, from H2, H4, contradicting 1.3
+
+2.  e ∈ ℕ₀ or −e ∈ ℕ₀
+    mun:integer-sign
+
+3.  (e | n) = (e | m)
+    cases, from 2
+
+    case
+    assume e ∈ ℕ₀                                                     (C1)
+
+    3.1.  e ∈ ℕ
+          mun:nat0-nonzero, from C1, 1
+
+    3.2.  z² − 2²·(a·b) = e·(2²·(a + b))
+          algebra, from H14
+
+    3.3.  (e | n) = (e | m)
+          lem:natural-symbols-agree t := 2²·(a + b), from H2, H4, H6, H8, H11, H12, 3.1, 3.2
+
+    case
+    assume −e ∈ ℕ₀                                                    (C2)
+
+    3.4.  −e ≠ 0
+          contradiction
+          suppose −e = 0                                              (S1)
+
+          3.4.1.  e = 0
+                  algebra, from S1, contradicting 1
+
+    3.5.  −e ∈ ℕ
+          mun:nat0-nonzero, from C2, 3.4
+
+    3.6.  (a + b)·(−e) > 0
+          mun:product-positive, from H9
+          requires −e > 0: inequalities, from 3.5
+
+    3.7.  z² ≥ 0
+          mun:square-nonneg
+
+    3.8.  2²·((a + b)·(−e)) > 0
+          inequalities
+            (a + b)·(−e) > 0             3.6
+            2²·((a + b)·(−e)) > 0        multiplying by 4
+
+    3.9.  z² + 2²·((a + b)·(−e)) > 0
+          inequalities, from 3.7, 3.8
+
+    3.10. 2²·(a·b) > 0
+          substitute
+            z² + 2²·((a + b)·(−e)) > 0      3.9
+            2²·(a·b) > 0                    algebra, from H14
+
+    3.11. a·b > 0
+          inequalities
+            2²·(a·b) > 0      3.10
+            a·b > 0           multiplying by 1/4
+
+    3.12. a = n
+          lem:positive-side, from H4, H9, 3.11
+
+    3.13. b + a > 0
+          inequalities, from H9
+
+    3.14. b·a > 0
+          substitute
+            a·b > 0      3.11
+            b·a > 0      algebra
+
+    3.15. b = m
+          lem:positive-side a := b, b := a, n := m, from H8, 3.13, 3.14
+
+    3.16. 8 divides n − 5
+          substitute a = n (line 3.12) into H2
+
+    3.17. 8 divides m − 5
+          substitute b = m (line 3.15) into H6
+
+    3.18. (−1 | n) = 1
+          lem:minus-one-over-five-more, from 3.16
+
+    3.19. (−1 | m) = 1
+          lem:minus-one-over-five-more n := m, from 3.17
+
+    3.20. gcd(−e, n) = 1
+          calculation
+            gcd(−e, n) = gcd(e, n)      mun:gcd-negative
+                       = 1              H11
+
+    3.21. gcd(−e, m) = 1
+          calculation
+            gcd(−e, m) = gcd(e, m)      mun:gcd-negative
+                       = 1              H12
+
+    3.22. z² − 2²·(a·b) = (−e)·(2²·(−(a + b)))
+          algebra, from H14
+
+    3.23. (−e | n) = (−e | m)
+          lem:natural-symbols-agree e := −e, t := 2²·(−(a + b)), from H2, H4, H6, H8, 3.5, 3.20, 3.21, 3.22
+
+    3.24. e = (−1)·(−e)
+          algebra
+
+    3.25. (e | n) = (e | m)
+          calculation
+            (e | n) = ((−1)·(−e) | n)            substitute line 3.24
+                    = (−1 | n)·(−e | n)          thm:symbol-product
+                    = 1·(−e | n)                 substitute line 3.18
+                    = 1·(−e | m)                 substitute line 3.23
+                    = (−1 | m)·(−e | m)          substitute line 3.19
+                    = ((−1)·(−e) | m)            thm:symbol-product
+                    = (e | m)                    substitute line 3.24
+
+lemma marked-by-squares
+  let n ∈ ℕ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  let d ∈ ℤ                                                           (H4)
+  let v ∈ ℤ                                                           (H5)
+  assume (v | n) = −1                                                 (H6)
+  let s ∈ ℤ                                                           (H7)
+  let t ∈ ℤ                                                           (H8)
+  assume b ≡ v·s² (mod n)                                             (H9)
+  assume c ≡ v·t² (mod n)                                             (H10)
+  assume d ≡ v·(s + t)² (mod n)                                       (H11)
+  then n marks b and c and d
+
+1.  There exist s, t ∈ ℤ such that b ≡ v·s² (mod n) and c ≡ v·t² (mod n) and d ≡ v·(s + t)² (mod n).
+    exhibit, from H9, H10, H11
+
+2.  There is v ∈ ℤ with (v | n) = −1 and there exist s, t ∈ ℤ such that b ≡ v·s² (mod n) and c ≡ v·t² (mod n) and d ≡ v·(s + t)² (mod n).
+    exhibit, from H6, 1
+
+3.  n marks b and c and d
+    D1, from 2
+
+lemma first-two-exchanged
+  let n ∈ ℕ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  let d ∈ ℤ                                                           (H4)
+  assume n marks b and c and d                                        (H5)
+  then n marks c and b and d
+
+1.  There is v ∈ ℤ with (v | n) = −1 and there exist s, t ∈ ℤ such that b ≡ v·s² (mod n) and c ≡ v·t² (mod n) and d ≡ v·(s + t)² (mod n).
+    D1, from H5
+
+2.  v ∈ ℤ. (v | n) = −1. There exist s, t ∈ ℤ such that b ≡ v·s² (mod n) and c ≡ v·t² (mod n) and d ≡ v·(s + t)² (mod n).
+    obtain v from line 1
+
+3.  s ∈ ℤ. t ∈ ℤ. b ≡ v·s² (mod n). c ≡ v·t² (mod n). d ≡ v·(s + t)² (mod n).
+    obtain s, t from line 2
+
+4.  d ≡ v·(t + s)² (mod n)
+    substitute
+      d ≡ v·(s + t)² (mod n)      3
+      d ≡ v·(t + s)² (mod n)      algebra
+
+5.  n marks c and b and d
+    lem:marked-by-squares s := t, t := s, from 2, 3, 4
+
+lemma last-replaced
+  note        2·(s² + t²) − (s + t)² is (s − t)², so t changes its sign.
+  let n ∈ ℕ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  let d ∈ ℤ                                                           (H4)
+  assume n marks b and c and d                                        (H5)
+  let e ∈ ℤ                                                           (H6)
+  assume e ≡ 2·(b + c) − d (mod n)                                    (H7)
+  then n marks b and c and e
+
+1.  There is v ∈ ℤ with (v | n) = −1 and there exist s, t ∈ ℤ such that b ≡ v·s² (mod n) and c ≡ v·t² (mod n) and d ≡ v·(s + t)² (mod n).
+    D1, from H5
+
+2.  v ∈ ℤ. (v | n) = −1. There exist s, t ∈ ℤ such that b ≡ v·s² (mod n) and c ≡ v·t² (mod n) and d ≡ v·(s + t)² (mod n).
+    obtain v from line 1
+
+3.  s ∈ ℤ. t ∈ ℤ. b ≡ v·s² (mod n). c ≡ v·t² (mod n). d ≡ v·(s + t)² (mod n).
+    obtain s, t from line 2
+
+4.  i ∈ ℤ. b − v·s² = n·i.
+    obtain i: lem:multiple-of-congruent, from 3
+
+5.  j ∈ ℤ. c − v·t² = n·j.
+    obtain j: lem:multiple-of-congruent, from 3
+
+6.  k ∈ ℤ. d − v·(s + t)² = n·k.
+    obtain k: lem:multiple-of-congruent, from 3
+
+7.  l ∈ ℤ. e − (2·(b + c) − d) = n·l.
+    obtain l: lem:multiple-of-congruent a := e, b := 2·(b + c) − d, from H7
+
+8.  v·t² = v·(−t)²
+    algebra
+
+9.  c ≡ v·(−t)² (mod n)
+    substitute v·t² = v·(−t)² (line 8) into line 3
+
+10. e ≡ v·(s + (−t))² (mod n)
+    lem:congruent-by-multiple a := e, b := v·(s + (−t))², t := l + 2·i + 2·j − k
+    requires e − v·(s + (−t))² = n·(l + 2·i + 2·j − k): algebra, from 4, 5, 6, 7
+
+11. n marks b and c and e
+    lem:marked-by-squares t := −t, from 2, 3, 9, 10
+
+lemma last-two-exchanged
+  note        With −(s + t) for t, s + t becomes −t.
+  let n ∈ ℕ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  let d ∈ ℤ                                                           (H4)
+  assume n marks b and c and d                                        (H5)
+  then n marks b and d and c
+
+1.  There is v ∈ ℤ with (v | n) = −1 and there exist s, t ∈ ℤ such that b ≡ v·s² (mod n) and c ≡ v·t² (mod n) and d ≡ v·(s + t)² (mod n).
+    D1, from H5
+
+2.  v ∈ ℤ. (v | n) = −1. There exist s, t ∈ ℤ such that b ≡ v·s² (mod n) and c ≡ v·t² (mod n) and d ≡ v·(s + t)² (mod n).
+    obtain v from line 1
+
+3.  s ∈ ℤ. t ∈ ℤ. b ≡ v·s² (mod n). c ≡ v·t² (mod n). d ≡ v·(s + t)² (mod n).
+    obtain s, t from line 2
+
+4.  v·(s + t)² = v·(−(s + t))²
+    algebra
+
+5.  d ≡ v·(−(s + t))² (mod n)
+    substitute v·(s + t)² = v·(−(s + t))² (line 4) into line 3
+
+6.  v·t² = v·(s + (−(s + t)))²
+    algebra
+
+7.  c ≡ v·(s + (−(s + t)))² (mod n)
+    substitute v·t² = v·(s + (−(s + t)))² (line 6) into line 3
+
+8.  n marks b and d and c
+    lem:marked-by-squares c := d, d := c, t := −(s + t), from 2, 3, 5, 7
+
+lemma value-as-square
+  note        s²·x² − (s² + t² − (s + t)²)·x + t² is (s·x + t)².
+  let n ∈ ℕ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  let d ∈ ℤ                                                           (H4)
+  let v ∈ ℤ                                                           (H5)
+  let s ∈ ℤ                                                           (H6)
+  let t ∈ ℤ                                                           (H7)
+  assume b ≡ v·s² (mod n)                                             (H8)
+  assume c ≡ v·t² (mod n)                                             (H9)
+  assume d ≡ v·(s + t)² (mod n)                                       (H10)
+  let x ∈ ℤ                                                           (H11)
+  then b·x² − (b + c − d)·x + c ≡ v·(s·x + t)² (mod n)
+
+1.  i ∈ ℤ. b − v·s² = n·i.
+    obtain i: lem:multiple-of-congruent, from H8
+
+2.  j ∈ ℤ. c − v·t² = n·j.
+    obtain j: lem:multiple-of-congruent, from H9
+
+3.  k ∈ ℤ. d − v·(s + t)² = n·k.
+    obtain k: lem:multiple-of-congruent, from H10
+
+4.  b·x² − (b + c − d)·x + c − v·(s·x + t)² = n·(i·x² − (i + j − k)·x + j)
+    calculation
+      b·x² − (b + c − d)·x + c − v·(s·x + t)² = (b − v·s²)·x² − ((b − v·s²) + (c − v·t²) − (d − v·(s + t)²))·x + (c − v·t²)      algebra
+                                              = (n·i)·x² − ((n·i) + (c − v·t²) − (d − v·(s + t)²))·x + (c − v·t²)      substitute line 1
+                                              = (n·i)·x² − ((n·i) + (n·j) − (d − v·(s + t)²))·x + (n·j)      substitute line 2
+                                              = (n·i)·x² − ((n·i) + (n·j) − (n·k))·x + (n·j)      substitute line 3
+                                              = n·(i·x² − (i + j − k)·x + j)      algebra
+
+5.  b·x² − (b + c − d)·x + c ≡ v·(s·x + t)² (mod n)
+    lem:congruent-by-multiple a := b·x² − (b + c − d)·x + c, b := v·(s·x + t)², t := i·x² − (i + j − k)·x + j, from 4
+
+theorem marked-value
+  note        The value e is v times a square modulo n, so it has the symbol
+              of v.
+  let n ∈ ℕ                                                           (H1)
+  assume n is odd                                                     (H2)
+  let b ∈ ℤ                                                           (H3)
+  let c ∈ ℤ                                                           (H4)
+  let d ∈ ℤ                                                           (H5)
+  assume n marks b and c and d                                        (H6)
+  let x ∈ ℤ                                                           (H7)
+  let e ∈ ℤ                                                           (H8)
+  assume e ≡ b·x² − (b + c − d)·x + c (mod n)                         (H9)
+  assume gcd(e, n) = 1                                                (H10)
+  then (e | n) = −1
+
+1.  There is v ∈ ℤ with (v | n) = −1 and there exist s, t ∈ ℤ such that b ≡ v·s² (mod n) and c ≡ v·t² (mod n) and d ≡ v·(s + t)² (mod n).
+    D1, from H6
+
+2.  v ∈ ℤ. (v | n) = −1. There exist s, t ∈ ℤ such that b ≡ v·s² (mod n) and c ≡ v·t² (mod n) and d ≡ v·(s + t)² (mod n).
+    obtain v from line 1
+
+3.  s ∈ ℤ. t ∈ ℤ. b ≡ v·s² (mod n). c ≡ v·t² (mod n). d ≡ v·(s + t)² (mod n).
+    obtain s, t from line 2
+
+4.  b·x² − (b + c − d)·x + c ≡ v·(s·x + t)² (mod n)
+    lem:value-as-square, from 3
+
+5.  e ≡ v·(s·x + t)² (mod n)
+    calculation
+      e ≡ b·x² − (b + c − d)·x + c (mod n)      H9
+        ≡ v·(s·x + t)² (mod n)                  4
+
+6.  gcd((v·(s·x + t))·(s·x + t), n) = 1
+    calculation
+      gcd((v·(s·x + t))·(s·x + t), n) = gcd(v·(s·x + t)², n)      algebra
+                                      = gcd(e, n)                 thm:congruent-same-gcd, from 5
+                                      = 1                         H10
+
+7.  gcd(s·x + t, n) = 1
+    lem:coprime-factor x := v·(s·x + t), y := s·x + t, from 6
+
+8.  ((s·x + t)² | n) = 1
+    thm:symbol-of-square, from 7
+
+9.  (e | n) = −1
+    calculation
+      (e | n) = (v·(s·x + t)² | n)               thm:symbol-congruent, from H2, 5
+              = (v | n)·((s·x + t)² | n)         thm:symbol-product
+              = (−1)·((s·x + t)² | n)            substitute line 2
+              = (−1)·1                           substitute line 8
+              = −1                               arithmetic
+
+lemma inverse-modulo
+  let a ∈ ℤ                                                           (H1)
+  let n ∈ ℕ                                                           (H2)
+  assume gcd(a, n) = 1                                                (H3)
+  then there is u ∈ ℤ with a·u ≡ 1 (mod n)
+
+1.  u ∈ ℤ. y ∈ ℤ. a·u + n·y = gcd(a, n).
+    obtain u, y: thm:bezout
+
+2.  a·u + n·y = 1
+    transitivity, from H3, 1
+
+3.  a·u ≡ 1 (mod n)
+    lem:congruent-by-multiple a := a·u, b := 1, t := −y
+    requires a·u − 1 = n·(−y): algebra, from 2
+
+4.  there is u ∈ ℤ with a·u ≡ 1 (mod n)
+    exhibit, from 3
+
+lemma square-over-inverse
+  note        e·(u·z)² is e·u²·z², which is w·(2·e·u)² modulo n.
+  let n ∈ ℕ                                                           (H1)
+  let e ∈ ℤ                                                           (H2)
+  let u ∈ ℤ                                                           (H3)
+  assume (2·e)·u ≡ 1 (mod n)                                          (H4)
+  let w ∈ ℤ                                                           (H5)
+  let z ∈ ℤ                                                           (H6)
+  assume z² ≡ 2²·(w·e) (mod n)                                        (H7)
+  then w ≡ e·(u·z)² (mod n)
+
+1.  (2·e)·u·((2·e)·u) ≡ 1·1 (mod n)
+    thm:congruent-products, from H4
+
+2.  (2·e)·u·((2·e)·u)·w ≡ 1·1·w (mod n)
+    thm:congruent-times, from 1
+
+3.  z²·(e·u²) ≡ 2²·(w·e)·(e·u²) (mod n)
+    thm:congruent-times, from H7
+
+4.  e·(u·z)² = z²·(e·u²)
+    algebra
+
+5.  2²·(w·e)·(e·u²) = (2·e)·u·((2·e)·u)·w
+    algebra
+
+6.  z²·(e·u²) ≡ (2·e)·u·((2·e)·u)·w (mod n)
+    substitute 2²·(w·e)·(e·u²) = (2·e)·u·((2·e)·u)·w (line 5) into line 3
+
+7.  1·1·w = w
+    algebra
+
+8.  (2·e)·u·((2·e)·u)·w ≡ w (mod n)
+    substitute 1·1·w = w (line 7) into line 2
+
+9.  e·(u·z)² ≡ w (mod n)
+    calculation
+      e·(u·z)² = z²·(e·u²)                         4
+               ≡ (2·e)·u·((2·e)·u)·w (mod n)       6
+               ≡ w (mod n)                         8
+
+10. w ≡ e·(u·z)² (mod n)
+    restate 9
+
+theorem marked-from-value
+  note        Let e be the value of b·x² − (b + c − d)·x + c, and u the
+              inverse of 2e. As (b + c − d)² is 4·b·c modulo n, the numbers
+              b, c and d are e times the squares of u·p, u·q and u·(p + q),
+              with p = 2·b·x − (b + c − d) and q = 2·c − (b + c − d)·x.
+  let n ∈ ℕ                                                           (H1)
+  assume n is odd                                                     (H2)
+  let b ∈ ℤ                                                           (H3)
+  let c ∈ ℤ                                                           (H4)
+  let d ∈ ℤ                                                           (H5)
+  let r ∈ ℤ                                                           (H6)
+  assume (b + c − d)² − 2²·(b·c) = n·r                                (H7)
+  let x ∈ ℤ                                                           (H8)
+  let e ∈ ℤ                                                           (H9)
+  assume e ≡ b·x² − (b + c − d)·x + c (mod n)                         (H10)
+  assume gcd(e, n) = 1                                                (H11)
+  assume (e | n) = −1                                                 (H12)
+  then n marks b and c and d
+
+let p = 2·b·x − (b + c − d), an integer                               (D2)
+    membership
+    reads a number whose square will be 4·b·e modulo n
+
+let q = 2·c − (b + c − d)·x, an integer                               (D3)
+    membership
+    reads a number whose square will be 4·c·e modulo n
+
+1.  not (2 divides n)
+    mun:odd-not-divisible, from H2
+
+2.  gcd(2, n) = 1
+    mun:prime-coprime p := 2, a := n, from 1
+    requires 2 is prime: mun:two-prime
+
+3.  gcd(2·e, n) = 1
+    mun:coprime-product, from H11, 2
+
+4.  u ∈ ℤ. (2·e)·u ≡ 1 (mod n).
+    obtain u: lem:inverse-modulo a := 2·e, from 3
+
+5.  l ∈ ℤ. e − (b·x² − (b + c − d)·x + c) = n·l.
+    obtain l: lem:multiple-of-congruent a := e, b := b·x² − (b + c − d)·x + c, from H10
+
+6.  p² − 2²·(b·e) = n·(r − 2²·(b·l))
+    calculation
+      p² − 2²·(b·e) = (2·b·x − (b + c − d))² − 2²·(b·e)                                                    substitute D2
+                    = ((b + c − d)² − 2²·(b·c)) − 2²·(b·(e − (b·x² − (b + c − d)·x + c)))      algebra
+                    = n·r − 2²·(b·(e − (b·x² − (b + c − d)·x + c)))      substitute H7
+                    = n·r − 2²·(b·(n·l))      substitute line 5
+                    = n·(r − 2²·(b·l))      algebra
+
+7.  q² − 2²·(c·e) = n·(r·x² − 2²·(c·l))
+    calculation
+      q² − 2²·(c·e) = (2·c − (b + c − d)·x)² − 2²·(c·e)                                                    substitute D3
+                    = ((b + c − d)² − 2²·(b·c))·x² − 2²·(c·(e − (b·x² − (b + c − d)·x + c)))      algebra
+                    = (n·r)·x² − 2²·(c·(e − (b·x² − (b + c − d)·x + c)))      substitute H7
+                    = (n·r)·x² − 2²·(c·(n·l))      substitute line 5
+                    = n·(r·x² − 2²·(c·l))      algebra
+
+8.  (p + q)² − 2²·(d·e) = n·(r·(x − 1)² − 2²·(d·l))
+    calculation
+      (p + q)² − 2²·(d·e) = ((2·b·x − (b + c − d)) + q)² − 2²·(d·e)      substitute D2
+                          = ((2·b·x − (b + c − d)) + (2·c − (b + c − d)·x))² − 2²·(d·e)      substitute D3
+                          = ((b + c − d)² − 2²·(b·c))·(x − 1)² − 2²·(d·(e − (b·x² − (b + c − d)·x + c)))      algebra
+                          = (n·r)·(x − 1)² − 2²·(d·(e − (b·x² − (b + c − d)·x + c)))      substitute H7
+                          = (n·r)·(x − 1)² − 2²·(d·(n·l))      substitute line 5
+                          = n·(r·(x − 1)² − 2²·(d·l))      algebra
+
+9.  p² ≡ 2²·(b·e) (mod n)
+    lem:congruent-by-multiple a := p², b := 2²·(b·e), t := r − 2²·(b·l), from 6
+
+10. q² ≡ 2²·(c·e) (mod n)
+    lem:congruent-by-multiple a := q², b := 2²·(c·e), t := r·x² − 2²·(c·l), from 7
+
+11. (p + q)² ≡ 2²·(d·e) (mod n)
+    lem:congruent-by-multiple a := (p + q)², b := 2²·(d·e), t := r·(x − 1)² − 2²·(d·l), from 8
+
+12. b ≡ e·(u·p)² (mod n)
+    lem:square-over-inverse w := b, z := p, from 4, 9
+
+13. c ≡ e·(u·q)² (mod n)
+    lem:square-over-inverse w := c, z := q, from 4, 10
+
+14. d ≡ e·(u·(p + q))² (mod n)
+    lem:square-over-inverse w := d, z := p + q, from 4, 11
+
+15. e·(u·(p + q))² = e·(u·p + u·q)²
+    algebra
+
+16. d ≡ e·(u·p + u·q)² (mod n)
+    substitute e·(u·(p + q))² = e·(u·p + u·q)² (line 15) into line 14
+
+17. n marks b and c and d
+    lem:marked-by-squares v := e, s := u·p, t := u·q, from H12, 12, 13, 16
+
+lemma further-marked
+  note        g is the value of c·x² − (c + b − d)·x + b, which is
+              v·(t·x + s)² modulo n, and y is the value at x − 1.
+  let n ∈ ℕ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  let d ∈ ℤ                                                           (H4)
+  assume n marks b and c and d                                        (H5)
+  let x ∈ ℤ                                                           (H6)
+  let g ∈ ℤ                                                           (H7)
+  assume g ≡ c·x² − (c + b − d)·x + b (mod n)                         (H8)
+  let y ∈ ℤ                                                           (H9)
+  assume y ≡ c·(x − 1)² − (c + b − d)·(x − 1) + b (mod n)             (H10)
+  then n marks g and c and y
+
+1.  There is v ∈ ℤ with (v | n) = −1 and there exist s, t ∈ ℤ such that b ≡ v·s² (mod n) and c ≡ v·t² (mod n) and d ≡ v·(s + t)² (mod n).
+    D1, from H5
+
+2.  v ∈ ℤ. (v | n) = −1. There exist s, t ∈ ℤ such that b ≡ v·s² (mod n) and c ≡ v·t² (mod n) and d ≡ v·(s + t)² (mod n).
+    obtain v from line 1
+
+3.  s ∈ ℤ. t ∈ ℤ. b ≡ v·s² (mod n). c ≡ v·t² (mod n). d ≡ v·(s + t)² (mod n).
+    obtain s, t from line 2
+
+4.  d ≡ v·(t + s)² (mod n)
+    substitute
+      d ≡ v·(s + t)² (mod n)      3
+      d ≡ v·(t + s)² (mod n)      algebra
+
+5.  c·x² − (c + b − d)·x + b ≡ v·(t·x + s)² (mod n)
+    lem:value-as-square b := c, c := b, s := t, t := s, from 3, 4
+
+6.  c·(x − 1)² − (c + b − d)·(x − 1) + b ≡ v·(t·(x − 1) + s)² (mod n)
+    lem:value-as-square b := c, c := b, s := t, t := s, x := x − 1, from 3, 4
+
+7.  g ≡ v·(t·x + s)² (mod n)
+    calculation
+      g ≡ c·x² − (c + b − d)·x + b (mod n)      H8
+        ≡ v·(t·x + s)² (mod n)                  5
+
+8.  y ≡ v·(t·(x − 1) + s)² (mod n)
+    calculation
+      y ≡ c·(x − 1)² − (c + b − d)·(x − 1) + b (mod n)      H10
+        ≡ v·(t·(x − 1) + s)² (mod n)                        6
+
+9.  v·(t·(x − 1) + s)² = v·((t·x + s) + (−t))²
+    algebra
+
+10. y ≡ v·((t·x + s) + (−t))² (mod n)
+    substitute v·(t·(x − 1) + s)² = v·((t·x + s) + (−t))² (line 9) into line 8
+
+11. v·t² = v·(−t)²
+    algebra
+
+12. c ≡ v·(−t)² (mod n)
+    substitute v·t² = v·(−t)² (line 11) into line 3
+
+13. n marks g and c and y
+    lem:marked-by-squares b := g, d := y, s := t·x + s, t := −t, from 2, 7, 10, 12

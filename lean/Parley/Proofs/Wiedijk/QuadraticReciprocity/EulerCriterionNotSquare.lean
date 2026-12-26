@@ -82,25 +82,25 @@ theorem euler_criterion_not_square (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.to
   have s5 : 0 ≤ p - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := p) hH1)
   set f : ℤ → ℤ := fun x : ℤ => a * x ^ (p - 2).toNat % p with hD1
   -- 6. mun:range-inside
-  have r247_1 : p - 1 ≤ p - 1 := by linarith
-  have s6 : (Set.Icc (1 : ℤ) (p - 1) : Set ℤ) ⊆ (Set.Icc (0 : ℤ) (p - 1) : Set ℤ) := by exact (Parley.Items.Stdlib.Sums.mun_range_inside (a := (1 : ℤ)) (b := p - 1) (c := (0 : ℤ)) (d := p - 1) (by norm_num) r247_1)
+  have r265_1 : p - 1 ≤ p - 1 := by linarith
+  have s6 : (Set.Icc (1 : ℤ) (p - 1) : Set ℤ) ⊆ (Set.Icc (0 : ℤ) (p - 1) : Set ℤ) := by exact (Parley.Items.Stdlib.Sums.mun_range_inside (a := (1 : ℤ)) (b := p - 1) (c := (0 : ℤ)) (d := p - 1) (by norm_num) r265_1)
   -- 7. proof
   have s7 : ∀ x : ℤ, x ∈ Finset.Icc 1 (p - 1) → ¬ p ∣ x := by
     intro x hK1
     have hK1_bounds := Finset.mem_Icc.mp hK1
     -- 7.1. mun:below-not-divisible n := p
-    have r255_1 : x < p := by linarith only [(Finset.mem_Icc.mp hK1).2]
-    exact (Parley.Items.Stdlib.Divisibility.mun_below_not_divisible (n := p) hH1 (x := x) (lt_of_lt_of_le (by norm_num) (Finset.mem_Icc.mp hK1).1) r255_1)
+    have r273_1 : x < p := by linarith only [(Finset.mem_Icc.mp hK1).2]
+    exact (Parley.Items.Stdlib.Divisibility.mun_below_not_divisible (n := p) hH1 (x := x) (lt_of_lt_of_le (by norm_num) (Finset.mem_Icc.mp hK1).1) r273_1)
   -- 8. proof
   have s8 : ∀ x : ℤ, x ∈ Finset.Icc 1 (p - 1) → f x ∈ Finset.Icc (0 : ℤ) (p - 1) := by
     intro x hK2
     have hK2_bounds := Finset.mem_Icc.mp hK2
     -- 8.1. membership
-    have r263_1 : 0 ≤ p - 2 := by exact s4
+    have r281_1 : 0 ≤ p - 2 := by exact s4
     -- 8.2. mun:mod-less, from 8.1
     have s8_2 : a * x ^ (p - 2).toNat % p < p := by exact (Parley.Items.Stdlib.Divisibility.mun_mod_less (a := a * x ^ (p - 2).toNat) (b := p) hH1)
     -- 8.3. mun:range-from-bounds, from 8.2
-    have r270_1 : 0 ≤ p - 2 := by exact s4
+    have r288_1 : 0 ≤ p - 2 := by exact s4
     have s8_3 : a * x ^ (p - 2).toNat % p ∈ Finset.Icc (0 : ℤ) (p - 1) := by exact (Parley.Items.Stdlib.Sums.mun_range_from_bounds (m := p) hH1 (x := a * x ^ (p - 2).toNat % p) (Int.emod_nonneg _ (ne_of_gt (hH1))) s8_2)
     -- 8.4. D1, from K2
     have s8_4 : f x = a * x ^ (p - 2).toNat % p := by simp (disch := omega) only [hD1]
@@ -122,21 +122,21 @@ theorem euler_criterion_not_square (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.to
       have row1 : x ^ (p - 1).toNat = x ^ (p - 2).toNat * x := Eq.subst (motive := (fun t : ℤ => x ^ t.toNat = x ^ (p - 2).toNat * x)) c1 s10_2
       exact row1
     -- 10.4. mun:mod-congruent x := a·xᵖ⁻², n := p
-    have r303_1 : 0 ≤ p - 2 := by exact s4
+    have r321_1 : 0 ≤ p - 2 := by exact s4
     have s10_4 : a * x ^ (p - 2).toNat ≡ a * x ^ (p - 2).toNat % p [ZMOD p] := by exact (Parley.Items.Stdlib.Divisibility.mun_mod_congruent (x := a * x ^ (p - 2).toNat) (n := p) hH1)
     -- 10.5. D1, from K4
     have s10_5 : f x = a * x ^ (p - 2).toNat % p := by simp (disch := omega) only [hD1]
     -- 10.6. substitute f(x) = (a·xᵖ⁻²) mod p (line 10.5) into line 10.4
-    have r310_1 : 0 ≤ p - 2 := by exact s4
+    have r328_1 : 0 ≤ p - 2 := by exact s4
     have s10_6 : a * x ^ (p - 2).toNat ≡ f x [ZMOD p] := Eq.subst (motive := (fun t : ℤ => a * x ^ (p - 2).toNat ≡ t [ZMOD p])) s10_5.symm s10_4
     -- 10.7. thm:congruent-times c := x, from 9, 10.6
-    have r314_1 : 0 ≤ p - 2 := by exact s4
+    have r332_1 : 0 ≤ p - 2 := by exact s4
     have s10_7 : a * x ^ (p - 2).toNat * x ≡ f x * x [ZMOD p] := by exact (Parley.Proofs.Wiedijk.DivisibilityByThree.CongruentTimes.congruent_times (a := a * x ^ (p - 2).toNat) (b := f x) (c := x) (n := p) hH1 s10_6)
     -- 10.8. algebra, from 10.3
-    have r318_1 : 0 ≤ p - 2 := by exact s4
+    have r336_1 : 0 ≤ p - 2 := by exact s4
     have s10_8 : a * x ^ (p - 2).toNat * x = x ^ (p - 1).toNat * a := by linear_combination (-a) * s10_3
     -- 10.9. substitute
-    have r322_2 : 0 ≤ p - 2 := by exact s4
+    have r340_2 : 0 ≤ p - 2 := by exact s4
     have s10_9 : x ^ (p - 1).toNat * a ≡ x * f x [ZMOD p] := by
       have c1 : a * x ^ (p - 2).toNat * x = x ^ (p - 1).toNat * a := congrArg (fun t : ℤ => t) s10_8
       have row1 : x ^ (p - 1).toNat * a ≡ f x * x [ZMOD p] := Eq.subst (motive := (fun t : ℤ => t ≡ f x * x [ZMOD p])) c1 s10_7
@@ -144,10 +144,10 @@ theorem euler_criterion_not_square (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.to
       have row2 : x ^ (p - 1).toNat * a ≡ x * f x [ZMOD p] := Eq.subst (motive := (fun t : ℤ => x ^ (p - 1).toNat * a ≡ t [ZMOD p])) c2 row1
       exact row2
     -- 10.10. thm:congruent-times b := 1, c := a, from 10.1
-    have r330_1 : 0 ≤ p - 1 := by exact s5
+    have r348_1 : 0 ≤ p - 1 := by exact s5
     have s10_10 : x ^ (p - 1).toNat * a ≡ a [ZMOD p] := by simpa only [one_mul] using (Parley.Proofs.Wiedijk.DivisibilityByThree.CongruentTimes.congruent_times (a := x ^ (p - 1).toNat) (b := (1 : ℤ)) (c := a) (n := p) hH1 s10_1)
     -- 10.11. calculation
-    have r334_2 : 0 ≤ p - 1 := by exact s5
+    have r352_2 : 0 ≤ p - 1 := by exact s5
     calc x * f x ≡ x ^ (p - 1).toNat * a [ZMOD p] := s10_9.symm
       _ ≡ a [ZMOD p] := s10_10
   -- 11. proof
@@ -160,8 +160,8 @@ theorem euler_criterion_not_square (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.to
       -- 11.1.1. substitute f(x) = 0 (S1) into line 10
       have s11_1_1 : x * 0 ≡ a [ZMOD p] := Eq.subst (motive := (fun t : ℤ => x * t ≡ a [ZMOD p])) hS1 (s10 x hK5)
       -- 11.1.2. mun:divides-multiple e := p, a := p, x := 0
-      have r353_1 : p ∣ p := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_self (n := p))
-      have s11_1_2 : p ∣ p * 0 := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_multiple (e := p) (a := p) (x := (0 : ℤ)) r353_1)
+      have r371_1 : p ∣ p := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_self (n := p))
+      have s11_1_2 : p ∣ p * 0 := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_multiple (e := p) (a := p) (x := (0 : ℤ)) r371_1)
       -- 11.1.3. substitute
       have s11_1_3 : p ∣ x * 0 := by
         have c1 : p * 0 = 0 := by ring1
@@ -200,16 +200,16 @@ theorem euler_criterion_not_square (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.to
     -- 13.2. instantiate x := f(x) in line 8, from 13.1
     have s13_2 : f (f x) ∈ Finset.Icc (0 : ℤ) (p - 1) := by exact (s8 (f x) s13_1)
     -- 13.3. membership, from 13.2
-    have r401_1 : f x ∈ Finset.Icc (1 : ℤ) (p - 1) := by exact s13_1
+    have r419_1 : f x ∈ Finset.Icc (1 : ℤ) (p - 1) := by exact s13_1
     -- 13.4. calculation
-    have r405_1 : f x ∈ Finset.Icc (1 : ℤ) (p - 1) := by exact s13_1
+    have r423_1 : f x ∈ Finset.Icc (1 : ℤ) (p - 1) := by exact s13_1
     have s13_4 : f (f x) * f x ≡ x * f x [ZMOD p] := by
       calc f (f x) * f x = f x * f (f x) := by ring1
-        _ ≡ a [ZMOD p] := by exact (s10 (f x) r405_1)
+        _ ≡ a [ZMOD p] := by exact (s10 (f x) r423_1)
         _ ≡ x * f x [ZMOD p] := (s10 x hK7).symm
     -- 13.5. lem:coprime-below-prime, from H2, 13.1
-    have r413_1 : f x < p := by linarith only [(Finset.mem_Icc.mp s13_1).2]
-    have s13_5 : (Int.gcd (f x) p : ℤ) = 1 := by exact (Parley.Proofs.Wiedijk.Wilson.CoprimeBelowPrime.coprime_below_prime (p := p) hH1 hH2 (a := f x) (lt_of_lt_of_le (by norm_num) (Finset.mem_Icc.mp s13_1).1) r413_1)
+    have r431_1 : f x < p := by linarith only [(Finset.mem_Icc.mp s13_1).2]
+    have s13_5 : (Int.gcd (f x) p : ℤ) = 1 := by exact (Parley.Proofs.Wiedijk.Wilson.CoprimeBelowPrime.coprime_below_prime (p := p) hH1 hH2 (a := f x) (lt_of_lt_of_le (by norm_num) (Finset.mem_Icc.mp s13_1).1) r431_1)
     -- 13.6. thm:congruent-cancel c := f(x), from 13.1, 13.3, 13.4, 13.5
     have s13_6 : f (f x) ≡ x [ZMOD p] := by exact (Parley.Items.Stdlib.Divisibility.thm_congruent_cancel (x := f (f x)) (y := x) (c := f x) (n := p) hH1 s13_4 s13_5)
     -- 13.7. mun:in-subset, from K7, 6
@@ -217,7 +217,7 @@ theorem euler_criterion_not_square (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.to
       have hI : x ∈ Finset.Icc (0 : ℤ) (p - 1) := by (have hyp := ((Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Icc (1 : ℤ) (p - 1) : Set ℤ)) (Y := (Set.Icc (0 : ℤ) (p - 1) : Set ℤ)) (u := x) s6 (by simpa only [Finset.mem_Icc, Set.mem_Icc] using hK7))); simp only [Finset.mem_Icc]; exact hyp)
       exact hI
     -- 13.8. mun:congruent-in-range, from 13.2, 13.6, 13.7
-    have r423_1 : f x ∈ Finset.Icc (1 : ℤ) (p - 1) := by exact s13_1
+    have r441_1 : f x ∈ Finset.Icc (1 : ℤ) (p - 1) := by exact s13_1
     exact (Parley.Items.Stdlib.Divisibility.mun_congruent_in_range (n := p) hH1 (x := f (f x)) s13_2 (y := x) s13_7 s13_6)
   -- 14. mun:function-into, from 11
   have s14 : Set.MapsTo f (Set.Icc (1 : ℤ) (p - 1) : Set ℤ) (Set.Icc (1 : ℤ) (p - 1) : Set ℤ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := f) (X := (Set.Icc (1 : ℤ) (p - 1) : Set ℤ)) (Y := (Set.Icc (1 : ℤ) (p - 1) : Set ℤ)) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s11))
@@ -242,10 +242,10 @@ theorem euler_criterion_not_square (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.to
   -- 22. mun:factorial-product n := p − 1, from 5
   have s22 : (LeanBridges.Counting.factorial (p - 1) : ℤ) = (∏ k ∈ Finset.Icc (1 : ℤ) (p - 1), (k : ℤ)) := by exact (Parley.Items.Stdlib.Counting.mun_factorial_product (n := p - 1) s5)
   -- 23. substitute (p − 1)! = ∏(k = 1 to p − 1) k (line 22) into line 21
-  have r458_1 : 0 ≤ p - 1 := by exact s5
+  have r476_1 : 0 ≤ p - 1 := by exact s5
   have s23 : (LeanBridges.Counting.factorial (p - 1) : ℤ) ≡ a ^ h.toNat [ZMOD p] := Eq.subst (motive := (fun t : ℤ => t ≡ a ^ h.toNat [ZMOD p])) s22.symm s21
   -- 24. calculation
-  have r462_1 : 0 ≤ p - 1 := by exact s5
+  have r480_1 : 0 ≤ p - 1 := by exact s5
   calc a ^ h.toNat ≡ (LeanBridges.Counting.factorial (p - 1) : ℤ) [ZMOD p] := s23.symm
     _ ≡ -1 [ZMOD p] := by exact (Parley.Proofs.Wiedijk.Wilson.Wilson.wilson (p := p) hH1 hH2)
 

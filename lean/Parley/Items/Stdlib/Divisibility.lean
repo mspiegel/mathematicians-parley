@@ -408,6 +408,30 @@ theorem mun_legendre_symbol_integer (a : ℤ) (n : ℤ) :
     True :=
   trivial
 
+theorem thm_symbol_product (a : ℤ) (b : ℤ) (n : ℤ) (h3 : 0 < n) :
+    jacobiSym (a * b) n.toNat = jacobiSym a n.toNat * jacobiSym b n.toNat :=
+  jacobiSym.mul_left a b n.toNat
+
+theorem thm_symbol_of_product (a : ℤ) (m : ℤ) (h2 : 0 < m) (n : ℤ) (h3 : 0 < n) :
+    jacobiSym a (m * n).toNat = jacobiSym a m.toNat * jacobiSym a n.toNat :=
+  LeanBridges.Divisibility.symbol_of_product a m h2 n h3
+
+theorem thm_symbol_congruent (a : ℤ) (b : ℤ) (n : ℤ) (h3 : 0 < n) (h4 : True ∧ ¬ (2 : ℤ) ∣ n) (h5 : a ≡ b [ZMOD n]) :
+    jacobiSym a n.toNat = jacobiSym b n.toNat :=
+  LeanBridges.Divisibility.symbol_congruent a b n h3 h4 h5
+
+theorem thm_symbol_of_square (a : ℤ) (n : ℤ) (h2 : 0 < n) (h3 : (Int.gcd a n : ℤ) = 1) :
+    jacobiSym (a ^ 2) n.toNat = 1 :=
+  LeanBridges.Divisibility.symbol_of_square a n h2 h3
+
+theorem mun_symbol_over_one (a : ℤ) :
+    jacobiSym a (1 : ℤ).toNat = 1 :=
+  jacobiSym.one_right a
+
+theorem mun_symbol_of_one (n : ℤ) (h1 : 0 < n) :
+    jacobiSym (1 : ℤ) n.toNat = 1 :=
+  jacobiSym.one_left n.toNat
+
 theorem def_sigma (n : ℤ) (h1 : 0 < n) :
     (ArithmeticFunction.sigma 1 n.toNat : ℤ) = (∑ᶠ d ∈ {d : ℤ | 0 < d ∧ d ∣ n}, (d : ℤ)) :=
   by lift n to ℕ using h1.le; simp only [Int.toNat_natCast]; have hS : {d : ℤ | 0 < d ∧ d ∣ (n : ℤ)} = ((n.divisors.map ⟨fun i : ℕ => (i : ℤ), Nat.cast_injective⟩ : Finset ℤ) : Set ℤ) := (by ext d; simp only [Set.mem_ofPred_eq, Finset.coe_map, Function.Embedding.coeFn_mk, Set.mem_image, Finset.mem_coe, Nat.mem_divisors]; constructor; (rintro ⟨hp, hdv⟩; refine ⟨d.natAbs, ⟨?_, (by omega)⟩, (by omega)⟩; have := Int.natAbs_dvd_natAbs.mpr hdv; simpa using this); (rintro ⟨i, ⟨hi, hn⟩, rfl⟩; exact ⟨(by exact_mod_cast Nat.pos_of_dvd_of_pos hi (by omega)), Int.natCast_dvd_natCast.mpr hi⟩)); rw [hS, finsum_mem_coe_finset, Finset.sum_map, ArithmeticFunction.sigma_one_apply]; push_cast; rfl

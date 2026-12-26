@@ -649,8 +649,8 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/PrimeFactorisation/PrimeFactorisation.lean",
-        step: "1.18.7",
-        holds: "by rw [hD3]; exact s1_7a",
+        step: "1.10.7",
+        holds: "by rw [hD2]; exact s1_7a",
         list: false,
         why: "a define's value, the define put in and the value's bound (`ShownBy::Define`)",
     },

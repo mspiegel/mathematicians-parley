@@ -113,8 +113,8 @@ theorem reciprocity_for_odd_numbers (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 <
   -- 15. mun:finite-part, from 11, 13
   have s15 : B.Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := U) (Y := B) s13 s11)
   -- 16. mun:finite-part, from 12
-  have r2782_1 : L \ A ⊆ L := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := L) (Y := A))
-  have s16 : (L \ A).Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := L) (Y := L \ A) s12 r2782_1)
+  have r2800_1 : L \ A ⊆ L := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := L) (Y := A))
+  have s16 : (L \ A).Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := L) (Y := L \ A) s12 r2800_1)
   -- 17. mun:card-nat0, from 12
   have s17 : 0 ≤ (L.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := L) s12)
   -- 18. mun:card-nat0, from 14

@@ -146,7 +146,7 @@ theorem signed_multiples (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 < h) (hH3 : 
       exact hI
     -- 19.2. instantiate x := x in line 11, from 19.1
     -- 19.3. membership, from 19.2
-    have r1070_1 : x ∈ Finset.Icc (1 : ℤ) h := by exact s19_1
+    have r1088_1 : x ∈ Finset.Icc (1 : ℤ) h := by exact s19_1
     exact trivial
   -- 20. thm:product-congruent-termwise, from 5, 13, 15, 19
   have s20 : (∏ᶠ x ∈ K, (a * x : ℤ)) ≡ (∏ᶠ x ∈ K, (-1 * g x : ℤ)) [ZMOD n] := by exact (Parley.Items.Stdlib.Divisibility.thm_product_congruent_termwise (t := (fun x : ℤ => a * x)) (u := (fun x : ℤ => -1 * g x)) (X := K) s5 (n := n) hH1 s15)
@@ -181,7 +181,7 @@ theorem signed_multiples (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 < h) (hH3 : 
   -- 34. mun:range-size
   have s34 : ((Set.Icc (1 : ℤ) h : Set ℤ).ncard : ℤ) = h := by exact (Parley.Items.Stdlib.Counting.mun_range_size (n := h) (le_of_lt hH2))
   -- 35. calculation
-  have r1123_1 : 0 ≤ ((Set.Icc (1 : ℤ) h : Set ℤ).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := (Set.Icc (1 : ℤ) h : Set ℤ)) s1)
+  have r1141_1 : 0 ≤ ((Set.Icc (1 : ℤ) h : Set ℤ).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := (Set.Icc (1 : ℤ) h : Set ℤ)) s1)
   have s35 : (∏ᶠ x ∈ K, (a * x : ℤ)) * (∏ᶠ x ∈ M, (a * x : ℤ)) = a ^ h.toNat * (∏ x ∈ Finset.Icc (1 : ℤ) h, (x : ℤ)) := by
     calc (∏ᶠ x ∈ K, (a * x : ℤ)) * (∏ᶠ x ∈ M, (a * x : ℤ)) = (∏ x ∈ Finset.Icc (1 : ℤ) h, (a * x : ℤ)) := by
           have hI : (∏ b ∈ Finset.Icc (1 : ℤ) h, (a * b : ℤ)) = (∏ᶠ b ∈ K, (a * b : ℤ)) * (∏ᶠ b ∈ M, (a * b : ℤ)) := by (have hyp := ((Parley.Items.Stdlib.Sums.mun_product_split (t := (fun x : ℤ => a * x)) (X := (Set.Icc (1 : ℤ) h : Set ℤ)) (Y := K) (Z := M) s1 s7 s8)); simp only [LeanBridges.Sums.finprod_Icc] at hyp; exact hyp)
@@ -199,7 +199,7 @@ theorem signed_multiples (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 < h) (hH3 : 
           exact hI.symm
       _ = (∏ x ∈ Finset.Icc (1 : ℤ) h, (x : ℤ)) := s10
   -- 37. substitute
-  have r1135_1 : 0 ≤ N := by exact s24
+  have r1153_1 : 0 ≤ N := by exact s24
   have s37 : a ^ h.toNat * (∏ x ∈ Finset.Icc (1 : ℤ) h, (x : ℤ)) ≡ (-1) ^ N.toNat * (∏ x ∈ Finset.Icc (1 : ℤ) h, (x : ℤ)) [ZMOD n] := by
     have c1 : (∏ᶠ x ∈ K, (a * x : ℤ)) * (∏ᶠ x ∈ M, (a * x : ℤ)) = a ^ h.toNat * (∏ x ∈ Finset.Icc (1 : ℤ) h, (x : ℤ)) := congrArg (fun t : ℤ => t) s35
     have row1 : a ^ h.toNat * (∏ x ∈ Finset.Icc (1 : ℤ) h, (x : ℤ)) ≡ (-1) ^ N.toNat * (∏ᶠ x ∈ K, (g x : ℤ)) * (∏ᶠ x ∈ M, (g x : ℤ)) [ZMOD n] := Eq.subst (motive := (fun t : ℤ => t ≡ (-1) ^ N.toNat * (∏ᶠ x ∈ K, (g x : ℤ)) * (∏ᶠ x ∈ M, (g x : ℤ)) [ZMOD n])) c1 s33

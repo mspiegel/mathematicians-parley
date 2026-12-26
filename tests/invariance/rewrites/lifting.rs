@@ -1504,7 +1504,15 @@ pub(super) fn lemma_of(
     // matching does not find, so its pair is written (`SYNTAX.md`, no pair
     // says what goes without saying): the a of `let F : [a, b] → ℝ`, for a
     // claim about F alone. One nothing else the lemma assumes writes may be
-    // anything, and has none.
+    // anything, and has none. Nor has a set or an element, D of `let F : A →
+    // D`: its `let` asks nothing of it, so no line has to be met at it.
+    let unasked = |i: usize| {
+        let body = hypotheses[i].body(&thm.path);
+        matches!(
+            Introduction::read(body).form,
+            Form::Set(_) | Form::Element(_)
+        )
+    };
     let mut fixed: BTreeSet<String> = asked_names;
     fixed.extend(claimed.iter().flat_map(|t| free_names(t, &binders)));
     let settled = |t: &Node, l: &str| settled_by_numerals(t, l, &reading, &targets);
@@ -1515,7 +1523,7 @@ pub(super) fn lemma_of(
     let lets = kept.iter().filter(|i| hypotheses[**i].kind == Intro::Let);
     let pairs: Vec<String> = lets
         .flat_map(|i| introduced[*i].iter().map(move |l| (*i, l)))
-        .filter(|(_, l)| !fixed.contains(*l))
+        .filter(|(i, l)| !fixed.contains(*l) && !unasked(*i))
         .filter(|(i, l)| {
             kept.iter()
                 .any(|j| j != i && read_hypotheses[*j].contains(*l))

@@ -1,6 +1,8 @@
 import theorem            proofs/hammack/congruent-products/congruent-products
+import theorem            proofs/hammack/congruent-same-gcd/congruent-same-gcd
 import theorem            proofs/wiedijk/divisibility-by-three/congruent-times
 import theorem            proofs/wiedijk/euler/euler
+import lemma              proofs/wiedijk/prime-factorisation/prime-taken-out
 import lemma              proofs/wiedijk/wilson/coprime-below-prime
 import theorem            proofs/wiedijk/wilson/paired-product-power
 import theorem            proofs/wiedijk/wilson/wilson
@@ -19,14 +21,19 @@ import mundane theorem    stdlib/divisibility/congruent-in-range
 import definition         stdlib/divisibility/congruent-mod
 import theorem            stdlib/divisibility/coprime-divides
 import definition         stdlib/divisibility/divides
+import theorem            stdlib/divisibility/divides-gcd
 import mundane theorem    stdlib/divisibility/divides-multiple
+import mundane theorem    stdlib/divisibility/divides-one
 import mundane theorem    stdlib/divisibility/divides-self
 import mundane theorem    stdlib/divisibility/divides-sum
+import mundane theorem    stdlib/divisibility/divides-transitive
 import definition         stdlib/divisibility/even
 import mundane theorem    stdlib/divisibility/even-form
 import mundane theorem    stdlib/divisibility/even-or-odd
 import definition         stdlib/divisibility/gcd
 import mundane theorem    stdlib/divisibility/gcd-commutes
+import mundane theorem    stdlib/divisibility/gcd-negative
+import mundane theorem    stdlib/divisibility/gcd-one
 import definition         stdlib/divisibility/legendre-symbol
 import mundane theorem    stdlib/divisibility/legendre-symbol-integer
 import mundane theorem    stdlib/divisibility/legendre-symbol-sign
@@ -35,6 +42,8 @@ import mundane theorem    stdlib/divisibility/mod-less
 import mundane theorem    stdlib/divisibility/mod-natural
 import mundane theorem    stdlib/divisibility/mod-remainder
 import definition         stdlib/divisibility/odd
+import mundane theorem    stdlib/divisibility/odd-form
+import mundane theorem    stdlib/divisibility/odd-not-divisible
 import mundane theorem    stdlib/divisibility/phi-natural
 import theorem            stdlib/divisibility/phi-prime
 import definition         stdlib/divisibility/prime
@@ -42,6 +51,13 @@ import mundane theorem    stdlib/divisibility/prime-coprime
 import theorem            stdlib/divisibility/prime-divides-power
 import theorem            stdlib/divisibility/product-congruent-termwise
 import theorem            stdlib/divisibility/product-coprime
+import theorem            stdlib/divisibility/symbol-congruent
+import mundane theorem    stdlib/divisibility/symbol-of-one
+import theorem            stdlib/divisibility/symbol-of-product
+import theorem            stdlib/divisibility/symbol-of-square
+import mundane theorem    stdlib/divisibility/symbol-over-one
+import theorem            stdlib/divisibility/symbol-product
+import mundane theorem    stdlib/divisibility/two-prime
 import definition         stdlib/divisibility/φ
 import definition         stdlib/functions/bijection
 import mundane theorem    stdlib/functions/function-into
@@ -53,6 +69,7 @@ import mundane theorem    stdlib/numbers/exponent-step
 import mundane theorem    stdlib/numbers/exponent-sum
 import mundane theorem    stdlib/numbers/factor-positive
 import mundane theorem    stdlib/numbers/integer-step
+import mundane theorem    stdlib/numbers/le-cases
 import mundane theorem    stdlib/numbers/less-scaled
 import mundane theorem    stdlib/numbers/minus-one-even-power
 import mundane theorem    stdlib/numbers/minus-one-odd-power
@@ -61,6 +78,7 @@ import mundane theorem    stdlib/numbers/multiply-le
 import mundane theorem    stdlib/numbers/nat-minus-one
 import mundane theorem    stdlib/numbers/nat0-as-int
 import mundane theorem    stdlib/numbers/nat0-nonzero
+import mundane theorem    stdlib/numbers/nat0-successor
 import mundane theorem    stdlib/numbers/pos-int-nat
 import mundane theorem    stdlib/numbers/power-integer
 import mundane theorem    stdlib/numbers/power-of-power
@@ -2944,3 +2962,669 @@ let T = |{x ∈ {1, …, k} : 2·((p·x) mod q) > q}|                       (D2)
                       = (−1)^(h·k)             8
     requires (p | q) ∈ ℝ: from 9
     requires (q | p) ∈ ℝ: from 10
+
+lemma odd-natural-form
+  let n ∈ ℕ                                                           (H1)
+  assume n is odd                                                     (H2)
+  then there is h ∈ ℕ₀ with n = 2·h + 1
+
+1.  h ∈ ℤ. n = 2h + 1.
+    obtain h: mun:odd-form, from H2
+
+2.  1 ≤ n
+    inequalities, from H1
+
+3.  1 ≤ 2h + 1
+    substitute n = 2h + 1 (line 1) into line 2
+
+4.  0 ≤ h
+    inequalities
+      1 ≤ 2h + 1      3
+      0 ≤ 2h          adding −1
+      0 ≤ h           multiplying by 1/2
+
+5.  h ∈ ℕ₀
+    mun:nat0-as-int, from 4
+
+6.  there is h ∈ ℕ₀ with n = 2·h + 1
+    exhibit, from 1, 5
+
+lemma odd-above-one
+  let n ∈ ℕ                                                           (H1)
+  assume n > 1                                                        (H2)
+  let h ∈ ℕ₀                                                          (H3)
+  assume n = 2·h + 1                                                  (H4)
+  then h ∈ ℕ
+
+1.  2·h + 1 > 1
+    substitute n = 2·h + 1 (H4) into H2
+
+2.  0 < h
+    inequalities
+      2·h + 1 > 1      1
+      2·h > 0          adding −1
+      h > 0            multiplying by 1/2
+      0 < h            restate
+
+3.  h ∈ ℕ
+    mun:pos-int-nat, from 2
+
+lemma odd-divisor
+  let N ∈ ℕ                                                           (H1)
+  assume N is odd                                                     (H2)
+  let d ∈ ℕ                                                           (H3)
+  assume d divides N                                                  (H4)
+  then d is odd
+
+1.  not (2 divides N)
+    def:odd, from H2
+
+2.  not (2 divides d)
+    contradiction
+    suppose 2 divides d                                               (S)
+
+    2.1.  2 divides N
+          mun:divides-transitive, from H4, S, contradicting 1
+
+3.  d is odd
+    def:odd, from 2
+
+lemma reciprocity-of-product
+  note        Both symbols are products in A and B. The exponent for A·B is
+              ((2a + 1)·(2b + 1) − 1)/2 times k, which is a·k + b·k and an
+              even number.
+  let A ∈ ℕ                                                           (H1)
+  let B ∈ ℕ                                                           (H2)
+  let N ∈ ℕ                                                           (H3)
+  let a ∈ ℕ₀                                                          (H4)
+  let b ∈ ℕ₀                                                          (H5)
+  let k ∈ ℕ₀                                                          (H6)
+  assume (A | N)·(N | A) = (−1)^(a·k)                                 (H7)
+  assume (B | N)·(N | B) = (−1)^(b·k)                                 (H8)
+  then (A·B | N)·(N | A·B) = (−1)^((2·a·b + a + b)·k)
+
+1.  (A | N) ∈ ℤ
+    mun:legendre-symbol-integer
+
+2.  (N | A) ∈ ℤ
+    mun:legendre-symbol-integer
+
+3.  (B | N) ∈ ℤ
+    mun:legendre-symbol-integer
+
+4.  (N | B) ∈ ℤ
+    mun:legendre-symbol-integer
+
+5.  (A·B | N) = (A | N)·(B | N)
+    thm:symbol-product
+
+6.  (N | A·B) = (N | A)·(N | B)
+    thm:symbol-of-product
+
+7.  (−1)^(2(a·b·k)) = 1
+    mun:minus-one-even-power
+
+8.  (−1)^(a·k + b·k) = (−1)^(a·k)·(−1)^(b·k)
+    mun:exponent-sum
+
+9.  2(a·b·k) + (a·k + b·k) = (2·a·b + a + b)·k
+    algebra
+
+10. (A·B | N)·(N | A·B) = (−1)^((2·a·b + a + b)·k)
+    calculation
+      (A·B | N)·(N | A·B) = (A | N)·(B | N)·(N | A·B)                substitute line 5
+                          = (A | N)·(B | N)·((N | A)·(N | B))        substitute line 6
+                          = ((A | N)·(N | A))·((B | N)·(N | B))      algebra
+                          = (−1)^(a·k)·((B | N)·(N | B))             substitute H7
+                          = (−1)^(a·k)·(−1)^(b·k)                    substitute H8
+                          = 1·((−1)^(a·k)·(−1)^(b·k))                algebra
+                          = 1·(−1)^(a·k + b·k)                       substitute line 8
+                          = (−1)^(2(a·b·k))·(−1)^(a·k + b·k)         substitute line 7
+                          = (−1)^(2(a·b·k) + (a·k + b·k))            mun:exponent-sum
+                          = (−1)^((2·a·b + a + b)·k)                 substitute line 9
+    requires (A | N) ∈ ℝ: from 1
+    requires (N | A) ∈ ℝ: from 2
+    requires (B | N) ∈ ℝ: from 3
+    requires (N | B) ∈ ℝ: from 4
+
+lemma reciprocity-from-primes
+  note        If the law holds between N and every prime factor of M, it
+              holds between N and M. It is shown for every divisor m of M,
+              by induction: m is 1, or it is p·r for a prime p, and the law
+              for p and for r gives it for p·r.
+  let N ∈ ℕ                                                           (H1)
+  let k ∈ ℕ₀                                                          (H2)
+  let M ∈ ℕ                                                           (H3)
+  assume M is odd                                                     (H4)
+  assume for all p ∈ ℕ, for all s ∈ ℕ₀, if p is prime and p divides M and p = 2·s + 1 then (p | N)·(N | p) = (−1)^(s·k)  (H5)
+  let h ∈ ℕ₀                                                          (H6)
+  assume M = 2·h + 1                                                  (H7)
+  then (M | N)·(N | M) = (−1)^(h·k)
+
+1.  (1 | N) = 1
+    mun:symbol-of-one
+
+2.  (N | 1) = 1
+    mun:symbol-over-one
+
+3.  0 = 0·k
+    algebra
+
+4.  (1 | N)·(N | 1) = (−1)^(0·k)
+    calculation
+      (1 | N)·(N | 1) = 1·(N | 1)       substitute line 1
+                      = 1·1             substitute line 2
+                      = (−1)^0          arithmetic
+                      = (−1)^(0·k)      substitute line 3
+
+5.  For all K ∈ ℕ, for all m ∈ {1, …, K}, for all j ∈ ℕ₀ with m = 2·j + 1, if m divides M then (m | N)·(N | m) = (−1)^(j·k).
+    induction on K starting at 1
+
+    base
+    by          proof
+    let m ∈ {1, …, 1}                                                 (K1)
+    let j ∈ ℕ₀                                                        (K2)
+    assume m = 2·j + 1                                                (A1)
+    assume m divides M                                                (A2)
+
+    5.1.  m = 1
+          inequalities, from K1
+
+    5.2.  j = 0
+          algebra, from A1, 5.1
+
+    5.3.  (m | N)·(N | m) = (−1)^(j·k)
+          calculation
+            (m | N)·(N | m) = (1 | N)·(N | 1)      substitute line 5.1
+                            = (−1)^(0·k)           4
+                            = (−1)^(j·k)           substitute line 5.2
+
+    step
+    let K ∈ ℕ                                                         (K3)
+    assume step 5 is true for K, the induction hypothesis             (IH)
+    by          proof
+    let m ∈ {1, …, K + 1}                                             (K4)
+    let j ∈ ℕ₀                                                        (K5)
+    assume m = 2·j + 1                                                (A3)
+    assume m divides M                                                (A4)
+
+    5.4.  1 < m or 1 = m
+          mun:le-cases, from K4
+
+    5.5.  (m | N)·(N | m) = (−1)^(j·k)
+          cases, from 5.4
+
+          case
+          assume 1 < m                                                (C1)
+
+          5.5.1.  p ∈ ℕ. p is prime. p divides m. There is r ∈ {1, …, K} with r divides m and m = p·r.
+                  obtain p: lem:prime-taken-out, from C1, K4
+
+          5.5.2.  r ∈ {1, …, K}. r divides m. m = p·r.
+                  obtain r from line 5.5.1
+
+          5.5.3.  p divides M
+                  mun:divides-transitive, from A4, 5.5.1
+
+          5.5.4.  r divides M
+                  mun:divides-transitive, from A4, 5.5.2
+
+          5.5.5.  p is odd
+                  lem:odd-divisor, from H4, 5.5.3
+
+          5.5.6.  r is odd
+                  lem:odd-divisor, from H4, 5.5.4
+
+          5.5.7.  s ∈ ℕ₀. p = 2·s + 1.
+                  obtain s: lem:odd-natural-form, from 5.5.5
+
+          5.5.8.  t ∈ ℕ₀. r = 2·t + 1.
+                  obtain t: lem:odd-natural-form, from 5.5.6
+
+          5.5.9.  (p | N)·(N | p) = (−1)^(s·k)
+                  instantiate p := p, s := s in H5, from 5.5.1, 5.5.3, 5.5.7
+
+          5.5.10. (r | N)·(N | r) = (−1)^(t·k)
+                  instantiate m := r, j := t in IH, from 5.5.2, 5.5.4, 5.5.8
+
+          5.5.11. (p·r | N)·(N | p·r) = (−1)^((2·s·t + s + t)·k)
+                  lem:reciprocity-of-product, from 5.5.9, 5.5.10
+
+          5.5.12. 2·j + 1 = (2·s + 1)·(2·t + 1)
+                  calculation
+                    2·j + 1 = m                              A3
+                            = p·r                            5.5.2
+                            = (2·s + 1)·r                    substitute line 5.5.7
+                            = (2·s + 1)·(2·t + 1)            substitute line 5.5.8
+
+          5.5.13. j = 2·s·t + s + t
+                  algebra, from 5.5.12
+
+          5.5.14. (m | N)·(N | m) = (−1)^(j·k)
+                  calculation
+                    (m | N)·(N | m) = (p·r | N)·(N | p·r)              substitute line 5.5.2
+                                    = (−1)^((2·s·t + s + t)·k)         5.5.11
+                                    = (−1)^(j·k)                       substitute line 5.5.13
+
+          case
+          assume 1 = m                                                (C2)
+
+          5.5.15. j = 0
+                  algebra, from A3, C2
+
+          5.5.16. (m | N)·(N | m) = (−1)^(j·k)
+                  calculation
+                    (m | N)·(N | m) = (1 | N)·(N | 1)      substitute C2
+                                    = (−1)^(0·k)           4
+                                    = (−1)^(j·k)           substitute line 5.5.15
+
+6.  For all m ∈ {1, …, M}, for all j ∈ ℕ₀ with m = 2·j + 1, if m divides M then (m | N)·(N | m) = (−1)^(j·k).
+    instantiate K := M in line 5
+
+7.  M ∈ {1, …, M}
+    def:range-between k := M, a := 1, b := M
+    requires 1 ≤ M: inequalities, from H3
+    requires M ≤ M: inequalities
+
+8.  (M | N)·(N | M) = (−1)^(h·k)
+    instantiate m := M, j := h in line 6, from H7, 7
+    requires M divides M: mun:divides-self
+
+theorem odd-reciprocity
+  note        The law of quadratic reciprocity for all odd numbers that
+              share no factor, prime or not, which is Jacobi's. It holds
+              between a prime factor of M and one of N, as they are
+              different primes, so it holds between a prime factor of M and
+              N, and so between M and N.
+  let M ∈ ℕ                                                           (H1)
+  let N ∈ ℕ                                                           (H2)
+  assume gcd(M, N) = 1                                                (H3)
+  let h ∈ ℕ₀                                                          (H4)
+  assume M = 2·h + 1                                                  (H5)
+  let k ∈ ℕ₀                                                          (H6)
+  assume N = 2·k + 1                                                  (H7)
+  then (M | N)·(N | M) = (−1)^(h·k)
+
+1.  M is odd
+    mun:odd-form, from H5
+
+2.  N is odd
+    mun:odd-form, from H7
+
+3.  For all p ∈ ℕ, for all s ∈ ℕ₀, if p is prime and p divides M and p = 2·s + 1 then (p | N)·(N | p) = (−1)^(s·k).
+    proof
+    let p ∈ ℕ                                                         (K1)
+    let s ∈ ℕ₀                                                        (K2)
+    assume p is prime and p divides M and p = 2·s + 1                 (A1)
+
+    3.1.  p > 1
+          def:prime, from A1
+
+    3.2.  For all q ∈ ℕ, for all t ∈ ℕ₀, if q is prime and q divides N and q = 2·t + 1 then (q | p)·(p | q) = (−1)^(t·s).
+          proof
+          let q ∈ ℕ                                                   (K3)
+          let t ∈ ℕ₀                                                  (K4)
+          assume q is prime and q divides N and q = 2·t + 1           (A2)
+
+          3.2.1.  q > 1
+                  def:prime, from A2
+
+          3.2.2.  q ≠ p
+                  contradiction
+                  suppose q = p                                       (S)
+
+                  3.2.2.1.  p divides N
+                            substitute q = p (S) into A2
+
+                  3.2.2.2.  p divides gcd(M, N)
+                            thm:divides-gcd, from A1, 3.2.2.1
+
+                  3.2.2.3.  p divides 1
+                            substitute gcd(M, N) = 1 (H3) into line 3.2.2.2
+
+                  3.2.2.4.  p = 1
+                            mun:divides-one, from 3.2.2.3
+
+                  3.2.2.5.  1 > 1, which is impossible
+                            substitute p = 1 (line 3.2.2.4) into line 3.1
+
+          3.2.3.  s ∈ ℕ
+                  lem:odd-above-one, from A1, 3.1
+
+          3.2.4.  t ∈ ℕ
+                  lem:odd-above-one, from A2, 3.2.1
+
+          3.2.5.  (q | p)·(p | q) = (−1)^(t·s)
+                  thm:quadratic-reciprocity p := q, q := p, h := t, k := s, from A1, A2, 3.2.2, 3.2.3, 3.2.4
+
+    3.3.  (N | p)·(p | N) = (−1)^(k·s)
+          lem:reciprocity-from-primes N := p, k := s, M := N, h := k, from H7, 2, 3.2
+
+    3.4.  (p | N) ∈ ℤ
+          mun:legendre-symbol-integer
+
+    3.5.  (N | p) ∈ ℤ
+          mun:legendre-symbol-integer
+
+    3.6.  k·s = s·k
+          algebra
+
+    3.7.  (p | N)·(N | p) = (−1)^(s·k)
+          calculation
+            (p | N)·(N | p) = (N | p)·(p | N)      algebra
+                            = (−1)^(k·s)           3.3
+                            = (−1)^(s·k)           substitute line 3.6
+          requires (p | N) ∈ ℝ: from 3.4
+          requires (N | p) ∈ ℝ: from 3.5
+
+4.  (M | N)·(N | M) = (−1)^(h·k)
+    lem:reciprocity-from-primes, from H5, 1, 3
+
+lemma congruent-by-multiple
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let n ∈ ℕ                                                           (H3)
+  let t ∈ ℤ                                                           (H4)
+  assume a − b = n·t                                                  (H5)
+  then a ≡ b (mod n)
+
+1.  There is k ∈ ℤ with a − b = n·k.
+    exhibit, from H5
+
+2.  n divides a − b
+    def:divides, from 1
+
+3.  a ≡ b (mod n)
+    def:congruent-mod, from 2
+
+theorem symbol-of-minus-one
+  note        Let n be 4m − 1. It is −1 modulo m, and modulo n the number m
+              has the symbol of 4m, which is that of 1. So the law for m and
+              n gives the symbol of −1 over m.
+  let m ∈ ℕ                                                           (H1)
+  let h ∈ ℕ₀                                                          (H2)
+  assume m = 2·h + 1                                                  (H3)
+  then (−1 | m) = (−1)^h
+
+let k = 4·h + 1, a positive integer                                   (D1)
+    mun:nat0-successor n := 4·h
+    reads half of n − 1, for the n below
+
+let n = 2·k + 1, a positive integer                                   (D2)
+    membership
+    reads 4m − 1
+
+1.  n = 4·m − 1
+    calculation
+      n = 2·k + 1                  D2
+        = 2·(4·h + 1) + 1          substitute D1
+        = 4·(2·h + 1) − 1          algebra
+        = 4·m − 1                  substitute H3
+
+2.  n ≡ −1 (mod m)
+    lem:congruent-by-multiple a := n, b := −1, n := m, t := 4
+    requires n − (−1) = m·4: algebra, from 1
+
+3.  2²·m ≡ 1 (mod n)
+    lem:congruent-by-multiple a := 2²·m, b := 1, t := 1
+    requires 2²·m − 1 = n·1: algebra, from 1
+
+4.  n is odd
+    mun:odd-form, from D2
+
+5.  not (2 divides n)
+    mun:odd-not-divisible, from 4
+
+6.  gcd(2, n) = 1
+    mun:prime-coprime p := 2, a := n, from 5
+    requires 2 is prime: mun:two-prime
+
+7.  gcd(m, n) = 1
+    calculation
+      gcd(m, n) = gcd(n, m)       mun:gcd-commutes
+                = gcd(−1, m)      thm:congruent-same-gcd, from 2
+                = gcd(1, m)       mun:gcd-negative
+                = gcd(m, 1)       mun:gcd-commutes
+                = 1               mun:gcd-one
+
+8.  (2² | n) = 1
+    thm:symbol-of-square, from 6
+
+9.  (m | n) ∈ ℤ
+    mun:legendre-symbol-integer
+
+10. (m | n) = 1
+    calculation
+      (m | n) = 1·(m | n)               algebra
+              = (2² | n)·(m | n)        substitute line 8
+              = (2²·m | n)              thm:symbol-product
+              = (1 | n)                 thm:symbol-congruent, from 3, 4
+              = 1                       mun:symbol-of-one
+    requires (m | n) ∈ ℝ: from 9
+
+11. m is odd
+    mun:odd-form, from H3
+
+12. (n | m) = (−1 | m)
+    thm:symbol-congruent, from 2, 11
+
+13. (m | n)·(n | m) = (−1)^(h·k)
+    thm:odd-reciprocity M := m, N := n, from D2, H3, 7
+
+14. (−1)^(2(2·h²)) = 1
+    mun:minus-one-even-power
+
+15. h·k = 2(2·h²) + h
+    calculation
+      h·k = h·(4·h + 1)        substitute D1
+          = 2(2·h²) + h        algebra
+
+16. (−1 | m) ∈ ℤ
+    mun:legendre-symbol-integer
+
+17. (−1 | m) = (−1)^h
+    calculation
+      (−1 | m) = 1·(−1 | m)                 algebra
+               = 1·(n | m)                  substitute line 12
+               = (m | n)·(n | m)            substitute line 10
+               = (−1)^(h·k)                 13
+               = (−1)^(2(2·h²) + h)         substitute line 15
+               = (−1)^(2(2·h²))·(−1)^h      mun:exponent-sum
+               = 1·(−1)^h                   substitute line 14
+               = (−1)^h                     algebra
+    requires (−1 | m) ∈ ℝ: from 16
+
+theorem symbol-of-two-at-five
+  note        Let m be 4j + 3, so that n is 2m − 1. Then 2m is 1 modulo n,
+              so 2 and m have the same symbol over n. n is −1 modulo m, and
+              the law carries the symbol of −1 over m to that of m over n.
+  let n ∈ ℕ                                                           (H1)
+  let j ∈ ℕ₀                                                          (H2)
+  assume n = 8·j + 5                                                  (H3)
+  then (2 | n) = −1
+
+let h = 2·j + 1, a positive integer                                   (D1)
+    mun:nat0-successor n := 2·j
+    reads half of m − 1
+
+let k = 2·h, a positive integer                                       (D2)
+    membership
+    reads half of n − 1
+
+let m = 2·h + 1, a positive integer                                   (D3)
+    membership
+    reads 4j + 3
+
+1.  m = 4·j + 3
+    calculation
+      m = 2·h + 1                D3
+        = 2·(2·j + 1) + 1        substitute D1
+        = 4·j + 3                algebra
+
+2.  2·m = n + 1
+    calculation
+      2·m = 2·(4·j + 3)          substitute line 1
+          = (8·j + 5) + 1        algebra
+          = n + 1                substitute H3
+
+3.  n = 2·k + 1
+    calculation
+      n = (n + 1) − 1              algebra
+        = 2·m − 1                  substitute line 2
+        = 2·(2·h + 1) − 1          substitute D3
+        = 2·(2·h) + 1              algebra
+        = 2·k + 1                  substitute D2
+
+4.  n ≡ −1 (mod m)
+    lem:congruent-by-multiple a := n, b := −1, n := m, t := 2
+    requires n − (−1) = m·2: algebra, from 2
+
+5.  2·m ≡ 1 (mod n)
+    lem:congruent-by-multiple a := 2·m, b := 1, t := 1
+    requires 2·m − 1 = n·1: algebra, from 2
+
+6.  gcd(m, n) = 1
+    calculation
+      gcd(m, n) = gcd(n, m)       mun:gcd-commutes
+                = gcd(−1, m)      thm:congruent-same-gcd, from 4
+                = gcd(1, m)       mun:gcd-negative
+                = gcd(m, 1)       mun:gcd-commutes
+                = 1               mun:gcd-one
+
+7.  n is odd
+    mun:odd-form, from 3
+
+8.  m is odd
+    mun:odd-form, from D3
+
+9.  h is odd
+    mun:odd-form, from D1
+
+10. (−1)^h = −1
+    mun:minus-one-odd-power, from 9
+
+11. (n | m) = −1
+    calculation
+      (n | m) = (−1 | m)      thm:symbol-congruent, from 4, 8
+              = (−1)^h        thm:symbol-of-minus-one, from D3
+              = −1            10
+
+12. (−1)^(2(h²)) = 1
+    mun:minus-one-even-power
+
+13. h·k = 2(h²)
+    calculation
+      h·k = h·(2·h)      substitute D2
+          = 2(h²)        algebra
+
+14. (m | n)·(n | m) = 1
+    calculation
+      (m | n)·(n | m) = (−1)^(h·k)         thm:odd-reciprocity M := m, N := n, from D3, 3, 6
+                      = (−1)^(2(h²))       substitute line 13
+                      = 1                  12
+
+15. (m | n)·(−1) = 1
+    substitute (n | m) = −1 (line 11) into line 14
+
+16. (m | n) ∈ ℤ
+    mun:legendre-symbol-integer
+
+17. (m | n) = −1
+    algebra, from 15, 16
+
+18. (2 | n)·(m | n) = 1
+    calculation
+      (2 | n)·(m | n) = (2·m | n)      thm:symbol-product
+                      = (1 | n)        thm:symbol-congruent, from 5, 7
+                      = 1              mun:symbol-of-one
+
+19. (2 | n)·(−1) = 1
+    substitute (m | n) = −1 (line 17) into line 18
+
+20. (2 | n) ∈ ℤ
+    mun:legendre-symbol-integer
+
+21. (2 | n) = −1
+    algebra, from 19, 20
+
+theorem symbol-of-two-at-three
+  note        Let m be 4j + 1, so that n is 2m + 1. Then 2m is −1 modulo n,
+              whose symbol over n is −1. n is 1 modulo m, and by the law m
+              has the symbol 1 over n.
+  let n ∈ ℕ                                                           (H1)
+  let j ∈ ℕ₀                                                          (H2)
+  assume n = 8·j + 3                                                  (H3)
+  then (2 | n) = −1
+
+let m = 4·j + 1, a positive integer                                   (D1)
+    mun:nat0-successor n := 4·j
+    reads half of n − 1
+
+1.  m = 2·(2·j) + 1
+    algebra, from D1
+
+2.  n = 2·m + 1
+    calculation
+      n = 8·j + 3                H3
+        = 2·(4·j + 1) + 1        algebra
+        = 2·m + 1                substitute D1
+
+3.  n ≡ 1 (mod m)
+    lem:congruent-by-multiple a := n, b := 1, n := m, t := 2
+    requires n − 1 = m·2: algebra, from 2
+
+4.  2·m ≡ −1 (mod n)
+    lem:congruent-by-multiple a := 2·m, b := −1, t := 1
+    requires 2·m − (−1) = n·1: algebra, from 2
+
+5.  gcd(m, n) = 1
+    calculation
+      gcd(m, n) = gcd(n, m)       mun:gcd-commutes
+                = gcd(1, m)       thm:congruent-same-gcd, from 3
+                = gcd(m, 1)       mun:gcd-commutes
+                = 1               mun:gcd-one
+
+6.  n is odd
+    mun:odd-form, from 2
+
+7.  m is odd
+    mun:odd-form, from 1
+
+8.  (−1)^m = −1
+    mun:minus-one-odd-power, from 7
+
+9.  (−1)^(2(j·m)) = 1
+    mun:minus-one-even-power
+
+10. (2·j)·m = 2(j·m)
+    algebra
+
+11. (n | m) = 1
+    calculation
+      (n | m) = (1 | m)      thm:symbol-congruent, from 3, 7
+              = 1            mun:symbol-of-one
+
+12. (m | n) ∈ ℤ
+    mun:legendre-symbol-integer
+
+13. (m | n) = 1
+    calculation
+      (m | n) = (m | n)·1                algebra
+              = (m | n)·(n | m)          substitute line 11
+              = (−1)^((2·j)·m)           thm:odd-reciprocity M := m, N := n, h := 2·j, k := m, from 1, 2, 5
+              = (−1)^(2(j·m))            substitute line 10
+              = 1                        9
+    requires (m | n) ∈ ℝ: from 12
+
+14. (2 | n) ∈ ℤ
+    mun:legendre-symbol-integer
+
+15. (2 | n) = −1
+    calculation
+      (2 | n) = (2 | n)·1                algebra
+              = (2 | n)·(m | n)          substitute line 13
+              = (2·m | n)                thm:symbol-product
+              = (−1 | n)                 thm:symbol-congruent, from 4, 6
+              = (−1)^m                   thm:symbol-of-minus-one, from 2
+              = −1                       8
+    requires (2 | n) ∈ ℝ: from 14

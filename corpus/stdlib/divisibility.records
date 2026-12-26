@@ -571,6 +571,57 @@ mundane theorem legendre-symbol-integer
   metamath-proof lgscl
   lean-proof  trivial
 
+theorem symbol-product
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let n ∈ ℕ                                                           (H3)
+  then        (a·b | n) = (a | n)·(b | n)
+  metamath-proof lgsdirnn0
+  lean-proof  jacobiSym.mul_left a b n.toNat
+  note        Over an odd n that is not prime, (a | n) is the product of the
+              symbols of a over the prime factors of n. At an even n the
+              libraries differ: (3 | 2) is −1 in set.mm, whose symbol is
+              Kronecker's, and 1 in Mathlib, whose symbol is Jacobi's. The
+              rules here hold for both.
+
+theorem symbol-of-product
+  let a ∈ ℤ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let n ∈ ℕ                                                           (H3)
+  then        (a | m·n) = (a | m)·(a | n)
+  metamath-proof metamath-bridges/divisors/glgsdi
+  lean-proof  lean-bridges/divisibility/symbol-of-product
+
+theorem symbol-congruent
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let n ∈ ℕ                                                           (H3)
+  assume n is odd                                                     (H4)
+  assume a ≡ b (mod n)                                                (H5)
+  then        (a | n) = (b | n)
+  metamath-proof metamath-bridges/divisors/glgscong
+  lean-proof  lean-bridges/divisibility/symbol-congruent
+
+theorem symbol-of-square
+  let a ∈ ℤ                                                           (H1)
+  let n ∈ ℕ                                                           (H2)
+  assume gcd(a, n) = 1                                                (H3)
+  then        (a² | n) = 1
+  metamath-proof metamath-bridges/divisors/glgssq
+  lean-proof  lean-bridges/divisibility/symbol-of-square
+
+mundane theorem symbol-over-one
+  let a ∈ ℤ                                                           (H1)
+  then        (a | 1) = 1
+  metamath-proof lgs1
+  lean-proof  jacobiSym.one_right a
+
+mundane theorem symbol-of-one
+  let n ∈ ℕ                                                           (H1)
+  then        (1 | n) = 1
+  metamath-proof 1lgs
+  lean-proof  jacobiSym.one_left n.toNat
+
 definition σ
   sort        number → number
   metamath-builds c1 _1 csgm co
