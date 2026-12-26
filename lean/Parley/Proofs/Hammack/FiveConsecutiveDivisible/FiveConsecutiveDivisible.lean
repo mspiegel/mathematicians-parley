@@ -67,7 +67,7 @@ theorem five_consecutive_divisible (n : ℤ) :
     exact Eq.subst (motive := (fun t : ℤ => (120 : ℤ) ∣ t)) s2_5 s2_4
   · skip
     -- 2.7. inspection, from C2
-    have s2_7 : (((n = -4 ∨ n = -3) ∨ n = -2) ∨ n = -1) ∨ n = 0 := by (have h := hC2; norm_num [Finset.mem_Icc, Set.mem_Icc] at h; norm_cast at h; omega)
+    have s2_7 : (((n = -4 ∨ n = -3) ∨ n = -2) ∨ n = -1) ∨ n = 0 := by (have hyp := hC2; norm_num [Finset.mem_Icc, Set.mem_Icc] at hyp; norm_cast at hyp; omega)
     -- 2.8. cases, from 2.7
     rcases s2_7 with (((hC3 | hC4) | hC5) | hC6) | hC7
     · skip

@@ -82,8 +82,8 @@ lemma binomial_complex_step (x : ℂ) (y : ℂ) (m : ℤ) (hH3 : 0 ≤ m) :
     have r168_1 : 0 ≤ m - k := by exact (Parley.Items.Stdlib.Sums.mun_range_difference (a := (0 : ℤ)) (n := m) (k := k) hJ)
     have r168_2 : m - k + 1 = m + 1 - k := by exact s9_2
     have s9_3 : x ^ (m - k) * x = x ^ (m + 1 - k) := by
-      calc x ^ (m - k) * x = x ^ (m - k + 1) := by (have h := (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := x) (m := m - k) r168_1); simp only [parley_zpow_toNat (n := m - k) (h := r168_1), parley_zpow_toNat (n := m - k + 1) (h := add_nonneg (r168_1) (by norm_num))] at h ⊢; exact_mod_cast h.symm)
-        _ = x ^ (m + 1 - k) := by (have h := congrArg (fun u : ℤ => x ^ u) s9_2; push_cast at h ⊢; exact_mod_cast h)
+      calc x ^ (m - k) * x = x ^ (m - k + 1) := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := x) (m := m - k) r168_1); simp only [parley_zpow_toNat (n := m - k) (h := r168_1), parley_zpow_toNat (n := m - k + 1) (h := add_nonneg (r168_1) (by norm_num))] at hyp ⊢; exact_mod_cast hyp.symm)
+        _ = x ^ (m + 1 - k) := by (have hyp := congrArg (fun u : ℤ => x ^ u) s9_2; push_cast at hyp ⊢; exact_mod_cast hyp)
     -- 9.4. calculation
     have r175_1 : 0 ≤ m - k := by exact (Parley.Items.Stdlib.Sums.mun_range_difference (a := (0 : ℤ)) (n := m) (k := k) hJ)
     have r175_2 : m - k + 1 = m + 1 - k := by exact s9_2
@@ -101,9 +101,9 @@ lemma binomial_complex_step (x : ℂ) (y : ℂ) (m : ℤ) (hH3 : 0 ≤ m) :
   -- 13. calculation
   have r192_1 : m + 1 - (m + 1) = 0 := by exact s12
   have s13 : (LeanBridges.Counting.choose m (m + 1) : ℂ) * x ^ (m + 1 - (m + 1)) * y ^ (m + 1).toNat = 0 := by
-    calc (LeanBridges.Counting.choose m (m + 1) : ℂ) * x ^ (m + 1 - (m + 1)) * y ^ (m + 1).toNat = (LeanBridges.Counting.choose m (m + 1) : ℂ) * x ^ 0 * y ^ (m + 1).toNat := by (have h := congrArg (fun u : ℤ => (LeanBridges.Counting.choose m (m + 1) : ℂ) * x ^ u * y ^ (m + 1).toNat) s12; push_cast at h ⊢; exact_mod_cast h)
+    calc (LeanBridges.Counting.choose m (m + 1) : ℂ) * x ^ (m + 1 - (m + 1)) * y ^ (m + 1).toNat = (LeanBridges.Counting.choose m (m + 1) : ℂ) * x ^ 0 * y ^ (m + 1).toNat := by (have hyp := congrArg (fun u : ℤ => (LeanBridges.Counting.choose m (m + 1) : ℂ) * x ^ u * y ^ (m + 1).toNat) s12; push_cast at hyp ⊢; exact_mod_cast hyp)
       _ = 0 * x ^ 0 * y ^ (m + 1).toNat := by
-          have e_w : (LeanBridges.Counting.choose m (m + 1) : ℂ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℂ)) s11; push_cast at h ⊢; linear_combination h
+          have e_w : (LeanBridges.Counting.choose m (m + 1) : ℂ) = 0 := by have hyp := congrArg (fun x : ℤ => (x : ℂ)) s11; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun u : ℂ => u * x ^ 0 * y ^ (m + 1).toNat) e_w
       _ = 0 := by ring1
   -- 14. mun:sum-extended-complex a := 0, n := m
@@ -117,7 +117,7 @@ lemma binomial_complex_step (x : ℂ) (y : ℂ) (m : ℤ) (hH3 : 0 ≤ m) :
     calc x * (∑ k ∈ Finset.Icc (0 : ℤ) m, (t k : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (x * t k : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_scaled_complex (t := t) (a := (0 : ℤ)) (b := m) (c := x))
       _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose m k : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := (fun k : ℤ => x * t k)) (u := (fun k : ℤ => (LeanBridges.Counting.choose m k : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat)) (a := (0 : ℤ)) (b := m) s9)
   -- 17. substitute x·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ (line 16) into line 15
-  have s17 : (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), ((LeanBridges.Counting.choose m k : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) = x * (∑ k ∈ Finset.Icc (0 : ℤ) m, (t k : ℂ)) := by (have h := Eq.subst (motive := (fun u : ℂ => (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), ((LeanBridges.Counting.choose m k : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) = u + 0)) s16.symm s15; push_cast [add_zero] at h ⊢; exact_mod_cast h)
+  have s17 : (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), ((LeanBridges.Counting.choose m k : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) = x * (∑ k ∈ Finset.Icc (0 : ℤ) m, (t k : ℂ)) := by (have hyp := Eq.subst (motive := (fun u : ℂ => (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), ((LeanBridges.Counting.choose m k : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) = u + 0)) s16.symm s15; push_cast [add_zero] at hyp ⊢; exact_mod_cast hyp)
   -- 18. proof
   have s18 : ∀ k : ℤ, k ∈ Finset.Icc 0 (m + 1) → p k = (LeanBridges.Counting.choose m k : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat := by
     intro k hJ
@@ -159,8 +159,8 @@ lemma binomial_complex_step (x : ℂ) (y : ℂ) (m : ℤ) (hH3 : 0 ≤ m) :
     have r288_1 : 0 ≤ m + 1 - k := by exact (Parley.Items.Stdlib.Sums.mun_range_difference (a := (1 : ℤ)) (n := m + 1) (k := k) hJ)
     have r288_2 : m - (k - 1) = m + 1 - k := by exact s22_1
     have r288_3 : k - 1 + 1 = k := by exact s22_2
-    calc (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m - (k - 1)) * y ^ (k - 1 + 1) = (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ (k - 1 + 1) := by (have h := congrArg (fun u : ℤ => (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ u * y ^ (k - 1 + 1)) s22_1; push_cast at h ⊢; exact_mod_cast h)
-      _ = (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat := by (have h := congrArg (fun u : ℤ => (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ u) s22_2; simp only [parley_zpow_toNat (n := m + 1 - k) (h := r288_1), parley_zpow_toNat (n := k) (h := le_trans (by norm_num) (Finset.mem_Icc.mp hJ).1)] at h ⊢; exact_mod_cast h)
+    calc (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m - (k - 1)) * y ^ (k - 1 + 1) = (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ (k - 1 + 1) := by (have hyp := congrArg (fun u : ℤ => (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ u * y ^ (k - 1 + 1)) s22_1; push_cast at hyp ⊢; exact_mod_cast hyp)
+      _ = (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat := by (have hyp := congrArg (fun u : ℤ => (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ u) s22_2; simp only [parley_zpow_toNat (n := m + 1 - k) (h := r288_1), parley_zpow_toNat (n := k) (h := le_trans (by norm_num) (Finset.mem_Icc.mp hJ).1)] at hyp ⊢; exact_mod_cast hyp)
   -- 23. calculation
   have s23 : (LeanBridges.Counting.choose m (0 - 1 : ℤ) : ℤ) = 0 := by
     calc (LeanBridges.Counting.choose m (0 - 1 : ℤ) : ℤ) = (LeanBridges.Counting.choose m (-1 : ℤ) : ℤ) := by norm_num
@@ -168,13 +168,13 @@ lemma binomial_complex_step (x : ℂ) (y : ℂ) (m : ℤ) (hH3 : 0 ≤ m) :
   -- 24. calculation
   have s24 : (LeanBridges.Counting.choose m (0 - 1 : ℤ) : ℂ) * x ^ (m + 1).toNat * y ^ 0 = 0 := by
     calc (LeanBridges.Counting.choose m (0 - 1 : ℤ) : ℂ) * x ^ (m + 1).toNat * y ^ 0 = 0 * x ^ (m + 1).toNat * y ^ 0 := by
-          have e_w : (LeanBridges.Counting.choose m (0 - 1 : ℤ) : ℂ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℂ)) s23; push_cast at h ⊢; linear_combination h
+          have e_w : (LeanBridges.Counting.choose m (0 - 1 : ℤ) : ℂ) = 0 := by have hyp := congrArg (fun x : ℤ => (x : ℂ)) s23; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun u : ℂ => u * x ^ (m + 1).toNat * y ^ 0) e_w
       _ = 0 := by ring1
   -- 25. mun:sum-first-complex n := m + 1
-  have s25 : (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) = (LeanBridges.Counting.choose m (0 - 1 : ℤ) : ℂ) * x ^ (m + 1).toNat * y ^ 0 + (∑ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) := by (have h := (Parley.Items.Stdlib.Sums.mun_sum_first_complex (t := (fun k : ℤ => (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat)) (n := m + 1) (add_nonneg (hH3) (by norm_num))); simp only [parley_zpow_toNat (n := m + 1) (h := add_nonneg (hH3) (by norm_num)), sub_zero, zero_add, Int.reduceToNat] at h ⊢; exact_mod_cast h)
+  have s25 : (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) = (LeanBridges.Counting.choose m (0 - 1 : ℤ) : ℂ) * x ^ (m + 1).toNat * y ^ 0 + (∑ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) := by (have hyp := (Parley.Items.Stdlib.Sums.mun_sum_first_complex (t := (fun k : ℤ => (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat)) (n := m + 1) (add_nonneg (hH3) (by norm_num))); simp only [parley_zpow_toNat (n := m + 1) (h := add_nonneg (hH3) (by norm_num)), sub_zero, zero_add, Int.reduceToNat] at hyp ⊢; exact_mod_cast hyp)
   -- 26. substitute C(m, 0 − 1)·xᵐ⁺¹·y⁰ = 0 (line 24) into line 25
-  have s26 : (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) := by (have h := Eq.subst (motive := (fun u : ℂ => (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) = u + (∑ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)))) s24 s25; push_cast [zero_add] at h ⊢; exact_mod_cast h)
+  have s26 : (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) := by (have hyp := Eq.subst (motive := (fun u : ℂ => (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) = u + (∑ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)))) s24 s25; push_cast [zero_add] at hyp ⊢; exact_mod_cast hyp)
   -- 27. proof
   have s27 : ∀ k : ℤ, k ∈ Finset.Icc 0 (m + 1) → q k = (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat := by
     intro k hJ
@@ -186,7 +186,7 @@ lemma binomial_complex_step (x : ℂ) (y : ℂ) (m : ℤ) (hH3 : 0 ≤ m) :
   have s28 : y * (∑ k ∈ Finset.Icc (0 : ℤ) m, (t k : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), (q k : ℂ)) := by
     calc y * (∑ k ∈ Finset.Icc (0 : ℤ) m, (t k : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (y * t k : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_scaled_complex (t := t) (a := (0 : ℤ)) (b := m) (c := y))
       _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose m k : ℂ) * x ^ (m - k) * y ^ (k + 1).toNat : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := (fun k : ℤ => y * t k)) (u := (fun k : ℤ => (LeanBridges.Counting.choose m k : ℂ) * x ^ (m - k) * y ^ (k + 1).toNat)) (a := (0 : ℤ)) (b := m) s20)
-      _ = (∑ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m - (k - 1)) * y ^ (k - 1 + 1) : ℂ)) := by (have h := (Parley.Items.Stdlib.Sums.mun_sum_shift_complex (t := (fun k : ℤ => (LeanBridges.Counting.choose m k : ℂ) * x ^ (m - k) * y ^ (k + 1).toNat)) (a := (0 : ℤ)) (b := m) (c := (1 : ℤ))); have hb1 : ∀ k ∈ Finset.Icc (1 : ℤ) (m + 1), y ^ (k - 1 + 1) = y ^ ((k - 1 + 1)).toNat := fun k hk => parley_zpow_toNat (y) ((k - 1 + 1)) (by linarith [(Finset.mem_Icc.mp hk).1]); simp +contextual only [hb1, zero_add] at h ⊢; exact_mod_cast h)
+      _ = (∑ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m - (k - 1)) * y ^ (k - 1 + 1) : ℂ)) := by (have hyp := (Parley.Items.Stdlib.Sums.mun_sum_shift_complex (t := (fun k : ℤ => (LeanBridges.Counting.choose m k : ℂ) * x ^ (m - k) * y ^ (k + 1).toNat)) (a := (0 : ℤ)) (b := m) (c := (1 : ℤ))); have hb1 : ∀ k ∈ Finset.Icc (1 : ℤ) (m + 1), y ^ (k - 1 + 1) = y ^ ((k - 1 + 1)).toNat := fun k hk => parley_zpow_toNat (y) ((k - 1 + 1)) (by linarith [(Finset.mem_Icc.mp hk).1]); simp +contextual only [hb1, zero_add] at hyp ⊢; exact_mod_cast hyp)
       _ = (∑ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := (fun k : ℤ => (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m - (k - 1)) * y ^ (k - 1 + 1))) (u := (fun k : ℤ => (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat)) (a := (1 : ℤ)) (b := m + 1) s22)
       _ = (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) := s26.symm
       _ = (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), (q k : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := q) (u := (fun k : ℤ => (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat)) (a := (0 : ℤ)) (b := m + 1) s27).symm
@@ -210,7 +210,7 @@ lemma binomial_complex_step (x : ℂ) (y : ℂ) (m : ℤ) (hH3 : 0 ≤ m) :
           simp only [parley_zpow_toNat (n := m + 1 - k) (h := r348_1)]
           ring_nf
       _ = (LeanBridges.Counting.choose (m + 1) k : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat := by
-          have e_w : (LeanBridges.Counting.choose m k : ℂ) + (LeanBridges.Counting.choose m (k - 1) : ℂ) = (LeanBridges.Counting.choose (m + 1) k : ℂ) := by have h := congrArg (fun x : ℤ => (x : ℂ)) s29_3; push_cast at h ⊢; linear_combination h
+          have e_w : (LeanBridges.Counting.choose m k : ℂ) + (LeanBridges.Counting.choose m (k - 1) : ℂ) = (LeanBridges.Counting.choose (m + 1) k : ℂ) := by have hyp := congrArg (fun x : ℤ => (x : ℂ)) s29_3; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun u : ℂ => u * x ^ (m + 1 - k) * y ^ k.toNat) e_w
   -- 30. proof
   have s30 : ∀ k : ℤ, k ∈ Finset.Icc 0 m → t k = (LeanBridges.Counting.choose m k : ℂ) * x ^ (m - k) * y ^ k.toNat := by

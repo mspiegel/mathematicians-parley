@@ -47,7 +47,7 @@ theorem rational_times_irrational (a : ℝ) (b : ℝ) (hH3 : ∃ m : ℚ, (m : �
         _ = (p : ℝ) / (q : ℝ) * ((r : ℝ) / (s : ℝ)) := congrArg (fun t : ℝ => (p : ℝ) / (q : ℝ) * t) s2b
         _ = (p : ℝ) * (r : ℝ) / ((q : ℝ) * (s : ℝ)) := by have hz1 : (q : ℝ) ≠ 0 := (by positivity); have hz2 : (s : ℝ) ≠ 0 := (by positivity); field
     -- 4. def:rational x := a·b, from 3
-    have s4 : ∃ m : ℚ, (m : ℝ) = a * b := ((Parley.Items.Stdlib.Numbers.def_rational (x := a * b))).mpr ⟨p * r, q * s, mul_pos (s1a) (s2a), by (have h := s3; push_cast at h ⊢; exact h)⟩
+    have s4 : ∃ m : ℚ, (m : ℝ) = a * b := ((Parley.Items.Stdlib.Numbers.def_rational (x := a * b))).mpr ⟨p * r, q * s, mul_pos (s1a) (s2a), by (have hyp := s3; push_cast at hyp ⊢; exact hyp)⟩
     -- 5. def:irrational x := a·b, from H4
     have s5 : ¬ (∃ m : ℚ, (m : ℝ) = a * b) := hH4.2
     -- 6. restate 5

@@ -44,7 +44,7 @@ lemma sign_of_odd (n : ℤ) (hH1 : 0 < n) (hH2 : True ∧ ¬ (2 : ℤ) ∣ n) :
   have s4 : k ≥ 0 := by linarith only [s3]
   -- 5. mun:nat0-as-int n := k, from 4
   have s5 : 0 ≤ k := by
-    have hI : 0 ≤ k := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := k))).mpr ⟨⟨_, rfl⟩, s4⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
+    have hI : 0 ≤ k := by (have hyp := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := k))).mpr ⟨⟨_, rfl⟩, s4⟩); simp only [Int.cast_id, exists_eq_right] at hyp; exact hyp)
     exact hI
   -- 6. lem:odd-power-of-minus-one, from 5
   have s6 : ((-1) ^ (2 * k + 1).toNat : ℤ) = -1 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.OddPowerOfMinusOne.odd_power_of_minus_one (k := k) s5)

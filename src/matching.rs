@@ -375,9 +375,10 @@ fn head_put<'a>(
     let map_asked = other.filter(|o| o.notation() == MAP);
     let (written, read) = match (defined, node.is_name()) {
         (Defined::Term(term), true) => (Cow::Borrowed(term), term.clone()),
-        // A matrix's define read out is its map of two arguments.
-        (Defined::Rule(rule), true) if rule.matrix_size().is_some() => {
-            let map = rule.matrix_map()?;
+        // A matrix's define read out, or a function on pairs', is its map of
+        // two arguments.
+        (Defined::Rule(rule), true) if rule.is_map_of_two() => {
+            let map = rule.map_of_two()?;
             (Cow::Owned(map.clone()), map)
         }
         // Compared with a map, a function of one argument is its map.
@@ -1784,8 +1785,9 @@ pub fn map_applied(node: &Node, ctx: &Context) -> Option<Node> {
     Some(substitute_apart(applied.rule, &binding, ctx))
 }
 
-/// A map applied to as many values as it names letters: its letters, each
-/// with its domain, its rule, and the values, in order.
+/// A map applied to as many values as it names letters, or a map of two to
+/// one pair, whose coordinates are the values: its letters, each with its
+/// domain, its rule, and the values, in order.
 struct MapApplied<'n> {
     letters: Vec<&'n Node>,
     domains: Vec<&'n Node>,
@@ -1797,12 +1799,13 @@ struct MapApplied<'n> {
 /// values; None for anything else.
 fn map_applied_parts(node: &Node) -> Option<MapApplied<'_>> {
     let (map, values) = node.children().split_first()?;
-    let applied = matches!(
-        (node.notation(), map.notation()),
-        (APPLICATION, MAP) | (APPLICATION_TO_SEVERAL, MAP_OF_SEVERAL)
-    );
+    let values = match (node.notation(), map.notation()) {
+        (APPLICATION, MAP) | (APPLICATION_TO_SEVERAL, MAP_OF_SEVERAL) => values,
+        (APPLICATION, MAP_OF_SEVERAL) => values_given(true, values)?,
+        _ => return None,
+    };
     let (rule, named) = map.children().split_last()?;
-    if !applied || named.len() != 2 * values.len() {
+    if named.len() != 2 * values.len() {
         return None;
     }
     Some(MapApplied {
@@ -4401,23 +4404,37 @@ impl Rule {
         ))
     }
 
-    /// The map of two arguments a matrix's define names, `the map sending x
-    /// ∈ {1, …, n}, y ∈ {1, …, m} to …`: what the name standing alone reads
-    /// as, as a function of one argument reads as its rule. None for a rule
-    /// that is no matrix.
-    pub fn matrix_map(&self) -> Option<Node> {
-        self.matrix_size()?;
-        let [row, column] = self.read.as_slice() else {
+    /// Whether the define's name standing alone reads as a map of two
+    /// arguments (`map_of_two`): a matrix's does, and a function on pairs'.
+    pub fn is_map_of_two(&self) -> bool {
+        self.on_pairs || self.matrix_size().is_some()
+    }
+
+    /// The map of two arguments a define names, `the map sending x ∈ {1, …,
+    /// n}, y ∈ {1, …, m} to …`: what the name of a matrix or of a function on
+    /// pairs reads as standing alone, as a function of one argument reads as
+    /// its rule. A function on pairs applied at a point not written as a pair
+    /// is this map applied there, so that what its define says of the point
+    /// is not lost. None for any other rule.
+    pub fn map_of_two(&self) -> Option<Node> {
+        let sort = match self.on_pairs {
+            true => Sort::of("function"),
+            false => {
+                self.matrix_size()?;
+                Sort::of("matrix")
+            }
+        };
+        let [first, second] = self.read.as_slice() else {
             return None;
         };
         Some(Node::of(
             Spelling::new(MAP_OF_SEVERAL, NO_LITERAL),
-            Sort::of("matrix"),
+            sort,
             vec![
-                row.name.clone(),
-                row.domain.clone(),
-                column.name.clone(),
-                column.domain.clone(),
+                first.name.clone(),
+                first.domain.clone(),
+                second.name.clone(),
+                second.domain.clone(),
                 self.body.clone(),
             ],
         ))
@@ -4512,10 +4529,11 @@ fn expand_to(node: &Node, definitions: &Definitions, depth: i32) -> Node {
         match definitions.get(node.text().as_str()) {
             // A function of one argument standing alone is its rule, a
             // property with the argument as its hole. One of two has no such
-            // reading, and its name stands as written, unless it is a matrix,
-            // which is its map of two arguments (`Rule::matrix_map`).
-            Some(Defined::Rule(rule)) if rule.matrix_size().is_some() => {
-                if let Some(map) = rule.matrix_map() {
+            // reading, and its name stands as written, unless it is a matrix
+            // or a function on pairs, which is its map of two arguments
+            // (`Rule::map_of_two`).
+            Some(Defined::Rule(rule)) if rule.is_map_of_two() => {
+                if let Some(map) = rule.map_of_two() {
                     return expand_to(&map, definitions, depth - 1);
                 }
             }

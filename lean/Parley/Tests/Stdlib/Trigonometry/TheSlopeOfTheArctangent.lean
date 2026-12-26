@@ -52,7 +52,7 @@ theorem the_slope_of_the_arctangent :
   -- 4. substitute 1/(1 + 1²) = 1/2 (arithmetic) into line 3
   have s4 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (1 - δ) (1 + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - 1) ∧ abs (x - 1) < δ → abs ((a x - a 1) / (x - 1) - 1 / 2) < ε)) := by
     have e_arith : (1 / (1 + 1 ^ 2) : ℚ) = 1 / 2 := by norm_num
-    have e_w : (1 / (1 + 1 ^ 2) : ℝ) = 1 / 2 := by have h := congrArg (fun x : ℚ => (x : ℝ)) e_arith; push_cast at h ⊢; linear_combination h
+    have e_w : (1 / (1 + 1 ^ 2) : ℝ) = 1 / 2 := by have hyp := congrArg (fun x : ℚ => (x : ℝ)) e_arith; push_cast at hyp ⊢; linear_combination hyp
     exact Eq.subst (motive := (fun t : ℝ => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (1 - δ) (1 + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - 1) ∧ abs (x - 1) < δ → abs ((a x - a 1) / (x - 1) - t) < ε)))) e_w s3
   -- 5. exhibit, from 2, 4
   exact ⟨a, Set.mapsTo_univ _ _, s4⟩

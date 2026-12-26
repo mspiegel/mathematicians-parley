@@ -171,7 +171,7 @@ lemma weighted_integral_power :
     have s17 : R 0 = 0 := by
       calc R 0 = 0 ^ (q + 1).toNat * Real.exp (-0 : ℝ) := by simp (disch := omega) only [hD5]
         _ = 0 * Real.exp (-0 : ℝ) := by
-            have e_w : (0 ^ (q + 1).toNat : ℝ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s16; push_cast at h ⊢; linear_combination h
+            have e_w : (0 ^ (q + 1).toNat : ℝ) = 0 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s16; push_cast at hyp ⊢; linear_combination hyp
             exact congrArg (fun t : ℝ => t * Real.exp (-0 : ℝ)) e_w
         _ = 0 := by
             have hv1 : Real.exp (-0 : ℝ) = 1 := by rw [congrArg Real.exp (show (-0 : ℝ) = 0 by ring1), Real.exp_zero]
@@ -205,7 +205,7 @@ lemma weighted_integral_power :
     have s30 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (((q : ℝ) + 1) * v (a : ℝ) - -1 * R (a : ℝ) - 0) < ε)) := by
       have c1 : (q + 1) * 0 - -1 * 0 = 0 := by ring1
       have row1 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (((q : ℝ) + 1) * v (a : ℝ) - -1 * R (a : ℝ) - 0) < ε)) := by
-        have e_w : ((q : ℝ) + 1) * 0 - -1 * 0 = 0 := by have h := congrArg (fun x : ℤ => (x : ℝ)) c1; push_cast at h; linear_combination h
+        have e_w : ((q : ℝ) + 1) * 0 - -1 * 0 = 0 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) c1; push_cast at hyp; linear_combination hyp
         exact Eq.subst (motive := (fun t : ℝ => ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (((q : ℝ) + 1) * v (a : ℝ) - -1 * R (a : ℝ) - t) < ε)))) e_w s29
       exact row1
     -- 31. restate D6, 30

@@ -1911,13 +1911,18 @@ pub fn read_statement(thm: &Theorem, env: Env, store: &mut Store) -> Reader {
     reader.ranges = Arc::new(ranges_of(&thm.ranges));
     reader.imported = Arc::new(imported_in(thm, env));
     reader.phrases = Some(Arc::new(phrases_in(thm, env)));
-    // A define by recursion among the hypotheses names sequences the
-    // statement speaks of, read where it stands: its rules may name a
-    // letter a `let` above it gives.
-    let mut recursions = thm.stated_recursions().into_iter().peekable();
+    file_defined_sorts(&mut reader, thm, env, store);
+    // A define among the hypotheses names something the statement speaks
+    // of, read where it stands: it may name what a line above it gives, a
+    // letter a `let` introduces or a function another define does.
+    let mut defines = thm
+        .defines
+        .iter()
+        .filter(|d| d.line < thm.conclusion_line)
+        .peekable();
     for h in &thm.hypotheses {
-        while let Some((line, r)) = recursions.next_if(|(line, _)| *line < h.line) {
-            recursion_sorts(&mut reader, &r, line.into(), env, store);
+        while let Some(d) = defines.next_if(|d| d.line < h.line) {
+            defined_sorts(&mut reader, &d.text, d.line.into(), env, store);
         }
         let body = str::trim(&unlabel(&h.text[h.kind.as_str().len()..])).to_string();
         if h.kind == Intro::Let {
@@ -1926,8 +1931,8 @@ pub fn read_statement(thm: &Theorem, env: Env, store: &mut Store) -> Reader {
             assumed_text(&mut reader, &body, h.line.into(), env, store);
         }
     }
-    for (line, r) in recursions {
-        recursion_sorts(&mut reader, &r, line.into(), env, store);
+    for d in defines {
+        defined_sorts(&mut reader, &d.text, d.line.into(), env, store);
     }
     claim_text(&mut reader, &thm.conclusion, thm.line.into(), env, store);
     reader
@@ -2043,6 +2048,111 @@ fn recursion_sorts(
     }
 }
 
+/// The sorts of what the theorem sees from outside it, the definitions above
+/// it and those its file imports, each read from its rule written out where
+/// it was defined: in scope before the theorem's first line.
+fn file_defined_sorts(reader: &mut Reader, thm: &Theorem, env: Env, store: &mut Store) {
+    for (name, made) in file_definitions(thm, env) {
+        let term = match made {
+            Defined::Rule(rule) => {
+                let mut local = IndexMap::new();
+                let mut taken = Vec::new();
+                for p in &rule.params {
+                    let one = store.var();
+                    local.insert(p.name.clone(), one.clone());
+                    taken.push(one);
+                }
+                let gives = reader.sort_of(&rule.body, thm.line.into(), &local, store);
+                defined_sort(taken, rule.on_pairs, gives)
+            }
+            Defined::Term(t) => {
+                reader.sort_of(&t, thm.line.into(), &IndexMap::new(), store)
+            }
+        };
+        reader.env.insert(Symbol::of(&name), term);
+    }
+}
+
+/// The sort of the name a define of a theorem gives, read where the define
+/// stands: of the statement (`read_statement`) or of the proof
+/// (`read_theorem`), in scope in every line below it.
+fn defined_sorts(reader: &mut Reader, text: &str, no: At, env: Env, store: &mut Store) {
+    let Built(said) = define_parts(text) else {
+        return;
+    };
+    let said = match said {
+        DefineParts::Recursion(r) => {
+            recursion_sorts(reader, &r, no, env, store);
+            return;
+        }
+        // A phrase is the file's and gives no name a theorem
+        // holds.
+        DefineParts::Phrase(_) => return,
+        DefineParts::One(d) => d,
+    };
+    let sorts = reader.sorts(store);
+    // A part that does not read is `check_formulas`'s to report.
+    let path = reader.path.clone();
+    let part = |written: Written, sorts: &Sorts| {
+        written.formula().and_then(|s| s.read(env.g, sorts))
+    };
+    let body = said.body.written(&path, no.line);
+    if said.params.is_empty() {
+        let Ok(tree) = part(body, &sorts) else {
+            return;
+        };
+        let k = reader.sort_of(&tree, no, &IndexMap::new(), store);
+        reader.env.insert(Symbol::of(&said.name), k);
+        return;
+    }
+    // A function: what each domain holds goes in, one argument
+    // at a time, what its rule gives comes out, and the
+    // parameters are its rule's own names.
+    let Ok(local_sorts) = define_sorts(&said, &sorts, env.g, &path, no.line) else {
+        return;
+    };
+    let mut local = IndexMap::new();
+    let mut taken = Vec::new();
+    let mut domains = Vec::new();
+    let mut read = true;
+    for p in &said.params {
+        let Ok(over_tree) = part(p.domain_written(&path, no.line), &local_sorts) else {
+            read = false;
+            break;
+        };
+        domains.push(over_tree.clone());
+        let over = reader.sort_of(&over_tree, no, &IndexMap::new(), store);
+        let one = store.var();
+        let wanted = SortTerm::set(one.clone());
+        if store.unify(&over, &wanted).is_declined() {
+            reader.clash(no, p.domain.clone(), store.apart(&over, &wanted));
+        }
+        local.insert(p.name.clone(), one.clone());
+        taken.push(one);
+    }
+    if !read {
+        return;
+    }
+    let Ok(body_tree) = part(body, &local_sorts) else {
+        return;
+    };
+    let gives = reader.sort_of(&body_tree, no, &local, store);
+    // A number on {1, …, n} and {1, …, m} is a matrix, its name
+    // read as one (`Rule::matrix_size`).
+    let over: Vec<&Node> = domains.iter().collect();
+    let size = matching::matrix_domains(&over)
+        .filter(|_| said.pairs.is_none())
+        .filter(|_| !store.unify(&gives, &NUMBER).is_declined());
+    let named = match size {
+        Some(size) => SortTerm::matrix(
+            side_term(Side::of_size(&size.rows), store),
+            side_term(Side::of_size(&size.columns), store),
+        ),
+        None => defined_sort(taken, said.pairs.is_some(), gives),
+    };
+    reader.env.insert(Symbol::of(&said.name), named);
+}
+
 /// What a step's citations are fitted against: its justification's, called
 /// after its claim is read, with no requires line; a requires line's,
 /// called after that line's fact is read, with the line.
@@ -2066,27 +2176,7 @@ pub fn read_theorem(
     reader.ranges = Arc::new(ranges_of(&thm.ranges));
     reader.imported = Arc::new(imported_in(thm, env));
     reader.phrases = Some(Arc::new(phrases_in(thm, env)));
-    // What the theorem sees from outside it has its sort before its first
-    // line, read from the rule written out where it was defined.
-    for (name, made) in file_definitions(thm, env) {
-        let term = match made {
-            Defined::Rule(rule) => {
-                let mut local = IndexMap::new();
-                let mut taken = Vec::new();
-                for p in &rule.params {
-                    let one = store.var();
-                    local.insert(p.name.clone(), one.clone());
-                    taken.push(one);
-                }
-                let gives = reader.sort_of(&rule.body, thm.line.into(), &local, store);
-                defined_sort(taken, rule.on_pairs, gives)
-            }
-            Defined::Term(t) => {
-                reader.sort_of(&t, thm.line.into(), &IndexMap::new(), store)
-            }
-        };
-        reader.env.insert(Symbol::of(&name), term);
-    }
+    file_defined_sorts(&mut reader, thm, env, store);
     enum Event<'t> {
         Let(&'t str),
         Said(String),
@@ -2149,86 +2239,7 @@ pub fn read_theorem(
             Event::Let(text) => introduce(&mut reader, text, no, env, store),
             Event::Said(text) => claim_text(&mut reader, text, no, env, store),
             Event::Assumed(text) => assumed_text(&mut reader, text, no, env, store),
-            Event::Define(text) => {
-                let Built(said) = define_parts(text) else {
-                    continue;
-                };
-                let said = match said {
-                    DefineParts::Recursion(r) => {
-                        recursion_sorts(&mut reader, &r, no, env, store);
-                        continue;
-                    }
-                    // A phrase is the file's and gives no name a theorem
-                    // holds.
-                    DefineParts::Phrase(_) => continue,
-                    DefineParts::One(d) => d,
-                };
-                let sorts = reader.sorts(store);
-                // A part that does not read is `check_formulas`'s to report.
-                let path = reader.path.clone();
-                let part = |written: Written, sorts: &Sorts| {
-                    written.formula().and_then(|s| s.read(env.g, sorts))
-                };
-                let body = said.body.written(&path, no.line);
-                if said.params.is_empty() {
-                    let Ok(tree) = part(body, &sorts) else {
-                        continue;
-                    };
-                    let k = reader.sort_of(&tree, no, &IndexMap::new(), store);
-                    reader.env.insert(Symbol::of(&said.name), k);
-                    continue;
-                }
-                // A function: what each domain holds goes in, one argument
-                // at a time, what its rule gives comes out, and the
-                // parameters are its rule's own names.
-                let Ok(local_sorts) =
-                    define_sorts(&said, &sorts, env.g, &path, no.line)
-                else {
-                    continue;
-                };
-                let mut local = IndexMap::new();
-                let mut taken = Vec::new();
-                let mut domains = Vec::new();
-                let mut read = true;
-                for p in &said.params {
-                    let Ok(over_tree) =
-                        part(p.domain_written(&path, no.line), &local_sorts)
-                    else {
-                        read = false;
-                        break;
-                    };
-                    domains.push(over_tree.clone());
-                    let over = reader.sort_of(&over_tree, no, &IndexMap::new(), store);
-                    let one = store.var();
-                    let wanted = SortTerm::set(one.clone());
-                    if store.unify(&over, &wanted).is_declined() {
-                        reader.clash(no, p.domain.clone(), store.apart(&over, &wanted));
-                    }
-                    local.insert(p.name.clone(), one.clone());
-                    taken.push(one);
-                }
-                if !read {
-                    continue;
-                }
-                let Ok(body_tree) = part(body, &local_sorts) else {
-                    continue;
-                };
-                let gives = reader.sort_of(&body_tree, no, &local, store);
-                // A number on {1, …, n} and {1, …, m} is a matrix, its name
-                // read as one (`Rule::matrix_size`).
-                let over: Vec<&Node> = domains.iter().collect();
-                let size = matching::matrix_domains(&over)
-                    .filter(|_| said.pairs.is_none())
-                    .filter(|_| !store.unify(&gives, &NUMBER).is_declined());
-                let named = match size {
-                    Some(size) => SortTerm::matrix(
-                        side_term(Side::of_size(&size.rows), store),
-                        side_term(Side::of_size(&size.columns), store),
-                    ),
-                    None => defined_sort(taken, said.pairs.is_some(), gives),
-                };
-                reader.env.insert(Symbol::of(&said.name), named);
-            }
+            Event::Define(text) => defined_sorts(&mut reader, text, no, env, store),
             Event::Claim(step) => {
                 if step.just.head.is(Method::Obtain) {
                     for name in &step.just.obtained {

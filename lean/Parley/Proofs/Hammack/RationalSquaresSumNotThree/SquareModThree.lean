@@ -47,7 +47,7 @@ lemma square_mod_three (n : ℤ) :
   rcases s2 with (hC1 | hC2) | hC3
   · skip
     -- 4.1. substitute n mod 3 = 0 (C1) into line 3
-    have s4_1 : q * 3 = n := by (have h := Eq.subst (motive := (fun t : ℤ => q * 3 + t = n)) hC1 s3; push_cast [add_zero] at h ⊢; exact_mod_cast h)
+    have s4_1 : q * 3 = n := by (have hyp := Eq.subst (motive := (fun t : ℤ => q * 3 + t = n)) hC1 s3; push_cast [add_zero] at hyp ⊢; exact_mod_cast hyp)
     -- 4.2. algebra, from 4.1
     have s4_2 : n ^ 2 = 3 * (3 * q ^ 2) := by linear_combination (-n - 3 * q) * s4_1
     -- 4.3. def:divides d := 3, n := n², from 4.2

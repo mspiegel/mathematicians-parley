@@ -143,7 +143,7 @@ theorem prime_factorisation (n : ℤ) (hH1 : 0 < n) (hH2 : n ≥ 2) :
         have r297_1 : (1 : ℤ) ∈ Finset.Icc (1 : ℤ) (1 : ℤ) := by simp
         have s1_18_9 : e 1 = p := by simp (disch := omega) only [hD3]
         -- 1.18.10. substitute r = 1 (C2) into line 1.9
-        have s1_18_10 : m = p := by (have h := Eq.subst (motive := (fun t : ℤ => m = p * t)) hC2.symm s1_9; push_cast [mul_one] at h ⊢; exact_mod_cast h)
+        have s1_18_10 : m = p := by (have hyp := Eq.subst (motive := (fun t : ℤ => m = p * t)) hC2.symm s1_9; push_cast [mul_one] at hyp ⊢; exact_mod_cast hyp)
         -- 1.18.11. calculation
         have s1_18_11 : m = (∏ i ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (e i : ℤ)) := by
           calc m = p := s1_18_10

@@ -48,7 +48,7 @@ namespace Parley.Proofs.Wiedijk.Ballot.NoVotesForB
 lemma no_votes_for_b (m : ℤ) (hH1 : 0 < m) :
     ({c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + 0) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + 0) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)}.ncard : ℤ) = 1 := by
   set O : Set (Set ℤ) := {d ∈ 𝒫 (Set.Icc (1 : ℤ) m : Set ℤ) | (d.ncard : ℤ) = m} with hD3
-  have hD3_finite : O.Finite := by rw [hD3]; exact ((Set.finite_Icc _ _).powerset).subset (fun _ h => h.1)
+  have hD3_finite : O.Finite := by rw [hD3]; exact ((Set.finite_Icc _ _).powerset).subset (fun _ hyp => hyp.1)
   -- 1. proof
   have s1 : ∀ c ∈ O, c ∈ {c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + 0) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + 0) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)} := by
     intro c hK1
@@ -60,7 +60,7 @@ lemma no_votes_for_b (m : ℤ) (hH1 : 0 < m) :
     -- 1.2. lem:last-place n := 0, from 1.1
     have s1_2 : (((Set.Icc (1 : ℤ) m : Set ℤ) \ c).ncard : ℤ) = 0 := by simpa only [add_zero, Int.cast_one] using (Parley.Proofs.Wiedijk.Ballot.LastPlace.last_place (m := m) (le_of_lt hH1) (n := (0 : ℤ)) (by norm_num) (c := c) (by simpa only [add_zero, Int.cast_one, Int.cast_zero] using s1_1a) s1_1b).1
     -- 1.3. mun:card-zero X := {1, …, m} ∖ c, from 1.2
-    have s1_3 : (Set.Icc (1 : ℤ) m : Set ℤ) \ c = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_zero (X := (Set.Icc (1 : ℤ) m : Set ℤ) \ c) (by (have h := s1_2; rw [← Set.Finite.cast_ncard_eq (((Set.finite_Icc _ _).subset (fun _ h => h.1) : ((Set.Icc (1 : ℤ) m : Set ℤ) \ c : Set ℤ).Finite))]; exact_mod_cast h)))
+    have s1_3 : (Set.Icc (1 : ℤ) m : Set ℤ) \ c = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_zero (X := (Set.Icc (1 : ℤ) m : Set ℤ) \ c) (by (have hyp := s1_2; rw [← Set.Finite.cast_ncard_eq (((Set.finite_Icc _ _).subset (fun _ hyp => hyp.1) : ((Set.Icc (1 : ℤ) m : Set ℤ) \ c : Set ℤ).Finite))]; exact_mod_cast hyp)))
     -- 1.4. mun:nothing-left-outside Y := {1, …, m}, X := c, from 1.3
     have s1_4 : (Set.Icc (1 : ℤ) m : Set ℤ) ⊆ c := ((Parley.Items.Stdlib.Sets.mun_nothing_left_outside (X := c) (Y := (Set.Icc (1 : ℤ) m : Set ℤ)))).mpr s1_3
     -- 1.5. proof
@@ -100,14 +100,14 @@ lemma no_votes_for_b (m : ℤ) (hH1 : 0 < m) :
   -- 3. mun:set-builder-subset X := O, from D2, D3
   have s3 : {c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + 0) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + 0) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)} ⊆ O := by
     refine (show {c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + 0) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + 0) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)} ⊆ O ↔ {c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) m : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 m → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)} ⊆ O by simp only [add_zero]).mpr ?_
-    (have h := (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun c : Set ℤ => ∀ i : ℤ, i ∈ Finset.Icc 1 (m + 0) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ))) (X := O)); simp only [Int.cast_one, add_zero] at h ⊢; exact_mod_cast h)
+    (have hyp := (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun c : Set ℤ => ∀ i : ℤ, i ∈ Finset.Icc 1 (m + 0) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ))) (X := O)); simp only [Int.cast_one, add_zero] at hyp ⊢; exact_mod_cast hyp)
   -- 4. mun:subset-antisymmetric, from 2, 3
   have s4 : {c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + 0) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + 0) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)} = O := by exact (Parley.Items.Stdlib.Sets.mun_subset_antisymmetric (X := {c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + 0) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + 0) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)}) (Y := O) s3 s2)
   -- 5. mun:range-size n := m
   have s5 : ((Set.Icc (1 : ℤ) m : Set ℤ).ncard : ℤ) = m := by exact (Parley.Items.Stdlib.Counting.mun_range_size (n := m) (le_of_lt hH1))
   -- 6. calculation
   calc ({c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + 0) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + 0) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)}.ncard : ℤ) = (O.ncard : ℤ) := congrArg (fun t : Set (Set ℤ) => (t.ncard : ℤ)) s4
-    _ = (LeanBridges.Counting.choose m m : ℤ) := by exact (Parley.Proofs.Wiedijk.Combinations.Combinations.combinations (A := (Set.Icc (1 : ℤ) m : Set ℤ)) (n := m) (le_of_lt hH1) (k := m) (by (have h := congrArg Int.toNat (s5); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq ((Set.finite_of_ncard_ne_zero (fun h0 => by have h := s5; rw [h0] at h; exact ne_of_lt ((hH1 : 0 < m)) (by exact_mod_cast h)) : ((Set.Icc (1 : ℤ) m : Set ℤ) : Set ℤ).Finite)), h])))
+    _ = (LeanBridges.Counting.choose m m : ℤ) := by exact (Parley.Proofs.Wiedijk.Combinations.Combinations.combinations (A := (Set.Icc (1 : ℤ) m : Set ℤ)) (n := m) (le_of_lt hH1) (k := m) (by (have hyp := congrArg Int.toNat (s5); rw [Int.toNat_natCast] at hyp; rw [← Set.Finite.cast_ncard_eq ((Set.finite_of_ncard_ne_zero (fun h0 => by have hyp := s5; rw [h0] at hyp; exact ne_of_lt ((hH1 : 0 < m)) (by exact_mod_cast hyp)) : ((Set.Icc (1 : ℤ) m : Set ℤ) : Set ℤ).Finite)), hyp])))
     _ = 1 := by exact (Parley.Items.Stdlib.Counting.mun_binomial_all (n := m) (le_of_lt hH1))
 
 end Parley.Proofs.Wiedijk.Ballot.NoVotesForB

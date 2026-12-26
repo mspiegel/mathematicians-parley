@@ -6,6 +6,7 @@ use super::doc::bridges::BridgeModule;
 use super::doc::{
     Location, Rule, Source, Tactic, TacticArg, TacticRef, Term, TermKind, Way,
 };
+use crate::lean::names::HELD;
 
 /// A tactic of Lean's or Mathlib's, called with these.
 pub fn call(name: &'static str, args: Vec<TacticArg>) -> Tactic {
@@ -74,7 +75,7 @@ pub fn steps(steps: Vec<Tactic>) -> Tactic {
     Tactic::Group(Box::new(Tactic::Seq(steps)))
 }
 
-/// `(have h := t; …)`: a term's statement named h, then the tactics that
+/// `(have hyp := t; …)`: a term's statement named hyp, then the tactics that
 /// work on it, as one way of a `first`.
 pub fn on_h(term: &Term, rest: Vec<Tactic>) -> Tactic {
     let mut all = vec![name_h(term)];
@@ -82,8 +83,8 @@ pub fn on_h(term: &Term, rest: Vec<Tactic>) -> Tactic {
     steps(all)
 }
 
-/// `have h := t`. A term that is a tactic proof of its own is bracketed,
-/// `have h := (by simpa using t)`: the tactics after the `;` would be read
+/// `have hyp := t`. A term that is a tactic proof of its own is bracketed,
+/// `have hyp := (by simpa using t)`: the tactics after the `;` would be read
 /// into it.
 pub fn name_h(term: &Term) -> Tactic {
     let term = match &term.kind {
@@ -94,7 +95,7 @@ pub fn name_h(term: &Term) -> Tactic {
         _ => term.clone(),
     };
     Tactic::Name {
-        name: "h".to_string(),
+        name: HELD.to_string(),
         term,
     }
 }
@@ -111,9 +112,9 @@ pub fn rules(by: Vec<Term>) -> TacticArg {
     )
 }
 
-/// `at h ⊢`, or `at h`.
+/// `at hyp ⊢`, or `at hyp`.
 pub fn at_h(goal: bool) -> TacticArg {
-    let mut places = vec![Location::Hypothesis("h".to_string())];
+    let mut places = vec![Location::Hypothesis(HELD.to_string())];
     if goal {
         places.push(Location::Goal);
     }

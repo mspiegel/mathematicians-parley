@@ -48,14 +48,14 @@ theorem choose_four_two :
   -- 5. arithmetic
   have s5 : (4 - 2 : ℤ) = 2 := by norm_num
   -- 6. substitute 4 − 2 = 2 (line 5) into line 4
-  have s6 : (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = (LeanBridges.Counting.factorial (4 : ℤ) : ℚ) / ((LeanBridges.Counting.factorial (2 : ℤ) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)) := by (have h := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = (LeanBridges.Counting.factorial (4 : ℤ) : ℚ) / ((LeanBridges.Counting.factorial t : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)))) s5 s4; revert h; norm_num)
+  have s6 : (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = (LeanBridges.Counting.factorial (4 : ℤ) : ℚ) / ((LeanBridges.Counting.factorial (2 : ℤ) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)) := by (have hyp := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = (LeanBridges.Counting.factorial (4 : ℤ) : ℚ) / ((LeanBridges.Counting.factorial t : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)))) s5 s4; revert hyp; norm_num)
   -- 7. substitute 4! = 24 (line 1) into line 6
   have s7 : (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = 24 / ((LeanBridges.Counting.factorial (2 : ℤ) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)) := by
-    have e_w : (LeanBridges.Counting.factorial (4 : ℤ) : ℚ) = 24 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s1; push_cast at h ⊢; linear_combination h
+    have e_w : (LeanBridges.Counting.factorial (4 : ℤ) : ℚ) = 24 := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s1; push_cast at hyp ⊢; linear_combination hyp
     exact Eq.subst (motive := (fun t : ℚ => (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = t / ((LeanBridges.Counting.factorial (2 : ℤ) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)))) e_w s6
   -- 8. substitute 2! = 2 (line 2) into line 7
   have s8 : (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = 24 / (2 * 2) := by
-    have e_w : (LeanBridges.Counting.factorial (2 : ℤ) : ℚ) = 2 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s2; push_cast at h ⊢; linear_combination h
+    have e_w : (LeanBridges.Counting.factorial (2 : ℤ) : ℚ) = 2 := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s2; push_cast at hyp ⊢; linear_combination hyp
     exact Eq.subst (motive := (fun t : ℚ => (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = 24 / (t * t))) e_w s7
   -- 9. calculation
   qify

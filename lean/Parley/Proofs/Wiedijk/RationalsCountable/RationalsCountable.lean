@@ -97,7 +97,7 @@ theorem rationals_countable :
         -- 4.3.7. calculation
         calc Rat.num x = (1 - 2) * -Rat.num x := by ring1
           _ = (1 - 2) * abs (Rat.num x) := congrArg (fun t : ℤ => (1 - 2) * t) s4_3_6.symm
-          _ = (1 - 2 * s x) * abs (Rat.num x) := by (have h := (congrArg (fun t : ℤ => (1 - 2 * t) * abs (Rat.num x)) s4_3_4).symm; push_cast [mul_one] at h ⊢; exact_mod_cast h)
+          _ = (1 - 2 * s x) * abs (Rat.num x) := by (have hyp := (congrArg (fun t : ℤ => (1 - 2 * t) * abs (Rat.num x)) s4_3_4).symm; push_cast [mul_one] at hyp ⊢; exact_mod_cast hyp)
     -- 4.4. join 4.1, 4.3
     exact ⟨s4_1, s4_3⟩
   -- 5. membership, from D3
@@ -133,9 +133,9 @@ theorem rationals_countable :
     have r140_2 : 0 ≤ abs (Rat.num y) := by exact (Parley.Items.Stdlib.Numbers.mun_abs_integer (z := Rat.num y))
     have r140_3 : 0 ≤ (Rat.den x : ℤ) := le_of_lt s7_1a
     have r140_4 : 0 ≤ (Rat.den y : ℤ) := le_of_lt s7_2a
-    have s7_6a : abs (Rat.num x) = abs (Rat.num y) := by exact (Parley.Items.Stdlib.Divisibility.thm_prime_powers_unique_1 (a := abs (Rat.num x)) r140_1 (b := (Rat.den x : ℤ)) r140_3 (c := s x) s7_3.1 (a' := abs (Rat.num y)) r140_2 (b' := (Rat.den y : ℤ)) r140_4 (c' := s y) s7_4.1 (by (have h := s7_5; simp only [parley_zpow_toNat (n := abs (Rat.num x)) (h := r140_1), parley_zpow_toNat (n := (Rat.den x : ℤ)) (h := r140_3), parley_zpow_toNat (n := s x) (h := s7_3.1), parley_zpow_toNat (n := abs (Rat.num y)) (h := r140_2), parley_zpow_toNat (n := (Rat.den y : ℤ)) (h := r140_4), parley_zpow_toNat (n := s y) (h := s7_4.1)] at h ⊢; exact_mod_cast h)))
-    have s7_6b : (Rat.den x : ℤ) = (Rat.den y : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.thm_prime_powers_unique_2 (a := abs (Rat.num x)) r140_1 (b := (Rat.den x : ℤ)) r140_3 (c := s x) s7_3.1 (a' := abs (Rat.num y)) r140_2 (b' := (Rat.den y : ℤ)) r140_4 (c' := s y) s7_4.1 (by (have h := s7_5; simp only [parley_zpow_toNat (n := abs (Rat.num x)) (h := r140_1), parley_zpow_toNat (n := (Rat.den x : ℤ)) (h := r140_3), parley_zpow_toNat (n := s x) (h := s7_3.1), parley_zpow_toNat (n := abs (Rat.num y)) (h := r140_2), parley_zpow_toNat (n := (Rat.den y : ℤ)) (h := r140_4), parley_zpow_toNat (n := s y) (h := s7_4.1)] at h ⊢; exact_mod_cast h)))
-    have s7_6c : s x = s y := by exact (Parley.Items.Stdlib.Divisibility.thm_prime_powers_unique_3 (a := abs (Rat.num x)) r140_1 (b := (Rat.den x : ℤ)) r140_3 (c := s x) s7_3.1 (a' := abs (Rat.num y)) r140_2 (b' := (Rat.den y : ℤ)) r140_4 (c' := s y) s7_4.1 (by (have h := s7_5; simp only [parley_zpow_toNat (n := abs (Rat.num x)) (h := r140_1), parley_zpow_toNat (n := (Rat.den x : ℤ)) (h := r140_3), parley_zpow_toNat (n := s x) (h := s7_3.1), parley_zpow_toNat (n := abs (Rat.num y)) (h := r140_2), parley_zpow_toNat (n := (Rat.den y : ℤ)) (h := r140_4), parley_zpow_toNat (n := s y) (h := s7_4.1)] at h ⊢; exact_mod_cast h)))
+    have s7_6a : abs (Rat.num x) = abs (Rat.num y) := by exact (Parley.Items.Stdlib.Divisibility.thm_prime_powers_unique_1 (a := abs (Rat.num x)) r140_1 (b := (Rat.den x : ℤ)) r140_3 (c := s x) s7_3.1 (a' := abs (Rat.num y)) r140_2 (b' := (Rat.den y : ℤ)) r140_4 (c' := s y) s7_4.1 (by (have hyp := s7_5; simp only [parley_zpow_toNat (n := abs (Rat.num x)) (h := r140_1), parley_zpow_toNat (n := (Rat.den x : ℤ)) (h := r140_3), parley_zpow_toNat (n := s x) (h := s7_3.1), parley_zpow_toNat (n := abs (Rat.num y)) (h := r140_2), parley_zpow_toNat (n := (Rat.den y : ℤ)) (h := r140_4), parley_zpow_toNat (n := s y) (h := s7_4.1)] at hyp ⊢; exact_mod_cast hyp)))
+    have s7_6b : (Rat.den x : ℤ) = (Rat.den y : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.thm_prime_powers_unique_2 (a := abs (Rat.num x)) r140_1 (b := (Rat.den x : ℤ)) r140_3 (c := s x) s7_3.1 (a' := abs (Rat.num y)) r140_2 (b' := (Rat.den y : ℤ)) r140_4 (c' := s y) s7_4.1 (by (have hyp := s7_5; simp only [parley_zpow_toNat (n := abs (Rat.num x)) (h := r140_1), parley_zpow_toNat (n := (Rat.den x : ℤ)) (h := r140_3), parley_zpow_toNat (n := s x) (h := s7_3.1), parley_zpow_toNat (n := abs (Rat.num y)) (h := r140_2), parley_zpow_toNat (n := (Rat.den y : ℤ)) (h := r140_4), parley_zpow_toNat (n := s y) (h := s7_4.1)] at hyp ⊢; exact_mod_cast hyp)))
+    have s7_6c : s x = s y := by exact (Parley.Items.Stdlib.Divisibility.thm_prime_powers_unique_3 (a := abs (Rat.num x)) r140_1 (b := (Rat.den x : ℤ)) r140_3 (c := s x) s7_3.1 (a' := abs (Rat.num y)) r140_2 (b' := (Rat.den y : ℤ)) r140_4 (c' := s y) s7_4.1 (by (have hyp := s7_5; simp only [parley_zpow_toNat (n := abs (Rat.num x)) (h := r140_1), parley_zpow_toNat (n := (Rat.den x : ℤ)) (h := r140_3), parley_zpow_toNat (n := s x) (h := s7_3.1), parley_zpow_toNat (n := abs (Rat.num y)) (h := r140_2), parley_zpow_toNat (n := (Rat.den y : ℤ)) (h := r140_4), parley_zpow_toNat (n := s y) (h := s7_4.1)] at hyp ⊢; exact_mod_cast hyp)))
     -- 7.7. calculation
     have s7_7 : Rat.num x = Rat.num y := by
       calc Rat.num x = (1 - 2 * s x) * abs (Rat.num x) := s7_3.2
@@ -147,10 +147,10 @@ theorem rationals_countable :
     have r155_2 : 0 < (Rat.den y : ℤ) := by exact s7_2a
     calc x = (Rat.num x : ℚ) / (Rat.den x : ℚ) := s7_1b
       _ = (Rat.num y : ℚ) / (Rat.den x : ℚ) := by
-          have e_w : (Rat.num x : ℚ) = (Rat.num y : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s7_7; push_cast at h ⊢; linear_combination h
+          have e_w : (Rat.num x : ℚ) = (Rat.num y : ℚ) := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s7_7; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun t : ℚ => t / (Rat.den x : ℚ)) e_w
       _ = (Rat.num y : ℚ) / (Rat.den y : ℚ) := by
-          have e_w : (Rat.den x : ℚ) = (Rat.den y : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s7_6b; push_cast at h ⊢; linear_combination h
+          have e_w : (Rat.den x : ℚ) = (Rat.den y : ℚ) := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s7_6b; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun t : ℚ => (Rat.num y : ℚ) / t) e_w
       _ = y := s7_2b.symm
   -- 8. def:one-to-one, from 6, 7

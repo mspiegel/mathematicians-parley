@@ -48,7 +48,7 @@ theorem factorial_plus_one (M : ℤ) (hH1 : 0 ≤ M) (N : ℤ) (hH2 : 0 < N) (hH
   -- 5. algebra
   have s5 : (LeanBridges.Counting.factorial M : ℚ) + 1 = (N : ℚ) * (((LeanBridges.Counting.factorial M : ℚ) + 1) / (N : ℚ)) := by have hz1 : (N : ℚ) ≠ 0 := (by positivity); field
   -- 6. exhibit, from S, 5
-  have s6 : ∃ k : ℤ, (LeanBridges.Counting.factorial M : ℤ) + 1 = N * k := ⟨Classical.choose hS, by have := Classical.choose_spec hS; exact by (have h := s5; rw [← Classical.choose_spec hS] at h; exact_mod_cast h)⟩
+  have s6 : ∃ k : ℤ, (LeanBridges.Counting.factorial M : ℤ) + 1 = N * k := ⟨Classical.choose hS, by have := Classical.choose_spec hS; exact by (have hyp := s5; rw [← Classical.choose_spec hS] at hyp; exact_mod_cast hyp)⟩
   -- 7. def:divides d := N, n := M! + 1, from 6
   have s7 : N ∣ (LeanBridges.Counting.factorial M : ℤ) + 1 := ((Parley.Items.Stdlib.Divisibility.def_divides (d := N) (n := (LeanBridges.Counting.factorial M : ℤ) + 1))).mpr s6
   -- 8. mun:divides-difference d := N, a := M! + 1, b := M!, from 4, 7
@@ -56,7 +56,7 @@ theorem factorial_plus_one (M : ℤ) (hH1 : 0 ≤ M) (N : ℤ) (hH2 : 0 < N) (hH
   -- 9. substitute
   have s9 : N ∣ (1 : ℤ) := by
     have c1 : (LeanBridges.Counting.factorial M : ℤ) + 1 - (LeanBridges.Counting.factorial M : ℤ) = 1 := by ring1
-    have row1 : N ∣ (1 : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => N ∣ t)) c1 s8; push_cast at h ⊢; exact_mod_cast h)
+    have row1 : N ∣ (1 : ℤ) := by (have hyp := Eq.subst (motive := (fun t : ℤ => N ∣ t)) c1 s8; push_cast at hyp ⊢; exact_mod_cast hyp)
     exact row1
   -- 10. mun:divides-one d := N, from 9
   have s10 : N = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_one (d := N) hH2 s9)

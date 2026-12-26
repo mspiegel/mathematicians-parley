@@ -116,7 +116,7 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
       have hK2_bounds := Finset.mem_Icc.mp hK2
       -- 5.5.1. mun:mod-less
       have r343_1 : 0 < p - 2 := by exact s5_3
-      have s5_5_1 : LeanBridges.Divisibility.mod ((a : ℝ) ^ (p - 2)) (p : ℝ) < (p : ℝ) := by rw [← (by have h := congrArg (fun x => ((x : ℚ) : ℝ)) (show (((a ^ (p - 2).toNat) : ℤ) : ℚ) = (a : ℚ) ^ (p - 2) by have whole1 : ((a : ℚ) : ℚ) ^ (p - 2).toNat = (a : ℚ) ^ (p - 2) := (by rw [← zpow_natCast, Int.toNat_of_nonneg (le_of_lt r343_1)]); exact by (push_cast; simp only [whole1])); push_cast at h ⊢; exact h : ((((a ^ (p - 2).toNat)) : ℤ) : ℝ) = (a : ℝ) ^ (p - 2))]; rw [LeanBridges.Divisibility.mod_intCast _ _ (by omega)]; (exact_mod_cast (Parley.Items.Stdlib.Divisibility.mun_mod_less (a := (((a ^ (p - 2).toNat)))) (b := p) hH1))
+      have s5_5_1 : LeanBridges.Divisibility.mod ((a : ℝ) ^ (p - 2)) (p : ℝ) < (p : ℝ) := by rw [← (by have hyp := congrArg (fun x => ((x : ℚ) : ℝ)) (show (((a ^ (p - 2).toNat) : ℤ) : ℚ) = (a : ℚ) ^ (p - 2) by have whole1 : ((a : ℚ) : ℚ) ^ (p - 2).toNat = (a : ℚ) ^ (p - 2) := (by rw [← zpow_natCast, Int.toNat_of_nonneg (le_of_lt r343_1)]); exact by (push_cast; simp only [whole1])); push_cast at hyp ⊢; exact hyp : ((((a ^ (p - 2).toNat)) : ℤ) : ℝ) = (a : ℝ) ^ (p - 2))]; rw [LeanBridges.Divisibility.mod_intCast _ _ (by omega)]; (exact_mod_cast (Parley.Items.Stdlib.Divisibility.mun_mod_less (a := (((a ^ (p - 2).toNat)))) (b := p) hH1))
       -- 5.5.2. mun:range-from-bounds, from 5.5.1
       have r347_1 : 0 < p - 2 := by exact s5_3
       have s5_5_2 : ∃ m : ℤ, (m : ℝ) = LeanBridges.Divisibility.mod ((a : ℝ) ^ (p - 2)) (p : ℝ) ∧ m ∈ Finset.Icc (0 : ℤ) (p - 1) := by rw [← (show ((((a ^ (p - 2).toNat) % p) : ℤ) : ℝ) = LeanBridges.Divisibility.mod ((a : ℝ) ^ (p - 2)) (p : ℝ) by have whole1 : ((a : ℝ) : ℝ) ^ (p - 2).toNat = (a : ℝ) ^ (p - 2) := (by rw [← zpow_natCast, Int.toNat_of_nonneg (le_of_lt r347_1)]); exact by (rw [← LeanBridges.Divisibility.mod_intCast _ _ (by omega)]; (push_cast; simp only [whole1])))]; rw [← (show ((((a ^ (p - 2).toNat) % p) : ℤ) : ℝ) = LeanBridges.Divisibility.mod ((a : ℝ) ^ (p - 2)) (p : ℝ) by have whole1 : ((a : ℝ) : ℝ) ^ (p - 2).toNat = (a : ℝ) ^ (p - 2) := (by rw [← zpow_natCast, Int.toNat_of_nonneg (le_of_lt r347_1)]); exact by (rw [← LeanBridges.Divisibility.mod_intCast _ _ (by omega)]; (push_cast; simp only [whole1])))] at s5_5_1; norm_cast at s5_5_1; (exact ⟨_, rfl, (Parley.Items.Stdlib.Sums.mun_range_from_bounds (m := p) hH1 (x := ((((a ^ (p - 2).toNat) % p)))) (Int.emod_nonneg _ (ne_of_gt (hH1))) (by exact_mod_cast s5_5_1))⟩)
@@ -131,8 +131,8 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
       have hK3_bounds := Finset.mem_Icc.mp hK3
       -- 5.6.1. membership, from 5.5
       exact ⟨Classical.choose (s5_5 a hK3), (Classical.choose_spec (s5_5 a hK3)).1⟩
-    obtain ⟨f, s5_6_eq⟩ : ∃ f' : ℤ → ℤ, ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → (f' a : ℝ) = f a := ⟨fun a => if h : a ∈ Finset.Icc 2 (p - 2) then (s5_6 a h).choose else 0, fun a h => by simp only [h, ↓reduceDIte]; exact (s5_6 a h).choose_spec⟩
-    have hD1_f : ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → (f a : ℝ) = LeanBridges.Divisibility.mod ((a : ℝ) ^ (p - 2)) (p : ℝ) := fun a h => (s5_6_eq a h).trans (by simp only [hD1])
+    obtain ⟨f, s5_6_eq⟩ : ∃ f' : ℤ → ℤ, ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → (f' a : ℝ) = f a := ⟨fun a => if hyp : a ∈ Finset.Icc 2 (p - 2) then (s5_6 a hyp).choose else 0, fun a hyp => by simp only [hyp, ↓reduceDIte]; exact (s5_6 a hyp).choose_spec⟩
+    have hD1_f : ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → (f a : ℝ) = LeanBridges.Divisibility.mod ((a : ℝ) ^ (p - 2)) (p : ℝ) := fun a hyp => (s5_6_eq a hyp).trans (by simp only [hD1])
     -- 5.7. proof
     have s5_7 : ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → a * f a ≡ (1 : ℤ) [ZMOD p] := by
       intro a hK4
@@ -148,17 +148,17 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
         exact (by
           have c1 : (Nat.totient p.toNat : ℤ) = p - 1 := by exact (Parley.Items.Stdlib.Divisibility.thm_phi_prime (p := p) hH1 hH2)
           have row1 : (a ^ (p - 1).toNat) ≡ (1 : ℤ) [ZMOD p] := by
-            have e_nat : Nat.totient p.toNat = (p - 1).toNat := by (have h := c1; omega)
-            (have h := Eq.subst (motive := (fun t : ℕ => a ^ t ≡ (1 : ℤ) [ZMOD p])) e_nat s5_7_1; push_cast at h ⊢; exact_mod_cast h)
+            have e_nat : Nat.totient p.toNat = (p - 1).toNat := by (have hyp := c1; omega)
+            (have hyp := Eq.subst (motive := (fun t : ℕ => a ^ t ≡ (1 : ℤ) [ZMOD p])) e_nat s5_7_1; push_cast at hyp ⊢; exact_mod_cast hyp)
           exact row1)
       -- 5.7.3. mun:exponent-step m := p − 2, from 5.3
-      have s5_7_3 : (a : ℚ) ^ (p - 2 + 1) = (a : ℚ) ^ (p - 2) * (a : ℚ) := by (have h := (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (a : ℚ)) (m := p - 2) (le_of_lt s5_3)); simp only [parley_zpow_toNat (n := p - 2 + 1) (h := add_nonneg (le_of_lt s5_3) (by norm_num)), parley_zpow_toNat (n := p - 2) (h := le_of_lt s5_3)] at h ⊢; exact_mod_cast h)
+      have s5_7_3 : (a : ℚ) ^ (p - 2 + 1) = (a : ℚ) ^ (p - 2) * (a : ℚ) := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (a : ℚ)) (m := p - 2) (le_of_lt s5_3)); simp only [parley_zpow_toNat (n := p - 2 + 1) (h := add_nonneg (le_of_lt s5_3) (by norm_num)), parley_zpow_toNat (n := p - 2) (h := le_of_lt s5_3)] at hyp ⊢; exact_mod_cast hyp)
       -- 5.7.4. substitute
       have r383_1 : 0 < p - 2 := by exact s5_3
       have r383_2 : 0 ≤ p - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := p) hH1)
       have s5_7_4 : (a : ℚ) ^ (p - 1) = (a : ℚ) ^ (p - 2) * (a : ℚ) := by
         have c1 : p - 2 + 1 = p - 1 := by ring1
-        have row1 : (a : ℚ) ^ (p - 1) = (a : ℚ) ^ (p - 2) * (a : ℚ) := by (have h := Eq.subst (motive := (fun t : ℤ => (a : ℚ) ^ t = (a : ℚ) ^ (p - 2) * (a : ℚ))) c1 s5_7_3; push_cast at h ⊢; exact_mod_cast h)
+        have row1 : (a : ℚ) ^ (p - 1) = (a : ℚ) ^ (p - 2) * (a : ℚ) := by (have hyp := Eq.subst (motive := (fun t : ℤ => (a : ℚ) ^ t = (a : ℚ) ^ (p - 2) * (a : ℚ))) c1 s5_7_3; push_cast at hyp ⊢; exact_mod_cast hyp)
         exact row1
       -- 5.7.5. mun:mod-congruent x := aᵖ⁻², n := p
       have r390_1 : 0 < p - 2 := by exact s5_3
@@ -174,7 +174,7 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
       have s5_7_7 : ∃ m : ℤ, (m : ℚ) = (a : ℚ) ^ (p - 2) ∧ m ≡ f a [ZMOD p] := by
         have whole1 : ((a : ℚ) : ℚ) ^ (p - 2).toNat = (a : ℚ) ^ (p - 2) := by rw [← zpow_natCast, Int.toNat_of_nonneg (le_of_lt r398_1)]
         have s5_7_5 := parley_witness_at s5_7_5 (a ^ (p - 2).toNat) (by (push_cast; simp only [whole1]))
-        rw [← (by have h := congrArg (fun x => ((x : ℚ) : ℝ)) whole1; push_cast at h ⊢; exact h : ((a ^ (p - 2).toNat : ℤ) : ℝ) = (a : ℝ) ^ (p - 2))] at s5_7_6
+        rw [← (by have hyp := congrArg (fun x => ((x : ℚ) : ℝ)) whole1; push_cast at hyp ⊢; exact hyp : ((a ^ (p - 2).toNat : ℤ) : ℝ) = (a : ℝ) ^ (p - 2))] at s5_7_6
         rw [LeanBridges.Divisibility.mod_intCast _ _ (by omega)] at s5_7_6
         norm_cast at s5_7_6
         refine ⟨(a ^ (p - 2).toNat), by (push_cast; simp only [whole1]), ?_⟩
@@ -235,7 +235,7 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
       have hK7_bounds := Finset.mem_Icc.mp hK7
       -- 5.13.1. mun:in-subset, from K7, 5.12
       have s5_13_1 : a ∈ Finset.Icc (0 : ℤ) (p - 1) := by
-        have hI : a ∈ Finset.Icc (0 : ℤ) (p - 1) := by (have h := ((Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Icc (2 : ℤ) (p - 2) : Set ℤ)) (Y := (Set.Icc (0 : ℤ) (p - 1) : Set ℤ)) (u := a) s5_12 (by simpa only [Finset.mem_Icc, Set.mem_Icc] using hK7))); simp only [Finset.mem_Icc]; exact h)
+        have hI : a ∈ Finset.Icc (0 : ℤ) (p - 1) := by (have hyp := ((Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Icc (2 : ℤ) (p - 2) : Set ℤ)) (Y := (Set.Icc (0 : ℤ) (p - 1) : Set ℤ)) (u := a) s5_12 (by simpa only [Finset.mem_Icc, Set.mem_Icc] using hK7))); simp only [Finset.mem_Icc]; exact hyp)
         exact hI
       -- 5.13.2. contradiction
       have s5_13_2 : f a ≠ 0 := by
@@ -245,7 +245,7 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
         -- 5.13.2.2. substitute
         have s5_13_2_2 : (0 : ℤ) ≡ (1 : ℤ) [ZMOD p] := by
           have c1 : a * 0 = 0 := by ring1
-          have row1 : (0 : ℤ) ≡ (1 : ℤ) [ZMOD p] := by (have h := Eq.subst (motive := (fun t : ℤ => t ≡ (1 : ℤ) [ZMOD p])) c1 s5_13_2_1; push_cast at h ⊢; exact_mod_cast h)
+          have row1 : (0 : ℤ) ≡ (1 : ℤ) [ZMOD p] := by (have hyp := Eq.subst (motive := (fun t : ℤ => t ≡ (1 : ℤ) [ZMOD p])) c1 s5_13_2_1; push_cast at hyp ⊢; exact_mod_cast hyp)
           exact row1
         -- 5.13.2.3. mun:congruent-in-range, from 5.10, 5.11, 5.13.2.2
         have s5_13_2_3 : (0 : ℤ) = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_congruent_in_range (n := p) hH1 (x := (0 : ℤ)) s5_10 (y := (1 : ℤ)) s5_11 s5_13_2_2)
@@ -254,7 +254,7 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
       have s5_13_3 : f a ≠ 1 := by
         intro hS2
         -- 5.13.3.1. substitute f(a) = 1 (S2) into line 5.7
-        have s5_13_3_1 : a ≡ (1 : ℤ) [ZMOD p] := by (have h := Eq.subst (motive := (fun t : ℤ => a * t ≡ (1 : ℤ) [ZMOD p])) hS2 (s5_7 a hK7); push_cast [mul_one] at h ⊢; exact_mod_cast h)
+        have s5_13_3_1 : a ≡ (1 : ℤ) [ZMOD p] := by (have hyp := Eq.subst (motive := (fun t : ℤ => a * t ≡ (1 : ℤ) [ZMOD p])) hS2 (s5_7 a hK7); push_cast [mul_one] at hyp ⊢; exact_mod_cast hyp)
         -- 5.13.3.2. mun:congruent-in-range, from 5.11, 5.13.1, 5.13.3.1
         have s5_13_3_2 : a = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_congruent_in_range (n := p) hH1 (x := a) s5_13_1 (y := (1 : ℤ)) s5_11 s5_13_3_1)
         -- 5.13.3.3. inequalities
@@ -283,7 +283,7 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
         have s5_13_4_6 : ¬ p ∣ a + 1 := by exact (s5_9 a hK7)
         exact s5_13_4_6 s5_13_4_5
       -- 5.13.5. inequalities, from 5.5, 5.13.2
-      have s5_13_5 : 0 < f a := Or.elim (Ne.lt_or_gt s5_13_2) (fun h1 => by linarith only [(Finset.mem_Icc.mp ((show ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → f a ∈ Finset.Icc (0 : ℤ) (p - 1) by have h := s5_5; simp +contextual only [← s5_6_eq, Int.cast_inj, exists_eq_left] at h; exact_mod_cast h) a hK7)).1, h1]) (fun h1 => by linarith only [(Finset.mem_Icc.mp ((show ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → f a ∈ Finset.Icc (0 : ℤ) (p - 1) by have h := s5_5; simp +contextual only [← s5_6_eq, Int.cast_inj, exists_eq_left] at h; exact_mod_cast h) a hK7)).1, h1])
+      have s5_13_5 : 0 < f a := Or.elim (Ne.lt_or_gt s5_13_2) (fun h1 => by linarith only [(Finset.mem_Icc.mp ((show ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → f a ∈ Finset.Icc (0 : ℤ) (p - 1) by have hyp := s5_5; simp +contextual only [← s5_6_eq, Int.cast_inj, exists_eq_left] at hyp; exact_mod_cast hyp) a hK7)).1, h1]) (fun h1 => by linarith only [(Finset.mem_Icc.mp ((show ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → f a ∈ Finset.Icc (0 : ℤ) (p - 1) by have hyp := s5_5; simp +contextual only [← s5_6_eq, Int.cast_inj, exists_eq_left] at hyp; exact_mod_cast hyp) a hK7)).1, h1])
       -- 5.13.6. mun:pos-int-nat m := f(a), from 5.6, 5.13.5
       have s5_13_6 : 0 < f a := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := f a) s5_13_5)
       -- 5.13.7. inequalities, from 5.13.3, 5.13.6
@@ -295,7 +295,7 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
         have e_arith : (1 + 1 : ℤ) = 2 := by norm_num
         exact Eq.subst (motive := (fun t : ℤ => t ≤ f a)) e_arith s5_13_8
       -- 5.13.10. inequalities, from 5.5, 5.13.4
-      have s5_13_10 : f a < p - 1 := Or.elim (Ne.lt_or_gt s5_13_4) (fun h1 => by linarith only [(Finset.mem_Icc.mp ((show ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → f a ∈ Finset.Icc (0 : ℤ) (p - 1) by have h := s5_5; simp +contextual only [← s5_6_eq, Int.cast_inj, exists_eq_left] at h; exact_mod_cast h) a hK7)).2, h1]) (fun h1 => by linarith only [(Finset.mem_Icc.mp ((show ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → f a ∈ Finset.Icc (0 : ℤ) (p - 1) by have h := s5_5; simp +contextual only [← s5_6_eq, Int.cast_inj, exists_eq_left] at h; exact_mod_cast h) a hK7)).2, h1])
+      have s5_13_10 : f a < p - 1 := Or.elim (Ne.lt_or_gt s5_13_4) (fun h1 => by linarith only [(Finset.mem_Icc.mp ((show ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → f a ∈ Finset.Icc (0 : ℤ) (p - 1) by have hyp := s5_5; simp +contextual only [← s5_6_eq, Int.cast_inj, exists_eq_left] at hyp; exact_mod_cast hyp) a hK7)).2, h1]) (fun h1 => by linarith only [(Finset.mem_Icc.mp ((show ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → f a ∈ Finset.Icc (0 : ℤ) (p - 1) by have hyp := s5_5; simp +contextual only [← s5_6_eq, Int.cast_inj, exists_eq_left] at hyp; exact_mod_cast hyp) a hK7)).2, h1])
       -- 5.13.11. mun:integer-step m := f(a), n := p − 1, from 5.6, 5.13.10
       have s5_13_11 : f a + 1 ≤ p - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_integer_step (m := f a) (n := p - 1) s5_13_10)
       -- 5.13.12. inequalities
@@ -328,7 +328,7 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
       intro a hK9
       have hK9_bounds := Finset.mem_Icc.mp hK9
       -- 5.15.1. instantiate a := f(a) in line 5.5, from 5.13
-      have s5_15_1 : f (f a) ∈ Finset.Icc (0 : ℤ) (p - 1) := by exact ((show ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → f a ∈ Finset.Icc (0 : ℤ) (p - 1) by have h := s5_5; simp +contextual only [← s5_6_eq, Int.cast_inj, exists_eq_left] at h; exact_mod_cast h) (f a) (s5_13 a hK9))
+      have s5_15_1 : f (f a) ∈ Finset.Icc (0 : ℤ) (p - 1) := by exact ((show ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → f a ∈ Finset.Icc (0 : ℤ) (p - 1) by have hyp := s5_5; simp +contextual only [← s5_6_eq, Int.cast_inj, exists_eq_left] at hyp; exact_mod_cast hyp) (f a) (s5_13 a hK9))
       -- 5.15.2. membership, from 5.15.1
       have r587_1 : f a ∈ Finset.Icc (2 : ℤ) (p - 2) := by exact (s5_13 a hK9)
       -- 5.15.3. algebra, from 5.15.2
@@ -346,7 +346,7 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
       have s5_15_6 : f (f a) ≡ a [ZMOD p] := by exact (Parley.Items.Stdlib.Divisibility.thm_congruent_cancel (x := f (f a)) (y := a) (c := f a) (n := p) hH1 s5_15_4 s5_15_5)
       -- 5.15.7. mun:in-subset, from K9, 5.12
       have s5_15_7 : a ∈ Finset.Icc (0 : ℤ) (p - 1) := by
-        have hI : a ∈ Finset.Icc (0 : ℤ) (p - 1) := by (have h := ((Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Icc (2 : ℤ) (p - 2) : Set ℤ)) (Y := (Set.Icc (0 : ℤ) (p - 1) : Set ℤ)) (u := a) s5_12 (by simpa only [Finset.mem_Icc, Set.mem_Icc] using hK9))); simp only [Finset.mem_Icc]; exact h)
+        have hI : a ∈ Finset.Icc (0 : ℤ) (p - 1) := by (have hyp := ((Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Icc (2 : ℤ) (p - 2) : Set ℤ)) (Y := (Set.Icc (0 : ℤ) (p - 1) : Set ℤ)) (u := a) s5_12 (by simpa only [Finset.mem_Icc, Set.mem_Icc] using hK9))); simp only [Finset.mem_Icc]; exact hyp)
         exact hI
       -- 5.15.8. mun:congruent-in-range, from 5.15.1, 5.15.6, 5.15.7
       have r613_1 : f a ∈ Finset.Icc (2 : ℤ) (p - 2) := by exact (s5_13 a hK9)
@@ -360,7 +360,7 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
     -- 5.19. lem:paired-product, from 5.7, 5.14, 5.15, 5.17, 5.18
     have r627_1 : Set.MapsTo f (Set.Icc (2 : ℤ) (p - 2) : Set ℤ) (Set.Icc (2 : ℤ) (p - 2) : Set ℤ) := by exact s5_16
     have s5_19 : (∏ a ∈ Finset.Icc (2 : ℤ) (p - 2), (a : ℤ)) ≡ (1 : ℤ) [ZMOD p] := by
-      have hI : (∏ x ∈ Finset.Icc (2 : ℤ) (p - 2), (x : ℤ)) ≡ (1 : ℤ) [ZMOD p] := by (have h := ((Parley.Proofs.Wiedijk.Wilson.PairedProduct.paired_product (X := (Set.Icc (2 : ℤ) (p - 2) : Set ℤ)) s5_18 s5_17 (n := p) hH1 (f := f) r627_1 (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5_15) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5_14) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5_7))); simp only [LeanBridges.Sums.finprod_Icc] at h; exact h)
+      have hI : (∏ x ∈ Finset.Icc (2 : ℤ) (p - 2), (x : ℤ)) ≡ (1 : ℤ) [ZMOD p] := by (have hyp := ((Parley.Proofs.Wiedijk.Wilson.PairedProduct.paired_product (X := (Set.Icc (2 : ℤ) (p - 2) : Set ℤ)) s5_18 s5_17 (n := p) hH1 (f := f) r627_1 (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5_15) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5_14) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5_7))); simp only [LeanBridges.Sums.finprod_Icc] at hyp; exact hyp)
       exact hI
     -- 5.20. mun:nat-minus-one n := p
     have s5_20 : 0 ≤ p - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := p) hH1)
@@ -381,7 +381,7 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
     -- 5.26. substitute 1 + 1 = 2 (arithmetic) into line 5.24
     have s5_26 : (∏ k ∈ Finset.Icc (1 : ℤ) (p - 2), (k : ℤ)) = (∏ k ∈ Finset.Icc (2 : ℤ) (p - 2), (k : ℤ)) := by
       have e_arith : (1 + 1 : ℤ) = 2 := by norm_num
-      (have h := Eq.subst (motive := (fun t : ℤ => (∏ k ∈ Finset.Icc (1 : ℤ) (p - 2), (k : ℤ)) = 1 * (∏ k ∈ Finset.Icc t (p - 2), (k : ℤ)))) e_arith s5_24; push_cast [one_mul] at h ⊢; exact_mod_cast h)
+      (have hyp := Eq.subst (motive := (fun t : ℤ => (∏ k ∈ Finset.Icc (1 : ℤ) (p - 2), (k : ℤ)) = 1 * (∏ k ∈ Finset.Icc t (p - 2), (k : ℤ)))) e_arith s5_24; push_cast [one_mul] at hyp ⊢; exact_mod_cast hyp)
     -- 5.27. substitute ∏(k = 1 to p − 2) k = ∏(k = 2 to p − 2) k (line 5.26)
     have s5_27 : (∏ k ∈ Finset.Icc (1 : ℤ) (p - 2), (k : ℤ)) * (p - 1) = (∏ k ∈ Finset.Icc (2 : ℤ) (p - 2), (k : ℤ)) * (p - 1) := congrArg (fun t : ℤ => t * (p - 1)) s5_26
     -- 5.28. thm:congruent-times b := 1, c := p − 1, from 5.19, 5.25

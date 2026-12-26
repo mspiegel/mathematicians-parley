@@ -114,7 +114,7 @@ theorem coprime_square_part (s : ℤ) (hH1 : 0 < s) (t : ℤ) (hH2 : 0 < t) (w :
   have s22 : (Int.gcd s w : ℤ) ^ 2 ∣ s := by
     have c1 : (Int.gcd (s * s) (s * t) : ℤ) = s * (Int.gcd s t : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_gcd_scaled (c := s) (le_of_lt hH1) (a := s) (b := t))
     have row1 : (Int.gcd s w : ℤ) ^ 2 ∣ s * (Int.gcd s t : ℤ) := Eq.subst (motive := (fun u : ℤ => (Int.gcd s w : ℤ) ^ 2 ∣ u)) c1 s21
-    have c2 : s * (Int.gcd s t : ℤ) = s := by (have h := congrArg (fun u : ℤ => s * u) hH4; push_cast [mul_one] at h ⊢; exact_mod_cast h)
+    have c2 : s * (Int.gcd s t : ℤ) = s := by (have hyp := congrArg (fun u : ℤ => s * u) hH4; push_cast [mul_one] at hyp ⊢; exact_mod_cast hyp)
     have row2 : (Int.gcd s w : ℤ) ^ 2 ∣ s := Eq.subst (motive := (fun u : ℤ => (Int.gcd s w : ℤ) ^ 2 ∣ u)) c2 row1
     exact row2
   -- 23. mun:divides-le e := s, m := gcd(s, w)², from 16

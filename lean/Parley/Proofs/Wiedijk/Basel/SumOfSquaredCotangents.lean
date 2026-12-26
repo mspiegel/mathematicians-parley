@@ -164,7 +164,7 @@ lemma sum_of_squared_cotangents (m : ℤ) (hH1 : 0 < m) (hH2 : ∀ k : ℤ, k �
     -- 8.7. substitute r(k) = (cos(x(k))/sin(x(k)))² (line 8.3) into line 8.6
     have s8_7 : (∑ j ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (-1) ^ j.toNat * r k ^ (m - j) : ℝ)) = 0 := Eq.subst (motive := (fun t : ℝ => (∑ j ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (-1) ^ j.toNat * t ^ (m - j) : ℝ)) = 0)) s8_3.symm s8_6
     -- 8.8. restate D3, 8.7
-    (have h := s8_7; simp only [hD3] at h ⊢; push_cast at h ⊢; exact h)
+    (have hyp := s8_7; simp only [hD3] at hyp ⊢; push_cast at hyp ⊢; exact hyp)
   -- 9. thm:sum-of-roots, from 7, 8
   have s9 : (a 0 : ℝ) * (∑ k ∈ Finset.Icc (1 : ℤ) m, (r k : ℝ)) = -(a 1 : ℝ) := by exact (Parley.Stdlib.Polynomials.SumOfRoots.sum_of_roots (m := m) hH1 (a := (fun x : ℤ => ((a (x : ℤ) : ℤ) : ℝ))) (r := r) s7 s8)
   -- 10. mun:binomial-one n := 2m + 1
@@ -179,7 +179,7 @@ lemma sum_of_squared_cotangents (m : ℤ) (hH1 : 0 < m) (hH2 : ∀ k : ℤ, k �
   have s12 : (LeanBridges.Counting.choose (2 * m) (2 : ℤ) : ℤ) = m * (2 * m - 1) := by
     qify
     calc (LeanBridges.Counting.choose (2 * m) (2 : ℤ) : ℚ) = 2 * (m : ℚ) * (2 * (m : ℚ) - 1) / 2 := by
-          have hI : (LeanBridges.Counting.choose (2 * m) (2 : ℤ) : ℚ) = 2 * (m : ℚ) * (2 * (m : ℚ) - 1) / 2 := by (have h := ((Parley.Items.Stdlib.Counting.mun_binomial_two (n := 2 * m) (mul_nonneg (by norm_num) (le_of_lt hH1)))); push_cast at h ⊢; exact h)
+          have hI : (LeanBridges.Counting.choose (2 * m) (2 : ℤ) : ℚ) = 2 * (m : ℚ) * (2 * (m : ℚ) - 1) / 2 := by (have hyp := ((Parley.Items.Stdlib.Counting.mun_binomial_two (n := 2 * m) (mul_nonneg (by norm_num) (le_of_lt hH1)))); push_cast at hyp ⊢; exact hyp)
           exact hI
       _ = (m : ℚ) * (2 * (m : ℚ) - 1) := by ring1
   -- 13. inequalities
@@ -188,7 +188,7 @@ lemma sum_of_squared_cotangents (m : ℤ) (hH1 : 0 < m) (hH2 : ∀ k : ℤ, k �
   have s14 : (2 : ℤ) ∈ Finset.Icc (0 : ℤ) (2 * m) := ((Parley.Items.Stdlib.Sums.def_range0 (k := (2 : ℤ)) (n := 2 * m) (mul_nonneg (by norm_num) (le_of_lt hH1)))).mpr ⟨by norm_num, s13⟩
   -- 15. thm:absorption n := 2m, k := 2, from 14
   have s15 : (LeanBridges.Counting.choose (2 * m + 1) (2 + 1 : ℤ) : ℚ) = (LeanBridges.Counting.choose (2 * m) (2 : ℤ) : ℚ) * ((2 * (m : ℚ) + 1) / (2 + 1)) := by
-    have hI : (LeanBridges.Counting.choose (2 * m + 1) (2 + 1 : ℤ) : ℚ) = (LeanBridges.Counting.choose (2 * m) (2 : ℤ) : ℚ) * ((2 * (m : ℚ) + 1) / (2 + 1)) := by (have h := ((Parley.Items.Stdlib.Counting.thm_absorption (n := 2 * m) (mul_nonneg (by norm_num) (le_of_lt hH1)) (k := (2 : ℤ)) s14)); push_cast at h ⊢; exact h)
+    have hI : (LeanBridges.Counting.choose (2 * m + 1) (2 + 1 : ℤ) : ℚ) = (LeanBridges.Counting.choose (2 * m) (2 : ℤ) : ℚ) * ((2 * (m : ℚ) + 1) / (2 + 1)) := by (have hyp := ((Parley.Items.Stdlib.Counting.thm_absorption (n := 2 * m) (mul_nonneg (by norm_num) (le_of_lt hH1)) (k := (2 : ℤ)) s14)); push_cast at hyp ⊢; exact hyp)
     exact hI
   -- 16. calculation
   have s16 : (a 1 : ℚ) = -((m : ℚ) * (2 * (m : ℚ) - 1) * ((2 * (m : ℚ) + 1) / 3)) := by
@@ -196,7 +196,7 @@ lemma sum_of_squared_cotangents (m : ℤ) (hH1 : 0 < m) (hH2 : ∀ k : ℤ, k �
       _ = (LeanBridges.Counting.choose (2 * m + 1) (2 + 1 : ℤ) : ℚ) * (-1) ^ 1 := by norm_num
       _ = (LeanBridges.Counting.choose (2 * m) (2 : ℤ) : ℚ) * ((2 * (m : ℚ) + 1) / (2 + 1)) * (-1) ^ 1 := congrArg (fun t : ℚ => t * (-1) ^ 1) s15
       _ = (m : ℚ) * (2 * (m : ℚ) - 1) * ((2 * (m : ℚ) + 1) / (2 + 1)) * (-1) ^ 1 := by
-          have e_w : (LeanBridges.Counting.choose (2 * m) (2 : ℤ) : ℚ) = (m : ℚ) * (2 * (m : ℚ) - 1) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s12; push_cast at h ⊢; linear_combination h
+          have e_w : (LeanBridges.Counting.choose (2 * m) (2 : ℤ) : ℚ) = (m : ℚ) * (2 * (m : ℚ) - 1) := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s12; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun t : ℚ => t * ((2 * (m : ℚ) + 1) / (2 + 1)) * (-1) ^ 1) e_w
       _ = -((m : ℚ) * (2 * (m : ℚ) - 1) * ((2 * (m : ℚ) + 1) / 3)) := by
           refine (show (m : ℚ) * (2 * (m : ℚ) - 1) * ((2 * (m : ℚ) + 1) / (2 + 1)) * (-1) ^ 1 = -((m : ℚ) * (2 * (m : ℚ) - 1) * ((2 * (m : ℚ) + 1) / 3)) ↔ (m : ℚ) * (2 * (m : ℚ) - 1) * ((2 * (m : ℚ) + 1) / (2 + 1)) * -1 = -((m : ℚ) * (2 * (m : ℚ) - 1) * ((2 * (m : ℚ) + 1) / 3)) by simp only [pow_one]).mpr ?_
@@ -207,11 +207,11 @@ lemma sum_of_squared_cotangents (m : ℤ) (hH1 : 0 < m) (hH2 : ∀ k : ℤ, k �
   -- 18. calculation
   have s18 : (2 * (m : ℝ) + 1) * S = (m : ℝ) * (2 * (m : ℝ) - 1) * ((2 * (m : ℝ) + 1) / 3) := by
     calc (2 * (m : ℝ) + 1) * S = (a 0 : ℝ) * S := by
-          have e_w : 2 * (m : ℝ) + 1 = (a 0 : ℝ) := by have h := congrArg (fun x : ℤ => (x : ℝ)) s11.symm; push_cast at h ⊢; linear_combination h
+          have e_w : 2 * (m : ℝ) + 1 = (a 0 : ℝ) := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s11.symm; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun t : ℝ => t * S) e_w
       _ = -(a 1 : ℝ) := s17
       _ = -(-((m : ℝ) * (2 * (m : ℝ) - 1) * ((2 * (m : ℝ) + 1) / 3))) := by
-          have e_w : (a 1 : ℝ) = -((m : ℝ) * (2 * (m : ℝ) - 1) * ((2 * (m : ℝ) + 1) / 3)) := by have h := congrArg (fun x : ℚ => (x : ℝ)) s16; push_cast at h ⊢; linear_combination h
+          have e_w : (a 1 : ℝ) = -((m : ℝ) * (2 * (m : ℝ) - 1) * ((2 * (m : ℝ) + 1) / 3)) := by have hyp := congrArg (fun x : ℚ => (x : ℝ)) s16; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun t : ℝ => -t) e_w
       _ = (m : ℝ) * (2 * (m : ℝ) - 1) * ((2 * (m : ℝ) + 1) / 3) := by ring1
   -- 19. calculation

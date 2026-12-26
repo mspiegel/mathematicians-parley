@@ -52,21 +52,21 @@ lemma cevian_ratio (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (O : ℂ) (hH6 : Lean
   -- 1. mun:triangle-on-side P := A, Q := B, R := C, S := D, from H6, H7
   have s1 : LeanBridges.Geometry.Triangle A B D := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := A) (Q := B) (R := C) (S := D) hH6 hH7)
   -- 2. mun:triangle-on-side P := A, Q := C, R := B, S := D, from H6, H7
-  have s2 : LeanBridges.Geometry.Triangle A C D := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := A) (Q := C) (R := B) (S := D) (by (have h := hH6; rw [LeanBridges.Geometry.triangle_swap_23 A B C] at h; exact h) : LeanBridges.Geometry.Triangle A C B) (by (have h := hH7; rw [sbtw_comm (x := B) (y := D) (z := C)] at h; exact h) : Sbtw ℝ C D B))
+  have s2 : LeanBridges.Geometry.Triangle A C D := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := A) (Q := C) (R := B) (S := D) (by (have hyp := hH6; rw [LeanBridges.Geometry.triangle_swap_23 A B C] at hyp; exact hyp) : LeanBridges.Geometry.Triangle A C B) (by (have hyp := hH7; rw [sbtw_comm (x := B) (y := D) (z := C)] at hyp; exact hyp) : Sbtw ℝ C D B))
   -- 3. mun:triangle-on-side P := B, Q := D, R := A, S := O, from H8, 1
-  have s3 : LeanBridges.Geometry.Triangle B D O := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := B) (Q := D) (R := A) (S := O) (by (have h := s1; rw [LeanBridges.Geometry.triangle_rot_231 A B D] at h; exact h) : LeanBridges.Geometry.Triangle B D A) (by (have h := hH8; rw [sbtw_comm (x := A) (y := O) (z := D)] at h; exact h) : Sbtw ℝ D O A))
+  have s3 : LeanBridges.Geometry.Triangle B D O := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := B) (Q := D) (R := A) (S := O) (by (have hyp := s1; rw [LeanBridges.Geometry.triangle_rot_231 A B D] at hyp; exact hyp) : LeanBridges.Geometry.Triangle B D A) (by (have hyp := hH8; rw [sbtw_comm (x := A) (y := O) (z := D)] at hyp; exact hyp) : Sbtw ℝ D O A))
   -- 4. mun:triangle-on-side P := C, Q := D, R := A, S := O, from H8, 2
-  have s4 : LeanBridges.Geometry.Triangle C D O := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := C) (Q := D) (R := A) (S := O) (by (have h := s2; rw [LeanBridges.Geometry.triangle_rot_231 A C D] at h; exact h) : LeanBridges.Geometry.Triangle C D A) (by (have h := hH8; rw [sbtw_comm (x := A) (y := O) (z := D)] at h; exact h) : Sbtw ℝ D O A))
+  have s4 : LeanBridges.Geometry.Triangle C D O := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := C) (Q := D) (R := A) (S := O) (by (have hyp := s2; rw [LeanBridges.Geometry.triangle_rot_231 A C D] at hyp; exact hyp) : LeanBridges.Geometry.Triangle C D A) (by (have hyp := hH8; rw [sbtw_comm (x := A) (y := O) (z := D)] at hyp; exact hyp) : Sbtw ℝ D O A))
   -- 5. mun:triangle-on-side P := B, Q := A, R := D, S := O, from H8, 1
-  have s5 : LeanBridges.Geometry.Triangle B A O := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := B) (Q := A) (R := D) (S := O) (by (have h := s1; rw [LeanBridges.Geometry.triangle_swap_12 A B D] at h; exact h) : LeanBridges.Geometry.Triangle B A D) hH8)
+  have s5 : LeanBridges.Geometry.Triangle B A O := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := B) (Q := A) (R := D) (S := O) (by (have hyp := s1; rw [LeanBridges.Geometry.triangle_swap_12 A B D] at hyp; exact hyp) : LeanBridges.Geometry.Triangle B A D) hH8)
   -- 6. thm:law-of-sines P := B, Q := D, R := O, from 3
   have s6 : dist B D * Real.sin (EuclideanGeometry.angle B D O) = dist B O * Real.sin (EuclideanGeometry.angle D O B) := by exact (Parley.Items.Stdlib.Geometry.thm_law_of_sines (P := B) (Q := D) (R := O) s3)
   -- 7. thm:law-of-sines P := C, Q := O, R := D, from 4
-  have s7 : dist C O * Real.sin (EuclideanGeometry.angle C O D) = dist C D * Real.sin (EuclideanGeometry.angle O D C) := by exact (Parley.Items.Stdlib.Geometry.thm_law_of_sines (P := C) (Q := O) (R := D) (by (have h := s4; rw [LeanBridges.Geometry.triangle_swap_23 C D O] at h; exact h) : LeanBridges.Geometry.Triangle C O D))
+  have s7 : dist C O * Real.sin (EuclideanGeometry.angle C O D) = dist C D * Real.sin (EuclideanGeometry.angle O D C) := by exact (Parley.Items.Stdlib.Geometry.thm_law_of_sines (P := C) (Q := O) (R := D) (by (have hyp := s4; rw [LeanBridges.Geometry.triangle_swap_23 C D O] at hyp; exact hyp) : LeanBridges.Geometry.Triangle C O D))
   -- 8. axi:supplementary-angles A := B, B := D, D := O, from H7, H10, 3
   have s8 : EuclideanGeometry.angle B D O + EuclideanGeometry.angle O D C = (180 : ℝ) * Real.pi / 180 := by exact (Parley.Items.Stdlib.Geometry.axi_supplementary_angles (A := B) (B := D) (C := C) (D := O) hH7 (Ne.symm s3.2.1) (Ne.symm s3.2.2.1) hH10)
   -- 9. axi:supplementary-angles A := D, B := O, C := A, D := B, from H8, 1, 3
-  have s9 : EuclideanGeometry.angle D O B + EuclideanGeometry.angle B O A = (180 : ℝ) * Real.pi / 180 := by exact (Parley.Items.Stdlib.Geometry.axi_supplementary_angles (A := D) (B := O) (C := A) (D := B) (by (have h := hH8; rw [sbtw_comm (x := A) (y := O) (z := D)] at h; exact h) : Sbtw ℝ D O A) s3.2.2.1 s1.2.1 (Ne.symm s1.1))
+  have s9 : EuclideanGeometry.angle D O B + EuclideanGeometry.angle B O A = (180 : ℝ) * Real.pi / 180 := by exact (Parley.Items.Stdlib.Geometry.axi_supplementary_angles (A := D) (B := O) (C := A) (D := B) (by (have hyp := hH8; rw [sbtw_comm (x := A) (y := O) (z := D)] at hyp; exact hyp) : Sbtw ℝ D O A) s3.2.2.1 s1.2.1 (Ne.symm s1.1))
   -- 10. axi:supplementary-angles B := O, C := D, D := C, from H8, 2, 4
   have s10 : EuclideanGeometry.angle A O C + EuclideanGeometry.angle C O D = (180 : ℝ) * Real.pi / 180 := by exact (Parley.Items.Stdlib.Geometry.axi_supplementary_angles (A := A) (B := O) (C := D) (D := C) hH8 s4.2.2.1 (Ne.symm s2.1) s2.2.1)
   -- 11. algebra, from 8
@@ -96,15 +96,15 @@ lemma cevian_ratio (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (O : ℂ) (hH6 : Lean
   -- 20. axi:distance-positive P := O, Q := B, from 3
   have s20 : dist O B > 0 := by exact (Parley.Items.Stdlib.Geometry.axi_distance_positive (P := O) (Q := B) (Ne.symm s3.2.2.1))
   -- 21. mun:sine-positive P := B, Q := O, R := A, from 5
-  have s21 : Real.sin (EuclideanGeometry.angle B O A) > 0 := by exact (Parley.Items.Stdlib.Geometry.mun_sine_positive (P := B) (Q := O) (R := A) (by (have h := s5; rw [LeanBridges.Geometry.triangle_swap_23 B A O] at h; exact h) : LeanBridges.Geometry.Triangle B O A))
+  have s21 : Real.sin (EuclideanGeometry.angle B O A) > 0 := by exact (Parley.Items.Stdlib.Geometry.mun_sine_positive (P := B) (Q := O) (R := A) (by (have hyp := s5; rw [LeanBridges.Geometry.triangle_swap_23 B A O] at hyp; exact hyp) : LeanBridges.Geometry.Triangle B O A))
   -- 22. calculation
   have r98_1 : dist O B ≠ 0 := ne_of_gt (by linarith only [s20])
   have r98_2 : Real.sin (EuclideanGeometry.angle B O A) ≠ 0 := ne_of_gt (by linarith only [s21])
   calc dist D C = dist B D * dist D C * Real.sin (EuclideanGeometry.angle B D O) / (dist O B * Real.sin (EuclideanGeometry.angle B O A)) := by
         rw [dist_comm D C, dist_comm O B]
-        exact (by have hz1 : dist B O ≠ 0 := (by (have h := r98_1; rw [dist_comm O B] at h; exact h) : dist B O ≠ 0); have hz2 : Real.sin (EuclideanGeometry.angle B O A) ≠ 0 := r98_2; linear_combination (norm := (field)) ((-dist C D) / ((dist B O * Real.sin (EuclideanGeometry.angle B O A)))) * s17)
+        exact (by have hz1 : dist B O ≠ 0 := (by (have hyp := r98_1; rw [dist_comm O B] at hyp; exact hyp) : dist B O ≠ 0); have hz2 : Real.sin (EuclideanGeometry.angle B O A) ≠ 0 := r98_2; linear_combination (norm := (field)) ((-dist C D) / ((dist B O * Real.sin (EuclideanGeometry.angle B O A)))) * s17)
     _ = dist B D * dist O C * Real.sin (EuclideanGeometry.angle A O C) / (dist O B * Real.sin (EuclideanGeometry.angle B O A)) := by
         rw [dist_comm O B, dist_comm D C, dist_comm O C]
-        exact (by have hz1 : dist B O ≠ 0 := (by (have h := r98_1; rw [dist_comm O B] at h; exact h) : dist B O ≠ 0); have hz2 : Real.sin (EuclideanGeometry.angle B O A) ≠ 0 := r98_2; linear_combination (norm := (field)) ((-dist B D) / ((dist B O * Real.sin (EuclideanGeometry.angle B O A)))) * s19)
+        exact (by have hz1 : dist B O ≠ 0 := (by (have hyp := r98_1; rw [dist_comm O B] at hyp; exact hyp) : dist B O ≠ 0); have hz2 : Real.sin (EuclideanGeometry.angle B O A) ≠ 0 := r98_2; linear_combination (norm := (field)) ((-dist B D) / ((dist B O * Real.sin (EuclideanGeometry.angle B O A)))) * s19)
 
 end Parley.Proofs.Wiedijk.Ceva.CevianRatio

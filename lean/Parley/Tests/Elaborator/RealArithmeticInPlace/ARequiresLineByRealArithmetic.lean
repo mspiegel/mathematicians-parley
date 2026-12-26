@@ -37,8 +37,8 @@ theorem a_requires_line_by_real_arithmetic (a : ℝ) :
   -- 1. algebra
   have r25_1 : Real.sqrt (2 : ℝ) - 1 ≠ 0 := by
     have hr2 : Real.sqrt (2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
-    intro h
-    have h0 : (-1 : ℝ) = 0 := (show (-1 : ℝ) = 0 by linear_combination (-Real.sqrt (2 : ℝ) - 1) * h + hr2)
+    intro hyp
+    have h0 : (-1 : ℝ) = 0 := (show (-1 : ℝ) = 0 by linear_combination (-Real.sqrt (2 : ℝ) - 1) * hyp + hr2)
     norm_num at h0
   have hz1 : Real.sqrt (2 : ℝ) - 1 ≠ 0 := r25_1; field
 

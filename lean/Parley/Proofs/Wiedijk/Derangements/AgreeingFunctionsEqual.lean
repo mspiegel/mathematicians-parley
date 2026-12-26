@@ -48,7 +48,7 @@ namespace Parley.Proofs.Wiedijk.Derangements.AgreeingFunctionsEqual
 lemma agreeing_functions_equal {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.Finite) (u : α → α) (hH3 : Set.MapsTo u A A ∧ Set.InjOn u A) (v : α → α) (hH4 : Set.MapsTo v A A ∧ Set.InjOn v A) (hH5 : ∀ x ∈ A, u x = v x) :
     LeanBridges.Functions.SameFunction u v A A := by
   set J : Set (α → α) := {σ ∈ LeanBridges.Functions.functions_from A A | Set.MapsTo σ A A ∧ Set.InjOn σ A} with hD1
-  have hD1_finite : J.Finite := by rw [hD1]; exact (LeanBridges.Functions.functions_from_finite (hH2) (hH2)).subset (fun _ h => h.1)
+  have hD1_finite : J.Finite := by rw [hD1]; exact (LeanBridges.Functions.functions_from_finite (hH2) (hH2)).subset (fun _ hyp => hyp.1)
   set S : Set ℤ := {m : ℤ | 0 < m ∧ (∃ F ∈ 𝒫 J, (∀ h ∈ J, ∃ σ ∈ F, ∀ x ∈ A, σ x = h x) ∧ m = (F.ncard : ℤ) + 1)} with hD2
   -- 1. lem:one-to-one-count, from D1, H2
   have s1 : (J.ncard : ℤ) = (LeanBridges.Counting.factorial (A.ncard : ℤ) : ℤ) := by exact (Parley.Proofs.Wiedijk.Derangements.OneToOneCount.one_to_one_count (A := A) hH2)
@@ -58,7 +58,7 @@ lemma agreeing_functions_equal {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.
   have s3 : 0 ≤ (J.ncard : ℤ) := le_of_le_of_eq (Nat.cast_nonneg _) (s1).symm
   -- 4. mun:card-finite, from 1
   have r1092_1 : 0 ≤ (LeanBridges.Counting.factorial (A.ncard : ℤ) : ℤ) := Nat.cast_nonneg _
-  have s4 : J.Finite := by exact (Parley.Items.Stdlib.Counting.mun_card_finite (X := J) (m := (LeanBridges.Counting.factorial (A.ncard : ℤ) : ℤ)) r1092_1 (by (have h := congrArg Int.toNat (s1); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq ((hD1_finite : (J : Set (α → α)).Finite)), h])))
+  have s4 : J.Finite := by exact (Parley.Items.Stdlib.Counting.mun_card_finite (X := J) (m := (LeanBridges.Counting.factorial (A.ncard : ℤ) : ℤ)) r1092_1 (by (have hyp := congrArg Int.toNat (s1); rw [Int.toNat_natCast] at hyp; rw [← Set.Finite.cast_ncard_eq ((hD1_finite : (J : Set (α → α)).Finite)), hyp])))
   -- 5. mun:subset-self X := J
   have s5 : J ⊆ J := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := J))
   -- 6. proof
@@ -165,7 +165,7 @@ lemma agreeing_functions_equal {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.
       calc ((F \ ({τ} : Set (α → α))).ncard : ℤ) = (F.ncard : ℤ) - (({τ} : Set (α → α)).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_difference (X := F) (Y := ({τ} : Set (α → α))) s18_5 s18_6)
         _ = (F.ncard : ℤ) - 1 := by
             have e_nat : ({τ} : Set (α → α)).ncard = 1 := by exact_mod_cast s18_7
-            have e_w : (({τ} : Set (α → α)).ncard : ℤ) = 1 := by have h := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at h ⊢; linear_combination h
+            have e_w : (({τ} : Set (α → α)).ncard : ℤ) = 1 := by have hyp := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at hyp ⊢; linear_combination hyp
             exact congrArg (fun t : ℤ => (F.ncard : ℤ) - t) e_w
     -- 18.9. mun:finite-part, from 18.2, 18.5
     have s18_9 : (F \ ({τ} : Set (α → α))).Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := F) (Y := F \ ({τ} : Set (α → α))) s18_5 s18_2)
@@ -214,7 +214,7 @@ lemma agreeing_functions_equal {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.
     -- 21.4. obtain ρ from line 21.3
     obtain ⟨ρ, s21_4a, s21_4b⟩ := s21_3
     set G : Set (α → α) := {σ ∈ F | ∀ x ∈ A, σ x = w x} with hD3
-    have hD3_finite : G.Finite := by rw [hD3]; exact ((s4).subset s14a).subset (fun _ h => h.1)
+    have hD3_finite : G.Finite := by rw [hD3]; exact ((s4).subset s14a).subset (fun _ hyp => hyp.1)
     -- 21.5. proof
     have s21_5 : ∀ σ ∈ G, σ ∈ ({ρ} : Set (α → α)) := by
       intro σ hK9
@@ -254,7 +254,7 @@ lemma agreeing_functions_equal {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.
   -- 25. mun:set-builder-subset
   have s25 : {σ ∈ F | ∀ x ∈ A \ A, σ x = u x} ⊆ F := by exact (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun σ : α → α => ∀ x ∈ A \ A, σ x = u x)) (X := F))
   -- 26. mun:card-subset, from 25
-  have s26 : ({σ ∈ F | ∀ x ∈ A \ A, σ x = u x}.ncard : ℤ) ≤ (F.ncard : ℤ) := by (have h := (Parley.Items.Stdlib.Counting.mun_card_subset (A := {σ ∈ F | ∀ x ∈ A \ A, σ x = u x}) (B := F) s25); simp only [← Set.Finite.cast_ncard_eq ((((s4).subset s14a).subset s25 : ({σ ∈ F | ∀ x ∈ A \ A, σ x = u x} : Set (α → α)).Finite)), ← Set.Finite.cast_ncard_eq (((s4).subset s14a : (F : Set (α → α)).Finite))] at h ⊢; exact_mod_cast h)
+  have s26 : ({σ ∈ F | ∀ x ∈ A \ A, σ x = u x}.ncard : ℤ) ≤ (F.ncard : ℤ) := by (have hyp := (Parley.Items.Stdlib.Counting.mun_card_subset (A := {σ ∈ F | ∀ x ∈ A \ A, σ x = u x}) (B := F) s25); simp only [← Set.Finite.cast_ncard_eq ((((s4).subset s14a).subset s25 : ({σ ∈ F | ∀ x ∈ A \ A, σ x = u x} : Set (α → α)).Finite)), ← Set.Finite.cast_ncard_eq (((s4).subset s14a : (F : Set (α → α)).Finite))] at hyp ⊢; exact_mod_cast hyp)
   -- 27. mun:finite-part, from 4, 14
   have s27 : F.Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := J) (Y := F) s4 s14a)
   -- 28. mun:card-nat0, from 27
@@ -284,7 +284,7 @@ lemma agreeing_functions_equal {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.
   have r1399_1 : 0 ≤ ((J \ F).ncard : ℤ) := by exact s33
   have s37 : ((J \ F).ncard : ℤ) = 0 := le_antisymm s35 s36
   -- 38. mun:card-zero, from 37
-  have s38 : J \ F = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_zero (X := J \ F) (by (have h := s37; rw [← Set.Finite.cast_ncard_eq ((s32 : (J \ F : Set (α → α)).Finite))]; exact_mod_cast h)))
+  have s38 : J \ F = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_zero (X := J \ F) (by (have hyp := s37; rw [← Set.Finite.cast_ncard_eq ((s32 : (J \ F : Set (α → α)).Finite))]; exact_mod_cast hyp)))
   -- 39. mun:nothing-left-outside, from 38
   have s39 : J ⊆ F := ((Parley.Items.Stdlib.Sets.mun_nothing_left_outside (X := F) (Y := J))).mpr s38
   -- 40. lem:function-among-the-functions w := u

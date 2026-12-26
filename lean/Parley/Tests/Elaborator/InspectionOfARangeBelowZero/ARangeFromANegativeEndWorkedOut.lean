@@ -28,6 +28,6 @@ namespace Parley.Tests.Elaborator.InspectionOfARangeBelowZero.ARangeFromANegativ
 theorem a_range_from_a_negative_end_worked_out (n : ℤ) (hH2 : n ∈ Finset.Icc (0 - 4 : ℤ) (0 : ℤ)) :
     ((((n = -4 ∨ n = -3) ∨ n = -2) ∨ n = -1) ∨ n = 0) := by
   -- 1. inspection, from H2
-  (have h := hH2; norm_num [Finset.mem_Icc, Set.mem_Icc] at h; norm_cast at h; omega)
+  (have hyp := hH2; norm_num [Finset.mem_Icc, Set.mem_Icc] at hyp; norm_cast at hyp; omega)
 
 end Parley.Tests.Elaborator.InspectionOfARangeBelowZero.ARangeFromANegativeEndWorkedOut

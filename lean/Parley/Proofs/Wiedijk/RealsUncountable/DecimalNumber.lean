@@ -67,7 +67,7 @@ namespace Parley.Proofs.Wiedijk.RealsUncountable.DecimalNumber
 lemma decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n ∧ d n ≤ 9) :
     (∃ x : ℝ, ∀ n : ℤ, 0 < n → ⌊10 ^ n.toNat * x⌋ % (10 : ℤ) = d n ∨ ⌊10 ^ n.toNat * x⌋ % (10 : ℤ) = (d n + 1) % (10 : ℤ)) := by
   obtain ⟨N, hD3⟩ : ∃ N : ℤ → ℤ, N 0 = (0 : ℤ) ∧ (∀ k : ℤ, 0 ≤ k → N (k + 1) = 10 * N k + d (k + 1)) := by
-    obtain ⟨H, hH⟩ := LeanBridges.Functions.recursion_exists LeanBridges.Functions.below_wf (fun x : ℤ => x) (fun x F => if h : x = 0 then (0 : ℤ) else (if h : 1 ≤ x then (10 * F (x - 1) (LeanBridges.Functions.below (by omega) (by omega)) + d (x - 1 + 1)) else default))
+    obtain ⟨H, hH⟩ := LeanBridges.Functions.recursion_exists LeanBridges.Functions.below_wf (fun x : ℤ => x) (fun x F => if hyp : x = 0 then (0 : ℤ) else (if hyp : 1 ≤ x then (10 * F (x - 1) (LeanBridges.Functions.below (by omega) (by omega)) + d (x - 1 + 1)) else default))
     refine ⟨H, ?_, ?_⟩
     · rw [hH 0]; dsimp only; rw [dite_eq_left (show (0 : ℤ) = 0 by omega)]
     · intro k hk; rw [hH (k + 1)]; dsimp only; rw [dite_eq_right (show ¬ k + 1 = 0 by omega), dite_eq_left (show 1 ≤ k + 1 by omega)]; simp only [add_sub_cancel_right]
@@ -75,14 +75,14 @@ lemma decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n �
   set L : ℤ → ℚ := fun k : ℤ => (N k : ℚ) / 10 ^ k.toNat with hD5
   set U : ℤ → ℚ := fun k : ℤ => ((N k : ℚ) + 1) / 10 ^ k.toNat with hD6
   -- 1. D3
-  have s1 : N 0 = 0 := by have h := hD3.1; ring_nf at h ⊢; linarith
+  have s1 : N 0 = 0 := by have hyp := hD3.1; ring_nf at hyp ⊢; linarith
   -- 2. induction on k starting at 0
   -- what this block shows, Lean's types give
   -- 3. proof
   have s3 : ∀ k : ℤ, 0 ≤ k → L k ≤ L (k + 1) ∧ U (k + 1) ≤ U k := by
     intro k hK1
     -- 3.1. D3
-    have s3_1 : N (k + 1) = 10 * N k + d (k + 1) := by have h := hD3.2 k hK1; ring_nf at h ⊢; linarith
+    have s3_1 : N (k + 1) = 10 * N k + d (k + 1) := by have hyp := hD3.2 k hK1; ring_nf at hyp ⊢; linarith
     -- 3.2. mun:pos-int-nat
     have r193_1 : 0 < k + 1 := by linarith only [hK1]
     have s3_2 : 0 < k + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := k + 1) r193_1)
@@ -108,13 +108,13 @@ lemma decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n �
     have s3_12 : (N k : ℚ) / 10 ^ k.toNat = 10 * (N k : ℚ) / (10 ^ k.toNat * 10) := by have hz1 : (10 ^ k.toNat : ℚ) ≠ 0 := (by positivity); field
     -- 3.13. substitute 10ᵏ⁺¹ = 10ᵏ·10 (line 3.11) into line 3.12
     have s3_13 : (N k : ℚ) / 10 ^ k.toNat = 10 * (N k : ℚ) / 10 ^ (k + 1).toNat := by
-      have e_w : (10 ^ k.toNat * 10 : ℚ) = 10 ^ (k + 1).toNat := by have h := congrArg (fun x : ℤ => (x : ℚ)) s3_11.symm; push_cast at h ⊢; linear_combination h
+      have e_w : (10 ^ k.toNat * 10 : ℚ) = 10 ^ (k + 1).toNat := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s3_11.symm; push_cast at hyp ⊢; linear_combination hyp
       exact Eq.subst (motive := (fun t : ℚ => (N k : ℚ) / 10 ^ k.toNat = 10 * (N k : ℚ) / t)) e_w s3_12
     -- 3.14. algebra
     have s3_14 : ((N k : ℚ) + 1) / 10 ^ k.toNat = 10 * ((N k : ℚ) + 1) / (10 ^ k.toNat * 10) := by have hz1 : (10 ^ k.toNat : ℚ) ≠ 0 := (by positivity); field
     -- 3.15. substitute 10ᵏ⁺¹ = 10ᵏ·10 (line 3.11) into line 3.14
     have s3_15 : ((N k : ℚ) + 1) / 10 ^ k.toNat = 10 * ((N k : ℚ) + 1) / 10 ^ (k + 1).toNat := by
-      have e_w : (10 ^ k.toNat * 10 : ℚ) = 10 ^ (k + 1).toNat := by have h := congrArg (fun x : ℤ => (x : ℚ)) s3_11.symm; push_cast at h ⊢; linear_combination h
+      have e_w : (10 ^ k.toNat * 10 : ℚ) = 10 ^ (k + 1).toNat := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s3_11.symm; push_cast at hyp ⊢; linear_combination hyp
       exact Eq.subst (motive := (fun t : ℚ => ((N k : ℚ) + 1) / 10 ^ k.toNat = 10 * ((N k : ℚ) + 1) / t)) e_w s3_14
     -- 3.16. mun:divide-le x := 10·N(k), y := N(k + 1), c := 10ᵏ⁺¹, from 3.9
     have r255_3 : (10 ^ (k + 1).toNat : ℤ) > 0 := by linarith only [s3_10]
@@ -212,7 +212,7 @@ lemma decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n �
       -- 6.4.1. mun:nat0-as-int
       have r404_1 : 0 ≤ k - j := by linarith only [hC1]
       have s6_4_1 : 0 ≤ k - j := by
-        have hI : 0 ≤ k - j := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := k - j))).mpr ⟨⟨_, rfl⟩, r404_1⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
+        have hI : 0 ≤ k - j := by (have hyp := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := k - j))).mpr ⟨⟨_, rfl⟩, r404_1⟩); simp only [Int.cast_id, exists_eq_right] at hyp; exact hyp)
         exact hI
       -- 6.4.2. instantiate g := k − j, p := j in line 5, from 6.4.1
       have s6_4_2 : L j ≤ L (j + (k - j)) ∧ U (j + (k - j)) ≤ U j := by exact (s5 (k - j) s6_4_1 j hJ1)
@@ -233,7 +233,7 @@ lemma decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n �
       -- 6.4.8. mun:nat0-as-int
       have r435_1 : 0 ≤ j - k := by exact s6_4_7
       have s6_4_8 : 0 ≤ j - k := by
-        have hI : 0 ≤ j - k := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := j - k))).mpr ⟨⟨_, rfl⟩, r435_1⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
+        have hI : 0 ≤ j - k := by (have hyp := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := j - k))).mpr ⟨⟨_, rfl⟩, r435_1⟩); simp only [Int.cast_id, exists_eq_right] at hyp; exact hyp)
         exact hI
       -- 6.4.9. instantiate g := j − k, p := k in line 5, from 6.4.8
       have s6_4_9 : L k ≤ L (k + (j - k)) ∧ U (k + (j - k)) ≤ U k := by exact (s5 (j - k) s6_4_8 k hK3)
@@ -250,7 +250,7 @@ lemma decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n �
   have s7 : S ⊆ (Set.univ : Set ℝ) := by
     simp only [hD4] at ⊢
     push_cast at ⊢
-    have hI : {t : ℝ | ∃ k : ℤ, 0 ≤ k ∧ t = (N k : ℝ) / 10 ^ k.toNat} ⊆ (Set.univ : Set ℝ) := by (have h := ((Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun y : ℝ => ∃ k : ℤ, 0 ≤ k ∧ y = (N k : ℝ) / 10 ^ k.toNat)) (X := (Set.univ : Set ℝ)))); simp only [Set.mem_univ, true_and] at h; exact h)
+    have hI : {t : ℝ | ∃ k : ℤ, 0 ≤ k ∧ t = (N k : ℝ) / 10 ^ k.toNat} ⊆ (Set.univ : Set ℝ) := by (have hyp := ((Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun y : ℝ => ∃ k : ℤ, 0 ≤ k ∧ y = (N k : ℝ) / 10 ^ k.toNat)) (X := (Set.univ : Set ℝ)))); simp only [Set.mem_univ, true_and] at hyp; exact hyp)
     exact hI
   -- 8. proof
   have s8 : ∀ k : ℤ, 0 ≤ k → (L k : ℝ) ∈ S := by
@@ -258,7 +258,7 @@ lemma decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n �
     -- 8.1. D5
     have s8_1 : L k = (N k : ℚ) / 10 ^ k.toNat := by simp (disch := omega) only [hD5]
     -- 8.2. def:set-builder u := L(k), from D4, 8.1
-    have hI : (L k : ℝ) ∈ {t : ℝ | ∃ k : ℤ, 0 ≤ k ∧ t = (N k : ℝ) / 10 ^ k.toNat} := by (have h := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun y : ℝ => ∃ k : ℤ, 0 ≤ k ∧ y = (N k : ℝ) / 10 ^ k.toNat)) (X := (Set.univ : Set ℝ)) (u := (L k : ℝ)))).mpr ⟨Set.mem_univ _, k, hK4, (show (L k : ℝ) = (N k : ℝ) / 10 ^ k.toNat by have h := (Rat.cast_inj (α := ℝ)).mpr s8_1; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)⟩); simp only [Set.mem_univ, true_and] at h; exact h)
+    have hI : (L k : ℝ) ∈ {t : ℝ | ∃ k : ℤ, 0 ≤ k ∧ t = (N k : ℝ) / 10 ^ k.toNat} := by (have hyp := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun y : ℝ => ∃ k : ℤ, 0 ≤ k ∧ y = (N k : ℝ) / 10 ^ k.toNat)) (X := (Set.univ : Set ℝ)) (u := (L k : ℝ)))).mpr ⟨Set.mem_univ _, k, hK4, (show (L k : ℝ) = (N k : ℝ) / 10 ^ k.toNat by have hyp := (Rat.cast_inj (α := ℝ)).mpr s8_1; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp)⟩); simp only [Set.mem_univ, true_and] at hyp; exact hyp)
     exact hI
   -- 9. instantiate k := 0 in line 8
   have s9 : (L 0 : ℝ) ∈ S := by exact (s8 (0 : ℤ) (by norm_num))
@@ -284,7 +284,7 @@ lemma decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n �
   -- 11. instantiate k := 0 in line 10
   have s11 : ∀ s ∈ S, s ≤ (U 0 : ℝ) := by exact (s10 (0 : ℤ) (by norm_num))
   -- 12. obtain c: axi:completeness, from 7, 9, 11
-  obtain ⟨c, s12⟩ := (Parley.Items.Stdlib.Calculus.axi_completeness (S := S) s7 ⟨L 0, by (have h := s9; exact_mod_cast h), trivial⟩ ⟨(U 0 : ℝ), s11⟩)
+  obtain ⟨c, s12⟩ := (Parley.Items.Stdlib.Calculus.axi_completeness (S := S) s7 ⟨L 0, by (have hyp := s9; exact_mod_cast hyp), trivial⟩ ⟨(U 0 : ℝ), s11⟩)
   -- 13. def:least-upper-bound, from 12
   have s13a : ∀ s ∈ S, s ≤ c := s12.1
   have s13b : ∀ u : ℝ, (∀ s ∈ S, s ≤ u) → c ≤ u := s12.2
@@ -306,7 +306,7 @@ lemma decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n �
     have s16_1 : 0 ≤ n - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := n) hK7)
     -- 16.2. D3
     have r532_1 : 0 ≤ n - 1 := by exact s16_1
-    have s16_2 : N (n - 1 + 1) = 10 * N (n - 1) + d (n - 1 + 1) := by have h := hD3.2 (n - 1) r532_1; ring_nf at h ⊢; linarith
+    have s16_2 : N (n - 1 + 1) = 10 * N (n - 1) + d (n - 1 + 1) := by have hyp := hD3.2 (n - 1) r532_1; ring_nf at hyp ⊢; linarith
     -- 16.3. substitute
     have r536_1 : 0 ≤ n - 1 := by exact s16_1
     have s16_3 : N n = 10 * N (n - 1) + d n := by
@@ -321,18 +321,18 @@ lemma decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n �
     have s16_7 : (L n : ℝ) ≤ c ∧ c ≤ (U n : ℝ) := by exact (s15 n (le_of_lt hK7))
     -- 16.8. mun:multiply-le x := N(n)/10ⁿ, y := c, c := 10ⁿ, from D5, 16.7
     have r555_2 : (10 ^ n.toNat : ℤ) > 0 := by linarith only [s16_6]
-    have s16_8 : 10 ^ n.toNat * ((N n : ℝ) / 10 ^ n.toNat) ≤ 10 ^ n.toNat * c := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := (N n : ℝ) / 10 ^ n.toNat) (y := c) (c := (10 ^ n.toNat : ℝ)) (by (have h := s16_7.1; rw [hD5] at h; push_cast at h ⊢; exact h)) (by exact_mod_cast r555_2))
+    have s16_8 : 10 ^ n.toNat * ((N n : ℝ) / 10 ^ n.toNat) ≤ 10 ^ n.toNat * c := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := (N n : ℝ) / 10 ^ n.toNat) (y := c) (c := (10 ^ n.toNat : ℝ)) (by (have hyp := s16_7.1; rw [hD5] at hyp; push_cast at hyp ⊢; exact hyp)) (by exact_mod_cast r555_2))
     -- 16.9. mun:multiply-le x := c, y := (N(n) + 1)/10ⁿ, c := 10ⁿ, from D6, 16.7
     have r560_2 : (10 ^ n.toNat : ℤ) > 0 := by linarith only [s16_6]
-    have s16_9 : 10 ^ n.toNat * c ≤ 10 ^ n.toNat * (((N n : ℝ) + 1) / 10 ^ n.toNat) := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := c) (y := ((N n : ℝ) + 1) / 10 ^ n.toNat) (c := (10 ^ n.toNat : ℝ)) (by (have h := s16_7.2; rw [hD6] at h; push_cast at h ⊢; exact h)) (by exact_mod_cast r560_2))
+    have s16_9 : 10 ^ n.toNat * c ≤ 10 ^ n.toNat * (((N n : ℝ) + 1) / 10 ^ n.toNat) := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := c) (y := ((N n : ℝ) + 1) / 10 ^ n.toNat) (c := (10 ^ n.toNat : ℝ)) (by (have hyp := s16_7.2; rw [hD6] at hyp; push_cast at hyp ⊢; exact hyp)) (by exact_mod_cast r560_2))
     -- 16.10. algebra
     have s16_10 : 10 ^ n.toNat * ((N n : ℚ) / 10 ^ n.toNat) = (N n : ℚ) := by have hz1 : (10 ^ n.toNat : ℚ) ≠ 0 := (by positivity); field
     -- 16.11. algebra
     have s16_11 : 10 ^ n.toNat * (((N n : ℚ) + 1) / 10 ^ n.toNat) = (N n : ℚ) + 1 := by have hz1 : (10 ^ n.toNat : ℚ) ≠ 0 := (by positivity); field
     -- 16.12. transitivity, from 16.10, 16.8
-    have s16_12 : (N n : ℝ) ≤ 10 ^ n.toNat * c := by exact Eq.trans_le (show 10 ^ n.toNat * ((N n : ℝ) / 10 ^ n.toNat) = (N n : ℝ) by have h := (Rat.cast_inj (α := ℝ)).mpr s16_10; simp only [Rat.cast_mul, Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h).symm s16_8
+    have s16_12 : (N n : ℝ) ≤ 10 ^ n.toNat * c := by exact Eq.trans_le (show 10 ^ n.toNat * ((N n : ℝ) / 10 ^ n.toNat) = (N n : ℝ) by have hyp := (Rat.cast_inj (α := ℝ)).mpr s16_10; simp only [Rat.cast_mul, Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp).symm s16_8
     -- 16.13. transitivity, from 16.9, 16.11
-    have s16_13 : 10 ^ n.toNat * c ≤ (N n : ℝ) + 1 := by exact LE.le.trans_eq s16_9 (show 10 ^ n.toNat * (((N n : ℝ) + 1) / 10 ^ n.toNat) = (N n : ℝ) + 1 by have h := (Rat.cast_inj (α := ℝ)).mpr s16_11; simp only [Rat.cast_add, Rat.cast_mul, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)
+    have s16_13 : 10 ^ n.toNat * c ≤ (N n : ℝ) + 1 := by exact LE.le.trans_eq s16_9 (show 10 ^ n.toNat * (((N n : ℝ) + 1) / 10 ^ n.toNat) = (N n : ℝ) + 1 by have hyp := (Rat.cast_inj (α := ℝ)).mpr s16_11; simp only [Rat.cast_add, Rat.cast_mul, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp)
     -- 16.14. mun:floor-integer x := 10ⁿ·c
     -- 16.15. mun:floor-below x := 10ⁿ·c
     have s16_15 : (⌊10 ^ n.toNat * c⌋ : ℝ) ≤ 10 ^ n.toNat * c := by exact (Parley.Items.Stdlib.Numbers.mun_floor_below (x := 10 ^ n.toNat * c))
@@ -349,7 +349,7 @@ lemma decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n �
     -- 16.21. mun:nat0-as-int
     have r607_2 : 0 ≤ d n := by exact (hH2 n hK7).1
     have s16_21 : 0 ≤ d n := by
-      have hI : 0 ≤ d n := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := d n))).mpr ⟨⟨_, rfl⟩, r607_2⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
+      have hI : 0 ≤ d n := by (have hyp := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := d n))).mpr ⟨⟨_, rfl⟩, r607_2⟩); simp only [Int.cast_id, exists_eq_right] at hyp; exact hyp)
       exact hI
     -- 16.22. membership, from 16.21
     -- 16.23. axi:excluded-middle P := ⌊10ⁿ·c⌋ ≤ N(n)

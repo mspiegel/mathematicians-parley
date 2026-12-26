@@ -47,7 +47,7 @@ theorem multiples_of_a_product (m : ℤ) (n : ℤ) :
     have s4 : m ∣ t := ((Parley.Items.Stdlib.Divisibility.def_divides (d := m) (n := t))).mpr ⟨n * c, s3⟩
     -- 5. def:set-builder, from 1, 4
     have s5 : t ∈ {x : ℤ | m ∣ x} := by
-      have hI : t ∈ {a : ℤ | m ∣ a} := by (have h := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun x : ℤ => m ∣ x)) (X := (Set.univ : Set ℤ)) (u := t))).mpr ⟨Set.mem_univ _, s4⟩); simp only [Set.mem_univ, true_and] at h; exact h)
+      have hI : t ∈ {a : ℤ | m ∣ a} := by (have hyp := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun x : ℤ => m ∣ x)) (X := (Set.univ : Set ℤ)) (u := t))).mpr ⟨Set.mem_univ _, s4⟩); simp only [Set.mem_univ, true_and] at hyp; exact hyp)
       exact hI
     -- 6. algebra, from 2
     have s6 : t = n * (m * c) := by linear_combination s2
@@ -55,7 +55,7 @@ theorem multiples_of_a_product (m : ℤ) (n : ℤ) :
     have s7 : n ∣ t := ((Parley.Items.Stdlib.Divisibility.def_divides (d := n) (n := t))).mpr ⟨m * c, s6⟩
     -- 8. def:set-builder, from 1, 7
     have s8 : t ∈ {x : ℤ | n ∣ x} := by
-      have hI : t ∈ {a : ℤ | n ∣ a} := by (have h := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun x : ℤ => n ∣ x)) (X := (Set.univ : Set ℤ)) (u := t))).mpr ⟨Set.mem_univ _, s7⟩); simp only [Set.mem_univ, true_and] at h; exact h)
+      have hI : t ∈ {a : ℤ | n ∣ a} := by (have hyp := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun x : ℤ => n ∣ x)) (X := (Set.univ : Set ℤ)) (u := t))).mpr ⟨Set.mem_univ _, s7⟩); simp only [Set.mem_univ, true_and] at hyp; exact hyp)
       exact hI
     -- 9. def:intersection u := t, from 5, 8
     exact ((Parley.Items.Stdlib.Sets.def_intersection (Y := {x : ℤ | m ∣ x}) (Z := {x : ℤ | n ∣ x}) (u := t))).mpr ⟨s5, s8⟩

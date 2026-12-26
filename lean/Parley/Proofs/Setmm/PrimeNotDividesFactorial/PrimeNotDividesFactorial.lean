@@ -53,7 +53,7 @@ theorem prime_not_divides_factorial (P : ℤ) (hH1 : 0 < P) (hH2 : Nat.Prime P.t
       -- 2.1.1. def:factorial
       have s2_1_1 : (LeanBridges.Counting.factorial (1 : ℤ) : ℤ) = 1 := by exact Parley.Items.Stdlib.Counting.def_factorial_2
       -- 2.1.2. substitute 1! = 1 (line 2.1.1) into S1
-      have s2_1_2 : P ∣ (1 : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => P ∣ t)) s2_1_1 hS1; push_cast at h ⊢; exact_mod_cast h)
+      have s2_1_2 : P ∣ (1 : ℤ) := by (have hyp := Eq.subst (motive := (fun t : ℤ => P ∣ t)) s2_1_1 hS1; push_cast at hyp ⊢; exact_mod_cast hyp)
       -- 2.1.3. mun:divides-one d := P, from 2.1.2
       have s2_1_3 : P = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_one (d := P) hH1 s2_1_2)
       -- 2.1.4. inequalities
@@ -100,7 +100,7 @@ theorem prime_not_divides_factorial (P : ℤ) (hH1 : 0 < P) (hH2 : Nat.Prime P.t
     -- 4.3. contradiction
     intro hS3
     -- 4.3.1. substitute N! = 1 (line 4.2) into S3
-    have s4_3_1 : P ∣ (1 : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => P ∣ t)) s4_2 hS3; push_cast at h ⊢; exact_mod_cast h)
+    have s4_3_1 : P ∣ (1 : ℤ) := by (have hyp := Eq.subst (motive := (fun t : ℤ => P ∣ t)) s4_2 hS3; push_cast at hyp ⊢; exact_mod_cast hyp)
     -- 4.3.2. mun:divides-one d := P, from 4.3.1
     have s4_3_2 : P = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_one (d := P) hH1 s4_3_1)
     -- 4.3.3. inequalities

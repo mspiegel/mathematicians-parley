@@ -38,9 +38,9 @@ theorem a_set_given_at_each_number (x : ℤ) (hH1 : 0 < x) (A : ℤ → Set ℤ)
   intro m hK2
   -- 1.1. def:set-builder u := m, from D1, K2
   exact ⟨by
-    have hI : m ∈ Finset.Icc (1 : ℤ) x := by (have h := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun m : ℤ => m ≤ 3 + (j + 1))) (X := (Set.Icc (1 : ℤ) x : Set ℤ)) (u := m))).mp (by (have h := hK2; rw [hD1 (j + 1) (add_nonneg (hK1) (by norm_num))] at h; exact h))).1); simp only [Finset.mem_Icc]; exact h)
+    have hI : m ∈ Finset.Icc (1 : ℤ) x := by (have hyp := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun m : ℤ => m ≤ 3 + (j + 1))) (X := (Set.Icc (1 : ℤ) x : Set ℤ)) (u := m))).mp (by (have hyp := hK2; rw [hD1 (j + 1) (add_nonneg (hK1) (by norm_num))] at hyp; exact hyp))).1); simp only [Finset.mem_Icc]; exact hyp)
     exact hI, by
-    have hI : m ≤ 3 + (j + 1) := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun m : ℤ => m ≤ 3 + (j + 1))) (X := (Set.Icc (1 : ℤ) x : Set ℤ)) (u := m))).mp (by (have h := hK2; rw [hD1 (j + 1) (add_nonneg (hK1) (by norm_num))] at h; exact h))).2)
+    have hI : m ≤ 3 + (j + 1) := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun m : ℤ => m ≤ 3 + (j + 1))) (X := (Set.Icc (1 : ℤ) x : Set ℤ)) (u := m))).mp (by (have hyp := hK2; rw [hD1 (j + 1) (add_nonneg (hK1) (by norm_num))] at hyp; exact hyp))).2)
     exact hI⟩
 
 end Parley.Tests.Elaborator.ASetGivenAtEachNumber.ASetGivenAtEachNumber

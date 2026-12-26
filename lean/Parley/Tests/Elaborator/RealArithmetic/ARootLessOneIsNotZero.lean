@@ -33,8 +33,8 @@ theorem a_root_less_one_is_not_zero :
     Real.sqrt (2 : ℝ) - 1 ≠ 0 := by
   -- 1. real arithmetic
   have hr2 : Real.sqrt (2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
-  intro h
-  have h0 : (-1 : ℝ) = 0 := (show (-1 : ℝ) = 0 by linear_combination (-Real.sqrt (2 : ℝ) - 1) * h + hr2)
+  intro hyp
+  have h0 : (-1 : ℝ) = 0 := (show (-1 : ℝ) = 0 by linear_combination (-Real.sqrt (2 : ℝ) - 1) * hyp + hr2)
   norm_num at h0
 
 end Parley.Tests.Elaborator.RealArithmetic.ARootLessOneIsNotZero

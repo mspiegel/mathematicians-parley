@@ -96,6 +96,6 @@ theorem heron (P : ℂ) (Q : ℂ) (R : ℂ) (s : ℝ) (hH5 : P ≠ R) (hH6 : Q �
   have s14 : s * (s - dist Q R) * ((s - dist P R) * (s - dist P Q)) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonneg (x := s * (s - dist Q R)) (y := (s - dist P R) * (s - dist P Q)) s12 s13)
   -- 15. thm:geometry-heron, from H5, H6, H7
   have r514_1 : s * (s - dist Q R) * ((s - dist P R) * (s - dist P Q)) ≥ 0 := by exact s14
-  (have h := (Parley.Items.Stdlib.Geometry.thm_heron (P := P) (Q := Q) (R := R) (s := s) hH5 hH6 hH7); rw [show ((s : ℂ) * ((s : ℂ) - (dist Q R : ℂ)) * (((s : ℂ) - (dist P R : ℂ)) * ((s : ℂ) - (dist P Q : ℂ)))) ^ (1 / 2 : ℂ) = (Real.sqrt (s * (s - dist Q R) * ((s - dist P R) * (s - dist P Q))) : ℂ) by rw [Real.sqrt_eq_rpow, Complex.ofReal_cpow (le_trans (by norm_num) s14)]; norm_num] at h; exact Complex.ofReal_injective (by push_cast at h ⊢; exact h))
+  (have hyp := (Parley.Items.Stdlib.Geometry.thm_heron (P := P) (Q := Q) (R := R) (s := s) hH5 hH6 hH7); rw [show ((s : ℂ) * ((s : ℂ) - (dist Q R : ℂ)) * (((s : ℂ) - (dist P R : ℂ)) * ((s : ℂ) - (dist P Q : ℂ)))) ^ (1 / 2 : ℂ) = (Real.sqrt (s * (s - dist Q R) * ((s - dist P R) * (s - dist P Q))) : ℂ) by rw [Real.sqrt_eq_rpow, Complex.ofReal_cpow (le_trans (by norm_num) s14)]; norm_num] at hyp; exact Complex.ofReal_injective (by push_cast at hyp ⊢; exact hyp))
 
 end Parley.Tests.Stdlib.Geometry.Heron

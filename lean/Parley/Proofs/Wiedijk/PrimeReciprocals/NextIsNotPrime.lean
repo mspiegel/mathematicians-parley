@@ -45,7 +45,7 @@ lemma next_is_not_prime (n : ℤ) (hH1 : 0 < n) (hH2 : ¬ Nat.Prime (n + 1).toNa
     intro u hK1
     -- 1.1. def:set-builder, from K1
     have s1_1 : u ∈ Finset.Icc (1 : ℤ) (n + 1) ∧ Nat.Prime u.toNat := ⟨by
-      have hI : u ∈ Finset.Icc (1 : ℤ) (n + 1) := by (have h := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun k : ℤ => Nat.Prime k.toNat)) (X := (Set.Icc (1 : ℤ) (n + 1) : Set ℤ)) (u := u))).mp hK1).1); simp only [Finset.mem_Icc]; exact h)
+      have hI : u ∈ Finset.Icc (1 : ℤ) (n + 1) := by (have hyp := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun k : ℤ => Nat.Prime k.toNat)) (X := (Set.Icc (1 : ℤ) (n + 1) : Set ℤ)) (u := u))).mp hK1).1); simp only [Finset.mem_Icc]; exact hyp)
       exact hI, by
       have hI : Nat.Prime u.toNat := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun k : ℤ => Nat.Prime k.toNat)) (X := (Set.Icc (1 : ℤ) (n + 1) : Set ℤ)) (u := u))).mp hK1).2)
       exact hI⟩
@@ -74,7 +74,7 @@ lemma next_is_not_prime (n : ℤ) (hH1 : 0 < n) (hH2 : ¬ Nat.Prime (n + 1).toNa
     intro u hK2
     -- 2.1. def:set-builder, from K2
     have s2_1 : u ∈ Finset.Icc (1 : ℤ) n ∧ Nat.Prime u.toNat := ⟨by
-      have hI : u ∈ Finset.Icc (1 : ℤ) n := by (have h := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun k : ℤ => Nat.Prime k.toNat)) (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (u := u))).mp hK2).1); simp only [Finset.mem_Icc]; exact h)
+      have hI : u ∈ Finset.Icc (1 : ℤ) n := by (have hyp := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun k : ℤ => Nat.Prime k.toNat)) (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (u := u))).mp hK2).1); simp only [Finset.mem_Icc]; exact hyp)
       exact hI, by
       have hI : Nat.Prime u.toNat := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun k : ℤ => Nat.Prime k.toNat)) (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (u := u))).mp hK2).2)
       exact hI⟩

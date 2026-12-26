@@ -34,8 +34,8 @@ theorem two_roots_that_differ :
   -- 1. real arithmetic
   have hr2 : Real.sqrt (2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
   have hr3 : Real.sqrt (3 : ℝ) ^ 2 = 3 := Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
-  intro h
-  have h0 : (1 : ℝ) = 0 := (show (1 : ℝ) = 0 by linear_combination (-Real.sqrt (2 : ℝ) - Real.sqrt (3 : ℝ)) * h + hr2 + (-1) * hr3)
+  intro hyp
+  have h0 : (1 : ℝ) = 0 := (show (1 : ℝ) = 0 by linear_combination (-Real.sqrt (2 : ℝ) - Real.sqrt (3 : ℝ)) * hyp + hr2 + (-1) * hr3)
   norm_num at h0
 
 end Parley.Tests.Elaborator.RealArithmetic.TwoRootsThatDiffer

@@ -41,6 +41,6 @@ theorem a_denial_in_another_order (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (hH5 :
   have s1_1 : Collinear ℝ {C, A, B} := Eq.subst (motive := (fun t : ℂ => Collinear ℝ {C, t, B})) hS.symm hH6
   -- 1.2. def:triangle P := A, Q := B, R := C, from H5
   have s1_2 : ¬ Collinear ℝ {A, B, C} := by exact (((Parley.Items.Stdlib.Geometry.def_triangle (P := A) (Q := B) (R := C))).mp hH5).2
-  exact s1_2 (by (have h := s1_1; rw [LeanBridges.Geometry.collinear_rot_231 C A B] at h; exact h) : Collinear ℝ {A, B, C})
+  exact s1_2 (by (have hyp := s1_1; rw [LeanBridges.Geometry.collinear_rot_231 C A B] at hyp; exact hyp) : Collinear ℝ {A, B, C})
 
 end Parley.Tests.Elaborator.CollinearInAnyOrder.ADenialInAnotherOrder

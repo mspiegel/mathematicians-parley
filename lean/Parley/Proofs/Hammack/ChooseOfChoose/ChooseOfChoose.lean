@@ -73,7 +73,7 @@ theorem choose_of_choose (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : �
   -- 16. mun:nat0-as-int
   have r76_1 : 0 ≤ a - b + c := by exact s13
   have s16 : 0 ≤ a - b + c := by
-    have hI : 0 ≤ a - b + c := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := a - b + c))).mpr ⟨⟨_, rfl⟩, r76_1⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
+    have hI : 0 ≤ a - b + c := by (have hyp := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := a - b + c))).mpr ⟨⟨_, rfl⟩, r76_1⟩); simp only [Int.cast_id, exists_eq_right] at hyp; exact hyp)
     exact hI
   -- 17. substitute
   have r80_1 : 0 ≤ b - c := by exact (Parley.Items.Stdlib.Sums.mun_range_difference (a := (0 : ℤ)) (n := b) (k := c) s5)
@@ -95,12 +95,12 @@ theorem choose_of_choose (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : �
   -- 20. mun:nat0-as-int
   have r98_1 : 0 ≤ a - b := by exact s12
   have s20 : 0 ≤ a - b := by
-    have hI : 0 ≤ a - b := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := a - b))).mpr ⟨⟨_, rfl⟩, r98_1⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
+    have hI : 0 ≤ a - b := by (have hyp := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := a - b))).mpr ⟨⟨_, rfl⟩, r98_1⟩); simp only [Int.cast_id, exists_eq_right] at hyp; exact hyp)
     exact hI
   -- 21. mun:nat0-as-int
   have r102_1 : 0 ≤ b - c := by exact s7
   have s21 : 0 ≤ b - c := by
-    have hI : 0 ≤ b - c := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := b - c))).mpr ⟨⟨_, rfl⟩, r102_1⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
+    have hI : 0 ≤ b - c := by (have hyp := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := b - c))).mpr ⟨⟨_, rfl⟩, r102_1⟩); simp only [Int.cast_id, exists_eq_right] at hyp; exact hyp)
     exact hI
   -- 22. mun:factorial-nat n := a − b, from 20
   have s22 : 0 < (LeanBridges.Counting.factorial (a - b) : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_factorial_nat (n := a - b) s20)

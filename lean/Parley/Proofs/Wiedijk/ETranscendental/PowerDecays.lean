@@ -76,7 +76,7 @@ lemma power_decays (q : ℤ) (hH1 : 0 ≤ q) :
     have r163_2 : m > 0 := by linarith only [hD3_pos, hD3]
     have s1_3 : 0 ≤ (n : ℚ) / (m : ℚ) := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := (n : ℚ)) (y := (m : ℚ)) (by exact_mod_cast r163_1) (by exact_mod_cast r163_2))
     -- 1.4. mun:power-less x := n/m, y := exp(n/m), n := m, from 1.2, 1.3
-    have s1_4 : ((n : ℝ) / (m : ℝ)) ^ m.toNat < Real.exp ((n : ℝ) / (m : ℝ)) ^ m.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_less (x := (n : ℝ) / (m : ℝ)) (y := Real.exp ((n : ℝ) / (m : ℝ))) (n := m) hD3_pos (show 0 ≤ (n : ℝ) / (m : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s1_3; simp only [Rat.cast_div, Rat.cast_zero, Rat.cast_intCast] at h; exact h) s1_2)
+    have s1_4 : ((n : ℝ) / (m : ℝ)) ^ m.toNat < Real.exp ((n : ℝ) / (m : ℝ)) ^ m.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_less (x := (n : ℝ) / (m : ℝ)) (y := Real.exp ((n : ℝ) / (m : ℝ))) (n := m) hD3_pos (show 0 ≤ (n : ℝ) / (m : ℝ) by have hyp := (Rat.cast_le (K := ℝ)).mpr s1_3; simp only [Rat.cast_div, Rat.cast_zero, Rat.cast_intCast] at hyp; exact hyp) s1_2)
     -- 1.5. lem:exp-power x := n/m
     have s1_5 : ∀ j : ℤ, 0 ≤ j → Real.exp ((n : ℝ) / (m : ℝ)) ^ j.toNat = Real.exp ((j : ℝ) * ((n : ℝ) / (m : ℝ))) := by exact (Parley.Proofs.Wiedijk.ETranscendental.ExpPower.exp_power (x := (n : ℝ) / (m : ℝ)))
     -- 1.6. instantiate j := m in line 1.5
@@ -87,7 +87,7 @@ lemma power_decays (q : ℤ) (hH1 : 0 ≤ q) :
       have row1 : ((n : ℝ) / (m : ℝ)) ^ m.toNat < Real.exp ((m : ℝ) * ((n : ℝ) / (m : ℝ))) := Eq.subst (motive := (fun t : ℝ => ((n : ℝ) / (m : ℝ)) ^ m.toNat < t)) c1 s1_4
       have c2 : (m : ℚ) * ((n : ℚ) / (m : ℚ)) = (n : ℚ) := by have hz1 : (m : ℚ) ≠ 0 := (by positivity); field
       have row2 : ((n : ℝ) / (m : ℝ)) ^ m.toNat < Real.exp (n : ℝ) := by
-        have e_w : (m : ℝ) * ((n : ℝ) / (m : ℝ)) = (n : ℝ) := by have h := congrArg (fun x : ℚ => (x : ℝ)) c2; push_cast at h; linear_combination h
+        have e_w : (m : ℝ) * ((n : ℝ) / (m : ℝ)) = (n : ℝ) := by have hyp := congrArg (fun x : ℚ => (x : ℝ)) c2; push_cast at hyp; linear_combination hyp
         exact Eq.subst (motive := (fun t : ℝ => ((n : ℝ) / (m : ℝ)) ^ m.toNat < Real.exp t)) e_w row1
       exact row2
     -- 1.8. inequalities, from D4
@@ -106,14 +106,14 @@ lemma power_decays (q : ℤ) (hH1 : 0 ≤ q) :
     -- 1.12. calculation
     have s1_12 : (n : ℝ) ^ q.toNat * (n : ℝ) < (K : ℝ) * Real.exp (n : ℝ) := by
       calc (n : ℝ) ^ q.toNat * (n : ℝ) = (n : ℝ) ^ m.toNat := by exact_mod_cast s1_11.symm
-        _ = (K : ℝ) * ((n : ℝ) / (m : ℝ)) ^ m.toNat := (show (n : ℝ) ^ m.toNat = (K : ℝ) * ((n : ℝ) / (m : ℝ)) ^ m.toNat by have h := (Rat.cast_inj (α := ℝ)).mpr s1_10; simp only [Rat.cast_mul, Rat.cast_div, Rat.cast_pow, Rat.cast_intCast] at h; exact h)
+        _ = (K : ℝ) * ((n : ℝ) / (m : ℝ)) ^ m.toNat := (show (n : ℝ) ^ m.toNat = (K : ℝ) * ((n : ℝ) / (m : ℝ)) ^ m.toNat by have hyp := (Rat.cast_inj (α := ℝ)).mpr s1_10; simp only [Rat.cast_mul, Rat.cast_div, Rat.cast_pow, Rat.cast_intCast] at hyp; exact hyp)
         _ < (K : ℝ) * Real.exp (n : ℝ) := by exact ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := ((n : ℝ) / (m : ℝ)) ^ m.toNat) (y := Real.exp (n : ℝ)) (c := (K : ℝ)) (by exact_mod_cast s1_8))).mp s1_7
     -- 1.13. mun:exp-positive x := −n
     have s1_13 : Real.exp (-(n : ℝ)) > 0 := by exact (Parley.Items.Stdlib.Logarithms.mun_exp_positive (x := -(n : ℝ)))
     -- 1.14. calculation
     have s1_14 : Real.exp (-(n : ℝ)) * Real.exp (n : ℝ) = 1 := by
       calc Real.exp (-(n : ℝ)) * Real.exp (n : ℝ) = Real.exp (-(n : ℝ) + (n : ℝ)) := by
-            have hI : Real.exp (-(n : ℝ) + (n : ℝ)) = Real.exp (-(n : ℝ)) * Real.exp (n : ℝ) := by (have h := ((Parley.Items.Stdlib.Logarithms.mun_exp_sum (a := -(n : ℂ)) (b := (n : ℂ)))); simp only [← Complex.ofReal_exp, ← Complex.ofReal_mul, ← Complex.ofReal_add, ← Complex.ofReal_neg, ← Complex.ofReal_intCast] at h; exact_mod_cast h)
+            have hI : Real.exp (-(n : ℝ) + (n : ℝ)) = Real.exp (-(n : ℝ)) * Real.exp (n : ℝ) := by (have hyp := ((Parley.Items.Stdlib.Logarithms.mun_exp_sum (a := -(n : ℂ)) (b := (n : ℂ)))); simp only [← Complex.ofReal_exp, ← Complex.ofReal_mul, ← Complex.ofReal_add, ← Complex.ofReal_neg, ← Complex.ofReal_intCast] at hyp; exact_mod_cast hyp)
             exact hI.symm
         _ = Real.exp (0 : ℝ) := by rw [show Real.exp (-(n : ℝ) + (n : ℝ)) = Real.exp (0 : ℝ) by ring_nf]
         _ = 1 := by
@@ -130,7 +130,7 @@ lemma power_decays (q : ℤ) (hH1 : 0 ≤ q) :
     -- 1.17. calculation
     have s1_17 : (n : ℝ) ^ q.toNat * Real.exp (-(n : ℝ)) < (K : ℝ) * (1 / (n : ℝ)) := by
       calc (n : ℝ) ^ q.toNat * Real.exp (-(n : ℝ)) = 1 / (n : ℝ) * ((n : ℝ) ^ q.toNat * Real.exp (-(n : ℝ)) * (n : ℝ)) := by have hz1 : (n : ℝ) ≠ 0 := (by positivity); field
-        _ < 1 / (n : ℝ) * (K : ℝ) := by exact ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := (n : ℝ) ^ q.toNat * Real.exp (-(n : ℝ)) * (n : ℝ)) (y := (K : ℝ)) (c := 1 / (n : ℝ)) (show 1 / (n : ℝ) > 0 by have h := (Rat.cast_lt (K := ℝ)).mpr s1_16; simp only [Rat.cast_div, Rat.cast_zero, Rat.cast_one, Rat.cast_intCast] at h; exact h))).mp s1_15
+        _ < 1 / (n : ℝ) * (K : ℝ) := by exact ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := (n : ℝ) ^ q.toNat * Real.exp (-(n : ℝ)) * (n : ℝ)) (y := (K : ℝ)) (c := 1 / (n : ℝ)) (show 1 / (n : ℝ) > 0 by have hyp := (Rat.cast_lt (K := ℝ)).mpr s1_16; simp only [Rat.cast_div, Rat.cast_zero, Rat.cast_one, Rat.cast_intCast] at hyp; exact hyp))).mp s1_15
         _ = (K : ℝ) * (1 / (n : ℝ)) := by have hz1 : (n : ℝ) ≠ 0 := (by positivity); field
     -- 1.18. mun:power-nonneg a := n, m := q
     have r231_1 : n ≥ 0 := by linarith only [hK1]
@@ -156,7 +156,7 @@ lemma power_decays (q : ℤ) (hH1 : 0 ≤ q) :
   have s5 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs ((K : ℝ) * (1 / (a : ℝ)) - 0) < ε)) := by
     have c1 : K * 0 = 0 := by ring1
     have row1 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs ((K : ℝ) * (1 / (a : ℝ)) - 0) < ε)) := by
-      have e_w : (K : ℝ) * 0 = 0 := by have h := congrArg (fun x : ℤ => (x : ℝ)) c1; push_cast at h; linear_combination h
+      have e_w : (K : ℝ) * 0 = 0 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) c1; push_cast at hyp; linear_combination hyp
       exact Eq.subst (motive := (fun t : ℝ => ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs ((K : ℝ) * (1 / (a : ℝ)) - t) < ε)))) e_w s4
     exact row1
   -- 6. membership

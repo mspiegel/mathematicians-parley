@@ -113,7 +113,7 @@ theorem liouville_number :
     calc (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 2 / 2 ^ LeanBridges.Counting.factorial (1 + 1 : ℤ) := by exact (s6 n hK3 hK3)
       _ = 1 := s5
   -- 8. obtain L: thm:monotone-limit x := (n ∈ ℕ ↦ s(n)), B := 1, from 2, 7
-  obtain ⟨L, s8⟩ := (Parley.Stdlib.Sequences.MonotoneLimit.monotone_limit (x := (fun n : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ))) (by intro n h_n; exact by have h := (Rat.cast_le (K := ℝ)).mpr (s2 n h_n); simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; push_cast at h ⊢; exact h) (B := (1 : ℝ)) (by intro n h_n; exact by have h := (Rat.cast_le (K := ℝ)).mpr (s7 n h_n); simp only [Rat.cast_sum, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; push_cast at h ⊢; exact h))
+  obtain ⟨L, s8⟩ := (Parley.Stdlib.Sequences.MonotoneLimit.monotone_limit (x := (fun n : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ))) (by intro n h_n; exact by have hyp := (Rat.cast_le (K := ℝ)).mpr (s2 n h_n); simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; push_cast at hyp ⊢; exact hyp) (B := (1 : ℝ)) (by intro n h_n; exact by have hyp := (Rat.cast_le (K := ℝ)).mpr (s7 n h_n); simp only [Rat.cast_sum, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; push_cast at hyp ⊢; exact hyp))
   -- 9. contradiction
   have s9 : ¬ IsAlgebraic ℤ (L : ℂ) := by
     intro hS
@@ -141,15 +141,15 @@ theorem liouville_number :
     have s9_6 : ∃ m : ℤ, (m : ℚ) = 2 ^ LeanBridges.Counting.factorial r * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) := by exact (s9_5 r hD2_pos)
     -- 9.7. substitute 2^(r!) = d (D3) into line 9.6
     have s9_7 : ∃ m : ℤ, (m : ℚ) = (d : ℚ) * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) := by
-      have e_w : 2 ^ LeanBridges.Counting.factorial r = (d : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) hD3.symm; push_cast at h; linear_combination h
+      have e_w : 2 ^ LeanBridges.Counting.factorial r = (d : ℚ) := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) hD3.symm; push_cast at hyp; linear_combination hyp
       exact Eq.subst (motive := (fun t : ℚ => ∃ m : ℤ, (m : ℚ) = t * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)))) e_w s9_6
     -- 9.8. instantiate p := d·s(r), q := d in line 9.2, from 9.7
-    have s9_8 : L = (d : ℝ) * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) / (d : ℝ) ∨ c / (d : ℝ) ^ N.toNat < abs (L - (d : ℝ) * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) / (d : ℝ)) := by rw [← (by have h := congrArg (fun x => ((x : ℚ) : ℝ)) (Classical.choose_spec s9_7); push_cast at h ⊢; exact h : ((Classical.choose s9_7 : ℤ) : ℝ) = (d : ℝ) * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)))]; (exact_mod_cast (s9_2b (Classical.choose s9_7) d hD3_pos))
+    have s9_8 : L = (d : ℝ) * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) / (d : ℝ) ∨ c / (d : ℝ) ^ N.toNat < abs (L - (d : ℝ) * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) / (d : ℝ)) := by rw [← (by have hyp := congrArg (fun x => ((x : ℚ) : ℝ)) (Classical.choose_spec s9_7); push_cast at hyp ⊢; exact hyp : ((Classical.choose s9_7 : ℤ) : ℝ) = (d : ℝ) * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)))]; (exact_mod_cast (s9_2b (Classical.choose s9_7) d hD3_pos))
     -- 9.9. substitute
     have s9_9 : L = (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) ∨ c / (d : ℝ) ^ N.toNat < abs (L - (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ))) := by
       have c1 : (d : ℚ) * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) / (d : ℚ) = (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) := by have hz1 : (d : ℚ) ≠ 0 := (by positivity); field
       have row1 : L = (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) ∨ c / (d : ℝ) ^ N.toNat < abs (L - (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ))) := by
-        have e_w : (d : ℝ) * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) / (d : ℝ) = (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) := by have h := congrArg (fun x : ℚ => (x : ℝ)) c1; push_cast at h ⊢; linear_combination h
+        have e_w : (d : ℝ) * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) / (d : ℝ) = (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) := by have hyp := congrArg (fun x : ℚ => (x : ℝ)) c1; push_cast at hyp ⊢; linear_combination hyp
         exact Eq.subst (motive := (fun t : ℝ => L = t ∨ c / (d : ℝ) ^ N.toNat < abs (L - t))) e_w s9_8
       exact row1
     -- 9.10. lem:later-at-least n := r
@@ -161,7 +161,7 @@ theorem liouville_number :
     have hD4_pos := hD4_kind
     -- 9.12. substitute 2^((r + 1)!) = e (D4) into line 9.11
     have s9_12 : (∑ k ∈ Finset.Icc (1 : ℤ) (r + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 / (e : ℚ) := by
-      have e_w : 2 ^ LeanBridges.Counting.factorial (r + 1) = (e : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) hD4.symm; push_cast at h; linear_combination h
+      have e_w : 2 ^ LeanBridges.Counting.factorial (r + 1) = (e : ℚ) := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) hD4.symm; push_cast at hyp; linear_combination hyp
       exact Eq.subst (motive := (fun t : ℚ => (∑ k ∈ Finset.Icc (1 : ℤ) (r + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 / t)) e_w s9_11
     -- 9.13. mun:reciprocal-positive x := e
     have r507_1 : e > 0 := by linarith only [hD4_pos, hD4]
@@ -170,19 +170,19 @@ theorem liouville_number :
     have s9_14 : (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) < (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 / (e : ℚ) := by linarith only [s9_13]
     -- 9.15. calculation
     have s9_15 : (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) < L := by
-      calc (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) < (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) + 1 / (e : ℝ) := (show (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) < (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) + 1 / (e : ℝ) by have h := (Rat.cast_lt (K := ℝ)).mpr s9_14; simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)
-        _ = (∑ k ∈ Finset.Icc (1 : ℤ) (r + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) := by have h := (Rat.cast_inj (α := ℝ)).mpr s9_12.symm; simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; push_cast at h ⊢; exact h
-        _ ≤ L := by exact (Parley.Stdlib.Sequences.LimitAtLeast.limit_at_least (x := (fun n : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ))) (L := L) s8 (B := ∑ k ∈ Finset.Icc (1 : ℤ) (r + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) (N := r + 1) (add_pos (hD2_pos) (by norm_num)) (by intro n h_n h_3; exact by have h := (Rat.cast_le (K := ℝ)).mpr (s9_10 n h_n h_3); simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; push_cast at h ⊢; exact h))
+      calc (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) < (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) + 1 / (e : ℝ) := (show (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) < (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) + 1 / (e : ℝ) by have hyp := (Rat.cast_lt (K := ℝ)).mpr s9_14; simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp)
+        _ = (∑ k ∈ Finset.Icc (1 : ℤ) (r + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) := by have hyp := (Rat.cast_inj (α := ℝ)).mpr s9_12.symm; simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; push_cast at hyp ⊢; exact hyp
+        _ ≤ L := by exact (Parley.Stdlib.Sequences.LimitAtLeast.limit_at_least (x := (fun n : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ))) (L := L) s8 (B := ∑ k ∈ Finset.Icc (1 : ℤ) (r + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) (N := r + 1) (add_pos (hD2_pos) (by norm_num)) (by intro n h_n h_3; exact by have hyp := (Rat.cast_le (K := ℝ)).mpr (s9_10 n h_n h_3); simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; push_cast at hyp ⊢; exact hyp))
     -- 9.16. inequalities
     have s9_16 : L ≠ (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) := by linarith only [s9_15]
     -- 9.17. lem:later-at-most n := r
     have s9_17 : ∀ i : ℤ, 0 < i → i ≥ r → (∑ k ∈ Finset.Icc (1 : ℤ) i, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 2 / 2 ^ LeanBridges.Counting.factorial (r + 1) := by exact (Parley.Proofs.Wiedijk.LiouvilleNumber.LaterAtMost.later_at_most (n := r) hD2_pos)
     -- 9.18. substitute 2^((r + 1)!) = e (D4) into line 9.17
     have s9_18 : ∀ i : ℤ, 0 < i → i ≥ r → (∑ k ∈ Finset.Icc (1 : ℤ) i, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 2 / (e : ℚ) := by
-      have e_w : 2 ^ LeanBridges.Counting.factorial (r + 1) = (e : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) hD4.symm; push_cast at h; linear_combination h
+      have e_w : 2 ^ LeanBridges.Counting.factorial (r + 1) = (e : ℚ) := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) hD4.symm; push_cast at hyp; linear_combination hyp
       exact Eq.subst (motive := (fun t : ℚ => ∀ i : ℤ, 0 < i → i ≥ r → (∑ k ∈ Finset.Icc (1 : ℤ) i, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 2 / t)) e_w s9_17
     -- 9.19. thm:limit-at-most x := (n ∈ ℕ ↦ s(n)), B := s(r) + 2/e, N := r, from 8, 9.18
-    have s9_19 : L ≤ (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) + 2 / (e : ℝ) := by exact (Parley.Stdlib.Sequences.LimitAtMost.limit_at_most (x := (fun n : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ))) (L := L) s8 (B := (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) + 2 / (e : ℝ)) (N := r) hD2_pos (by intro n h_n h_3; exact by have h := (Rat.cast_le (K := ℝ)).mpr (s9_18 n h_n h_3); simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; push_cast at h ⊢; exact h))
+    have s9_19 : L ≤ (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) + 2 / (e : ℝ) := by exact (Parley.Stdlib.Sequences.LimitAtMost.limit_at_most (x := (fun n : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ))) (L := L) s8 (B := (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) + 2 / (e : ℝ)) (N := r) hD2_pos (by intro n h_n h_3; exact by have hyp := (Rat.cast_le (K := ℝ)).mpr (s9_18 n h_n h_3); simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; push_cast at hyp ⊢; exact hyp))
     -- 9.20. mun:quotient-positive x := 2, y := e
     have r544_1 : e > 0 := by linarith only [hD4_pos, hD4]
     have s9_20 : 2 / (e : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := (2 : ℚ)) (y := (e : ℚ)) (by norm_num) (by exact_mod_cast r544_1))
@@ -191,7 +191,7 @@ theorem liouville_number :
     -- 9.22. inequalities
     have s9_22 : (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) ≤ L := by linarith only [s9_15]
     -- 9.23. inequalities, from 9.21, 9.22
-    have s9_23 : (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) - 2 / (e : ℝ) ≤ L := by linarith only [(show -(2 / (e : ℝ)) ≤ 0 by have h := (Rat.cast_le (K := ℝ)).mpr s9_21; simp only [Rat.cast_div, Rat.cast_neg, Rat.cast_zero, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h), s9_22]
+    have s9_23 : (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) - 2 / (e : ℝ) ≤ L := by linarith only [(show -(2 / (e : ℝ)) ≤ 0 by have hyp := (Rat.cast_le (K := ℝ)).mpr s9_21; simp only [Rat.cast_div, Rat.cast_neg, Rat.cast_zero, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp), s9_22]
     -- 9.24. calculation
     have s9_24 : c / (d : ℝ) ^ N.toNat < 2 / (e : ℝ) := by
       calc c / (d : ℝ) ^ N.toNat < abs (L - (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ))) := by exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism_left (P := L = (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ))) (Q := c / (d : ℝ) ^ N.toNat < abs (L - (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)))) s9_9 s9_16)
@@ -220,20 +220,20 @@ theorem liouville_number :
     have s9_29 : e = Q * R := by
       calc e = 2 ^ LeanBridges.Counting.factorial (r + 1) := by simp (disch := omega) only [hD4]
         _ = 2 ^ ((LeanBridges.Counting.factorial r : ℤ) * (r + 1)).toNat := by
-            have e_nat : LeanBridges.Counting.factorial (r + 1) = ((LeanBridges.Counting.factorial r : ℤ) * (r + 1)).toNat := by (have h := s9_27; omega)
-            (have h := congrArg (fun t : ℕ => ((2 ^ t) : ℤ)) e_nat; push_cast at h ⊢; exact_mod_cast h)
-        _ = 2 ^ ((LeanBridges.Counting.factorial r : ℤ) * N + (LeanBridges.Counting.factorial r : ℤ) * (m + 1)).toNat := by (have h := congrArg (fun t : ℤ => ((2 ^ t.toNat) : ℤ)) s9_28; push_cast at h ⊢; exact_mod_cast h)
+            have e_nat : LeanBridges.Counting.factorial (r + 1) = ((LeanBridges.Counting.factorial r : ℤ) * (r + 1)).toNat := by (have hyp := s9_27; omega)
+            (have hyp := congrArg (fun t : ℕ => ((2 ^ t) : ℤ)) e_nat; push_cast at hyp ⊢; exact_mod_cast hyp)
+        _ = 2 ^ ((LeanBridges.Counting.factorial r : ℤ) * N + (LeanBridges.Counting.factorial r : ℤ) * (m + 1)).toNat := by (have hyp := congrArg (fun t : ℤ => ((2 ^ t.toNat) : ℤ)) s9_28; push_cast at hyp ⊢; exact_mod_cast hyp)
         _ = 2 ^ ((LeanBridges.Counting.factorial r : ℤ) * N).toNat * 2 ^ ((LeanBridges.Counting.factorial r : ℤ) * (m + 1)).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_sum (a := (2 : ℤ)) (m := (LeanBridges.Counting.factorial r : ℤ) * N) (mul_nonneg (Nat.cast_nonneg _) (le_of_lt hD1_pos)) (n := (LeanBridges.Counting.factorial r : ℤ) * (m + 1)) (mul_nonneg (Nat.cast_nonneg _) (add_nonneg (le_of_lt s9_3a) (by norm_num))))
         _ = Q * R := by simp only [hD5, hD6] at ⊢
     -- 9.30. substitute
     have s9_30 : c / (Q : ℝ) < 2 / ((Q : ℝ) * (R : ℝ)) := by
       have c1 : d ^ N.toNat = Q := congrArg (fun t : ℤ => t) s9_26
       have row1 : c / (Q : ℝ) < 2 / (e : ℝ) := by
-        have e_w : (d : ℝ) ^ N.toNat = (Q : ℝ) := by have h := congrArg (fun x : ℤ => (x : ℝ)) c1; push_cast at h; linear_combination h
+        have e_w : (d : ℝ) ^ N.toNat = (Q : ℝ) := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) c1; push_cast at hyp; linear_combination hyp
         exact Eq.subst (motive := (fun t : ℝ => c / t < 2 / (e : ℝ))) e_w s9_24
       have c2 : e = Q * R := congrArg (fun t : ℤ => t) s9_29
       have row2 : c / (Q : ℝ) < 2 / ((Q : ℝ) * (R : ℝ)) := by
-        have e_w : (e : ℝ) = (Q : ℝ) * (R : ℝ) := by have h := congrArg (fun x : ℤ => (x : ℝ)) c2; push_cast at h; linear_combination h
+        have e_w : (e : ℝ) = (Q : ℝ) * (R : ℝ) := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) c2; push_cast at hyp; linear_combination hyp
         exact Eq.subst (motive := (fun t : ℝ => c / (Q : ℝ) < 2 / t)) e_w row1
       exact row2
     -- 9.31. mun:product-positive x := Q, y := R

@@ -33,6 +33,6 @@ namespace Parley.Tests.Elaborator.OneSentenceOfADisequalityRecord.TheSecondEndAp
 theorem the_second_end_apart_turned (R : ℂ) (S : ℂ) (T : ℂ) (hH4 : Sbtw ℝ S R T) :
     R ≠ T := by
   -- 1. mun:between-apart, from H4
-  exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := R) (S := T) (T := S) (by (have h := hH4; rw [sbtw_comm (x := S) (y := R) (z := T)] at h; exact h) : Sbtw ℝ T R S))
+  exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := R) (S := T) (T := S) (by (have hyp := hH4; rw [sbtw_comm (x := S) (y := R) (z := T)] at hyp; exact hyp) : Sbtw ℝ T R S))
 
 end Parley.Tests.Elaborator.OneSentenceOfADisequalityRecord.TheSecondEndApartTurned

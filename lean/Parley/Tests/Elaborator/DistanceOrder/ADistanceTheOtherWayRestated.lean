@@ -26,6 +26,6 @@ namespace Parley.Tests.Elaborator.DistanceOrder.ADistanceTheOtherWayRestated
 theorem a_distance_the_other_way_restated (A : ℂ) (B : ℂ) (hH3 : dist A B = 3) :
     dist B A = 3 := by
   -- 1. restate H3
-  exact (by (have h := hH3; rw [dist_comm A B] at h; exact h) : dist B A = 3)
+  exact (by (have hyp := hH3; rw [dist_comm A B] at hyp; exact hyp) : dist B A = 3)
 
 end Parley.Tests.Elaborator.DistanceOrder.ADistanceTheOtherWayRestated

@@ -51,7 +51,7 @@ lemma sum_in_pairs (f : ℤ → ℂ) (m : ℤ) (hH2 : 0 ≤ m) :
       -- 1.3. mun:sum-single-complex a := 0
       have s1_3 : (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (f (2 * j) + f (2 * j + 1) : ℂ)) = f (2 * 0) + f (2 * 0 + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_single_complex (t := (fun j : ℤ => f (2 * j) + f (2 * j + 1))) (a := (0 : ℤ)))
       -- 1.4. calculation
-      calc (∑ k ∈ Finset.Icc (0 : ℤ) (2 * 0 + 1 : ℤ), (f k : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) (0 + 1 : ℤ), (f k : ℂ)) := by (have h := congrArg (fun t : ℤ => ∑ k ∈ Finset.Icc (0 : ℤ) t, (f k : ℂ)) s1_1; push_cast at h ⊢; exact_mod_cast h)
+      calc (∑ k ∈ Finset.Icc (0 : ℤ) (2 * 0 + 1 : ℤ), (f k : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) (0 + 1 : ℤ), (f k : ℂ)) := by (have hyp := congrArg (fun t : ℤ => ∑ k ∈ Finset.Icc (0 : ℤ) t, (f k : ℂ)) s1_1; push_cast at hyp ⊢; exact_mod_cast hyp)
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (f k : ℂ)) + f (0 + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended_complex (t := f) (a := (0 : ℤ)) (n := (0 : ℤ)) (by norm_num))
         _ = f 0 + f (0 + 1) := congrArg (fun t : ℂ => t + f (0 + 1)) s1_2
         _ = f (2 * 0) + f (2 * 0 + 1) := by norm_num

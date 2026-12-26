@@ -98,16 +98,16 @@ theorem polynomial_on_the_reals (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n �
     -- 7.5. instantiate z := x in line 2
     have s7_5 : F (x : ℂ) = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * (x : ℂ) ^ k.toNat : ℂ)) := by exact (s2b (x : ℂ))
     -- 7.6. calculation
-    have h := by
+    have hyp := by
       calc (f x : ℂ) = F (x : ℂ) := by exact (hH4 x)
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * (x : ℂ) ^ k.toNat : ℂ)) := s7_5
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((b k : ℂ) * (x : ℂ) ^ k.toNat : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => (a k : ℂ) * (x : ℂ) ^ k.toNat)) (u := (fun k : ℤ => (b k : ℂ) * (x : ℂ) ^ k.toNat)) (a := (0 : ℤ)) (b := n) (by intro k h_k; exact_mod_cast s7_1 k h_k))
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((b k : ℂ) * (x : ℂ) ^ k.toNat : ℂ)) + 0 * (x : ℂ) ^ (n + 1).toNat := by ring1
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((b k : ℂ) * (x : ℂ) ^ k.toNat : ℂ)) + (b (n + 1) : ℂ) * (x : ℂ) ^ (n + 1).toNat := by
-            have e_w : 0 = (b (n + 1) : ℂ) := by have h := congrArg (fun x : ℝ => (x : ℂ)) s5.symm; push_cast at h ⊢; linear_combination h
+            have e_w : 0 = (b (n + 1) : ℂ) := by have hyp := congrArg (fun x : ℝ => (x : ℂ)) s5.symm; push_cast at hyp ⊢; linear_combination hyp
             exact congrArg (fun t : ℂ => (∑ k ∈ Finset.Icc (0 : ℤ) n, ((b k : ℂ) * (x : ℂ) ^ k.toNat : ℂ)) + t * (x : ℂ) ^ (n + 1).toNat) e_w
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), ((b k : ℂ) * (x : ℂ) ^ k.toNat : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_last (t := (fun k : ℤ => (b k : ℂ) * (x : ℂ) ^ k.toNat)) (n := n) s2a).symm
-    exact_mod_cast h
+    exact_mod_cast hyp
   -- 8. thm:power-sum-on-the-reals a := b, h := f, from 4, 7
   have s8a : ∀ c : ℝ, ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)) := by exact (Parley.Stdlib.Polynomials.PowerSumOnTheReals.power_sum_on_the_reals (a := b) (n := n) s2a (h := f) s7).1
   have s8b : ∀ x : ℝ, (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) x = (∑ k ∈ Finset.Icc (0 : ℤ) n, (((k : ℝ) + 1) * b (k + 1) * x ^ k.toNat : ℝ)) := by exact (Parley.Stdlib.Polynomials.PowerSumOnTheReals.power_sum_on_the_reals (a := b) (n := n) s2a (h := f) s7).2

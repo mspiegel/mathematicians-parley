@@ -36,7 +36,7 @@ theorem a_square_is_not_onto (f : ℝ → ℝ) (hD1 : ∀ x : ℝ, f x = x ^ 2) 
   intro hS
   -- 1.1. def:onto, from S
   have s1_1 : ∀ y : ℝ, ∃ x : ℝ, y = f x := by
-    have hI : ∀ y : ℝ, ∃ x : ℝ, y = f x := by (have h := ((((Parley.Items.Stdlib.Functions.def_onto (X := (Set.univ : Set ℝ)) (Y := (Set.univ : Set ℝ)) (f := f) (Set.mapsTo_univ _ _))).mp hS).2); simp only [Set.mem_univ, true_implies, true_and] at h; exact_mod_cast h)
+    have hI : ∀ y : ℝ, ∃ x : ℝ, y = f x := by (have hyp := ((((Parley.Items.Stdlib.Functions.def_onto (X := (Set.univ : Set ℝ)) (Y := (Set.univ : Set ℝ)) (f := f) (Set.mapsTo_univ _ _))).mp hS).2); simp only [Set.mem_univ, true_implies, true_and] at hyp; exact_mod_cast hyp)
     exact hI
   -- 1.2. instantiate y := −1 in line 1.1
   have s1_2 : ∃ x : ℝ, -1 = f x := by exact (s1_1 (-1 : ℝ))
@@ -51,7 +51,7 @@ theorem a_square_is_not_onto (f : ℝ → ℝ) (hD1 : ∀ x : ℝ, f x = x ^ 2) 
     calc (-1 : ℝ) = f x := s1_3
       _ = x ^ 2 := s1_4
   -- 1.7. substitute −1 = x² (line 1.6) into line 1.5
-  have s1_7 : (-1 : ℝ) ≥ 0 := by (have h := Eq.subst (motive := (fun t : ℝ => t ≥ 0)) s1_6.symm s1_5; revert h; norm_num)
+  have s1_7 : (-1 : ℝ) ≥ 0 := by (have hyp := Eq.subst (motive := (fun t : ℝ => t ≥ 0)) s1_6.symm s1_5; revert hyp; norm_num)
   exact absurd s1_7 (by norm_num)
 
 end Parley.Tests.Notations.Functions.ASquareIsNotOnto

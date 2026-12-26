@@ -86,6 +86,6 @@ lemma one_to_one_image_size {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.Fin
   -- 10. mun:finite-part, from H2, H4
   have s10 : Y.Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := A) (Y := Y) hH2 hH4)
   -- 11. mun:card-equal, from 9, 10
-  (have h := (Parley.Items.Stdlib.Counting.mun_card_equal (X := Y) (Y := f '' (A ∩ Y)) s10 s9); simp only [← Set.Finite.cast_ncard_eq (((((s10).subset (fun _ h => h.2))).image _ : (f '' (A ∩ Y) : Set α).Finite)), ← Set.Finite.cast_ncard_eq ((s10 : (Y : Set α).Finite))] at h ⊢; exact_mod_cast h.symm)
+  (have hyp := (Parley.Items.Stdlib.Counting.mun_card_equal (X := Y) (Y := f '' (A ∩ Y)) s10 s9); simp only [← Set.Finite.cast_ncard_eq (((((s10).subset (fun _ hyp => hyp.2))).image _ : (f '' (A ∩ Y) : Set α).Finite)), ← Set.Finite.cast_ncard_eq ((s10 : (Y : Set α).Finite))] at hyp ⊢; exact_mod_cast hyp.symm)
 
 end Parley.Proofs.Wiedijk.Derangements.OneToOneImageSize

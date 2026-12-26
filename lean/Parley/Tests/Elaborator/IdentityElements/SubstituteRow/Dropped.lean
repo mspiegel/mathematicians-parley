@@ -26,7 +26,7 @@ theorem dropped (x : ℝ) (y : ℝ) (hH3 : y = 3) (hH4 : x + 0 < y) :
     x < 3 := by
   -- 1. substitute
   have c1 : y = 3 := congrArg (fun t : ℝ => t) hH3
-  have row1 : x < 3 := by (have h := Eq.subst (motive := (fun t : ℝ => x + 0 < t)) c1 hH4; push_cast [add_zero] at h ⊢; exact_mod_cast h)
+  have row1 : x < 3 := by (have hyp := Eq.subst (motive := (fun t : ℝ => x + 0 < t)) c1 hH4; push_cast [add_zero] at hyp ⊢; exact_mod_cast hyp)
   exact row1
 
 end Parley.Tests.Elaborator.IdentityElements.SubstituteRow.Dropped

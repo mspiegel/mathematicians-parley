@@ -45,11 +45,11 @@ lemma extend_run (N : ℤ) (hH1 : 0 < N) (c : ℤ → ℝ) (i : ℤ) (hH3 : i �
     intro t hK1
     -- 4.1. mun:in-subset, from H5, K1
     have s4_1 : t ∈ Finset.Icc (1 : ℤ) i := by
-      have hI : t ∈ Finset.Icc (1 : ℤ) i := by (have h := ((Parley.Items.Stdlib.Sets.mun_in_subset (X := T) (Y := (Set.Icc (1 : ℤ) i : Set ℤ)) (u := t) hH5 hK1)); simp only [Finset.mem_Icc]; exact h)
+      have hI : t ∈ Finset.Icc (1 : ℤ) i := by (have hyp := ((Parley.Items.Stdlib.Sets.mun_in_subset (X := T) (Y := (Set.Icc (1 : ℤ) i : Set ℤ)) (u := t) hH5 hK1)); simp only [Finset.mem_Icc]; exact hyp)
       exact hI
     -- 4.2. mun:in-subset, from K1, 3
     have s4_2 : t ∈ Finset.Icc (1 : ℤ) N := by
-      have hI : t ∈ Finset.Icc (1 : ℤ) N := by (have h := ((Parley.Items.Stdlib.Sets.mun_in_subset (X := T) (Y := (Set.Icc (1 : ℤ) N : Set ℤ)) (u := t) s3 hK1)); simp only [Finset.mem_Icc]; exact h)
+      have hI : t ∈ Finset.Icc (1 : ℤ) N := by (have hyp := ((Parley.Items.Stdlib.Sets.mun_in_subset (X := T) (Y := (Set.Icc (1 : ℤ) N : Set ℤ)) (u := t) s3 hK1)); simp only [Finset.mem_Icc]; exact hyp)
       exact hI
     -- 4.3. mun:range-bounds a := 1, b := i, k := t, from 4.1
     have s4_3 : t ≤ i := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_2 (a := (1 : ℤ)) (b := i) (k := t) s4_1)
@@ -83,7 +83,7 @@ lemma extend_run (N : ℤ) (hH1 : 0 < N) (c : ℤ → ℝ) (i : ℤ) (hH3 : i �
     rename_i hC5 hC6
     -- 5.3.2. mun:in-subset, from C5, H5
     have s5_3_2 : q ∈ Finset.Icc (1 : ℤ) i := by
-      have hI : q ∈ Finset.Icc (1 : ℤ) i := by (have h := ((Parley.Items.Stdlib.Sets.mun_in_subset (X := T) (Y := (Set.Icc (1 : ℤ) i : Set ℤ)) (u := q) hH5 hC5)); simp only [Finset.mem_Icc]; exact h)
+      have hI : q ∈ Finset.Icc (1 : ℤ) i := by (have hyp := ((Parley.Items.Stdlib.Sets.mun_in_subset (X := T) (Y := (Set.Icc (1 : ℤ) i : Set ℤ)) (u := q) hH5 hC5)); simp only [Finset.mem_Icc]; exact hyp)
       exact hI
     -- 5.3.3. mun:range-bounds a := 1, b := i, k := q, from 5.3.2
     have s5_3_3 : q ≤ i := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_2 (a := (1 : ℤ)) (b := i) (k := q) s5_3_2)

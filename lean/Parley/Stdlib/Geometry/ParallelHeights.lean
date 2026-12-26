@@ -66,13 +66,13 @@ theorem parallel_heights (Q : ℂ) (R : ℂ) (X : ℂ) (Y : ℂ) (H : ℂ) (S : 
     -- 6.1. substitute H = K (S1) into H15
     have s6_1 : S ≠ K := Eq.subst (motive := (fun t : ℂ => S ≠ t)) hS1 hH15
     -- 6.2. substitute H = K (S1) into H21
-    have s6_2 : K ≠ Q := by apply Ne.symm; (have h := Eq.subst (motive := (fun t : ℂ => Q ≠ t)) hS1 hH21; push_cast at h ⊢; exact_mod_cast h)
+    have s6_2 : K ≠ Q := by apply Ne.symm; (have hyp := Eq.subst (motive := (fun t : ℂ => Q ≠ t)) hS1 hH21; push_cast at hyp ⊢; exact_mod_cast hyp)
     -- 6.3. substitute H = K (S1) into H16
     have s6_3 : EuclideanGeometry.angle Q K S = (90 : ℝ) * Real.pi / 180 := Eq.subst (motive := (fun t : ℂ => EuclideanGeometry.angle Q t S = (90 : ℝ) * Real.pi / 180)) hS1 hH16
     -- 6.4. substitute line KT = line XY (line 5) into H14
     have s6_4 : Collinear ℝ {K, T, S} := Eq.subst (motive := (fun t : Set ℂ => S ∈ t)) s5.symm hH14
     -- 6.5. mun:same-side-of-line A := X, B := Y, C := K, D := S, P := Q, Q := R, from H10, H14, H17, 3, 6.1
-    have s6_5 : 0 < Complex.im ((Q - K) / (S - K)) * Complex.im ((R - K) / (S - K)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_of_line (A := X) (B := Y) (C := K) (D := S) (P := Q) (Q := R) hH10 (Ne.symm s6_1) hH17 hH14 (by (have h := s3; rw [mul_comm (Complex.im ((R - X) / (Y - X))) (Complex.im ((Q - X) / (Y - X)))] at h; exact h) : 0 < Complex.im ((Q - X) / (Y - X)) * Complex.im ((R - X) / (Y - X))))
+    have s6_5 : 0 < Complex.im ((Q - K) / (S - K)) * Complex.im ((R - K) / (S - K)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_of_line (A := X) (B := Y) (C := K) (D := S) (P := Q) (Q := R) hH10 (Ne.symm s6_1) hH17 hH14 (by (have hyp := s3; rw [mul_comm (Complex.im ((R - X) / (Y - X))) (Complex.im ((Q - X) / (Y - X)))] at hyp; exact hyp) : 0 < Complex.im ((Q - X) / (Y - X)) * Complex.im ((R - X) / (Y - X))))
     -- 6.6. mun:same-side-off-line A := K, B := S, P := Q, Q := R, from 6.5
     have s6_6 : ¬ Collinear ℝ {K, S, R} := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_3 (A := K) (B := S) (P := Q) (Q := R) s6_5)
     -- 6.7. mun:right-angle-along P := R, H := K, S := T, T := S, from H19, H20, H24, 6.4
@@ -86,13 +86,13 @@ theorem parallel_heights (Q : ℂ) (R : ℂ) (X : ℂ) (Y : ℂ) (H : ℂ) (S : 
         _ = EuclideanGeometry.angle R K S := s6_7.symm
         _ = EuclideanGeometry.angle S K R := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := S) (Q := K) (R := R) s6_1 hH23 r3936_1).symm
     -- 6.9. mun:same-side-same A := K, B := S, P := Q, Q := R, R := Q, from 6.5
-    have s6_9 : 0 < Complex.im ((Q - K) / (S - K)) * Complex.im ((Q - K) / (S - K)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_same (A := K) (B := S) (P := Q) (Q := R) (R := Q) s6_5 (by (have h := s6_5; rw [mul_comm (Complex.im ((Q - K) / (S - K))) (Complex.im ((R - K) / (S - K)))] at h; exact h) : 0 < Complex.im ((R - K) / (S - K)) * Complex.im ((Q - K) / (S - K))))
+    have s6_9 : 0 < Complex.im ((Q - K) / (S - K)) * Complex.im ((Q - K) / (S - K)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_same (A := K) (B := S) (P := Q) (Q := R) (R := Q) s6_5 (by (have hyp := s6_5; rw [mul_comm (Complex.im ((Q - K) / (S - K))) (Complex.im ((R - K) / (S - K)))] at hyp; exact hyp) : 0 < Complex.im ((R - K) / (S - K)) * Complex.im ((Q - K) / (S - K))))
     -- 6.10. mun:same-side-off-line A := K, B := S, P := Q, Q := R, from 6.5
     have s6_10 : ¬ Collinear ℝ {K, S, Q} := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_2 (A := K) (B := S) (P := Q) (Q := R) s6_5)
     -- 6.11. mun:triangle-off-line P := Q, Q := K, R := S, from 6.1, 6.10
     have s6_11 : LeanBridges.Geometry.Triangle Q K S := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := Q) (Q := K) (R := S) (Ne.symm s6_1) s6_10)
     -- 6.12. axi:angle-construction-unique A := K, B := S, C := Q, D := Q, E := R, from 6.5, 6.8, 6.9, 6.11
-    have s6_12 : R ∈ LeanBridges.Geometry.ray K Q := by exact (Parley.Items.Stdlib.Geometry.axi_angle_construction_unique (E := R) (A := K) (B := S) (C := Q) (D := Q) (by (have h := s6_11; rw [LeanBridges.Geometry.triangle_rot_231 Q K S] at h; exact h) : LeanBridges.Geometry.Triangle K S Q) s6_9 (by (have h := s6_5; rw [mul_comm (Complex.im ((Q - K) / (S - K))) (Complex.im ((R - K) / (S - K)))] at h; exact h) : 0 < Complex.im ((R - K) / (S - K)) * Complex.im ((Q - K) / (S - K))) s6_8)
+    have s6_12 : R ∈ LeanBridges.Geometry.ray K Q := by exact (Parley.Items.Stdlib.Geometry.axi_angle_construction_unique (E := R) (A := K) (B := S) (C := Q) (D := Q) (by (have hyp := s6_11; rw [LeanBridges.Geometry.triangle_rot_231 Q K S] at hyp; exact hyp) : LeanBridges.Geometry.Triangle K S Q) s6_9 (by (have hyp := s6_5; rw [mul_comm (Complex.im ((Q - K) / (S - K))) (Complex.im ((R - K) / (S - K)))] at hyp; exact hyp) : 0 < Complex.im ((R - K) / (S - K)) * Complex.im ((Q - K) / (S - K))) s6_8)
     -- 6.13. mun:ray-on-line P := R, A := K, B := Q, from 6.2, 6.12
     have s6_13 : Collinear ℝ {K, Q, R} := by exact (Parley.Items.Stdlib.Geometry.mun_ray_on_line (P := R) (A := K) (B := Q) s6_2 s6_12)
     -- 6.14. mun:on-line-ends A := K, B := Q, from 6.2
@@ -128,7 +128,7 @@ theorem parallel_heights (Q : ℂ) (R : ℂ) (X : ℂ) (Y : ℂ) (H : ℂ) (S : 
   have r4003_1 : LeanBridges.Geometry.Triangle R K H := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := R) (Q := K) (R := H) (Ne.symm s6) s14)
   have s15 : EuclideanGeometry.angle R K H = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Stdlib.Geometry.RightAngleAlong.right_angle_along (P := R) (H := K) (S := T) (T := H) r4003_1.1 hH19 hH20 s12 (Ne.symm r4003_1.2.1) hH24 r4003_1)
   -- 16. mun:same-side-of-line A := X, B := Y, C := H, D := K, P := Q, Q := R, from H10, H13, H17, 3, 6
-  have s16 : 0 < Complex.im ((Q - H) / (K - H)) * Complex.im ((R - H) / (K - H)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_of_line (A := X) (B := Y) (C := H) (D := K) (P := Q) (Q := R) hH10 s6 hH13 hH17 (by (have h := s3; rw [mul_comm (Complex.im ((R - X) / (Y - X))) (Complex.im ((Q - X) / (Y - X)))] at h; exact h) : 0 < Complex.im ((Q - X) / (Y - X)) * Complex.im ((R - X) / (Y - X))))
+  have s16 : 0 < Complex.im ((Q - H) / (K - H)) * Complex.im ((R - H) / (K - H)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_of_line (A := X) (B := Y) (C := H) (D := K) (P := Q) (Q := R) hH10 s6 hH13 hH17 (by (have hyp := s3; rw [mul_comm (Complex.im ((R - X) / (Y - X))) (Complex.im ((Q - X) / (Y - X)))] at hyp; exact hyp) : 0 < Complex.im ((Q - X) / (Y - X)) * Complex.im ((R - X) / (Y - X))))
   -- 17. contradiction
   have s17 : ¬ (∃ Z ∈ (Set.univ : Set ℂ), Collinear ℝ {Q, R, Z} ∧ Collinear ℝ {H, K, Z}) := by
     intro hS2

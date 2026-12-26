@@ -41,9 +41,9 @@ namespace Parley.Proofs.Wiedijk.Wilson.PairedProduct
 lemma paired_product (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (hH2 : X.Finite) (n : ℤ) (hH3 : 0 < n) (f : ℤ → ℤ) (hH4 : Set.MapsTo f X X) (hH5 : ∀ x ∈ X, f (f x) = x) (hH6 : ∀ x ∈ X, f x ≠ x) (hH7 : ∀ x ∈ X, x * f x ≡ (1 : ℤ) [ZMOD n]) :
     (∏ᶠ x ∈ X, (x : ℤ)) ≡ (1 : ℤ) [ZMOD n] := by
   set L : Set ℤ := {x ∈ X | x < f x} with hD1
-  have hD1_finite : L.Finite := by rw [hD1]; exact (hH2).subset (fun _ h => h.1)
+  have hD1_finite : L.Finite := by rw [hD1]; exact (hH2).subset (fun _ hyp => hyp.1)
   set U : Set ℤ := {x ∈ X | ¬ x < f x} with hD2
-  have hD2_finite : U.Finite := by rw [hD2]; exact (hH2).subset (fun _ h => h.1)
+  have hD2_finite : U.Finite := by rw [hD2]; exact (hH2).subset (fun _ hyp => hyp.1)
   -- 1. mun:set-builder-split, from D1, D2
   have s1 : X = L ∪ U := by exact (Parley.Items.Stdlib.Sets.mun_set_builder_split (P := (fun x : ℤ => x < f x)) (X := X))
   -- 2. mun:set-builder-split-disjoint, from D1, D2
@@ -166,7 +166,7 @@ lemma paired_product (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (hH2 : X.F
   -- 20. substitute
   have s20 : (∏ᶠ x ∈ L, (x * f x : ℤ)) ≡ (1 : ℤ) [ZMOD n] := by
     have c1 : (∏ᶠ x ∈ L, (1 : ℤ)) = 1 := by exact (Parley.Items.Stdlib.Sums.mun_product_of_ones (X := L) s5)
-    have row1 : (∏ᶠ x ∈ L, (x * f x : ℤ)) ≡ (1 : ℤ) [ZMOD n] := by (have h := Eq.subst (motive := (fun t : ℤ => (∏ᶠ x ∈ L, (x * f x : ℤ)) ≡ t [ZMOD n])) c1 s19; push_cast at h ⊢; exact_mod_cast h)
+    have row1 : (∏ᶠ x ∈ L, (x * f x : ℤ)) ≡ (1 : ℤ) [ZMOD n] := by (have hyp := Eq.subst (motive := (fun t : ℤ => (∏ᶠ x ∈ L, (x * f x : ℤ)) ≡ t [ZMOD n])) c1 s19; push_cast at hyp ⊢; exact_mod_cast hyp)
     exact row1
   -- 21. calculation
   have s21 : (∏ᶠ x ∈ X, (x : ℤ)) = (∏ᶠ x ∈ L, (x * f x : ℤ)) := by

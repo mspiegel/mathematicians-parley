@@ -82,8 +82,8 @@ lemma quotient_two_points (a : ℝ) (b : ℝ) (u : ℝ) (hH3 : u ∈ (Set.Ioo a 
       -- 4.9. mun:in-subset, from 4.4, 4.8
       have s4_9 : ξ ∈ (Set.Ioo a b : Set ℝ) \ ({u} : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo v u : Set ℝ)) (Y := (Set.Ioo a b : Set ℝ) \ ({u} : Set ℝ)) (u := ξ) s4_4 s4_8a)
       -- 4.10. algebra, from 4.8
-      have r199_5 : G u - G v ≠ 0 := by intro h; exact s4_6 (by linear_combination (-1) * h)
-      have r199_6 : G v - G u ≠ 0 := by intro h; exact s4_6 (by linear_combination h)
+      have r199_5 : G u - G v ≠ 0 := by intro hyp; exact s4_6 (by linear_combination (-1) * hyp)
+      have r199_6 : G v - G u ≠ 0 := by intro hyp; exact s4_6 (by linear_combination hyp)
       have r199_9 : (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.Ioo a b : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((G x - G c) / (x - c) - L) < ε)))) ξ ≠ 0 := by exact (hH12 ξ s4_9)
       have s4_10 : (F v - F u) / (G v - G u) = (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.Ioo a b : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((F x - F c) / (x - c) - L) < ε)))) ξ / (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.Ioo a b : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((G x - G c) / (x - c) - L) < ε)))) ξ := by have hz1 : G v - G u ≠ 0 := r199_6; have hz2 : (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.Ioo a b : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((G x - G c) / (x - c) - L) < ε)))) ξ ≠ 0 := r199_9; have hz3 : G u - G v ≠ 0 := r199_5; linear_combination (norm := (field)) s4_8b
       -- 4.11. def:open-interval a := v, b := u, x := ξ, from 4.8

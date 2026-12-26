@@ -43,9 +43,9 @@ theorem a_walk_of_one_edge {α β : Type*} [Nonempty α] [Nonempty β] (V : Set 
   -- 4. arithmetic
   have s4 : (1 - 1 : ℤ) = 0 := by norm_num
   -- 5. substitute 1 − 1 = 0 (line 4) into line 2
-  have s5 : G (e (1 : ℤ)) = Sym2.mk (v (0 : ℤ)) (v (1 : ℤ)) := by (have h := Eq.subst (motive := (fun t : ℤ => G (e (1 : ℤ)) = Sym2.mk (v t) (v (1 : ℤ)))) s4 s2; push_cast at h ⊢; exact_mod_cast h)
+  have s5 : G (e (1 : ℤ)) = Sym2.mk (v (0 : ℤ)) (v (1 : ℤ)) := by (have hyp := Eq.subst (motive := (fun t : ℤ => G (e (1 : ℤ)) = Sym2.mk (v t) (v (1 : ℤ)))) s4 s2; push_cast at hyp ⊢; exact_mod_cast hyp)
   -- 6. substitute 1 − 1 = 0 (line 4) into line 3
-  have s6 : ¬ v (0 : ℤ) = v (1 : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => ¬ v t = v (1 : ℤ))) s4 s3; push_cast at h ⊢; exact_mod_cast h)
+  have s6 : ¬ v (0 : ℤ) = v (1 : ℤ) := by (have hyp := Eq.subst (motive := (fun t : ℤ => ¬ v t = v (1 : ℤ))) s4 s3; push_cast at hyp ⊢; exact_mod_cast hyp)
   -- 7. mun:function-value f := e, x := 1, from 1
   have s7 : e (1 : ℤ) ∈ E := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (1 : ℤ) (1 : ℤ) : Set ℤ)) (E := E) (f := e) (x := (1 : ℤ)) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1) hH2)
   -- 8. def:range0 n := 1, k := 0

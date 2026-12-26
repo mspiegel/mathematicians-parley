@@ -48,7 +48,7 @@ theorem exterior_angle (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (hH5 : LeanBridge
   -- 2. thm:angle-sum, from H5
   have s2 : EuclideanGeometry.angle B A C + EuclideanGeometry.angle A B C + EuclideanGeometry.angle B C A = (180 : ℝ) * Real.pi / 180 := by exact (Parley.Proofs.Wiedijk.AngleSum.AngleSum.angle_sum (A := A) (B := B) (C := C) hH5)
   -- 3. mun:angle-symmetric P := C, Q := B, R := A, from H5
-  have s3 : EuclideanGeometry.angle C B A = EuclideanGeometry.angle A B C := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := C) (Q := B) (R := A) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_swap_13 A B C] at h; exact h) : LeanBridges.Geometry.Triangle C B A))
+  have s3 : EuclideanGeometry.angle C B A = EuclideanGeometry.angle A B C := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := C) (Q := B) (R := A) (by (have hyp := hH5; rw [LeanBridges.Geometry.triangle_swap_13 A B C] at hyp; exact hyp) : LeanBridges.Geometry.Triangle C B A))
   -- 4. algebra, from 1, 2, 3
   linear_combination ((180) / ((180))) * s1 + ((-180) / ((180))) * s2 + (-1) * s3
 

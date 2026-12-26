@@ -53,14 +53,14 @@ theorem de_moivre (x : ℝ) (n : ℤ) (hH2 : 0 ≤ n) :
         have e_real : Real.cos (0 : ℝ) = 1 := by
           have hv1 : Real.cos (0 : ℝ) = 1 := by rw [Real.cos_zero]
           linear_combination hv1
-        have e_w : (Real.cos (0 : ℝ) : ℂ) = 1 := by have h := congrArg (fun x : ℝ => (x : ℂ)) e_real; push_cast at h ⊢; linear_combination h
+        have e_w : (Real.cos (0 : ℝ) : ℂ) = 1 := by have hyp := congrArg (fun x : ℝ => (x : ℂ)) e_real; push_cast at hyp ⊢; linear_combination hyp
         exact congrArg (fun t : ℂ => t + Complex.I * (Real.sin (0 : ℝ) : ℂ)) e_w
       -- 2.3. substitute sin(0) = 0 (real arithmetic)
       have s2_3 : 1 + Complex.I * (Real.sin (0 : ℝ) : ℂ) = 1 + Complex.I * 0 := by
         have e_real : Real.sin (0 : ℝ) = 0 := by
           have hv1 : Real.sin (0 : ℝ) = 0 := by rw [Real.sin_zero]
           linear_combination hv1
-        have e_w : (Real.sin (0 : ℝ) : ℂ) = 0 := by have h := congrArg (fun x : ℝ => (x : ℂ)) e_real; push_cast at h ⊢; linear_combination h
+        have e_w : (Real.sin (0 : ℝ) : ℂ) = 0 := by have hyp := congrArg (fun x : ℝ => (x : ℂ)) e_real; push_cast at hyp ⊢; linear_combination hyp
         exact congrArg (fun t : ℂ => 1 + Complex.I * t) e_w
       -- 2.4. calculation
       have s2_4 : ((Real.cos x : ℂ) + Complex.I * (Real.sin x : ℂ)) ^ 0 = (Real.cos (0 * x) : ℂ) + Complex.I * (Real.sin (0 * x) : ℂ) := by
@@ -68,16 +68,16 @@ theorem de_moivre (x : ℝ) (n : ℤ) (hH2 : 0 ≤ n) :
           _ = 1 + Complex.I * 0 := by ring1
           _ = 1 + Complex.I * (Real.sin (0 : ℝ) : ℂ) := s2_3.symm
           _ = (Real.cos (0 : ℝ) : ℂ) + Complex.I * (Real.sin (0 : ℝ) : ℂ) := s2_2.symm
-          _ = (Real.cos (0 * x) : ℂ) + Complex.I * (Real.sin (0 * x) : ℂ) := by (have h := congrArg (fun t : ℝ => (Real.cos t : ℂ) + Complex.I * (Real.sin t : ℂ)) s2_1.symm; push_cast at h ⊢; exact_mod_cast h)
+          _ = (Real.cos (0 * x) : ℂ) + Complex.I * (Real.sin (0 * x) : ℂ) := by (have hyp := congrArg (fun t : ℝ => (Real.cos t : ℂ) + Complex.I * (Real.sin t : ℂ)) s2_1.symm; push_cast at hyp ⊢; exact_mod_cast hyp)
       simpa only [Int.reduceToNat, Nat.cast_ofNat, Nat.cast_zero, Nat.cast_one, Int.cast_ofNat, Int.cast_zero, Int.cast_one] using s2_4
     | succ k hK hIH =>
       -- 2.5. thm:cos-add a := k·x, b := x
       have s2_5 : Real.cos ((k : ℝ) * x + x) = Real.cos ((k : ℝ) * x) * Real.cos x - Real.sin ((k : ℝ) * x) * Real.sin x := by
-        have hI : Real.cos ((k : ℝ) * x + x) = Real.cos ((k : ℝ) * x) * Real.cos x - Real.sin ((k : ℝ) * x) * Real.sin x := by (have h := ((Parley.Items.Stdlib.Trigonometry.thm_cos_add (a := (k : ℂ) * (x : ℂ)) (b := (x : ℂ)))); simp only [← Complex.ofReal_cos, ← Complex.ofReal_sub, ← Complex.ofReal_add, ← Complex.ofReal_mul, ← Complex.ofReal_sin, ← Complex.ofReal_intCast] at h; exact_mod_cast h)
+        have hI : Real.cos ((k : ℝ) * x + x) = Real.cos ((k : ℝ) * x) * Real.cos x - Real.sin ((k : ℝ) * x) * Real.sin x := by (have hyp := ((Parley.Items.Stdlib.Trigonometry.thm_cos_add (a := (k : ℂ) * (x : ℂ)) (b := (x : ℂ)))); simp only [← Complex.ofReal_cos, ← Complex.ofReal_sub, ← Complex.ofReal_add, ← Complex.ofReal_mul, ← Complex.ofReal_sin, ← Complex.ofReal_intCast] at hyp; exact_mod_cast hyp)
         exact hI
       -- 2.6. thm:sin-add a := k·x, b := x
       have s2_6 : Real.sin ((k : ℝ) * x + x) = Real.sin ((k : ℝ) * x) * Real.cos x + Real.cos ((k : ℝ) * x) * Real.sin x := by
-        have hI : Real.sin ((k : ℝ) * x + x) = Real.sin ((k : ℝ) * x) * Real.cos x + Real.cos ((k : ℝ) * x) * Real.sin x := by (have h := ((Parley.Items.Stdlib.Trigonometry.thm_sin_add (a := (k : ℂ) * (x : ℂ)) (b := (x : ℂ)))); simp only [← Complex.ofReal_sin, ← Complex.ofReal_add, ← Complex.ofReal_mul, ← Complex.ofReal_cos, ← Complex.ofReal_intCast] at h; exact_mod_cast h)
+        have hI : Real.sin ((k : ℝ) * x + x) = Real.sin ((k : ℝ) * x) * Real.cos x + Real.cos ((k : ℝ) * x) * Real.sin x := by (have hyp := ((Parley.Items.Stdlib.Trigonometry.thm_sin_add (a := (k : ℂ) * (x : ℂ)) (b := (x : ℂ)))); simp only [← Complex.ofReal_sin, ← Complex.ofReal_add, ← Complex.ofReal_mul, ← Complex.ofReal_cos, ← Complex.ofReal_intCast] at hyp; exact_mod_cast hyp)
         exact hI
       -- 2.7. algebra
       have s2_7 : (k : ℝ) * x + x = ((k : ℝ) + 1) * x := by ring1
@@ -89,13 +89,13 @@ theorem de_moivre (x : ℝ) (n : ℤ) (hH2 : 0 ≤ n) :
           _ = (Real.cos ((k : ℝ) * x) : ℂ) * (Real.cos x : ℂ) + Complex.I * ((Real.sin ((k : ℝ) * x) : ℂ) * (Real.cos x : ℂ) + (Real.cos ((k : ℝ) * x) : ℂ) * (Real.sin x : ℂ)) + -1 * ((Real.sin ((k : ℝ) * x) : ℂ) * (Real.sin x : ℂ)) := congrArg (fun t : ℂ => (Real.cos ((k : ℝ) * x) : ℂ) * (Real.cos x : ℂ) + Complex.I * ((Real.sin ((k : ℝ) * x) : ℂ) * (Real.cos x : ℂ) + (Real.cos ((k : ℝ) * x) : ℂ) * (Real.sin x : ℂ)) + t * ((Real.sin ((k : ℝ) * x) : ℂ) * (Real.sin x : ℂ))) s1
           _ = (Real.cos ((k : ℝ) * x) : ℂ) * (Real.cos x : ℂ) - (Real.sin ((k : ℝ) * x) : ℂ) * (Real.sin x : ℂ) + Complex.I * ((Real.sin ((k : ℝ) * x) : ℂ) * (Real.cos x : ℂ) + (Real.cos ((k : ℝ) * x) : ℂ) * (Real.sin x : ℂ)) := by ring1
           _ = (Real.cos ((k : ℝ) * x + x) : ℂ) + Complex.I * ((Real.sin ((k : ℝ) * x) : ℂ) * (Real.cos x : ℂ) + (Real.cos ((k : ℝ) * x) : ℂ) * (Real.sin x : ℂ)) := by
-              have e_w : (Real.cos ((k : ℝ) * x) : ℂ) * (Real.cos x : ℂ) - (Real.sin ((k : ℝ) * x) : ℂ) * (Real.sin x : ℂ) = (Real.cos ((k : ℝ) * x + x) : ℂ) := by have h := congrArg (fun x : ℝ => (x : ℂ)) s2_5.symm; push_cast at h ⊢; linear_combination h
+              have e_w : (Real.cos ((k : ℝ) * x) : ℂ) * (Real.cos x : ℂ) - (Real.sin ((k : ℝ) * x) : ℂ) * (Real.sin x : ℂ) = (Real.cos ((k : ℝ) * x + x) : ℂ) := by have hyp := congrArg (fun x : ℝ => (x : ℂ)) s2_5.symm; push_cast at hyp ⊢; linear_combination hyp
               exact congrArg (fun t : ℂ => t + Complex.I * ((Real.sin ((k : ℝ) * x) : ℂ) * (Real.cos x : ℂ) + (Real.cos ((k : ℝ) * x) : ℂ) * (Real.sin x : ℂ))) e_w
           _ = (Real.cos ((k : ℝ) * x + x) : ℂ) + Complex.I * (Real.sin ((k : ℝ) * x + x) : ℂ) := by
-              have e_w : (Real.sin ((k : ℝ) * x) : ℂ) * (Real.cos x : ℂ) + (Real.cos ((k : ℝ) * x) : ℂ) * (Real.sin x : ℂ) = (Real.sin ((k : ℝ) * x + x) : ℂ) := by have h := congrArg (fun x : ℝ => (x : ℂ)) s2_6.symm; push_cast at h ⊢; linear_combination h
+              have e_w : (Real.sin ((k : ℝ) * x) : ℂ) * (Real.cos x : ℂ) + (Real.cos ((k : ℝ) * x) : ℂ) * (Real.sin x : ℂ) = (Real.sin ((k : ℝ) * x + x) : ℂ) := by have hyp := congrArg (fun x : ℝ => (x : ℂ)) s2_6.symm; push_cast at hyp ⊢; linear_combination hyp
               exact congrArg (fun t : ℂ => (Real.cos ((k : ℝ) * x + x) : ℂ) + Complex.I * t) e_w
           _ = (Real.cos (((k : ℝ) + 1) * x) : ℂ) + Complex.I * (Real.sin (((k : ℝ) + 1) * x) : ℂ) := congrArg (fun t : ℝ => (Real.cos t : ℂ) + Complex.I * (Real.sin t : ℂ)) s2_7
-      (have h := s2_8; push_cast at h ⊢; exact h)
+      (have hyp := s2_8; push_cast at hyp ⊢; exact hyp)
   -- 3. instantiate k := n in line 2
   exact (s2 n hH2)
 

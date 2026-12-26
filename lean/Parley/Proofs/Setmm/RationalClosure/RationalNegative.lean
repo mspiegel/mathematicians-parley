@@ -34,7 +34,7 @@ theorem rational_negative (A : ℚ) :
   -- 2. algebra, from 1
   have s2 : -A = -(p : ℚ) / (q : ℚ) := by have hz1 : (q : ℚ) ≠ 0 := (by positivity); linear_combination (norm := (field)) (-1) * s1b
   -- 3. exhibit, from 2
-  have s3 : ∃ a : ℤ, ∃ b : ℤ, 0 < b ∧ -A = (a : ℚ) / (b : ℚ) := ⟨-p, q, s1a, by (have h := s2; push_cast at h ⊢; exact h)⟩
+  have s3 : ∃ a : ℤ, ∃ b : ℤ, 0 < b ∧ -A = (a : ℚ) / (b : ℚ) := ⟨-p, q, s1a, by (have hyp := s2; push_cast at hyp ⊢; exact hyp)⟩
   -- 4. def:rational x := −A, from 3
   exact trivial
 

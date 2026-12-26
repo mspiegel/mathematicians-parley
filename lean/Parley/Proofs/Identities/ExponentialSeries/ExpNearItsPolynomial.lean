@@ -231,7 +231,7 @@ theorem exp_near_its_polynomial (x : ℝ) (n : ℤ) (hH2 : 0 ≤ n) :
         calc abs (x ^ (n + 1).toNat / (LeanBridges.Counting.factorial (n + 1) : ℝ)) = abs (x ^ (n + 1).toNat) / abs (LeanBridges.Counting.factorial (n + 1) : ℝ) := by exact (Parley.Items.Stdlib.Numbers.mun_abs_quotient (x := x ^ (n + 1).toNat) (y := (LeanBridges.Counting.factorial (n + 1) : ℝ)) (by exact_mod_cast s36_18))
           _ = abs x ^ (n + 1).toNat / abs (LeanBridges.Counting.factorial (n + 1) : ℝ) := congrArg (fun t : ℝ => t / abs (LeanBridges.Counting.factorial (n + 1) : ℝ)) s36_20
           _ = abs x ^ (n + 1).toNat / (LeanBridges.Counting.factorial (n + 1) : ℝ) := by
-              have e_w : abs (LeanBridges.Counting.factorial (n + 1) : ℝ) = (LeanBridges.Counting.factorial (n + 1) : ℝ) := by have h := congrArg (fun x : ℤ => (x : ℝ)) s36_17; push_cast at h ⊢; linear_combination h
+              have e_w : abs (LeanBridges.Counting.factorial (n + 1) : ℝ) = (LeanBridges.Counting.factorial (n + 1) : ℝ) := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s36_17; push_cast at hyp ⊢; linear_combination hyp
               exact congrArg (fun t : ℝ => abs x ^ (n + 1).toNat / t) e_w
       -- 36.22. calculation
       calc abs (Real.exp x - P x) = abs (Real.exp ξ * (x ^ (n + 1).toNat / (LeanBridges.Counting.factorial (n + 1) : ℝ))) := congrArg (fun t : ℝ => abs t) s36_12

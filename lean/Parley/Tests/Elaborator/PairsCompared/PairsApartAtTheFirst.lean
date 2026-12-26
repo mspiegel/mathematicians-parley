@@ -23,6 +23,6 @@ namespace Parley.Tests.Elaborator.PairsCompared.PairsApartAtTheFirst
 theorem pairs_apart_at_the_first :
     ¬ (((1 : ℤ), (1 : ℤ)) : ℤ × ℤ) = ((2 : ℤ), (3 : ℤ)) := by
   -- 1. arithmetic
-  exact fun h => (show (1 : ℤ) ≠ 2 by norm_num) (congrArg Prod.fst h)
+  exact fun hyp => (show (1 : ℤ) ≠ 2 by norm_num) (congrArg Prod.fst hyp)
 
 end Parley.Tests.Elaborator.PairsCompared.PairsApartAtTheFirst

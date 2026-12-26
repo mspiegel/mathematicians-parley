@@ -45,13 +45,13 @@ theorem three_four_five (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : LeanBridges.Geometr
   -- 1. substitute |AB| = 5 (H7)
   have s1 : dist A B ^ 2 = 5 ^ 2 := congrArg (fun t : ℝ => t ^ 2) hH7
   -- 2. substitute |AC| = 4 (H6)
-  have s2 : dist A C ^ 2 = 4 ^ 2 := congrArg (fun t : ℝ => t ^ 2) (by (have h := hH6; rw [dist_comm C A] at h; exact h) : dist A C = 4)
+  have s2 : dist A C ^ 2 = 4 ^ 2 := congrArg (fun t : ℝ => t ^ 2) (by (have hyp := hH6; rw [dist_comm C A] at hyp; exact hyp) : dist A C = 4)
   -- 3. substitute |BC| = 3 (H5)
   have s3 : dist B C ^ 2 = 3 ^ 2 := congrArg (fun t : ℝ => t ^ 2) hH5
   -- 4. algebra, from 1, 2, 3
   have s4 : dist A B ^ 2 = dist A C ^ 2 + dist B C ^ 2 := by linear_combination s1 + (-1) * s2 + (-1) * s3
   -- 5. calculation
-  calc EuclideanGeometry.angle B C A = EuclideanGeometry.angle A C B := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := A) (Q := C) (R := B) (by (have h := hH4; rw [LeanBridges.Geometry.triangle_swap_23 A B C] at h; exact h) : LeanBridges.Geometry.Triangle A C B)).symm
+  calc EuclideanGeometry.angle B C A = EuclideanGeometry.angle A C B := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := A) (Q := C) (R := B) (by (have hyp := hH4; rw [LeanBridges.Geometry.triangle_swap_23 A B C] at hyp; exact hyp) : LeanBridges.Geometry.Triangle A C B)).symm
     _ = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Proofs.Euclid.ConverseOfPythagoras.ConverseOfPythagoras.converse_of_pythagoras (A := A) (B := B) (C := C) hH4 s4)
 
 end Parley.Proofs.Euclid.ThreeFourFive.ThreeFourFive

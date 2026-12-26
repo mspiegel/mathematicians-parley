@@ -61,8 +61,8 @@ theorem descending_powers_step (m : ℤ) (hH1 : 0 ≤ m) (a : ℤ → ℝ) (t : 
     have r1441_1 : 0 ≤ m - j := by exact s1_1
     have r1441_2 : 0 ≤ m + 1 - j := by exact s1_3
     have s1_4 : t ^ (m + 1 - j) = t ^ (m - j) * t := by
-      calc t ^ (m + 1 - j) = t ^ (m - j + 1) := by (have h := congrArg (fun u : ℤ => t ^ u) s1_2.symm; push_cast at h ⊢; exact_mod_cast h)
-        _ = t ^ (m - j) * t := by (have h := (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := t) (m := m - j) r1441_1); simp only [parley_zpow_toNat (n := m - j + 1) (h := add_nonneg (r1441_1) (by norm_num)), parley_zpow_toNat (n := m - j) (h := r1441_1)] at h ⊢; exact_mod_cast h)
+      calc t ^ (m + 1 - j) = t ^ (m - j + 1) := by (have hyp := congrArg (fun u : ℤ => t ^ u) s1_2.symm; push_cast at hyp ⊢; exact_mod_cast hyp)
+        _ = t ^ (m - j) * t := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := t) (m := m - j) r1441_1); simp only [parley_zpow_toNat (n := m - j + 1) (h := add_nonneg (r1441_1) (by norm_num)), parley_zpow_toNat (n := m - j) (h := r1441_1)] at hyp ⊢; exact_mod_cast hyp)
     -- 1.5. algebra, from 1.4
     have r1448_1 : 0 ≤ m - j := by exact s1_1
     have r1448_2 : 0 ≤ m + 1 - j := by exact s1_3
@@ -78,7 +78,7 @@ theorem descending_powers_step (m : ℤ) (hH1 : 0 ≤ m) (a : ℤ → ℝ) (t : 
   -- 5. calculation
   have r1478_1 : m + 1 - (m + 1) = 0 := by exact s3
   calc (∑ j ∈ Finset.Icc (0 : ℤ) (m + 1), (a j * t ^ (m + 1 - j) : ℝ)) = (∑ j ∈ Finset.Icc (0 : ℤ) m, (a j * t ^ (m + 1 - j) : ℝ)) + a (m + 1) * t ^ (m + 1 - (m + 1)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_last (t := (fun j : ℤ => a j * t ^ (m + 1 - j))) (n := m) hH1)
-    _ = (∑ j ∈ Finset.Icc (0 : ℤ) m, (a j * t ^ (m + 1 - j) : ℝ)) + a (m + 1) * t ^ 0 := by (have h := congrArg (fun u : ℤ => (∑ j ∈ Finset.Icc (0 : ℤ) m, (a j * t ^ (m + 1 - j) : ℝ)) + a (m + 1) * t ^ u) s3; push_cast at h ⊢; exact_mod_cast h)
+    _ = (∑ j ∈ Finset.Icc (0 : ℤ) m, (a j * t ^ (m + 1 - j) : ℝ)) + a (m + 1) * t ^ 0 := by (have hyp := congrArg (fun u : ℤ => (∑ j ∈ Finset.Icc (0 : ℤ) m, (a j * t ^ (m + 1 - j) : ℝ)) + a (m + 1) * t ^ u) s3; push_cast at hyp ⊢; exact_mod_cast hyp)
     _ = t * (∑ j ∈ Finset.Icc (0 : ℤ) m, (a j * t ^ (m - j) : ℝ)) + a (m + 1) * t ^ 0 := congrArg (fun u : ℝ => u + a (m + 1) * t ^ 0) s4
     _ = t * (∑ j ∈ Finset.Icc (0 : ℤ) m, (a j * t ^ (m - j) : ℝ)) + a (m + 1) := by ring1
 

@@ -57,17 +57,17 @@ lemma integrand_continuous (m : ℤ) (hH1 : 0 ≤ m) (g : ℝ → ℝ) (hH3 : �
   have s2 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) ∧ (∀ c : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - c) < δ → abs (u x - u c) < ε))) := by
     simp only [hD1] at ⊢
     push_cast at ⊢
-    (have h := (by simpa only [Set.mem_univ, forall_const, gt_iff_lt] using (Parley.Stdlib.Continuity.ContinuousPower.continuous_power (D := (Set.univ : Set ℝ)) s1 (n := m) hH1)); push_cast at h; exact h)
+    (have hyp := (by simpa only [Set.mem_univ, forall_const, gt_iff_lt] using (Parley.Stdlib.Continuity.ContinuousPower.continuous_power (D := (Set.univ : Set ℝ)) s1 (n := m) hH1)); push_cast at hyp; exact hyp)
   -- 3. thm:continuous-constant D := ℝ, C := 1, from D2, 1
   have s3 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) ∧ (∀ c : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - c) < δ → abs (o x - o c) < ε))) := by
     simp only [hD2] at ⊢
     push_cast at ⊢
-    (have h := (by simpa only [Set.mem_univ, forall_const, gt_iff_lt] using (Parley.Stdlib.Continuity.ContinuousConstant.continuous_constant (D := (Set.univ : Set ℝ)) s1 (C := (1 : ℝ)))); push_cast at h; exact h)
+    (have hyp := (by simpa only [Set.mem_univ, forall_const, gt_iff_lt] using (Parley.Stdlib.Continuity.ContinuousConstant.continuous_constant (D := (Set.univ : Set ℝ)) s1 (C := (1 : ℝ)))); push_cast at hyp; exact hyp)
   -- 4. thm:continuous-power D := ℝ, n := 2, from D3, 1
   have s4 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) ∧ (∀ c : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - c) < δ → abs (s x - s c) < ε))) := by
     simp only [hD3] at ⊢
     push_cast at ⊢
-    (have h := (by simpa only [Set.mem_univ, forall_const, gt_iff_lt, Int.reduceToNat] using (Parley.Stdlib.Continuity.ContinuousPower.continuous_power (D := (Set.univ : Set ℝ)) s1 (n := (2 : ℤ)) (by norm_num))); push_cast at h; exact h)
+    (have hyp := (by simpa only [Set.mem_univ, forall_const, gt_iff_lt, Int.reduceToNat] using (Parley.Stdlib.Continuity.ContinuousPower.continuous_power (D := (Set.univ : Set ℝ)) s1 (n := (2 : ℤ)) (by norm_num))); push_cast at hyp; exact hyp)
   -- 5. algebra, from D2, D3, D4
   have s5 : ∀ x : ℝ, v x = 1 * o x - -1 * s x := by
     intro x

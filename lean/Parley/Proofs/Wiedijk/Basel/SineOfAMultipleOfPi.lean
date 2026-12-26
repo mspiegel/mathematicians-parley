@@ -44,7 +44,7 @@ lemma sine_of_a_multiple_of_pi (k : ℤ) (hH1 : 0 ≤ k) :
       have s1_1 : Real.sin (0 * Real.pi) = 0 := by
         have hv1 : Real.sin (0 * Real.pi) = 0 := by rw [congrArg Real.sin (show 0 * Real.pi = 0 by ring1), Real.sin_zero]
         linear_combination hv1
-      (have h := s1_1; revert h; norm_num)
+      (have hyp := s1_1; revert hyp; norm_num)
     | succ j hK1 hIH =>
       -- 1.2. algebra
       have s1_2 : ((j : ℝ) + 1) * Real.pi = (j : ℝ) * Real.pi + Real.pi := by ring1
@@ -52,7 +52,7 @@ lemma sine_of_a_multiple_of_pi (k : ℤ) (hH1 : 0 ≤ k) :
       have s1_3 : Real.sin (((j : ℝ) + 1) * Real.pi) = 0 := by
         calc Real.sin (((j : ℝ) + 1) * Real.pi) = Real.sin ((j : ℝ) * Real.pi + Real.pi) := congrArg (fun t : ℝ => Real.sin t) s1_2
           _ = Real.sin ((j : ℝ) * Real.pi) * Real.cos Real.pi + Real.cos ((j : ℝ) * Real.pi) * Real.sin Real.pi := by
-              have hI : Real.sin ((j : ℝ) * Real.pi + Real.pi) = Real.sin ((j : ℝ) * Real.pi) * Real.cos Real.pi + Real.cos ((j : ℝ) * Real.pi) * Real.sin Real.pi := by (have h := ((Parley.Items.Stdlib.Trigonometry.thm_sin_add (a := (j : ℂ) * (Real.pi : ℂ)) (b := (Real.pi : ℂ)))); simp only [← Complex.ofReal_sin, ← Complex.ofReal_add, ← Complex.ofReal_mul, ← Complex.ofReal_cos, ← Complex.ofReal_intCast] at h; exact_mod_cast h)
+              have hI : Real.sin ((j : ℝ) * Real.pi + Real.pi) = Real.sin ((j : ℝ) * Real.pi) * Real.cos Real.pi + Real.cos ((j : ℝ) * Real.pi) * Real.sin Real.pi := by (have hyp := ((Parley.Items.Stdlib.Trigonometry.thm_sin_add (a := (j : ℂ) * (Real.pi : ℂ)) (b := (Real.pi : ℂ)))); simp only [← Complex.ofReal_sin, ← Complex.ofReal_add, ← Complex.ofReal_mul, ← Complex.ofReal_cos, ← Complex.ofReal_intCast] at hyp; exact_mod_cast hyp)
               exact hI
           _ = 0 * Real.cos Real.pi + Real.cos ((j : ℝ) * Real.pi) * Real.sin Real.pi := congrArg (fun t : ℝ => t * Real.cos Real.pi + Real.cos ((j : ℝ) * Real.pi) * Real.sin Real.pi) hIH
           _ = 0 * Real.cos Real.pi + Real.cos ((j : ℝ) * Real.pi) * 0 := by
@@ -60,7 +60,7 @@ lemma sine_of_a_multiple_of_pi (k : ℤ) (hH1 : 0 ≤ k) :
               have hv2 : Real.cos Real.pi = -(1) := by rw [congrArg Real.cos (show Real.pi = 0 + Real.pi by ring1), Real.cos_add_pi, Real.cos_zero]
               linear_combination (Real.cos ((j : ℝ) * Real.pi)) * hv1
           _ = 0 := by ring1
-      (have h := s1_3; push_cast at h ⊢; exact h)
+      (have hyp := s1_3; push_cast at hyp ⊢; exact hyp)
   -- 2. instantiate j := k in line 1
   exact (s1 k hH1)
 

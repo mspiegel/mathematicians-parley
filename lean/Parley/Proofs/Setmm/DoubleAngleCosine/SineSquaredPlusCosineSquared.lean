@@ -43,7 +43,7 @@ theorem sine_squared_plus_cosine_squared (A : ℂ) :
     _ = Complex.cos A * Complex.cos A - Complex.sin A * Complex.sin (-A) := congrArg (fun t : ℂ => Complex.cos A * Complex.cos A - Complex.sin A * t) s2.symm
     _ = Complex.cos A * Complex.cos (-A) - Complex.sin A * Complex.sin (-A) := congrArg (fun t : ℂ => Complex.cos A * t - Complex.sin A * Complex.sin (-A)) s1.symm
     _ = Complex.cos (A + -A) := by exact (Parley.Items.Stdlib.Trigonometry.thm_cos_add (a := A) (b := -A)).symm
-    _ = (Real.cos (0 : ℝ) : ℂ) := by (have h := congrArg (fun t : ℂ => Complex.cos t) s3; push_cast at h ⊢; exact_mod_cast h)
+    _ = (Real.cos (0 : ℝ) : ℂ) := by (have hyp := congrArg (fun t : ℂ => Complex.cos t) s3; push_cast at hyp ⊢; exact_mod_cast hyp)
     _ = 1 := by
         have hv1 : Real.cos (0 : ℝ) = 1 := by rw [Real.cos_zero]
         have hf1 : Real.cos (0 : ℝ) = 1 := by linear_combination hv1

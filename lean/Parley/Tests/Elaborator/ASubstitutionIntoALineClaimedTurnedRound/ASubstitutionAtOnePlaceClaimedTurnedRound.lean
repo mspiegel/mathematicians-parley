@@ -23,6 +23,6 @@ namespace Parley.Tests.Elaborator.ASubstitutionIntoALineClaimedTurnedRound.ASubs
 theorem a_substitution_at_one_place_claimed_turned_round (a : ℝ) (b : ℝ) (c : ℝ) (hH4 : b = 5) (hH5 : a + b = c + b) :
     c + 5 = a + b := by
   -- 1. substitute b = 5 (H4) into H5
-  symm; (have h := Eq.subst (motive := (fun t : ℝ => a + b = c + t)) hH4 hH5; push_cast at h ⊢; exact_mod_cast h)
+  symm; (have hyp := Eq.subst (motive := (fun t : ℝ => a + b = c + t)) hH4 hH5; push_cast at hyp ⊢; exact_mod_cast hyp)
 
 end Parley.Tests.Elaborator.ASubstitutionIntoALineClaimedTurnedRound.ASubstitutionAtOnePlaceClaimedTurnedRound

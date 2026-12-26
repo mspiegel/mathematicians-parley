@@ -108,7 +108,7 @@ lemma remainder_functions (t : ℤ → ℚ) (hD1 : ∀ k : ℤ, 0 ≤ k → t k 
     -- 9.2. calculation
     have s9_2 : Real.pi / 4 - (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((t k : ℝ) : ℝ)) = (-1) ^ (0 + 1) * R 1 := by
       calc Real.pi / 4 - (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((t k : ℝ) : ℝ)) = Real.pi / 4 - 1 := by
-            have e_w : (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((t k : ℝ) : ℝ)) = 1 := by have h := congrArg (fun x : ℚ => (x : ℝ)) s9_1; push_cast at h ⊢; linear_combination h
+            have e_w : (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((t k : ℝ) : ℝ)) = 1 := by have hyp := congrArg (fun x : ℚ => (x : ℝ)) s9_1; push_cast at hyp ⊢; linear_combination hyp
             exact congrArg (fun u : ℝ => Real.pi / 4 - u) e_w
         _ = (-1) ^ (0 + 1) * R 1 := by
             refine (show Real.pi / 4 - 1 = (-1) ^ (0 + 1) * R 1 ↔ Real.pi / 4 - 1 = -1 * R 1 by simp only [zero_add, pow_one]).mpr ?_
@@ -157,9 +157,9 @@ lemma remainder_functions (t : ℤ → ℚ) (hD1 : ∀ k : ℤ, 0 ≤ k → t k 
       have s9_13_1 : (Set.Ioo (x - 1) (x + 1) : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_real (a := x - 1) (b := x + 1))
       -- 9.13.2. thm:derivative-power D := ℝ, h := P, n := q, c := x, r := 1, from 9.6, 9.10, 9.13.1
       have r251_1 : 0 ≤ q - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := q) hD4_pos)
-      have s9_13_2 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((P a - P x) / (a - x) - (q : ℝ) * x ^ (q - 1)) < ε)) := by (have h := (Parley.Stdlib.Derivatives.DerivativePower.derivative_power (D := (Set.univ : Set ℝ)) s9_10 (h := P) (Set.mapsTo_univ _ _) (n := q) hD4_pos (c := x) (r := (1 : ℝ)) (by norm_num) s9_13_1 (by simpa only [Set.mem_univ, forall_const] using s9_6)); simp only [parley_zpow_toNat (n := q - 1) (h := r251_1)] at h ⊢; exact_mod_cast h)
+      have s9_13_2 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((P a - P x) / (a - x) - (q : ℝ) * x ^ (q - 1)) < ε)) := by (have hyp := (Parley.Stdlib.Derivatives.DerivativePower.derivative_power (D := (Set.univ : Set ℝ)) s9_10 (h := P) (Set.mapsTo_univ _ _) (n := q) hD4_pos (c := x) (r := (1 : ℝ)) (by norm_num) s9_13_1 (by simpa only [Set.mem_univ, forall_const] using s9_6)); simp only [parley_zpow_toNat (n := q - 1) (h := r251_1)] at hyp ⊢; exact_mod_cast hyp)
       -- 9.13.3. substitute q − 1 = 2(n + 1) (line 9.11) into line 9.13.2
-      have s9_13_3 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((P a - P x) / (a - x) - (q : ℝ) * x ^ (2 * (n + 1)).toNat) < ε)) := by (have h := Eq.subst (motive := (fun u : ℤ => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((P a - P x) / (a - x) - (q : ℝ) * x ^ u) < ε)))) s9_11 s9_13_2; simp only [parley_zpow_toNat (n := 2 * (n + 1)) (h := mul_nonneg (by norm_num) (add_nonneg (hK2) (by norm_num)))] at h ⊢; exact_mod_cast h)
+      have s9_13_3 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((P a - P x) / (a - x) - (q : ℝ) * x ^ (2 * (n + 1)).toNat) < ε)) := by (have hyp := Eq.subst (motive := (fun u : ℤ => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((P a - P x) / (a - x) - (q : ℝ) * x ^ u) < ε)))) s9_11 s9_13_2; simp only [parley_zpow_toNat (n := 2 * (n + 1)) (h := mul_nonneg (by norm_num) (add_nonneg (hK2) (by norm_num)))] at hyp ⊢; exact_mod_cast hyp)
       -- 9.13.4. mun:derivative-combination D := ℝ, f := P, g := F, h := G, c := x, p := 1/q, q := 1, from 9.5, 9.7, 9.9, 9.10, 9.13.3
       have s9_13_4 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((G a - G x) / (a - x) - (1 / (q : ℝ) * ((q : ℝ) * x ^ (2 * (n + 1)).toNat) - 1 * g (n + 1) x)) < ε)) := by exact (Parley.Stdlib.Derivatives.DerivativeCombination.derivative_combination (D := (Set.univ : Set ℝ)) s9_10 (f := P) (Set.mapsTo_univ _ _) (g := F) (Set.mapsTo_univ _ _) (h := G) (Set.mapsTo_univ _ _) (c := x) (Set.mem_univ _) (p := 1 / (q : ℝ)) (q := (1 : ℝ)) (L := (q : ℝ) * x ^ (2 * (n + 1)).toNat) (M := g (n + 1) x) (by simpa only [Set.mem_univ, forall_const] using s9_7) s9_13_3 (s9_5c x))
       -- 9.13.5. calculation
@@ -180,13 +180,13 @@ lemma remainder_functions (t : ℤ → ℚ) (hD1 : ∀ k : ℤ, 0 ≤ k → t k 
     -- 9.14. mun:zero-power n := q
     have s9_14 : (0 ^ q.toNat : ℤ) = 0 := by exact (Parley.Items.Stdlib.Numbers.mun_zero_power (n := q) hD4_pos)
     -- 9.15. mun:one-power m := q
-    have s9_15 : (1 ^ q.toNat : ℤ) = 1 := by (have h := (Parley.Items.Stdlib.Numbers.mun_one_power (m := q)); simp only [parley_zpow_toNat (n := q) (h := le_of_lt hD4_pos)] at h ⊢; exact_mod_cast h)
+    have s9_15 : (1 ^ q.toNat : ℤ) = 1 := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_one_power (m := q)); simp only [parley_zpow_toNat (n := q) (h := le_of_lt hD4_pos)] at hyp ⊢; exact_mod_cast hyp)
     -- 9.16. calculation
     have s9_16 : G 0 = 0 := by
       calc G 0 = 1 / (q : ℝ) * P 0 - 1 * F 0 := by simp (disch := omega) only [hD6]
         _ = 1 / (q : ℝ) * 0 ^ q.toNat - 1 * F 0 := by simp (disch := omega) only [hD5]
         _ = 1 / (q : ℝ) * 0 - 1 * F 0 := by
-            have e_w : (0 ^ q.toNat : ℝ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s9_14; push_cast at h ⊢; linear_combination h
+            have e_w : (0 ^ q.toNat : ℝ) = 0 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s9_14; push_cast at hyp ⊢; linear_combination hyp
             exact congrArg (fun u : ℝ => 1 / (q : ℝ) * u - 1 * F 0) e_w
         _ = 1 / (q : ℝ) * 0 - 1 * 0 := congrArg (fun u : ℝ => 1 / (q : ℝ) * 0 - 1 * u) s9_5a
         _ = 0 := by
@@ -197,7 +197,7 @@ lemma remainder_functions (t : ℤ → ℚ) (hD1 : ∀ k : ℤ, 0 ≤ k → t k 
       calc G 1 = 1 / (q : ℝ) * P 1 - 1 * F 1 := by simp (disch := omega) only [hD6]
         _ = 1 / (q : ℝ) * 1 ^ q.toNat - 1 * F 1 := by simp (disch := omega) only [hD5]
         _ = 1 / (q : ℝ) * 1 - 1 * F 1 := by
-            have e_w : (1 ^ q.toNat : ℝ) = 1 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s9_15; push_cast at h ⊢; linear_combination h
+            have e_w : (1 ^ q.toNat : ℝ) = 1 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s9_15; push_cast at hyp ⊢; linear_combination hyp
             exact congrArg (fun u : ℝ => 1 / (q : ℝ) * u - 1 * F 1) e_w
         _ = 1 / (q : ℝ) - F 1 := by
             refine (show 1 / (q : ℝ) * 1 - 1 * F 1 = 1 / (q : ℝ) - F 1 ↔ 1 / (q : ℝ) - F 1 = 1 / (q : ℝ) - F 1 by simp only [mul_one, one_mul]).mpr ?_
@@ -214,13 +214,13 @@ lemma remainder_functions (t : ℤ → ℚ) (hD1 : ∀ k : ℤ, 0 ≤ k → t k 
     -- 9.22. calculation
     have s9_22 : Real.pi / 4 - (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), ((t k : ℝ) : ℝ)) = (-1) ^ (n + 1 + 1).toNat * G 1 := by
       calc Real.pi / 4 - (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), ((t k : ℝ) : ℝ)) = Real.pi / 4 - ((∑ k ∈ Finset.Icc (0 : ℤ) n, ((t k : ℝ) : ℝ)) + (-1) ^ (n + 1).toNat / (q : ℝ)) := by
-            have e_w : (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), ((t k : ℝ) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((t k : ℝ) : ℝ)) + (-1) ^ (n + 1).toNat / (q : ℝ) := by have h := congrArg (fun x : ℚ => (x : ℝ)) s9_19; push_cast at h ⊢; linear_combination h
+            have e_w : (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), ((t k : ℝ) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((t k : ℝ) : ℝ)) + (-1) ^ (n + 1).toNat / (q : ℝ) := by have hyp := congrArg (fun x : ℚ => (x : ℝ)) s9_19; push_cast at hyp ⊢; linear_combination hyp
             exact congrArg (fun u : ℝ => Real.pi / 4 - u) e_w
         _ = (-1) ^ (n + 1).toNat * F 1 - (-1) ^ (n + 1).toNat / (q : ℝ) := by have hz1 : (q : ℝ) ≠ 0 := (by positivity); linear_combination (norm := (field)) ((16) / (((4 : ℝ)) * ((4 : ℝ)))) * s9_5b
         _ = (-1) ^ (n + 1).toNat * -1 * (1 / (q : ℝ) - F 1) := by have hz1 : (q : ℝ) ≠ 0 := (by positivity); field
         _ = (-1) ^ (n + 1).toNat * -1 * G 1 := congrArg (fun u : ℝ => (-1) ^ (n + 1).toNat * -1 * u) s9_17.symm
         _ = (-1) ^ (n + 1 + 1).toNat * G 1 := by
-            have e_w : ((-1) ^ (n + 1).toNat * -1 : ℝ) = (-1) ^ (n + 1 + 1).toNat := by have h := congrArg (fun x : ℤ => (x : ℝ)) s9_21.symm; push_cast at h ⊢; linear_combination h
+            have e_w : ((-1) ^ (n + 1).toNat * -1 : ℝ) = (-1) ^ (n + 1 + 1).toNat := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s9_21.symm; push_cast at hyp ⊢; linear_combination hyp
             exact congrArg (fun u : ℝ => u * G 1) e_w
     -- 9.23. exhibit, from 9.9, 9.13, 9.16, 9.22
     exact ⟨G, Set.mapsTo_univ _ _, ⟨⟨s9_16, s9_22⟩, s9_13⟩⟩

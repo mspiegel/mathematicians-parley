@@ -68,7 +68,7 @@ lemma angle_below_a_quarter_turn (m : ℤ) (hH1 : 0 < m) (k : ℤ) (hH2 : k ∈ 
   -- 7. mun:cross-multiplied-order a := k, b := 2, c := 1, d := 2m + 1, from 5, 6
   have s7 : (k : ℚ) / (2 * (m : ℚ) + 1) < 1 / 2 := by exact ((Parley.Items.Stdlib.Numbers.mun_cross_multiplied_order (a := (k : ℚ)) (b := (2 : ℚ)) (by norm_num) (c := (1 : ℚ)) (d := 2 * (m : ℚ) + 1) (by exact_mod_cast s5))).mp (by exact_mod_cast s6)
   -- 8. mun:less-scaled x := k/(2m + 1), y := 1/2, c := π, from 4, 7
-  have s8 : Real.pi * ((k : ℝ) / (2 * (m : ℝ) + 1)) < Real.pi * (1 / 2) := by exact ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := (k : ℝ) / (2 * (m : ℝ) + 1)) (y := (1 / 2 : ℝ)) (c := Real.pi) s4)).mp (show (k : ℝ) / (2 * (m : ℝ) + 1) < (1 / 2 : ℝ) by have h := (Rat.cast_lt (K := ℝ)).mpr s7; simp only [Rat.cast_add, Rat.cast_mul, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)
+  have s8 : Real.pi * ((k : ℝ) / (2 * (m : ℝ) + 1)) < Real.pi * (1 / 2) := by exact ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := (k : ℝ) / (2 * (m : ℝ) + 1)) (y := (1 / 2 : ℝ)) (c := Real.pi) s4)).mp (show (k : ℝ) / (2 * (m : ℝ) + 1) < (1 / 2 : ℝ) by have hyp := (Rat.cast_lt (K := ℝ)).mpr s7; simp only [Rat.cast_add, Rat.cast_mul, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp)
   -- 9. calculation
   have s9 : (k : ℝ) * Real.pi / (2 * (m : ℝ) + 1) < Real.pi / 2 := by
     calc (k : ℝ) * Real.pi / (2 * (m : ℝ) + 1) = Real.pi * ((k : ℝ) / (2 * (m : ℝ) + 1)) := by have hz1 : 2 * (m : ℝ) + 1 ≠ 0 := (by positivity); field

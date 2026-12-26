@@ -44,7 +44,7 @@ theorem a_quotient_off_its_point_is_real (D : Set ℝ) (hH1 : D ⊆ (Set.univ : 
   have s2_1 : x ∈ D \ ({c} : Set ℝ) := ((Parley.Items.Stdlib.Sets.mun_remove_member (Y := D) (a := c) (u := x))).mpr ⟨hK1, hA1⟩
   -- 2.2. mun:in-subset, from H1, K1
   -- 2.3. algebra, from A1, 1, 2.2
-  have s2_3 : x - c ≠ 0 := by intro h; exact hA1 (by linear_combination h)
+  have s2_3 : x - c ≠ 0 := by intro hyp; exact hA1 (by linear_combination hyp)
   -- 2.4. membership, from D1, H2, H3, K1, 1, 2.1, 2.2, 2.3
   -- 2.5. D1, from 2.1
   have r37_1 : x - c ≠ 0 := by exact s2_3

@@ -108,7 +108,7 @@ lemma derivative_of_the_rise (a : ℝ) (b : ℝ) (f : ℝ → ℝ) (hH3 : Set.Ma
       -- 6.12.6. transitivity, from K4, 6.12.5
       have s6_12_6 : abs (d - x) < p := by exact lt_of_lt_of_le hK4.2 s6_12_5
       -- 6.12.7. inequalities
-      have s6_12_7 : d ≠ x := fun h => s6_12_3 (by linarith only [h])
+      have s6_12_7 : d ≠ x := fun hyp => s6_12_3 (by linarith only [hyp])
       -- 6.12.8. mun:unequal-cases x := d, y := x, from 6.12.7
       have s6_12_8 : d < x ∨ x < d := by exact ((Parley.Items.Stdlib.Numbers.mun_unequal_cases (x := d) (y := x))).mp s6_12_7
       -- 6.12.9. cases, from 6.12.8

@@ -81,6 +81,6 @@ theorem series_without_first_terms (t : ℤ → ℝ) (L : ℝ) (N : ℤ) (hH3 : 
   -- 9. thm:series-value-from m := N, L := L − S, from 8
   have s9 : LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ a : ℤ, 0 < a ∧ (∀ b : ℤ, 0 < b → b ≥ a → abs ((∑ k ∈ Finset.Icc N b, (t k : ℝ)) - L) < ε))) = L - S := by exact (Parley.Stdlib.Sequences.SeriesValueFrom.series_value_from (t := t) (m := N) (le_of_lt hH3) (L := L - S) s8)
   -- 10. substitute S = Σ(k = 0 to N − 1) t(k) (D3) into line 9
-  (have h := Eq.subst (motive := (fun u : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun a => ∀ ε : ℝ, ε > 0 → (∃ c : ℤ, 0 < c ∧ (∀ d : ℤ, 0 < d → d ≥ c → abs ((∑ b ∈ Finset.Icc N d, (t b : ℝ)) - a) < ε))) = L - u)) hD3 s9; push_cast at h ⊢; exact_mod_cast h)
+  (have hyp := Eq.subst (motive := (fun u : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun a => ∀ ε : ℝ, ε > 0 → (∃ c : ℤ, 0 < c ∧ (∀ d : ℤ, 0 < d → d ≥ c → abs ((∑ b ∈ Finset.Icc N d, (t b : ℝ)) - a) < ε))) = L - u)) hD3 s9; push_cast at hyp ⊢; exact_mod_cast hyp)
 
 end Parley.Stdlib.Sequences.SeriesWithoutFirstTerms

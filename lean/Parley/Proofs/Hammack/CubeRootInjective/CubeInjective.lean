@@ -34,7 +34,7 @@ lemma cube_injective (a : ℝ) (b : ℝ) (hH3 : a ^ 3 = b ^ 3) :
   -- the theorem. contradiction
   by_contra (hS : a ≠ b)
   -- 1. mun:square-positive x := a − b
-  have r19_1 : a - b ≠ 0 := fun h => hS (by linarith only [h])
+  have r19_1 : a - b ≠ 0 := fun hyp => hS (by linarith only [hyp])
   have s1 : (a - b) ^ 2 > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_positive (x := a - b) r19_1)
   -- 2. mun:square-nonneg x := a + b
   have s2 : (a + b) ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := a + b))

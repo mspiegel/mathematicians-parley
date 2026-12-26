@@ -35,6 +35,6 @@ namespace Parley.Tests.Elaborator.CollinearInAnyOrder.ADefinitionConcludingInAno
 theorem a_definition_concluding_in_another_order (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : LeanBridges.Geometry.Triangle A B C) :
     ¬ Collinear ℝ {B, C, A} := by
   -- 1. def:triangle P := A, Q := B, R := C, from H4
-  exact (by (have h := (((Parley.Items.Stdlib.Geometry.def_triangle (P := A) (Q := B) (R := C))).mp hH4).2; rw [LeanBridges.Geometry.collinear_rot_231 A B C] at h; exact h) : ¬ Collinear ℝ {B, C, A})
+  exact (by (have hyp := (((Parley.Items.Stdlib.Geometry.def_triangle (P := A) (Q := B) (R := C))).mp hH4).2; rw [LeanBridges.Geometry.collinear_rot_231 A B C] at hyp; exact hyp) : ¬ Collinear ℝ {B, C, A})
 
 end Parley.Tests.Elaborator.CollinearInAnyOrder.ADefinitionConcludingInAnotherOrder

@@ -44,16 +44,16 @@ namespace Parley.Proofs.Wiedijk.Konigsberg.DegreeByWalk
 lemma degree_by_walk {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E : Set β) (G : β → Sym2 α) [LeanBridges.Graphs.Multigraph V E G] (n : ℤ) (hH2 : 0 ≤ n) (e : ℤ → β) (hH3 : Set.MapsTo e (Set.Icc (1 : ℤ) n : Set ℤ) E) (hH4 : Set.MapsTo e (Set.Icc (1 : ℤ) n : Set ℤ) E ∧ Set.InjOn e (Set.Icc (1 : ℤ) n : Set ℤ)) (hH5 : ∀ a ∈ E, ∃ i : ℤ, i ∈ Finset.Icc 1 n ∧ a = e i) (x : α) (hH6 : x ∈ V) :
     ({a ∈ E | x ∈ G a}.ncard : ℤ) = ({i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | x ∈ G (e i)}.ncard : ℤ) := by
   set S : Set ℤ := {i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | x ∈ G (e i)} with hD1
-  have hD1_finite : S.Finite := by rw [hD1]; exact (Set.finite_Icc _ _).subset (fun _ h => h.1)
+  have hD1_finite : S.Finite := by rw [hD1]; exact (Set.finite_Icc _ _).subset (fun _ hyp => hyp.1)
   set T : Set β := {a ∈ E | x ∈ G a} with hD2
-  have hD2_finite : T.Finite := by rw [hD2]; exact (LeanBridges.Sets.finite_of_covered_by_range _ _ _ hH5).subset (fun _ h => h.1)
+  have hD2_finite : T.Finite := by rw [hD2]; exact (LeanBridges.Sets.finite_of_covered_by_range _ _ _ hH5).subset (fun _ hyp => hyp.1)
   set g : ℤ → β := fun i : ℤ => e i with hD3
   -- 1. proof
   have s1 : ∀ i ∈ S, g i ∈ T := by
     intro i hK1
     -- 1.1. def:set-builder u := i, from D1, K1
     have s1_1a : i ∈ Finset.Icc (1 : ℤ) n := by
-      have hI : i ∈ Finset.Icc (1 : ℤ) n := by (have h := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun i : ℤ => x ∈ G (e i))) (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (u := i))).mp hK1).1); simp only [Finset.mem_Icc]; exact h)
+      have hI : i ∈ Finset.Icc (1 : ℤ) n := by (have hyp := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun i : ℤ => x ∈ G (e i))) (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (u := i))).mp hK1).1); simp only [Finset.mem_Icc]; exact hyp)
       exact hI
     have s1_1b : x ∈ G (e i) := by
       have hI : x ∈ G (e i) := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun i : ℤ => x ∈ G (e i))) (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (u := i))).mp hK1).2)
@@ -70,7 +70,7 @@ lemma degree_by_walk {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E
   have s2 : Set.MapsTo g S T := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := g) (X := S) (Y := T) s1)
   -- 3. def:one-to-one, from H4
   have s3 : ∀ s : ℤ, s ∈ Finset.Icc 1 n → (∀ t : ℤ, t ∈ Finset.Icc 1 n → e s = e t → s = t) := by
-    have hI : ∀ s : ℤ, s ∈ Finset.Icc 1 n → (∀ t : ℤ, t ∈ Finset.Icc 1 n → e s = e t → s = t) := by (have h := ((((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (Y := E) (f := e) hH4.1)).mp hH4).2); simp only [Finset.mem_Icc]; exact h)
+    have hI : ∀ s : ℤ, s ∈ Finset.Icc 1 n → (∀ t : ℤ, t ∈ Finset.Icc 1 n → e s = e t → s = t) := by (have hyp := ((((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (Y := E) (f := e) hH4.1)).mp hH4).2); simp only [Finset.mem_Icc]; exact hyp)
     exact hI
   -- 4. proof
   have s4 : ∀ s ∈ S, ∀ t ∈ S, g s = g t → s = t := by
@@ -79,14 +79,14 @@ lemma degree_by_walk {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E
     intro hK4
     -- 4.1. def:set-builder u := s, from D1, K2
     have s4_1a : s ∈ Finset.Icc (1 : ℤ) n := by
-      have hI : s ∈ Finset.Icc (1 : ℤ) n := by (have h := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun i : ℤ => x ∈ G (e i))) (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (u := s))).mp hK2).1); simp only [Finset.mem_Icc]; exact h)
+      have hI : s ∈ Finset.Icc (1 : ℤ) n := by (have hyp := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun i : ℤ => x ∈ G (e i))) (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (u := s))).mp hK2).1); simp only [Finset.mem_Icc]; exact hyp)
       exact hI
     have s4_1b : x ∈ G (e s) := by
       have hI : x ∈ G (e s) := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun i : ℤ => x ∈ G (e i))) (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (u := s))).mp hK2).2)
       exact hI
     -- 4.2. def:set-builder u := t, from D1, K3
     have s4_2a : t ∈ Finset.Icc (1 : ℤ) n := by
-      have hI : t ∈ Finset.Icc (1 : ℤ) n := by (have h := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun i : ℤ => x ∈ G (e i))) (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (u := t))).mp hK3).1); simp only [Finset.mem_Icc]; exact h)
+      have hI : t ∈ Finset.Icc (1 : ℤ) n := by (have hyp := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun i : ℤ => x ∈ G (e i))) (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (u := t))).mp hK3).1); simp only [Finset.mem_Icc]; exact hyp)
       exact hI
     have s4_2b : x ∈ G (e t) := by
       have hI : x ∈ G (e t) := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun i : ℤ => x ∈ G (e i))) (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (u := t))).mp hK3).2)
@@ -141,7 +141,7 @@ lemma degree_by_walk {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E
   -- 10. calculation
   have r158_1 : S.Finite := by exact s9
   calc ({a ∈ E | x ∈ G a}.ncard : ℤ) = (T.ncard : ℤ) := by simp only [hD2] at ⊢
-    _ = (S.ncard : ℤ) := by (have h := (Parley.Items.Stdlib.Counting.mun_card_equal (X := S) (Y := T) r158_1 s8); simp only [← Set.Finite.cast_ncard_eq ((hD2_finite : (T : Set β).Finite)), ← Set.Finite.cast_ncard_eq ((hD1_finite : (S : Set ℤ).Finite))] at h ⊢; exact_mod_cast h.symm)
+    _ = (S.ncard : ℤ) := by (have hyp := (Parley.Items.Stdlib.Counting.mun_card_equal (X := S) (Y := T) r158_1 s8); simp only [← Set.Finite.cast_ncard_eq ((hD2_finite : (T : Set β).Finite)), ← Set.Finite.cast_ncard_eq ((hD1_finite : (S : Set ℤ).Finite))] at hyp ⊢; exact_mod_cast hyp.symm)
     _ = ({i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | x ∈ G (e i)}.ncard : ℤ) := by simp (disch := omega) only [hD1]
 
 end Parley.Proofs.Wiedijk.Konigsberg.DegreeByWalk

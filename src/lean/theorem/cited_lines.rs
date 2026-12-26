@@ -1,5 +1,6 @@
 //! Proof methods: lines cited and met with a claim.
 
+use crate::lean::names::HELD;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::super::doc::forms::Meets;
@@ -238,8 +239,8 @@ impl<'a> Proof<'a> {
         }
         let read_line =
             match met.turned && matches!(relation_symbol(says), Some("=" | "≠")) {
-                true => t::symm(t::hyp("h")),
-                false => t::hyp("h"),
+                true => t::symm(t::hyp(HELD)),
+                false => t::hyp(HELD),
             };
         let (wider, own): (Vec<&CitedDefine>, Vec<&CitedDefine>) = defines
             .iter()
@@ -274,8 +275,8 @@ impl<'a> Proof<'a> {
     /// A line restated with a function the header lets read out as its map
     /// (`Meeting::read_outs`), S of `lim(n → ∞) S(n) = K` where the claim
     /// writes S's sums: `proof`, the line, and the claim both rewritten by
-    /// the function's equation, `have h := hH3; simp +contextual (disch :=
-    /// omega) only [hD1] at h ⊢; exact h`, each argument in the function's
+    /// the function's equation, `have hyp := hH3; simp +contextual (disch :=
+    /// omega) only [hD1] at hyp ⊢; exact hyp`, each argument in the function's
     /// domain by the bounds it is under there. None where the two meet with
     /// no such function read out.
     fn restated_by_map(
@@ -311,7 +312,7 @@ impl<'a> Proof<'a> {
                     rules,
                     Some(t::at_h(true)),
                 ),
-                Tactic::Exact(t::hyp("h")),
+                Tactic::Exact(t::hyp(HELD)),
             ],
         )))
     }
@@ -1040,6 +1041,23 @@ impl<'a> Proof<'a> {
                 proof,
             )))));
         }
+        // A product over a range as a set, for one over it as a finite set:
+        // the line read so first, and then met.
+        if let Some(read) = super::super::spelling::ranges_finite(says, wanted) {
+            let met = self.proof_meeting(t::hyp(HELD), &read.says, wanted)?;
+            let by = read
+                .by
+                .into_iter()
+                .map(|l| t::forwards(t::lemma(l)))
+                .collect();
+            return Some(Proved::Term(t::by_term(doc::Proof::By(t::on_h(
+                &proof,
+                vec![
+                    t::simp_only(false, None, by, Some(t::at_h(false))),
+                    Tactic::Exact(met.term()),
+                ],
+            )))));
+        }
         let meets = forms::meets(says, wanted, &self.set_values())?;
         // A count is taken from ℕ to ℕ∞ only as `forms_converted` takes it:
         // a line counting one way meets one counting another not by its
@@ -1222,8 +1240,8 @@ impl<'a> Proof<'a> {
             vec![
                 t::simp_only(false, None, rules, Some(t::at_h(true))),
                 Tactic::Exact(match turned {
-                    true => t::symm(t::hyp("h")),
-                    false => t::hyp("h"),
+                    true => t::symm(t::hyp(HELD)),
+                    false => t::hyp(HELD),
                 }),
             ],
         )))
@@ -1504,7 +1522,7 @@ impl<'a> Proof<'a> {
             // Where `norm_cast` does not and `push_cast` moves every cast
             // within the sides of each relation of both, a numeral's integer
             // power cast whole among them (`CastOp::NumeralIntPow`), the two
-            // pushed down alike are one statement: `push_cast at h ⊢; exact
+            // pushed down alike are one statement: `push_cast at hyp ⊢; exact
             // h`. Not where the line is in a narrower field than the
             // claim's, which `push_cast` does not lift.
             let fields = super::super::spelling::fields_of;
@@ -1527,7 +1545,7 @@ impl<'a> Proof<'a> {
                         &term,
                         vec![
                             t::push_cast(Some(t::at_h(true))),
-                            Tactic::Exact(t::hyp("h")),
+                            Tactic::Exact(t::hyp(HELD)),
                         ],
                     )))
                 }
@@ -1822,7 +1840,7 @@ impl<'a> Proof<'a> {
                     &term,
                     vec![
                         t::push_cast(Some(t::at_h(true))),
-                        Tactic::Exact(t::hyp("h")),
+                        Tactic::Exact(t::hyp(HELD)),
                     ],
                 )));
             }
@@ -1874,7 +1892,7 @@ impl<'a> Proof<'a> {
         statement: &Printed,
     ) -> Option<Printed> {
         let wanted = left_side(statement)?;
-        let headers = self.header_functions_applied(just).built()?;
+        let headers = self.header_functions_applied(just, &[]).built()?;
         let [First {
             by: SuppliedBy::Line(at),
             ..
@@ -1900,14 +1918,14 @@ impl<'a> Proof<'a> {
             .iter()
             .map(|h| t::forwards(h.equation.clone()))
             .collect();
-        let at_h = doc::Location::Hypothesis("h".to_string());
+        let at_h = doc::Location::Hypothesis(HELD.to_string());
         let rewrite = t::call(
             "rw",
             vec![TacticArg::Rules(rules), TacticArg::At(vec![at_h])],
         );
         Some(t::by_term(doc::Proof::By(t::on_h(
             &line.proof,
-            vec![rewrite, Tactic::Exact(t::hyp("h"))],
+            vec![rewrite, Tactic::Exact(t::hyp(HELD))],
         ))))
     }
 
@@ -2152,7 +2170,7 @@ impl<'a> Proof<'a> {
     /// s1b ^ 2 + … = Classical.choose s1d ^ 2`, from a line `says` of those
     /// terms, `(a/k)² + (b/k)² = (c/k)²`: the line with each number put for
     /// its term by the equation of the line naming it, then cast down,
-    /// `rw [← (Classical.choose_spec s1b).2, …] at h; exact_mod_cast h`.
+    /// `rw [← (Classical.choose_spec s1b).2, …] at hyp; exact_mod_cast hyp`.
     /// None where `wanted` names no such number, the line is one that names
     /// one, or a number's term is not in the line as Lean writes it.
     fn line_at_named(
@@ -2203,10 +2221,10 @@ impl<'a> Proof<'a> {
             rules.push(t::backwards(t::hyp(&equation)));
         }
         let at = TacticArg::At(vec![super::super::doc::Location::Hypothesis(
-            "h".to_string(),
+            HELD.to_string(),
         )]);
         tactics.push(t::call("rw", vec![TacticArg::Rules(rules), at]));
-        tactics.push(t::exact_mod_cast(t::hyp("h")));
+        tactics.push(t::exact_mod_cast(t::hyp(HELD)));
         Some(t::by_term(super::super::doc::Proof::By(t::on_h(
             proof, tactics,
         ))))
@@ -2923,7 +2941,7 @@ impl<'a> Proof<'a> {
             return Route::Built(t::by_term(super::super::doc::Proof::By(t::on_h(
                 &proof,
                 vec![
-                    t::call("revert", vec![TacticArg::Term(t::hyp("h"))]),
+                    t::call("revert", vec![TacticArg::Term(t::hyp(HELD))]),
                     t::call("norm_num", vec![]),
                 ],
             ))));
@@ -3049,7 +3067,7 @@ impl<'a> Proof<'a> {
                             Some(t::at_h(false)),
                         ));
                     }
-                    steps.push(t::exact_mod_cast(t::hyp("h")));
+                    steps.push(t::exact_mod_cast(t::hyp(HELD)));
                     return Route::Built(t::by_term(super::super::doc::Proof::By(
                         t::on_h(&proof, steps),
                     )));
@@ -3070,7 +3088,7 @@ impl<'a> Proof<'a> {
                         &proof,
                         vec![
                             t::simp_only(false, None, lemmas(), Some(t::at_h(true))),
-                            t::exact_mod_cast(t::hyp("h")),
+                            t::exact_mod_cast(t::hyp(HELD)),
                         ],
                     ),
                 )));
@@ -3092,7 +3110,7 @@ impl<'a> Proof<'a> {
                 let apart =
                     || t::simp_only(false, None, rules.clone(), Some(t::at_h(true)));
                 return Route::Built(t::by_term(super::super::doc::Proof::By(
-                    t::on_h(&proof, vec![apart(), t::exact_mod_cast(t::hyp("h"))]),
+                    t::on_h(&proof, vec![apart(), t::exact_mod_cast(t::hyp(HELD))]),
                 )));
             }
             if let (false, Some(by)) =
@@ -3250,7 +3268,7 @@ impl<'a> Proof<'a> {
     /// The proof of `wanted` from `proof` of `says` where the two open with
     /// the same "for all"s and "if"s, the conditions alike, and the last
     /// statements differ only by casts (`forms::opened_alike`,
-    /// `Meets::Casts`): `intro k h_1; exact_mod_cast h k h_1`. None for any
+    /// `Meets::Casts`): `intro k h_1; exact_mod_cast hyp k h_1`. None for any
     /// other two.
     pub(super) fn casts_under(
         &self,

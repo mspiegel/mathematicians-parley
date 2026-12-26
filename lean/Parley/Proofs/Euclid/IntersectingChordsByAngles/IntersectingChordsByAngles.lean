@@ -53,7 +53,7 @@ theorem intersecting_chords_by_angles (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (P
   -- 2. mun:triangle-off-line P := C, Q := A, R := B, from H9, 1
   have s2 : LeanBridges.Geometry.Triangle C A B := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := C) (Q := A) (R := B) s1 hH9)
   -- 3. mun:triangle-not-on-line P := A, Q := C, R := B, from 2
-  have s3 : ¬ Collinear ℝ {C, B, A} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := A) (Q := C) (R := B) (by (have h := s2; rw [LeanBridges.Geometry.triangle_swap_12 C A B] at h; exact h) : LeanBridges.Geometry.Triangle A C B))
+  have s3 : ¬ Collinear ℝ {C, B, A} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := A) (Q := C) (R := B) (by (have hyp := s2; rw [LeanBridges.Geometry.triangle_swap_12 C A B] at hyp; exact hyp) : LeanBridges.Geometry.Triangle A C B))
   -- 4. mun:on-line-ends A := C, from 2
   have s4 : Collinear ℝ {C, B, B} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := C) (B := B) s2.2.2.1)
   -- 5. mun:on-line-ends A := C, from 2
@@ -63,9 +63,9 @@ theorem intersecting_chords_by_angles (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (P
   -- 7. mun:same-side-off-line A := C, Q := A, from 6
   have s7 : ¬ Collinear ℝ {C, B, P} := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_2 (A := C) (B := B) (P := P) (Q := A) s6)
   -- 8. mun:segment-beyond-off-line A := C, P := D, Q := C, X := P, from H8, 2, 5, 7
-  have s8 : 0 < Complex.im ((D - C) / (B - C)) * Complex.im ((P - C) / (B - C)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_beyond_off_line (A := C) (B := B) (P := D) (Q := C) (X := P) s2.2.2.1 s5 s7 (by (have h := hH8; rw [sbtw_comm (x := C) (y := P) (z := D)] at h; exact h) : Sbtw ℝ D P C))
+  have s8 : 0 < Complex.im ((D - C) / (B - C)) * Complex.im ((P - C) / (B - C)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_beyond_off_line (A := C) (B := B) (P := D) (Q := C) (X := P) s2.2.2.1 s5 s7 (by (have hyp := hH8; rw [sbtw_comm (x := C) (y := P) (z := D)] at hyp; exact hyp) : Sbtw ℝ D P C))
   -- 9. mun:same-side-same A := C, P := A, Q := P, R := D, from 6, 8
-  have s9 : 0 < Complex.im ((A - C) / (B - C)) * Complex.im ((D - C) / (B - C)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_same (A := C) (B := B) (P := A) (Q := P) (R := D) (by (have h := s6; rw [mul_comm (Complex.im ((P - C) / (B - C))) (Complex.im ((A - C) / (B - C)))] at h; exact h) : 0 < Complex.im ((A - C) / (B - C)) * Complex.im ((P - C) / (B - C))) (by (have h := s8; rw [mul_comm (Complex.im ((D - C) / (B - C))) (Complex.im ((P - C) / (B - C)))] at h; exact h) : 0 < Complex.im ((P - C) / (B - C)) * Complex.im ((D - C) / (B - C))))
+  have s9 : 0 < Complex.im ((A - C) / (B - C)) * Complex.im ((D - C) / (B - C)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_same (A := C) (B := B) (P := A) (Q := P) (R := D) (by (have hyp := s6; rw [mul_comm (Complex.im ((P - C) / (B - C))) (Complex.im ((A - C) / (B - C)))] at hyp; exact hyp) : 0 < Complex.im ((A - C) / (B - C)) * Complex.im ((P - C) / (B - C))) (by (have hyp := s8; rw [mul_comm (Complex.im ((D - C) / (B - C))) (Complex.im ((P - C) / (B - C)))] at hyp; exact hyp) : 0 < Complex.im ((P - C) / (B - C)) * Complex.im ((D - C) / (B - C))))
   -- 10. calculation
   have s10 : dist C O = dist B O := by
     calc dist C O = dist A O := hH11.symm
@@ -81,41 +81,41 @@ theorem intersecting_chords_by_angles (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (P
   -- 14. mun:triangle-on-side P := C, Q := A, R := B, S := P, from H7, 2
   have s14 : LeanBridges.Geometry.Triangle C A P := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := C) (Q := A) (R := B) (S := P) s2 hH7)
   -- 15. mun:triangle-on-side P := B, Q := D, R := C, S := P, from H8, 13
-  have s15 : LeanBridges.Geometry.Triangle B D P := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := B) (Q := D) (R := C) (S := P) (by (have h := s13; rw [LeanBridges.Geometry.triangle_rot_312 D C B] at h; exact h) : LeanBridges.Geometry.Triangle B D C) (by (have h := hH8; rw [sbtw_comm (x := C) (y := P) (z := D)] at h; exact h) : Sbtw ℝ D P C))
+  have s15 : LeanBridges.Geometry.Triangle B D P := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := B) (Q := D) (R := C) (S := P) (by (have hyp := s13; rw [LeanBridges.Geometry.triangle_rot_312 D C B] at hyp; exact hyp) : LeanBridges.Geometry.Triangle B D C) (by (have hyp := hH8; rw [sbtw_comm (x := C) (y := P) (z := D)] at hyp; exact hyp) : Sbtw ℝ D P C))
   -- 16. mun:between-collinear R := P, S := A, T := B, from H7
   have s16 : Collinear ℝ {B, P, A} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := P) (S := A) (T := B) hH7)
   -- 17. def:on-line, from 16
-  have s17 : Collinear ℝ {A, B, P} := (by (have h := s16; rw [LeanBridges.Geometry.collinear_rot_312 B P A] at h; exact h) : Collinear ℝ {A, B, P})
+  have s17 : Collinear ℝ {A, B, P} := (by (have hyp := s16; rw [LeanBridges.Geometry.collinear_rot_312 B P A] at hyp; exact hyp) : Collinear ℝ {A, B, P})
   -- 18. mun:on-line-ends B := C, from 2
   have s18 : Collinear ℝ {A, C, A} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := A) (B := C) (Ne.symm s2.1))
   -- 19. mun:triangle-not-on-line P := B, Q := A, R := C, from 2
-  have s19 : ¬ Collinear ℝ {A, C, B} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := B) (Q := A) (R := C) (by (have h := s2; rw [LeanBridges.Geometry.triangle_swap_13 C A B] at h; exact h) : LeanBridges.Geometry.Triangle B A C))
+  have s19 : ¬ Collinear ℝ {A, C, B} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := B) (Q := A) (R := C) (by (have hyp := s2; rw [LeanBridges.Geometry.triangle_swap_13 C A B] at hyp; exact hyp) : LeanBridges.Geometry.Triangle B A C))
   -- 20. mun:segment-off-line B := C, P := B, Q := A, X := P, from H7, 2, 18, 19
-  have s20 : 0 < Complex.im ((P - A) / (C - A)) * Complex.im ((B - A) / (C - A)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_off_line (A := A) (B := C) (P := B) (Q := A) (X := P) (Ne.symm s2.1) s18 s19 (by (have h := hH7; rw [sbtw_comm (x := A) (y := P) (z := B)] at h; exact h) : Sbtw ℝ B P A))
+  have s20 : 0 < Complex.im ((P - A) / (C - A)) * Complex.im ((B - A) / (C - A)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_off_line (A := A) (B := C) (P := B) (Q := A) (X := P) (Ne.symm s2.1) s18 s19 (by (have hyp := hH7; rw [sbtw_comm (x := A) (y := P) (z := B)] at hyp; exact hyp) : Sbtw ℝ B P A))
   -- 21. mun:between-collinear R := P, S := C, T := D, from H8
-  have s21 : Collinear ℝ {C, P, D} := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := P) (S := C) (T := D) hH8); rw [LeanBridges.Geometry.collinear_swap_13 D P C] at h; exact h) : Collinear ℝ {C, P, D})
+  have s21 : Collinear ℝ {C, P, D} := by exact (by (have hyp := (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := P) (S := C) (T := D) hH8); rw [LeanBridges.Geometry.collinear_swap_13 D P C] at hyp; exact hyp) : Collinear ℝ {C, P, D})
   -- 22. def:on-line A := D, B := C, from 21
-  have s22 : Collinear ℝ {D, C, P} := (by (have h := s21; rw [LeanBridges.Geometry.collinear_rot_312 C P D] at h; exact h) : Collinear ℝ {D, C, P})
+  have s22 : Collinear ℝ {D, C, P} := (by (have hyp := s21; rw [LeanBridges.Geometry.collinear_rot_312 C P D] at hyp; exact hyp) : Collinear ℝ {D, C, P})
   -- 23. mun:on-line-ends A := D, from 13
   have s23 : Collinear ℝ {D, B, D} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := D) (B := B) s13.2.2.1)
   -- 24. mun:triangle-not-on-line P := C, Q := D, R := B, from 13
-  have s24 : ¬ Collinear ℝ {D, B, C} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := C) (Q := D) (R := B) (by (have h := s13; rw [LeanBridges.Geometry.triangle_swap_12 D C B] at h; exact h) : LeanBridges.Geometry.Triangle C D B))
+  have s24 : ¬ Collinear ℝ {D, B, C} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := C) (Q := D) (R := B) (by (have hyp := s13; rw [LeanBridges.Geometry.triangle_swap_12 D C B] at hyp; exact hyp) : LeanBridges.Geometry.Triangle C D B))
   -- 25. mun:segment-off-line A := D, P := C, Q := D, X := P, from H8, 13, 23, 24
   have s25 : 0 < Complex.im ((P - D) / (B - D)) * Complex.im ((C - D) / (B - D)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_off_line (A := D) (B := B) (P := C) (Q := D) (X := P) s13.2.2.1 s23 s24 hH8)
   -- 26. calculation
   have s26 : EuclideanGeometry.angle P A C = EuclideanGeometry.angle P D B := by
-    calc EuclideanGeometry.angle P A C = EuclideanGeometry.angle C A P := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := P) (Q := A) (R := C) (by (have h := s14; rw [LeanBridges.Geometry.triangle_swap_13 C A P] at h; exact h) : LeanBridges.Geometry.Triangle P A C))
+    calc EuclideanGeometry.angle P A C = EuclideanGeometry.angle C A P := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := P) (Q := A) (R := C) (by (have hyp := s14; rw [LeanBridges.Geometry.triangle_swap_13 C A P] at hyp; exact hyp) : LeanBridges.Geometry.Triangle P A C))
       _ = EuclideanGeometry.angle C A B := by exact (Parley.Items.Stdlib.Geometry.mun_angle_same_ray (P := A) (Q := B) (R := C) (X := P) s17 s20)
       _ = EuclideanGeometry.angle C D B := by exact (Parley.Stdlib.Geometry.SameArcAngles.same_arc_angles (A := C) (B := B) (C := A) (D := D) (O := O) s10 hH11.symm s11 s9)
-      _ = EuclideanGeometry.angle B D C := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := C) (Q := D) (R := B) (by (have h := s13; rw [LeanBridges.Geometry.triangle_swap_12 D C B] at h; exact h) : LeanBridges.Geometry.Triangle C D B))
+      _ = EuclideanGeometry.angle B D C := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := C) (Q := D) (R := B) (by (have hyp := s13; rw [LeanBridges.Geometry.triangle_swap_12 D C B] at hyp; exact hyp) : LeanBridges.Geometry.Triangle C D B))
       _ = EuclideanGeometry.angle B D P := by exact (Parley.Items.Stdlib.Geometry.mun_angle_same_ray (P := D) (Q := C) (R := B) (X := P) s22 s25).symm
       _ = EuclideanGeometry.angle P D B := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := B) (Q := D) (R := P) s15)
   -- 27. calculation
   have s27 : EuclideanGeometry.angle A P C = EuclideanGeometry.angle D P B := by
-    calc EuclideanGeometry.angle A P C = EuclideanGeometry.angle B P D := by exact (Parley.Stdlib.Geometry.VerticalAngles.vertical_angles (A := A) (B := C) (C := B) (D := D) (O := P) hH7 hH8 (by (have h := s14; rw [LeanBridges.Geometry.triangle_rot_231 C A P] at h; exact h) : LeanBridges.Geometry.Triangle A P C) (by (have h := s15; rw [LeanBridges.Geometry.triangle_swap_23 B D P] at h; exact h) : LeanBridges.Geometry.Triangle B P D))
-      _ = EuclideanGeometry.angle D P B := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := B) (Q := P) (R := D) (by (have h := s15; rw [LeanBridges.Geometry.triangle_swap_23 B D P] at h; exact h) : LeanBridges.Geometry.Triangle B P D))
+    calc EuclideanGeometry.angle A P C = EuclideanGeometry.angle B P D := by exact (Parley.Stdlib.Geometry.VerticalAngles.vertical_angles (A := A) (B := C) (C := B) (D := D) (O := P) hH7 hH8 (by (have hyp := s14; rw [LeanBridges.Geometry.triangle_rot_231 C A P] at hyp; exact hyp) : LeanBridges.Geometry.Triangle A P C) (by (have hyp := s15; rw [LeanBridges.Geometry.triangle_swap_23 B D P] at hyp; exact hyp) : LeanBridges.Geometry.Triangle B P D))
+      _ = EuclideanGeometry.angle D P B := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := B) (Q := P) (R := D) (by (have hyp := s15; rw [LeanBridges.Geometry.triangle_swap_23 B D P] at hyp; exact hyp) : LeanBridges.Geometry.Triangle B P D))
   -- 28. thm:angle-angle-similar Q := A, R := C, P′ := P, Q′ := D, R′ := B, from 14, 15, 26, 27
-  have s28 : dist P A * dist P B = dist P D * dist P C := by exact (Parley.Stdlib.Geometry.AngleAngleSimilar.angle_angle_similar (P := P) (Q := A) (R := C) (P' := P) (Q' := D) (R' := B) (by (have h := s14; rw [LeanBridges.Geometry.triangle_swap_13 C A P] at h; exact h) : LeanBridges.Geometry.Triangle P A C) (by (have h := s15; rw [LeanBridges.Geometry.triangle_swap_13 B D P] at h; exact h) : LeanBridges.Geometry.Triangle P D B) s27 s26)
+  have s28 : dist P A * dist P B = dist P D * dist P C := by exact (Parley.Stdlib.Geometry.AngleAngleSimilar.angle_angle_similar (P := P) (Q := A) (R := C) (P' := P) (Q' := D) (R' := B) (by (have hyp := s14; rw [LeanBridges.Geometry.triangle_swap_13 C A P] at hyp; exact hyp) : LeanBridges.Geometry.Triangle P A C) (by (have hyp := s15; rw [LeanBridges.Geometry.triangle_swap_13 B D P] at hyp; exact hyp) : LeanBridges.Geometry.Triangle P D B) s27 s26)
   -- 29. algebra, from 28
   linear_combination s28
 

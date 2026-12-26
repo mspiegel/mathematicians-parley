@@ -302,7 +302,11 @@ instance of the notation's swap lemma, never by a list for `simp` to search.
 
 - A define in a proof is a `set`. One the header gives is a letter with its
   definition as a hypothesis, so that a citation can give its own function
-  and prove the equation by `rfl`.
+  and prove the equation by `rfl`. Where the citing header lets that function
+  too, it is given by its name, with that header's hypothesis.
+- `set` also puts the new name into the defines above it. After `set J := {x
+  ∈ X | 0 < x}`, the equation of an S set to be the size of that set says
+  `S = |J|`.
 - A define whose value is a number system, `let W = ℤ`, is written out
   wherever it stands, since Lean holds ℤ as a type and not as a set.
 - **A phrase define is written out as its meaning wherever it stands**, so
@@ -403,7 +407,7 @@ record allows. A proof naming any other is a defect, and the theorem is not
 built: *step 3's Lean proof rests on 1, which it does not name.*
 
 The check reads names, and so has three limits. A hypothesis a tactic only
-works at, `h` of `rw [e] at h`, counts only once a term names it. A tactic
+works at, `hyp` of `rw [e] at hyp`, counts only once a term names it. A tactic
 that reads the whole context, `positivity` or `omega`, is not looked into.
 Nor are a block's closing lines.
 

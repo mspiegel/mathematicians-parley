@@ -85,7 +85,7 @@ theorem triangular_reciprocals :
     have r66_1 : n + 1 ≥ 1 := by linarith only [hK3]
     calc (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / ((k : ℚ) * ((k : ℚ) + 1) / 2) : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) n, (2 / (k : ℚ) - 2 / ((k : ℚ) + 1) : ℚ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => 1 / ((k : ℚ) * ((k : ℚ) + 1) / 2))) (u := (fun k : ℤ => 2 / (k : ℚ) - 2 / ((k : ℚ) + 1))) (a := (1 : ℤ)) (b := n) (fun k h_k => s2 k (lt_of_lt_of_le (by norm_num) (Finset.mem_Icc.mp h_k).1)))
       _ = 2 - 2 / ((n : ℚ) + 1) := by
-          have hI : (∑ c ∈ Finset.Icc (1 : ℤ) n, (2 / (c : ℚ) - 2 / ((c : ℚ) + 1) : ℚ)) = 2 / 1 - 2 / ((n : ℚ) + 1) := by (have h := ((Parley.Items.Stdlib.Sums.thm_sum_telescopes (t := (fun k : ℤ => 2 / (k : ℚ))) (a := (1 : ℤ)) (b := n) r66_1)); push_cast at h ⊢; exact h)
+          have hI : (∑ c ∈ Finset.Icc (1 : ℤ) n, (2 / (c : ℚ) - 2 / ((c : ℚ) + 1) : ℚ)) = 2 / 1 - 2 / ((n : ℚ) + 1) := by (have hyp := ((Parley.Items.Stdlib.Sums.thm_sum_telescopes (t := (fun k : ℤ => 2 / (k : ℚ))) (a := (1 : ℤ)) (b := n) r66_1)); push_cast at hyp ⊢; exact hyp)
           simpa only [div_one, Int.cast_one] using hI
   -- 5. proof
   have s5 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs ((∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / ((k : ℝ) * ((k : ℝ) + 1) / 2) : ℝ)) - 2) < ε)) := by
@@ -108,17 +108,17 @@ theorem triangular_reciprocals :
       have r97_1 : n + 1 > 0 := by linarith only [hK5]
       have s5_2_3 : 1 / ((n : ℚ) + 1) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (n : ℚ) + 1) (by exact_mod_cast r97_1))
       -- 5.2.4. transitivity, from 5.2.2, 5.1
-      have s5_2_4 : 1 / ((n : ℝ) + 1) < ε / 2 := by exact lt_of_le_of_lt (show 1 / ((n : ℝ) + 1) ≤ 1 / (N : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s5_2_2; simp only [Rat.cast_add, Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at h; exact h) s5_1b
+      have s5_2_4 : 1 / ((n : ℝ) + 1) < ε / 2 := by exact lt_of_le_of_lt (show 1 / ((n : ℝ) + 1) ≤ 1 / (N : ℝ) by have hyp := (Rat.cast_le (K := ℝ)).mpr s5_2_2; simp only [Rat.cast_add, Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at hyp; exact hyp) s5_1b
       -- 5.2.5. inequalities
       have s5_2_5 : 2 - ε < 2 - 2 / ((n : ℝ) + 1) := by linarith only [s5_2_4, div_eq_mul_one_div (2 : ℝ) ((n : ℝ) + 1)]
       -- 5.2.6. transitivity, from 5.2.5, 4
-      have s5_2_6 : 2 - ε < (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / ((k : ℝ) * ((k : ℝ) + 1) / 2) : ℝ)) := by exact LT.lt.trans_eq s5_2_5 (show (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / ((k : ℝ) * ((k : ℝ) + 1) / 2) : ℝ)) = 2 - 2 / ((n : ℝ) + 1) by have h := (Rat.cast_inj (α := ℝ)).mpr (s4 n hK5); simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_sub, Rat.cast_mul, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h).symm
+      have s5_2_6 : 2 - ε < (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / ((k : ℝ) * ((k : ℝ) + 1) / 2) : ℝ)) := by exact LT.lt.trans_eq s5_2_5 (show (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / ((k : ℝ) * ((k : ℝ) + 1) / 2) : ℝ)) = 2 - 2 / ((n : ℝ) + 1) by have hyp := (Rat.cast_inj (α := ℝ)).mpr (s4 n hK5); simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_sub, Rat.cast_mul, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp).symm
       -- 5.2.7. inequalities
       have s5_2_7 : 2 - 2 / ((n : ℚ) + 1) < 2 := by linarith only [s5_2_3, div_eq_mul_one_div (2 : ℚ) ((n : ℚ) + 1)]
       -- 5.2.8. inequalities, from A1, 5.2.7
-      have s5_2_8 : 2 - 2 / ((n : ℝ) + 1) < 2 + ε := by linarith only [hA1, (show 2 - 2 / ((n : ℝ) + 1) < 2 by have h := (Rat.cast_lt (K := ℝ)).mpr s5_2_7; simp only [Rat.cast_add, Rat.cast_sub, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)]
+      have s5_2_8 : 2 - 2 / ((n : ℝ) + 1) < 2 + ε := by linarith only [hA1, (show 2 - 2 / ((n : ℝ) + 1) < 2 by have hyp := (Rat.cast_lt (K := ℝ)).mpr s5_2_7; simp only [Rat.cast_add, Rat.cast_sub, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp)]
       -- 5.2.9. transitivity, from 4, 5.2.8
-      have s5_2_9 : (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / ((k : ℝ) * ((k : ℝ) + 1) / 2) : ℝ)) < 2 + ε := by exact Eq.trans_lt (show (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / ((k : ℝ) * ((k : ℝ) + 1) / 2) : ℝ)) = 2 - 2 / ((n : ℝ) + 1) by have h := (Rat.cast_inj (α := ℝ)).mpr (s4 n hK5); simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_sub, Rat.cast_mul, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h) s5_2_8
+      have s5_2_9 : (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / ((k : ℝ) * ((k : ℝ) + 1) / 2) : ℝ)) < 2 + ε := by exact Eq.trans_lt (show (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / ((k : ℝ) * ((k : ℝ) + 1) / 2) : ℝ)) = 2 - 2 / ((n : ℝ) + 1) by have hyp := (Rat.cast_inj (α := ℝ)).mpr (s4 n hK5); simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_sub, Rat.cast_mul, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp) s5_2_8
       -- 5.2.10. mun:abs-difference-lt x := Σ(k = 1 to n) 1/T(k), c := 2, δ := ε, from 5.2.6, 5.2.9
       exact ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := ∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / ((k : ℝ) * ((k : ℝ) + 1) / 2) : ℝ)) (c := (2 : ℝ)) (δ := ε))).mpr ⟨s5_2_6, s5_2_9⟩
     -- 5.3. exhibit, from 5.2

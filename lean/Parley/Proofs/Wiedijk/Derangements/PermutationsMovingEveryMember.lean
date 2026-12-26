@@ -86,11 +86,11 @@ lemma permutations_moving_every_member {α : Type*} [Nonempty α] (A : Set α) (
       -- 2.4.1. substitute A ∖ ∅ = A (line 2.1) into K2
       have s2_4_1 : S ⊆ A := Eq.subst (motive := (fun t : Set α => S ∈ 𝒫 t)) s2_1 hK2
       set P : Set (α → α) := {σ ∈ LeanBridges.Functions.functions_from A A | (Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S, σ x = x)} with hD2
-      have hD2_finite : P.Finite := by rw [hD2]; exact (LeanBridges.Functions.functions_from_finite (hH2) (hH2)).subset (fun _ h => h.1)
+      have hD2_finite : P.Finite := by rw [hD2]; exact (LeanBridges.Functions.functions_from_finite (hH2) (hH2)).subset (fun _ hyp => hyp.1)
       -- 2.4.2. lem:permutations-fixing-a-part, from D2, H2, 2.4.1
       have s2_4_2 : (P.ncard : ℤ) = (LeanBridges.Counting.factorial ((A \ S).ncard : ℤ) : ℤ) := by exact (Parley.Proofs.Wiedijk.Derangements.PermutationsFixingAPart.permutations_fixing_a_part (A := A) hH2 (S := S) s2_4_1)
       set M : Set (α → α) := {σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S, σ x = x)) ∧ (∀ x ∈ (∅ : Set α), ¬ σ x = x)} with hD3
-      have hD3_finite : M.Finite := by rw [hD3]; exact (LeanBridges.Functions.functions_from_finite (hH2) (hH2)).subset (fun _ h => h.1)
+      have hD3_finite : M.Finite := by rw [hD3]; exact (LeanBridges.Functions.functions_from_finite (hH2) (hH2)).subset (fun _ hyp => hyp.1)
       -- 2.4.3. proof
       have s2_4_3 : ∀ σ ∈ M, σ ∈ P := by
         intro σ hK4
@@ -159,7 +159,7 @@ lemma permutations_moving_every_member {α : Type*} [Nonempty α] (A : Set α) (
       intro r hK10
       intro hA2
       set Q : Set α := (A \ B) \ S with hD4
-      have hD4_finite : Q.Finite := by rw [hD4]; exact ((hH2).subset (fun _ h => h.1)).subset (fun _ h => h.1)
+      have hD4_finite : Q.Finite := by rw [hD4]; exact ((hH2).subset (fun _ hyp => hyp.1)).subset (fun _ hyp => hyp.1)
       -- 2.12.1. mun:difference-subset
       have s2_12_1 : A \ B ⊆ A := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := A) (Y := B))
       -- 2.12.2. mun:difference-subset, from D4

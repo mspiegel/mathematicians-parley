@@ -58,10 +58,10 @@ theorem square_of_sum_equals_sum_of_cubes (n : ℤ) (hH1 : 0 < n) :
       have s1_1 : (C 1 : ℚ) = (1 * (1 + 1) / 2) ^ 2 := by
         calc (C 1 : ℚ) = (∑ j ∈ Finset.Icc (1 : ℤ) (1 : ℤ), ((j : ℚ) ^ 3 : ℚ)) := by simp (disch := omega) only [hD1]; push_cast; norm_num
           _ = 1 ^ 3 := by
-              have hI : (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), ((k : ℚ) ^ 3 : ℚ)) = 1 ^ 3 := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun j : ℤ => (j : ℚ) ^ 3)) (a := (1 : ℤ)))); push_cast at h ⊢; exact h)
+              have hI : (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), ((k : ℚ) ^ 3 : ℚ)) = 1 ^ 3 := by (have hyp := ((Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun j : ℤ => (j : ℚ) ^ 3)) (a := (1 : ℤ)))); push_cast at hyp ⊢; exact hyp)
               exact hI
           _ = (1 * (1 + 1) / 2) ^ 2 := by norm_num
-      (have h := s1_1; push_cast at h ⊢; exact h)
+      (have hyp := s1_1; push_cast at hyp ⊢; exact hyp)
     | succ k hK hIH =>
       -- 1.2. calculation
       have r29_1 : k ≥ 1 := by exact lt_of_lt_of_le zero_lt_one hK
@@ -74,7 +74,7 @@ theorem square_of_sum_equals_sum_of_cubes (n : ℤ) (hH1 : 0 < n) :
         calc (C (k + 1) : ℚ) = (C k : ℚ) + ((k : ℚ) + 1) ^ 3 := by exact_mod_cast s1_2
           _ = ((k : ℚ) * ((k : ℚ) + 1) / 2) ^ 2 + ((k : ℚ) + 1) ^ 3 := congrArg (fun t : ℚ => t + ((k : ℚ) + 1) ^ 3) hIH
           _ = (((k : ℚ) + 1) * ((k : ℚ) + 1 + 1) / 2) ^ 2 := by ring1
-      (have h := s1_3; push_cast at h ⊢; exact h)
+      (have hyp := s1_3; push_cast at hyp ⊢; exact hyp)
   -- 2. thm:sum-formula
   have s2 : (∑ k ∈ Finset.Icc (1 : ℤ) n, ((k : ℚ) : ℚ)) = (n : ℚ) * ((n : ℚ) + 1) / 2 := by exact (Parley.Proofs.Wiedijk.SumFormula.SumFormula.sum_formula (n := n) hH1)
   -- 3. calculation

@@ -52,7 +52,7 @@ namespace Parley.Proofs.Wiedijk.Euler.Euler
 theorem euler (n : ℤ) (hH1 : 0 < n) (a : ℤ) (hH3 : (Int.gcd a n : ℤ) = 1) :
     a ^ Nat.totient n.toNat ≡ (1 : ℤ) [ZMOD n] := by
   set S : Set ℤ := {r ∈ (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) | (Int.gcd r n : ℤ) = 1} with hD1
-  have hD1_finite : S.Finite := by rw [hD1]; exact (Set.finite_Icc _ _).subset (fun _ h => h.1)
+  have hD1_finite : S.Finite := by rw [hD1]; exact (Set.finite_Icc _ _).subset (fun _ hyp => hyp.1)
   set f : ℤ → ℤ := fun r : ℤ => r * a % n with hD2
   -- 1. mun:range-finite
   have s1 : (Set.Icc (0 : ℤ) (n - 1) : Set ℤ).Finite := by exact (Parley.Items.Stdlib.Sums.mun_range_finite (a := (0 : ℤ)) (b := n - 1))
@@ -69,7 +69,7 @@ theorem euler (n : ℤ) (hH1 : 0 < n) (a : ℤ) (hH3 : (Int.gcd a n : ℤ) = 1) 
     intro r hK1
     -- 6.1. def:set-builder u := r, from D1, K1
     have s6_1a : r ∈ Finset.Icc (0 : ℤ) (n - 1) := by
-      have hI : r ∈ Finset.Icc (0 : ℤ) (n - 1) := by (have h := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun r : ℤ => (Int.gcd r n : ℤ) = 1)) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (u := r))).mp hK1).1); simp only [Finset.mem_Icc]; exact h)
+      have hI : r ∈ Finset.Icc (0 : ℤ) (n - 1) := by (have hyp := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun r : ℤ => (Int.gcd r n : ℤ) = 1)) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (u := r))).mp hK1).1); simp only [Finset.mem_Icc]; exact hyp)
       exact hI
     have s6_1b : (Int.gcd r n : ℤ) = 1 := by
       have hI : (Int.gcd r n : ℤ) = 1 := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun r : ℤ => (Int.gcd r n : ℤ) = 1)) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (u := r))).mp hK1).2)
@@ -95,14 +95,14 @@ theorem euler (n : ℤ) (hH1 : 0 < n) (a : ℤ) (hH3 : (Int.gcd a n : ℤ) = 1) 
     intro hK4
     -- 7.1. def:set-builder u := s, from D1, K2
     have s7_1a : s ∈ Finset.Icc (0 : ℤ) (n - 1) := by
-      have hI : s ∈ Finset.Icc (0 : ℤ) (n - 1) := by (have h := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun r : ℤ => (Int.gcd r n : ℤ) = 1)) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (u := s))).mp hK2).1); simp only [Finset.mem_Icc]; exact h)
+      have hI : s ∈ Finset.Icc (0 : ℤ) (n - 1) := by (have hyp := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun r : ℤ => (Int.gcd r n : ℤ) = 1)) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (u := s))).mp hK2).1); simp only [Finset.mem_Icc]; exact hyp)
       exact hI
     have s7_1b : (Int.gcd s n : ℤ) = 1 := by
       have hI : (Int.gcd s n : ℤ) = 1 := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun r : ℤ => (Int.gcd r n : ℤ) = 1)) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (u := s))).mp hK2).2)
       exact hI
     -- 7.2. def:set-builder u := t, from D1, K3
     have s7_2a : t ∈ Finset.Icc (0 : ℤ) (n - 1) := by
-      have hI : t ∈ Finset.Icc (0 : ℤ) (n - 1) := by (have h := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun r : ℤ => (Int.gcd r n : ℤ) = 1)) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (u := t))).mp hK3).1); simp only [Finset.mem_Icc]; exact h)
+      have hI : t ∈ Finset.Icc (0 : ℤ) (n - 1) := by (have hyp := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun r : ℤ => (Int.gcd r n : ℤ) = 1)) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (u := t))).mp hK3).1); simp only [Finset.mem_Icc]; exact hyp)
       exact hI
     have s7_2b : (Int.gcd t n : ℤ) = 1 := by
       have hI : (Int.gcd t n : ℤ) = 1 := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun r : ℤ => (Int.gcd r n : ℤ) = 1)) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (u := t))).mp hK3).2)
@@ -133,7 +133,7 @@ theorem euler (n : ℤ) (hH1 : 0 < n) (a : ℤ) (hH3 : (Int.gcd a n : ℤ) = 1) 
     intro r hK5
     -- 11.1. def:set-builder u := r, from D1, K5
     have s11_1a : r ∈ Finset.Icc (0 : ℤ) (n - 1) := by
-      have hI : r ∈ Finset.Icc (0 : ℤ) (n - 1) := by (have h := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun r : ℤ => (Int.gcd r n : ℤ) = 1)) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (u := r))).mp hK5).1); simp only [Finset.mem_Icc]; exact h)
+      have hI : r ∈ Finset.Icc (0 : ℤ) (n - 1) := by (have hyp := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun r : ℤ => (Int.gcd r n : ℤ) = 1)) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (u := r))).mp hK5).1); simp only [Finset.mem_Icc]; exact hyp)
       exact hI
     have s11_1b : (Int.gcd r n : ℤ) = 1 := by
       have hI : (Int.gcd r n : ℤ) = 1 := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun r : ℤ => (Int.gcd r n : ℤ) = 1)) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (u := r))).mp hK5).2)

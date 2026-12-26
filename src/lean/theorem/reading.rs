@@ -1,5 +1,6 @@
 //! Proof methods: steps read: names, claims, what a step holds.
 
+use crate::lean::names::HELD;
 use std::collections::BTreeSet;
 use std::{mem, ptr};
 
@@ -1763,7 +1764,7 @@ impl<'a> Proof<'a> {
                 let body = match self.witnessed_parts(
                     inner,
                     side,
-                    super::super::tactics::hyp("h"),
+                    super::super::tactics::hyp(HELD),
                     specs,
                 ) {
                     Route::Built(p) => p,
@@ -1771,7 +1772,7 @@ impl<'a> Proof<'a> {
                 };
                 sides.push(Printed {
                     kind: super::super::doc::TermKind::Lambda {
-                        letters: vec!["h".to_string()],
+                        letters: vec![HELD.to_string()],
                         body: Box::new(body),
                     },
                     ty: None,

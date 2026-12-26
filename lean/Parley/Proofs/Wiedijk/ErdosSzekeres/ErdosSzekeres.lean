@@ -77,11 +77,11 @@ theorem erdos_szekeres (r : ℤ) (hH1 : 0 < r) (s : ℤ) (hH2 : 0 < s) (N : ℤ)
       intro hK3
       -- 4.3.1. mun:in-subset, from K1, 4.1
       have s4_3_1 : i ∈ Finset.Icc (1 : ℤ) N := by
-        have hI : i ∈ Finset.Icc (1 : ℤ) N := by (have h := ((Parley.Items.Stdlib.Sets.mun_in_subset (X := T) (Y := (Set.Icc (1 : ℤ) N : Set ℤ)) (u := i) s4_1a hK1)); simp only [Finset.mem_Icc]; exact h)
+        have hI : i ∈ Finset.Icc (1 : ℤ) N := by (have hyp := ((Parley.Items.Stdlib.Sets.mun_in_subset (X := T) (Y := (Set.Icc (1 : ℤ) N : Set ℤ)) (u := i) s4_1a hK1)); simp only [Finset.mem_Icc]; exact hyp)
         exact hI
       -- 4.3.2. mun:in-subset, from K2, 4.1
       have s4_3_2 : j ∈ Finset.Icc (1 : ℤ) N := by
-        have hI : j ∈ Finset.Icc (1 : ℤ) N := by (have h := ((Parley.Items.Stdlib.Sets.mun_in_subset (X := T) (Y := (Set.Icc (1 : ℤ) N : Set ℤ)) (u := j) s4_1a hK2)); simp only [Finset.mem_Icc]; exact h)
+        have hI : j ∈ Finset.Icc (1 : ℤ) N := by (have hyp := ((Parley.Items.Stdlib.Sets.mun_in_subset (X := T) (Y := (Set.Icc (1 : ℤ) N : Set ℤ)) (u := j) s4_1a hK2)); simp only [Finset.mem_Icc]; exact hyp)
         exact hI
       -- 4.3.3. D3, from 4.3.1
       have s4_3_3 : b i = -a i := by simp (disch := omega) only [hD3]
@@ -114,11 +114,11 @@ theorem erdos_szekeres (r : ℤ) (hH1 : 0 < r) (s : ℤ) (hH2 : 0 < s) (N : ℤ)
     have hK4_bounds := Finset.mem_Icc.mp hK4
     -- 7.1. mun:function-value f := L, from K4
     have s7_1 : L i ∈ Finset.Icc (1 : ℤ) (r - 1) := by
-      have hI : L i ∈ Finset.Icc (1 : ℤ) (r - 1) := by (have h := ((Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (1 : ℤ) N : Set ℤ)) (E := (Set.Icc (1 : ℤ) (r - 1) : Set ℤ)) (f := L) (x := i) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using hK4) s5a)); simp only [Finset.mem_Icc]; exact h)
+      have hI : L i ∈ Finset.Icc (1 : ℤ) (r - 1) := by (have hyp := ((Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (1 : ℤ) N : Set ℤ)) (E := (Set.Icc (1 : ℤ) (r - 1) : Set ℤ)) (f := L) (x := i) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using hK4) s5a)); simp only [Finset.mem_Icc]; exact hyp)
       exact hI
     -- 7.2. mun:function-value f := M, from K4
     have s7_2 : M i ∈ Finset.Icc (1 : ℤ) (s - 1) := by
-      have hI : M i ∈ Finset.Icc (1 : ℤ) (s - 1) := by (have h := ((Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (1 : ℤ) N : Set ℤ)) (E := (Set.Icc (1 : ℤ) (s - 1) : Set ℤ)) (f := M) (x := i) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using hK4) s6a)); simp only [Finset.mem_Icc]; exact h)
+      have hI : M i ∈ Finset.Icc (1 : ℤ) (s - 1) := by (have hyp := ((Parley.Items.Stdlib.Functions.mun_function_value (D := (Set.Icc (1 : ℤ) N : Set ℤ)) (E := (Set.Icc (1 : ℤ) (s - 1) : Set ℤ)) (f := M) (x := i) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using hK4) s6a)); simp only [Finset.mem_Icc]; exact hyp)
       exact hI
     -- 7.3. mun:pair-in-product, from 7.1, 7.2
     have s7_3 : (L i, M i) ∈ (Set.Icc (1 : ℤ) (r - 1) : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) (s - 1) : Set ℤ) := ((Parley.Items.Stdlib.Sets.mun_pair_in_product (X := (Set.Icc (1 : ℤ) (r - 1) : Set ℤ)) (Y := (Set.Icc (1 : ℤ) (s - 1) : Set ℤ)) (a := L i) (b := M i))).mpr ⟨by simpa only [Finset.mem_Icc, Set.mem_Icc] using s7_1, by simpa only [Finset.mem_Icc, Set.mem_Icc] using s7_2⟩
@@ -130,7 +130,7 @@ theorem erdos_szekeres (r : ℤ) (hH1 : 0 < r) (s : ℤ) (hH2 : 0 < s) (N : ℤ)
   have s8 : Set.MapsTo f (Set.Icc (1 : ℤ) N : Set ℤ) ((Set.Icc (1 : ℤ) (r - 1) : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) (s - 1) : Set ℤ)) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := f) (X := (Set.Icc (1 : ℤ) N : Set ℤ)) (Y := (Set.Icc (1 : ℤ) (r - 1) : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) (s - 1) : Set ℤ)) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s7))
   -- 9. def:one-to-one, from H4
   have s9 : ∀ x : ℤ, x ∈ Finset.Icc 1 N → (∀ y : ℤ, y ∈ Finset.Icc 1 N → a x = a y → x = y) := by
-    have hI : ∀ s : ℤ, s ∈ Finset.Icc 1 N → (∀ t : ℤ, t ∈ Finset.Icc 1 N → a s = a t → s = t) := by (have h := ((((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.Icc (1 : ℤ) N : Set ℤ)) (Y := (Set.univ : Set ℝ)) (f := a) (Set.mapsTo_univ _ _))).mp hH4).2); simp only [Finset.mem_Icc]; exact_mod_cast h)
+    have hI : ∀ s : ℤ, s ∈ Finset.Icc 1 N → (∀ t : ℤ, t ∈ Finset.Icc 1 N → a s = a t → s = t) := by (have hyp := ((((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.Icc (1 : ℤ) N : Set ℤ)) (Y := (Set.univ : Set ℝ)) (f := a) (Set.mapsTo_univ _ _))).mp hH4).2); simp only [Finset.mem_Icc]; exact_mod_cast hyp)
     exact hI
   -- 10. proof
   have s10 : ∀ i : ℤ, i ∈ Finset.Icc 1 N → (∀ j : ℤ, j ∈ Finset.Icc 1 N → i < j → ¬ f i = f j) := by
@@ -227,7 +227,7 @@ theorem erdos_szekeres (r : ℤ) (hH1 : 0 < r) (s : ℤ) (hH2 : 0 < s) (N : ℤ)
   -- 17. calculation
   have s17 : N ≤ (r - 1) * (s - 1) := by
     calc N = ((Set.Icc (1 : ℤ) N : Set ℤ).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_range_size (n := N) (le_of_lt hH3)).symm
-      _ ≤ (((Set.Icc (1 : ℤ) (r - 1) : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) (s - 1) : Set ℤ)).ncard : ℤ) := by (have h := (Parley.Items.Stdlib.Counting.thm_pigeonhole (X := (Set.Icc (1 : ℤ) N : Set ℤ)) (Y := (Set.Icc (1 : ℤ) (r - 1) : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) (s - 1) : Set ℤ)) (f := f) s12); simp only [← Set.Finite.cast_ncard_eq ((Set.finite_Icc _ _ : ((Set.Icc (1 : ℤ) N : Set ℤ) : Set ℤ).Finite)), ← Set.Finite.cast_ncard_eq (((s13).prod (s14) : ((Set.Icc (1 : ℤ) (r - 1) : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) (s - 1) : Set ℤ) : Set (ℤ × ℤ)).Finite))] at h ⊢; exact_mod_cast h)
+      _ ≤ (((Set.Icc (1 : ℤ) (r - 1) : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) (s - 1) : Set ℤ)).ncard : ℤ) := by (have hyp := (Parley.Items.Stdlib.Counting.thm_pigeonhole (X := (Set.Icc (1 : ℤ) N : Set ℤ)) (Y := (Set.Icc (1 : ℤ) (r - 1) : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) (s - 1) : Set ℤ)) (f := f) s12); simp only [← Set.Finite.cast_ncard_eq ((Set.finite_Icc _ _ : ((Set.Icc (1 : ℤ) N : Set ℤ) : Set ℤ).Finite)), ← Set.Finite.cast_ncard_eq (((s13).prod (s14) : ((Set.Icc (1 : ℤ) (r - 1) : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) (s - 1) : Set ℤ) : Set (ℤ × ℤ)).Finite))] at hyp ⊢; exact_mod_cast hyp)
       _ = ((Set.Icc (1 : ℤ) (r - 1) : Set ℤ).ncard : ℤ) * ((Set.Icc (1 : ℤ) (s - 1) : Set ℤ).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_product (X := (Set.Icc (1 : ℤ) (r - 1) : Set ℤ)) (Y := (Set.Icc (1 : ℤ) (s - 1) : Set ℤ)) s13 s14)
       _ = (r - 1) * ((Set.Icc (1 : ℤ) (s - 1) : Set ℤ).ncard : ℤ) := congrArg (fun t : ℤ => t * ((Set.Icc (1 : ℤ) (s - 1) : Set ℤ).ncard : ℤ)) s15
       _ = (r - 1) * (s - 1) := congrArg (fun t : ℤ => (r - 1) * t) s16

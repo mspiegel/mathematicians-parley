@@ -385,7 +385,7 @@ pub struct Shapes {
     /// The matrices a define writes entry by entry, `E(x, y) = …, for x ∈
     /// {1, …, n}, y ∈ {1, …, m}`, whose shape is not said once: a step that
     /// uses what E is cites the define, read out as its map of two arguments
-    /// (`Rule::matrix_map`).
+    /// (`Rule::map_of_two`).
     pub entrywise: BTreeSet<String>,
     /// What each letter of `letters` a `let` line gives a shape is said to
     /// be by it, `A ∈ the (n + 0) × n matrices over ℝ`: the fact a size

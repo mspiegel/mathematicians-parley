@@ -37,6 +37,6 @@ theorem a_quotient_divisor_said_not_zero (ε : ℝ) (d : ℝ) (n : ℤ) (hH3 : 0
   have s2 : 0 - ε / (2 * d) < 0 := by linarith only [hH5]
   -- 3. transitivity, from 2, H6
   have r23_1 : 2 * d ≠ 0 := by exact s1
-  exact lt_trans s2 (show 1 / (n : ℝ) > 0 by have h := (Rat.cast_lt (K := ℝ)).mpr hH6; simp only [Rat.cast_div, Rat.cast_zero, Rat.cast_one, Rat.cast_intCast] at h; exact h)
+  exact lt_trans s2 (show 1 / (n : ℝ) > 0 by have hyp := (Rat.cast_lt (K := ℝ)).mpr hH6; simp only [Rat.cast_div, Rat.cast_zero, Rat.cast_one, Rat.cast_intCast] at hyp; exact hyp)
 
 end Parley.Tests.Elaborator.AQuotientDivisorSaidNotZero.AQuotientDivisorSaidNotZero

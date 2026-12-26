@@ -59,7 +59,7 @@ theorem midline (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (N : ℂ) (hH6 : Sbtw �
   -- 6. thm:apollonius A := N, B := A, C := B, from 1
   have s6 : dist N A ^ 2 + dist N B ^ 2 = 2 * dist N M ^ 2 + 2 * dist A M ^ 2 := by exact (Parley.Proofs.Euclid.Apollonius.Apollonius.apollonius (A := N) (B := A) (C := B) (M := M) s1a s1b)
   -- 7. substitute |AM| = |AB|/2 (line 4) into line 6
-  have s7 : dist A N ^ 2 + dist B N ^ 2 = 2 * dist N M ^ 2 + 2 * (dist A B / 2) ^ 2 := by (have h := (by (have h := Eq.subst (motive := (fun t : ℝ => dist N A ^ 2 + dist N B ^ 2 = 2 * dist N M ^ 2 + 2 * t ^ 2)) s4 s6; rw [dist_comm N A, dist_comm N B] at h; exact h) : dist A N ^ 2 + dist B N ^ 2 = 2 * dist N M ^ 2 + 2 * (dist A B / 2) ^ 2); push_cast at h ⊢; exact_mod_cast h)
+  have s7 : dist A N ^ 2 + dist B N ^ 2 = 2 * dist N M ^ 2 + 2 * (dist A B / 2) ^ 2 := by (have hyp := (by (have hyp := Eq.subst (motive := (fun t : ℝ => dist N A ^ 2 + dist N B ^ 2 = 2 * dist N M ^ 2 + 2 * t ^ 2)) s4 s6; rw [dist_comm N A, dist_comm N B] at hyp; exact hyp) : dist A N ^ 2 + dist B N ^ 2 = 2 * dist N M ^ 2 + 2 * (dist A B / 2) ^ 2); push_cast at hyp ⊢; exact_mod_cast hyp)
   -- 8. algebra, from 5, 7
   have s8 : dist N M ^ 2 = (dist B C / 2) ^ 2 := by
     rw [dist_comm B A] at s5
@@ -74,6 +74,6 @@ theorem midline (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (N : ℂ) (hH6 : Sbtw �
   have s11 : dist B C / 2 ≥ 0 := by linarith only [s10]
   -- 12. mun:square-equal x := |NM|, y := |BC|/2, from 8, 9, 11
   have s12 : dist N M = dist B C / 2 := by exact ((Parley.Items.Stdlib.Numbers.mun_square_equal (x := dist N M) (y := dist B C / 2) s9 s11)).mp s8
-  exact (by (have h := s12; rw [dist_comm N M] at h; exact h) : dist M N = dist B C / 2)
+  exact (by (have hyp := s12; rw [dist_comm N M] at hyp; exact hyp) : dist M N = dist B C / 2)
 
 end Parley.Proofs.Euclid.Midline.Midline

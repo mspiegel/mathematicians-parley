@@ -83,7 +83,7 @@ theorem one_minus_half_power_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n �
       -- 2.2.1. inequalities, from K2
       have s2_2_1 : n > 0 := by linarith only [hK2]
       -- 2.2.2. mun:power-positive a := 2, m := n
-      have s2_2_2 : (2 ^ n.toNat : ℤ) > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (2 : ℚ)) (m := n) (by norm_num)); simp only [parley_zpow_toNat (n := n) (h := le_of_lt (lt_of_le_of_lt (by norm_num) s2_2_1))] at h ⊢; exact_mod_cast h)
+      have s2_2_2 : (2 ^ n.toNat : ℤ) > 0 := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (2 : ℚ)) (m := n) (by norm_num)); simp only [parley_zpow_toNat (n := n) (h := le_of_lt (lt_of_le_of_lt (by norm_num) s2_2_1))] at hyp ⊢; exact_mod_cast hyp)
       -- 2.2.3. mun:reciprocal-order x := n, y := 2ⁿ, from 1
       have r66_1 : n > 0 := by exact s2_2_1
       have r66_2 : (2 ^ n.toNat : ℤ) > 0 := by exact s2_2_2
@@ -93,7 +93,7 @@ theorem one_minus_half_power_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n �
       have r71_2 : n > 0 := by exact s2_2_1
       have s2_2_4 : 1 / (n : ℚ) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast r71_1) (y := (n : ℚ)) (by exact_mod_cast r71_2))).mp (by exact_mod_cast ge_iff_le.mp hA2)
       -- 2.2.5. transitivity, from 2.2.3, 2.2.4, 2.1
-      have s2_2_5 : 1 / 2 ^ n.toNat < ε := by exact lt_of_le_of_lt (le_trans (show 1 / 2 ^ n.toNat ≤ 1 / (n : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s2_2_3; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h) (show 1 / (n : ℝ) ≤ 1 / (N : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s2_2_4; simp only [Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at h; exact h)) s2_1b
+      have s2_2_5 : 1 / 2 ^ n.toNat < ε := by exact lt_of_le_of_lt (le_trans (show 1 / 2 ^ n.toNat ≤ 1 / (n : ℝ) by have hyp := (Rat.cast_le (K := ℝ)).mpr s2_2_3; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp) (show 1 / (n : ℝ) ≤ 1 / (N : ℝ) by have hyp := (Rat.cast_le (K := ℝ)).mpr s2_2_4; simp only [Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at hyp; exact hyp)) s2_1b
       -- 2.2.6. inequalities
       have s2_2_6 : 1 - ε < 1 - 1 / 2 ^ n.toNat := by linarith only [s2_2_5]
       -- 2.2.7. transitivity, from 2.2.6, H2
@@ -105,7 +105,7 @@ theorem one_minus_half_power_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n �
       -- 2.2.10. inequalities
       have s2_2_10 : 1 < 1 + ε := by linarith only [hA1]
       -- 2.2.11. transitivity, from H2, 2.2.9, 2.2.10
-      have s2_2_11 : a n < 1 + ε := by exact lt_trans (Eq.trans_lt (hH2 n hK2) (show (1 - 1 / 2 ^ n.toNat : ℝ) < 1 by have h := (Rat.cast_lt (K := ℝ)).mpr s2_2_9; simp only [Rat.cast_sub, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat] at h; exact h)) s2_2_10
+      have s2_2_11 : a n < 1 + ε := by exact lt_trans (Eq.trans_lt (hH2 n hK2) (show (1 - 1 / 2 ^ n.toNat : ℝ) < 1 by have hyp := (Rat.cast_lt (K := ℝ)).mpr s2_2_9; simp only [Rat.cast_sub, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat] at hyp; exact hyp)) s2_2_10
       -- 2.2.12. join 2.2.7, 2.2.11
       have s2_2_12 : 1 - ε < a n ∧ a n < 1 + ε := ⟨s2_2_7, s2_2_11⟩
       -- 2.2.13. mun:abs-difference-lt x := a(n), c := 1, δ := ε, from 2.2.12

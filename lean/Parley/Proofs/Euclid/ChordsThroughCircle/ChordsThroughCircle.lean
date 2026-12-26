@@ -36,6 +36,6 @@ namespace Parley.Proofs.Euclid.ChordsThroughCircle.ChordsThroughCircle
 theorem chords_through_circle (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (P : ℂ) (Q : ℂ) (hH7 : dist Q A = dist Q B ∧ dist Q B = dist Q C ∧ dist Q C = dist Q D) (hH8 : Sbtw ℝ A P B) (hH9 : Sbtw ℝ C P D) :
     dist P A * dist P B = dist P C * dist P D := by
   -- 1. thm:intersecting-chords O := Q, from H7, H8, H9
-  exact (Parley.Stdlib.Geometry.IntersectingChords.intersecting_chords (A := A) (B := B) (C := C) (D := D) (P := P) (O := Q) hH8 hH9 (by (have h := hH7.1; rw [dist_comm Q A, dist_comm Q B] at h; exact h) : dist A Q = dist B Q) (by (have h := Eq.trans (hH7.1) hH7.2.1; rw [dist_comm Q A, dist_comm Q C] at h; exact h) : dist A Q = dist C Q) (by (have h := Eq.trans (Eq.trans (hH7.1) hH7.2.1) hH7.2.2; rw [dist_comm Q A, dist_comm Q D] at h; exact h) : dist A Q = dist D Q))
+  exact (Parley.Stdlib.Geometry.IntersectingChords.intersecting_chords (A := A) (B := B) (C := C) (D := D) (P := P) (O := Q) hH8 hH9 (by (have hyp := hH7.1; rw [dist_comm Q A, dist_comm Q B] at hyp; exact hyp) : dist A Q = dist B Q) (by (have hyp := Eq.trans (hH7.1) hH7.2.1; rw [dist_comm Q A, dist_comm Q C] at hyp; exact hyp) : dist A Q = dist C Q) (by (have hyp := Eq.trans (Eq.trans (hH7.1) hH7.2.1) hH7.2.2; rw [dist_comm Q A, dist_comm Q D] at hyp; exact hyp) : dist A Q = dist D Q))
 
 end Parley.Proofs.Euclid.ChordsThroughCircle.ChordsThroughCircle

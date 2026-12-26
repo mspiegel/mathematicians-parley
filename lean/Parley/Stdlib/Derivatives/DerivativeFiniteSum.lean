@@ -110,7 +110,7 @@ theorem derivative_finite_sum (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
       -- 5.1.3. calculation
       have s5_1_3 : (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (((k : ℝ) + 1) * a (k + 1) * c ^ k.toNat : ℝ)) = a 1 := by
         calc (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (((k : ℝ) + 1) * a (k + 1) * c ^ k.toNat : ℝ)) = (0 + 1) * a (0 + 1) * c ^ 0 := by
-              have hI : (∑ b ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (((b : ℝ) + 1) * a (b + 1) * c ^ b.toNat : ℝ)) = (0 + 1) * a (0 + 1) * c ^ 0 := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun k : ℤ => ((k : ℝ) + 1) * a (k + 1) * c ^ k.toNat)) (a := (0 : ℤ)))); push_cast at h ⊢; exact h)
+              have hI : (∑ b ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (((b : ℝ) + 1) * a (b + 1) * c ^ b.toNat : ℝ)) = (0 + 1) * a (0 + 1) * c ^ 0 := by (have hyp := ((Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun k : ℤ => ((k : ℝ) + 1) * a (k + 1) * c ^ k.toNat)) (a := (0 : ℤ)))); push_cast at hyp ⊢; exact hyp)
               exact hI
           _ = a 1 := by
               refine (show (0 + 1) * a (0 + 1) * c ^ 0 = a 1 ↔ a 1 * c ^ 0 = a 1 by simp only [zero_add, one_mul]).mpr ?_
@@ -164,9 +164,9 @@ theorem derivative_finite_sum (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
       have s5_15 : 0 ≤ m + 1 + 1 - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := m + 1 + 1) s5_13)
       -- 5.16. thm:derivative-power h := w, n := (m + 1) + 1, from H1, H7, H8, 5.10, 5.12, 5.13
       have r2170_1 : 0 ≤ m + 1 + 1 - 1 := by exact s5_15
-      have s5_16 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((w x - w c) / (x - c) - ((m : ℝ) + 1 + 1) * c ^ (m + 1 + 1 - 1)) < ε)) := by (have h := (Parley.Stdlib.Derivatives.DerivativePower.derivative_power (D := D) hH1 (h := w) (Set.mapsTo_univ _ _) (n := m + 1 + 1) s5_13 (c := c) (r := r) hH7 hH8 s5_10); simp only [parley_zpow_toNat (n := m + 1 + 1 - 1) (h := r2170_1)] at h ⊢; exact_mod_cast h)
+      have s5_16 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((w x - w c) / (x - c) - ((m : ℝ) + 1 + 1) * c ^ (m + 1 + 1 - 1)) < ε)) := by (have hyp := (Parley.Stdlib.Derivatives.DerivativePower.derivative_power (D := D) hH1 (h := w) (Set.mapsTo_univ _ _) (n := m + 1 + 1) s5_13 (c := c) (r := r) hH7 hH8 s5_10); simp only [parley_zpow_toNat (n := m + 1 + 1 - 1) (h := r2170_1)] at hyp ⊢; exact_mod_cast hyp)
       -- 5.17. substitute ((m + 1) + 1) − 1 = m + 1 (line 5.14) into line 5.16
-      have s5_17 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((w x - w c) / (x - c) - ((m : ℝ) + 1 + 1) * c ^ (m + 1).toNat) < ε)) := by (have h := Eq.subst (motive := (fun t : ℤ => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((w x - w c) / (x - c) - ((m : ℝ) + 1 + 1) * c ^ t) < ε)))) s5_14 s5_16; simp only [parley_zpow_toNat (n := m + 1) (h := add_nonneg (hK3) (by norm_num))] at h ⊢; exact_mod_cast h)
+      have s5_17 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((w x - w c) / (x - c) - ((m : ℝ) + 1 + 1) * c ^ (m + 1).toNat) < ε)) := by (have hyp := Eq.subst (motive := (fun t : ℤ => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((w x - w c) / (x - c) - ((m : ℝ) + 1 + 1) * c ^ t) < ε)))) s5_14 s5_16; simp only [parley_zpow_toNat (n := m + 1) (h := add_nonneg (hK3) (by norm_num))] at hyp ⊢; exact_mod_cast hyp)
       set q : ℝ → ℝ := fun t : ℝ => a (m + 1 + 1) * t ^ (m + 1 + 1).toNat with hD9
       -- 5.18. proof
       have s5_18 : ∀ x ∈ D, q x = e x * w x := by
@@ -214,7 +214,7 @@ theorem derivative_finite_sum (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
       have s5_24 : e c = a (m + 1 + 1) := by exact (s5_6 c s2)
       -- 5.25. mun:sum-last n := m
       have s5_25 : (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), (((k : ℝ) + 1) * a (k + 1) * c ^ k.toNat : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (((k : ℝ) + 1) * a (k + 1) * c ^ k.toNat : ℝ)) + ((m : ℝ) + 1 + 1) * a (m + 1 + 1) * c ^ (m + 1).toNat := by
-        have hI : (∑ b ∈ Finset.Icc (0 : ℤ) (m + 1), (((b : ℝ) + 1) * a (b + 1) * c ^ b.toNat : ℝ)) = (∑ b ∈ Finset.Icc (0 : ℤ) m, (((b : ℝ) + 1) * a (b + 1) * c ^ b.toNat : ℝ)) + ((m : ℝ) + 1 + 1) * a (m + 1 + 1) * c ^ (m + 1).toNat := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_last (t := (fun k : ℤ => ((k : ℝ) + 1) * a (k + 1) * c ^ k.toNat)) (n := m) hK3)); push_cast at h ⊢; exact h)
+        have hI : (∑ b ∈ Finset.Icc (0 : ℤ) (m + 1), (((b : ℝ) + 1) * a (b + 1) * c ^ b.toNat : ℝ)) = (∑ b ∈ Finset.Icc (0 : ℤ) m, (((b : ℝ) + 1) * a (b + 1) * c ^ b.toNat : ℝ)) + ((m : ℝ) + 1 + 1) * a (m + 1 + 1) * c ^ (m + 1).toNat := by (have hyp := ((Parley.Items.Stdlib.Sums.mun_sum_last (t := (fun k : ℤ => ((k : ℝ) + 1) * a (k + 1) * c ^ k.toNat)) (n := m) hK3)); push_cast at hyp ⊢; exact hyp)
         exact hI
       -- 5.26. calculation
       have r2251_1 : c ∈ D := by exact s2

@@ -57,7 +57,7 @@ theorem prime_exponent (n : ℤ) (hH1 : 0 < n) (hH2 : Nat.Prime (2 ^ n.toNat - 1
     -- 3.3. antisymmetry, from 3.1, 3.2
     have s3_3 : n = 1 := le_antisymm s3_1 s3_2
     -- 3.4. substitute n = 1 (line 3.3) into line 2
-    have s3_4 : (2 ^ 1 - 1 : ℤ) > 1 := by (have h := Eq.subst (motive := (fun t : ℤ => (2 ^ t.toNat - 1 : ℤ) > 1)) s3_3 s2a; revert h; norm_num)
+    have s3_4 : (2 ^ 1 - 1 : ℤ) > 1 := by (have hyp := Eq.subst (motive := (fun t : ℤ => (2 ^ t.toNat - 1 : ℤ) > 1)) s3_3 s2a; revert hyp; norm_num)
     -- 3.5. arithmetic
     have s3_5 : ¬ (2 ^ 1 - 1 : ℤ) > 1 := by norm_num
     exact s3_5 s3_4
@@ -113,7 +113,7 @@ theorem prime_exponent (n : ℤ) (hH1 : 0 < n) (hH2 : Nat.Prime (2 ^ n.toNat - 1
     obtain ⟨q, s4_8a, ⟨s4_8b, s4_8c⟩⟩ := (Parley.Proofs.Hammack.MersennePrimeExponent.PowerMultipleQuotient.power_multiple_quotient (d := d) hK1 (m := e) s4_4)
     -- 4.9. calculation
     have s4_9 : 2 ^ n.toNat - 1 = (2 ^ d.toNat - 1) * q := by
-      calc (2 ^ n.toNat - 1 : ℤ) = 2 ^ (d * e).toNat - 1 := by (have h := congrArg (fun t : ℤ => ((2 ^ t.toNat - 1) : ℤ)) s4_2; push_cast at h ⊢; exact_mod_cast h)
+      calc (2 ^ n.toNat - 1 : ℤ) = 2 ^ (d * e).toNat - 1 := by (have hyp := congrArg (fun t : ℤ => ((2 ^ t.toNat - 1) : ℤ)) s4_2; push_cast at hyp ⊢; exact_mod_cast hyp)
         _ = (2 ^ d.toNat - 1) * q := s4_8b
     -- 4.10. def:divides d := 2ᵈ − 1, n := 2ⁿ − 1, from 4.9
     have s4_10 : (2 ^ d.toNat - 1 : ℤ) ∣ (2 ^ n.toNat - 1 : ℤ) := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (2 ^ d.toNat - 1 : ℤ)) (n := (2 ^ n.toNat - 1 : ℤ)))).mpr ⟨q, s4_9⟩

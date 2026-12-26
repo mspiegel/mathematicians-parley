@@ -1,5 +1,6 @@
 //! Proof methods: kinds, exhibits, counts and non-negativity.
 
+use crate::lean::names::HELD;
 use std::collections::BTreeMap;
 use std::iter::Peekable;
 
@@ -277,7 +278,7 @@ impl<'a> Proof<'a> {
         }
         let function_ty = LetterType::function(from, to).lean_type();
         let a = || t::hyp(letter);
-        let h = || t::hyp("h");
+        let h = || t::hyp(HELD);
         // ∃ g : ℤ → ℤ, ∀ a ∈ X, ↑(g a) = v.
         // The chosen function's binder, apart from the define's own name,
         // which the statement says it equals: `∃ g' : ℚ → ℤ, ∀ x, ↑(g' x) =
@@ -332,13 +333,13 @@ impl<'a> Proof<'a> {
             None => vec![vec!["choose_spec"]],
         };
         let made = match guard {
-            // ⟨fun a => if h : a ∈ X then (s5 a h).choose else 0, fun a h =>
-            // by simp only [h, ↓reduceDIte]; exact (s5 a h).choose_spec⟩.
+            // ⟨fun a => if hyp : a ∈ X then (s5 a hyp).choose else 0, fun a hyp =>
+            // by simp only [hyp, ↓reduceDIte]; exact (s5 a hyp).choose_spec⟩.
             Some(guard) => {
                 let at_member = || applied_to(applied_to(t::hyp(hyp), a()), h());
                 let pick = Printed::of(
                     TermKind::DependentIf {
-                        proof: "h".to_string(),
+                        proof: HELD.to_string(),
                         cond: guard.clone(),
                         yes: Box::new(projected(at_member(), &["choose"])),
                         no: Box::new(Printed::numeral(
@@ -368,7 +369,7 @@ impl<'a> Proof<'a> {
                 out.extend(
                     parts
                         .iter()
-                        .map(|p| untyped_lambda(&[letter.as_str(), "h"], spec(p))),
+                        .map(|p| untyped_lambda(&[letter.as_str(), HELD], spec(p))),
                 );
                 super::super::expr::anonymous(out)
             }
@@ -432,7 +433,7 @@ impl<'a> Proof<'a> {
         // A line above it that names the function is read from here of the
         // narrowed one, through the step's equation, where a step cites it:
         // `∀ x, f✝ x = F ↑x` as `∀ x, ↑(f x) = F ↑x`, by `simp only [←
-        // s2_eq] at h`. A line that put a value of the function in a set
+        // s2_eq] at hyp`. A line that put a value of the function in a set
         // stated it by a witness, `∃ m : ℤ, ↑m = f✝ a ∧ m ∈ R`, which the
         // narrowed function's value is: the cast taken off the witness's
         // equation and the witness put for (`exists_eq_left`).
@@ -453,7 +454,7 @@ impl<'a> Proof<'a> {
             let proof = super::super::doc::Proof::By(Tactic::Seq(vec![
                 t::name_h(old),
                 t::simp_only(guard.is_some(), None, rules, Some(t::at_h(false))),
-                t::exact_mod_cast(t::hyp("h")),
+                t::exact_mod_cast(t::hyp(HELD)),
             ]));
             match says {
                 Some(says) => super::conversions::shown(says, proof),
@@ -494,12 +495,12 @@ impl<'a> Proof<'a> {
         let says = self.writer.formula(&restated.said).built()?;
         let define_hyp = line_name(&restated.label);
         let name = format!("{define_hyp}_{}", own);
-        // fun x h => (s5_eq x h).trans (by simp only [hD3])
+        // fun x hyp => (s5_eq x hyp).trans (by simp only [hD3])
         let mut at_member = applied_to(t::hyp(&equation), a());
         let mut bound = vec![letter.as_str()];
         if guard.is_some() {
             at_member = applied_to(at_member, h());
-            bound.push("h");
+            bound.push(HELD);
         }
         let unfolded = t::by_term(super::super::doc::Proof::By(t::simp_only(
             false,
@@ -882,30 +883,17 @@ impl<'a> Proof<'a> {
             // `fun z => q * z.1 - p * z.2`: each letter the coordinate of
             // the one argument, named apart from what the value names.
             Some(pair) => {
-                let mut used: BTreeSet<String> =
-                    reading.body.names().iter().cloned().collect();
-                let point = match used.contains("z") {
-                    true => super::super::doc::term::fresh_letter("z", &mut used),
-                    false => "z".to_string(),
-                };
-                let ty = pair.takes.member_type();
-                let mut value = value;
-                for (a, field) in reading.arguments.iter().zip(["1", "2"]) {
-                    let coordinate = Printed {
-                        kind: TermKind::Field {
-                            inner: Box::new(Printed::letter(point.clone(), ty.clone())),
-                            field: field.to_string(),
-                        },
-                        ty: Some(a.takes.member_type()),
-                    };
-                    let letter = super::super::names::letter(&a.name);
-                    value = super::super::doc::forms::substituted(
-                        &value,
-                        &letter,
-                        &coordinate,
-                    );
-                }
-                taking(value, point, ty)
+                let letters: Vec<String> = reading
+                    .arguments
+                    .iter()
+                    .map(|a| super::super::names::letter(&a.name))
+                    .collect();
+                bare_term(&super::terms::lambda_on_pairs(
+                    &letters,
+                    pair.takes.member_type(),
+                    &value,
+                ))
+                .clone()
             }
             None => reading.arguments.iter().rev().fold(value, |body, a| {
                 let ty = a.takes.letter().lean_type();
@@ -1729,7 +1717,7 @@ impl<'a> Proof<'a> {
             vec![
                 t::call("rw", vec![TacticArg::Rules(rules)]),
                 // The goal's counts now the line's, apart only in casts.
-                t::exact_mod_cast(t::hyp("h")),
+                t::exact_mod_cast(t::hyp(HELD)),
             ],
         ))))
     }
@@ -1918,7 +1906,7 @@ impl<'a> Proof<'a> {
             proof,
             vec![
                 t::simp_only(false, None, rules, Some(t::at_h(true))),
-                t::exact_mod_cast(t::hyp("h")),
+                t::exact_mod_cast(t::hyp(HELD)),
             ],
         ))))
     }
@@ -2043,6 +2031,81 @@ impl<'a> Proof<'a> {
         };
         (!whole.is_empty() && left.is_empty())
             .then(|| forms_converted(proof, &conversion, turned))
+    }
+
+    /// A line that says something of the whole number a term is, `∃ m : ℤ,
+    /// (m : ℚ) = x ^ (p - 1) ∧ m ≡ 1 [ZMOD p]`, said of the number the claim
+    /// `wanted` writes for that term with natural powers, `x ^ (p -
+    /// 1).toNat`: `parley_witness_at proof _ (by simp only
+    /// [parley_zpow_toNat (n := p - 1) (h := q)]; norm_cast)`, each exponent
+    /// at least 0 by its proof in `whole`. None where the line says nothing
+    /// so, an exponent is not among `whole`, or what is said of that number
+    /// is not the claim.
+    pub(super) fn powers_of_witness(
+        &self,
+        proof: &Printed,
+        says: &Printed,
+        wanted: &Printed,
+        whole: impl FnOnce() -> Vec<NonNegative>,
+    ) -> Option<Printed> {
+        let TermKind::Quantified {
+            quant: Quant::Exists,
+            letter,
+            letter_ty: LeanType::Num(ty @ (Num::Int | Num::Nat)),
+            guard: Some(guard),
+            body,
+            ..
+        } = &bare_term(says).kind
+        else {
+            return None;
+        };
+        let term = witness_equation(guard, letter)?;
+        let zpow = forms::integer_exponents(&term);
+        let whole: Vec<NonNegative> = whole()
+            .into_iter()
+            .filter(|w| zpow.iter().any(|e| forms::alike(e, &w.exponent)))
+            .collect();
+        let exponents: Vec<Printed> =
+            whole.iter().map(|w| w.exponent.clone()).collect();
+        let natural = forms::with_natural_powers(&term, &exponents);
+        if whole.is_empty()
+            || !forms::integer_exponents(&natural).is_empty()
+            || !super::super::casts::norm_cast_moves_all(&natural)
+        {
+            return None;
+        }
+        let number = super::super::casts::norm_cast_form(&natural);
+        let said = forms::substituted(body, letter, &number);
+        if !forms::alike(&said, wanted) {
+            return None;
+        }
+        let lemma = match ty {
+            Num::Nat => "parley_witness_at_nat",
+            _ => "parley_witness_at",
+        };
+        let shows = t::by_term(doc::Proof::By(Tactic::Seq(vec![
+            t::simp_only(
+                false,
+                None,
+                whole
+                    .iter()
+                    .map(super::conversions::natural_power)
+                    .collect(),
+                None,
+            ),
+            t::call("norm_cast", vec![]),
+        ])));
+        Some(Printed {
+            kind: TermKind::App {
+                head: Box::new(t::bridge_lemma(lemma, BridgeModule::PowerTactics)),
+                args: [proof.clone(), super::terms::elided_term(), shows]
+                    .into_iter()
+                    .map(super::super::doc::Arg::Explicit)
+                    .collect(),
+                explicit: false,
+            },
+            ty: Some(LeanType::Prop),
+        })
     }
 
     /// Each exponent of a power in the page formulas `pages` that the
@@ -2854,7 +2917,7 @@ impl<'a> Proof<'a> {
             super::super::doc::LeanType::Prop,
         );
         let at = TacticArg::At(vec![super::super::doc::Location::Hypothesis(
-            "h".to_string(),
+            HELD.to_string(),
         )]);
         let not_zero = untyped_lambda(
             &["h0"],
@@ -2864,7 +2927,7 @@ impl<'a> Proof<'a> {
                 Tactic::Exact(applied_to(
                     ne,
                     t::bracket(t::by_term(super::super::doc::Proof::By(
-                        t::exact_mod_cast(t::hyp("h")),
+                        t::exact_mod_cast(t::hyp(HELD)),
                     ))),
                 )),
             ]))),
@@ -2892,14 +2955,14 @@ impl<'a> Proof<'a> {
                 super::super::doc::LeanType::Prop,
             )
         };
-        // A part of A, by the membership of each member: `fun _ h => h.1` of
+        // A part of A, by the membership of each member: `fun _ hyp => hyp.1` of
         // a set-builder, A ∖ B or A ∩ B within A, `h.2` of A ∩ B within B.
         let part_of = |whole: Printed, side: &str| {
             let member = untyped_lambda(
-                &["_", "h"],
+                &["_", HELD],
                 Printed {
                     kind: TermKind::Field {
-                        inner: Box::new(super::super::tactics::hyp("h")),
+                        inner: Box::new(super::super::tactics::hyp(HELD)),
                         field: side.to_string(),
                     },
                     ty: Some(super::super::doc::LeanType::Prop),

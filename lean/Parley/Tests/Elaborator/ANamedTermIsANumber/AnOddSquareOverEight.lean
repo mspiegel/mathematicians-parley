@@ -34,6 +34,6 @@ theorem an_odd_square_over_eight (N : ℤ) :
     simp only [hD1] at ⊢
     push_cast at ⊢
     ring1
-  (have h := s1; rw [hD1] at h; push_cast at h ⊢; exact h)
+  (have hyp := s1; rw [hD1] at hyp; push_cast at hyp ⊢; exact hyp)
 
 end Parley.Tests.Elaborator.ANamedTermIsANumber.AnOddSquareOverEight

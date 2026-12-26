@@ -36,6 +36,6 @@ theorem ln_above_one_is_positive (x : ℝ) (hH2 : x > 1) :
     linear_combination hv1
   -- 4. substitute ln(1) = 0 (line 3) into line 2
   have r19_1 : x > 0 := by exact s1
-  (have h := Eq.subst (motive := (fun t : ℝ => t < Real.log x)) s3 s2; push_cast at h ⊢; exact_mod_cast h)
+  (have hyp := Eq.subst (motive := (fun t : ℝ => t < Real.log x)) s3 s2; push_cast at hyp ⊢; exact_mod_cast hyp)
 
 end Parley.Proofs.Identities.LnAboveOneIsPositive.LnAboveOneIsPositive

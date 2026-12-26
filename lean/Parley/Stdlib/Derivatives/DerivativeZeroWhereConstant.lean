@@ -80,7 +80,7 @@ theorem derivative_zero_where_constant (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Se
       have s3_1_6 : abs ((f x - f c) / (x - c) - (L : ℝ)) = 0 := by
         calc abs ((f x - f c) / (x - c) - (L : ℝ)) = abs (0 - (L : ℝ)) := congrArg (fun t : ℝ => abs (t - (L : ℝ))) s3_1_5
           _ = abs (0 - 0) := by
-              have e_w : (L : ℝ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℝ)) hD6; push_cast at h; linear_combination h
+              have e_w : (L : ℝ) = 0 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) hD6; push_cast at hyp; linear_combination hyp
               exact congrArg (fun t : ℝ => abs (0 - t)) e_w
           _ = abs 0 := by norm_num
           _ = 0 := by exact_mod_cast Parley.Items.Stdlib.Numbers.mun_abs_zero
@@ -92,6 +92,6 @@ theorem derivative_zero_where_constant (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Se
   -- 4. D1, from 3
   have s4 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - (L : ℝ)) < ε)) := s3
   -- 5. substitute L = 0 (D6) into line 4
-  (have h := Eq.subst (motive := (fun t : ℤ => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - (t : ℝ)) < ε)))) hD6 s4; push_cast at h ⊢; exact_mod_cast h)
+  (have hyp := Eq.subst (motive := (fun t : ℤ => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - (t : ℝ)) < ε)))) hD6 s4; push_cast at hyp ⊢; exact_mod_cast hyp)
 
 end Parley.Stdlib.Derivatives.DerivativeZeroWhereConstant

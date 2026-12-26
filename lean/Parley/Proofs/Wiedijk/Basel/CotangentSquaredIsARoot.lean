@@ -83,7 +83,7 @@ lemma cotangent_squared_is_a_root (x : ℝ) (m : ℤ) (hH2 : 0 ≤ m) (hH3 : Rea
     have r1022_1 : 0 ≤ m - j := by exact s5_1
     have s5_2 : (Real.cos x ^ 2) ^ (m - j) = t ^ (m - j) * p ^ (m - j) := by
       calc (Real.cos x ^ 2) ^ (m - j) = (t * p) ^ (m - j) := congrArg (fun u : ℝ => u ^ (m - j)) s3
-        _ = t ^ (m - j) * p ^ (m - j) := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_of_product (a := t) (b := p) (n := m - j) r1022_1); simp only [parley_zpow_toNat (n := m - j) (h := r1022_1)] at h ⊢; exact_mod_cast h)
+        _ = t ^ (m - j) * p ^ (m - j) := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_power_of_product (a := t) (b := p) (n := m - j) r1022_1); simp only [parley_zpow_toNat (n := m - j) (h := r1022_1)] at hyp ⊢; exact_mod_cast hyp)
     -- 5.3. algebra, from D1
     have s5_3 : -(Real.sin x ^ 2) = -1 * p := by
       simp only [hD1] at ⊢
@@ -97,8 +97,8 @@ lemma cotangent_squared_is_a_root (x : ℝ) (m : ℤ) (hH2 : 0 ≤ m) (hH3 : Rea
     -- 5.6. calculation
     have r1039_1 : 0 ≤ m - j := by exact s5_1
     have s5_6 : p ^ m.toNat = p ^ (m - j) * p ^ j.toNat := by
-      calc p ^ m.toNat = p ^ (m - j + j) := by (have h := congrArg (fun u : ℤ => p ^ u) s5_5.symm; simp only [parley_zpow_toNat (n := m) (h := hH2), parley_zpow_toNat (n := m - j + j) (h := add_nonneg (r1039_1) (le_trans (by norm_num) (Finset.mem_Icc.mp hK2).1))] at h ⊢; exact_mod_cast h)
-        _ = p ^ (m - j) * p ^ j.toNat := by (have h := (Parley.Items.Stdlib.Numbers.mun_exponent_sum (a := p) (m := m - j) r1039_1 (n := j) (le_trans (by norm_num) (Finset.mem_Icc.mp hK2).1)); simp only [parley_zpow_toNat (n := m - j + j) (h := add_nonneg (r1039_1) (le_trans (by norm_num) (Finset.mem_Icc.mp hK2).1)), parley_zpow_toNat (n := m - j) (h := r1039_1)] at h ⊢; exact_mod_cast h)
+      calc p ^ m.toNat = p ^ (m - j + j) := by (have hyp := congrArg (fun u : ℤ => p ^ u) s5_5.symm; simp only [parley_zpow_toNat (n := m) (h := hH2), parley_zpow_toNat (n := m - j + j) (h := add_nonneg (r1039_1) (le_trans (by norm_num) (Finset.mem_Icc.mp hK2).1))] at hyp ⊢; exact_mod_cast hyp)
+        _ = p ^ (m - j) * p ^ j.toNat := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_exponent_sum (a := p) (m := m - j) r1039_1 (n := j) (le_trans (by norm_num) (Finset.mem_Icc.mp hK2).1)); simp only [parley_zpow_toNat (n := m - j + j) (h := add_nonneg (r1039_1) (le_trans (by norm_num) (Finset.mem_Icc.mp hK2).1)), parley_zpow_toNat (n := m - j) (h := r1039_1)] at hyp ⊢; exact_mod_cast hyp)
     -- 5.7. calculation
     have r1045_1 : 0 ≤ m - j := by exact s5_1
     calc (LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (Real.cos x ^ 2) ^ (m - j) * (-(Real.sin x ^ 2)) ^ j.toNat = (LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (t ^ (m - j) * p ^ (m - j)) * (-(Real.sin x ^ 2)) ^ j.toNat := congrArg (fun u : ℝ => (LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * u * (-(Real.sin x ^ 2)) ^ j.toNat) s5_2
@@ -120,7 +120,7 @@ lemma cotangent_squared_is_a_root (x : ℝ) (m : ℤ) (hH2 : 0 ≤ m) (hH3 : Rea
       _ = Real.sin ((2 * (m : ℝ) + 1) * x) := by exact (Parley.Proofs.Wiedijk.Basel.SineOfAnOddMultiple.sine_of_an_odd_multiple (x := x) (m := m) hH2).symm
       _ = 0 := hH4
   -- 8. mun:power-nonzero a := p, from 2
-  have s8 : p ^ m.toNat ≠ 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_nonzero (a := p) s2 (m := m)); simp only [parley_zpow_toNat (n := m) (h := hH2)] at h ⊢; exact_mod_cast h)
+  have s8 : p ^ m.toNat ≠ 0 := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_power_nonzero (a := p) s2 (m := m)); simp only [parley_zpow_toNat (n := m) (h := hH2)] at hyp ⊢; exact_mod_cast hyp)
   -- 9. mun:product-nonzero x := sin(x), y := p^m, from H3, 8
   have s9 : Real.sin x * p ^ m.toNat ≠ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonzero (x := Real.sin x) (y := p ^ m.toNat) hH3 s8)
   -- 10. mun:zero-product x := sin(x)·p^m, y := S, from 7

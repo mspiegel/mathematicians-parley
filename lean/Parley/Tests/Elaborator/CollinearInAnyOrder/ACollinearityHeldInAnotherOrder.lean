@@ -35,6 +35,6 @@ namespace Parley.Tests.Elaborator.CollinearInAnyOrder.ACollinearityHeldInAnother
 theorem a_collinearity_held_in_another_order (P : ℂ) (A : ℂ) (B : ℂ) (hH4 : Collinear ℝ {B, P, A}) (hH5 : A ≠ B) :
     Collinear ℝ {A, B, P} := by
   -- 1. def:on-line, from H4
-  exact (by (have h := hH4; rw [LeanBridges.Geometry.collinear_rot_312 B P A] at h; exact h) : Collinear ℝ {A, B, P})
+  exact (by (have hyp := hH4; rw [LeanBridges.Geometry.collinear_rot_312 B P A] at hyp; exact hyp) : Collinear ℝ {A, B, P})
 
 end Parley.Tests.Elaborator.CollinearInAnyOrder.ACollinearityHeldInAnotherOrder

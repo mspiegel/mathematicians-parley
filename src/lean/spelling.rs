@@ -15,6 +15,7 @@
 //! - where the item is in a wider type, ℂ at reals or ℝ at rationals, its
 //!   casts moved to meet the step's (`exact_mod_cast`).
 
+use crate::lean::names::HELD;
 use std::collections::BTreeSet;
 
 use super::doc::bridges::BridgeModule;
@@ -331,6 +332,71 @@ fn member_of_range(node: &Printed, head: &str) -> bool {
         TermKind::Infix { op, rhs, .. } if op.symbol == "∈" && is_range(rhs, head))
 }
 
+/// A statement read with its products and sums over a range as a set taken
+/// over it as a finite set (`ranges_finite`).
+pub struct RangesFinite {
+    /// The statement so read.
+    pub says: Printed,
+    /// The lemmas it is read by, `LeanBridges.Sums.finprod_Icc`.
+    pub by: Vec<&'static str>,
+}
+
+/// `said` with each product or sum over a range as a set, `∏ᶠ x ∈ Set.Icc 1
+/// n`, that `written` takes over a range as a finite set, `∏ x ∈ Finset.Icc 1
+/// n`, taken so: the two are equal and no one term. None where it has none.
+pub fn ranges_finite(said: &Printed, written: &Printed) -> Option<RangesFinite> {
+    let mut says = said.clone();
+    let mut by = Vec::new();
+    take_finite(&mut says, &written.walk(), &mut by);
+    (!by.is_empty()).then_some(RangesFinite { says, by })
+}
+
+/// `ranges_finite` of one term, beside the terms of the step's statement.
+fn take_finite(term: &mut Printed, step: &[&Printed], by: &mut Vec<&'static str>) {
+    if let TermKind::Bound {
+        form:
+            BoundForm::BigOp {
+                product,
+                finite: finite @ true,
+                set,
+                ..
+            },
+        ..
+    } = &mut term.kind
+    {
+        let range = match innermost(set).kind.clone() {
+            TermKind::App {
+                head,
+                args,
+                explicit,
+            } if is_const(&head, "Set.Icc")
+                && step.iter().any(|w| over_finite_range(w, *product)) =>
+            {
+                Some(TermKind::App {
+                    head: Box::new(t::lemma("Finset.Icc")),
+                    args,
+                    explicit,
+                })
+            }
+            _ => None,
+        };
+        if let Some(kind) = range {
+            *finite = false;
+            **set = Printed { kind, ty: None };
+            add_facts(
+                by,
+                &[match product {
+                    true => "LeanBridges.Sums.finprod_Icc",
+                    false => "LeanBridges.Sums.finsum_Icc",
+                }],
+            );
+        }
+    }
+    for child in term.children_mut() {
+        take_finite(child, step, by);
+    }
+}
+
 /// Whether the node is a product (or a sum) over a range as a finite set.
 fn over_finite_range(node: &Printed, product: bool) -> bool {
     matches!(&node.kind, TermKind::Bound {
@@ -444,7 +510,7 @@ pub fn read_as_written(
         steps.push(t::call(
             "norm_cast",
             vec![super::doc::TacticArg::At(vec![
-                super::doc::Location::Hypothesis("h".to_string()),
+                super::doc::Location::Hypothesis(HELD.to_string()),
             ])],
         ));
     }
@@ -479,7 +545,7 @@ pub fn read_as_written(
             if steps.is_empty() {
                 return t::exact_mod_cast(term.clone());
             }
-            steps.push(t::exact_mod_cast(t::hyp("h")));
+            steps.push(t::exact_mod_cast(t::hyp(HELD)));
         }
         InstanceFields::One => {
             if spelt.is_empty() && forms::one_term_once_set(said, written, values) {
@@ -515,7 +581,7 @@ pub fn read_as_written(
             if steps.is_empty() {
                 return Tactic::Exact(term.clone());
             }
-            steps.push(Tactic::Exact(t::hyp("h")));
+            steps.push(Tactic::Exact(t::hyp(HELD)));
         }
         InstanceFields::Wider => {
             // A function of ℂ at a whole number, `Complex.exp (n : ℂ)` of an
@@ -528,7 +594,7 @@ pub fn read_as_written(
             if steps.is_empty() {
                 return t::exact_mod_cast(term.clone());
             }
-            steps.push(t::exact_mod_cast(t::hyp("h")));
+            steps.push(t::exact_mod_cast(t::hyp(HELD)));
         }
         // A rational statement is not found inside a real one, `norm_cast`
         // lifting only to casts of integers: the step is lifted to ℝ
@@ -539,7 +605,7 @@ pub fn read_as_written(
             if casts_pushed(said) {
                 steps.insert(1, t::push_cast(Some(t::at_h(true))));
             }
-            steps.push(t::exact_mod_cast(t::hyp("h")));
+            steps.push(t::exact_mod_cast(t::hyp(HELD)));
         }
     }
     t::on_h(term, steps)
@@ -567,7 +633,7 @@ pub fn read_from_complex(term: &Printed, said: &Printed) -> Tactic {
                     .collect(),
                 Some(t::at_h(false)),
             ),
-            t::exact_mod_cast(t::hyp("h")),
+            t::exact_mod_cast(t::hyp(HELD)),
         ],
     )
 }

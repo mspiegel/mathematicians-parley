@@ -41,7 +41,7 @@ theorem punctured_interval_member (x : ℝ) (a : ℝ) (δ : ℝ) (hH4 : 0 < abs 
     have hI : x - a ≠ 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (x : ℂ) - (a : ℂ)))).mpr (by exact_mod_cast gt_iff_lt.mpr hH4.1))
     exact hI
   -- 4. algebra, from 3
-  have s4 : x ≠ a := by intro h; exact s3 (by linear_combination h)
+  have s4 : x ≠ a := by intro hyp; exact s3 (by linear_combination hyp)
   -- 5. mun:remove-member Y := (a − δ, a + δ), u := x, from 2, 4
   exact ((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.Ioo (a - δ) (a + δ) : Set ℝ)) (a := a) (u := x))).mpr ⟨s2, s4⟩
 

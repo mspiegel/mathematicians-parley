@@ -33,7 +33,7 @@ theorem a_function_bounded_near_its_limit (u : ℝ → ℝ) (c : ℝ) (K : ℝ) 
     (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (u x) < abs K + 1)) := by
   -- 1. thm:limit-bounded-near D := ℝ, f := u, a := c, L := K, from H4
   have r147_1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
-  have hI : ∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (u x) < abs K + 1) := by (have h := ((Parley.Stdlib.Limits.LimitBoundedNear.limit_bounded_near (D := (Set.univ : Set ℝ)) r147_1 (f := u) (Set.mapsTo_univ _ _) (a := c) (L := K) hH4)); simp only [Set.mem_univ, true_implies] at h; exact h)
+  have hI : ∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (u x) < abs K + 1) := by (have hyp := ((Parley.Stdlib.Limits.LimitBoundedNear.limit_bounded_near (D := (Set.univ : Set ℝ)) r147_1 (f := u) (Set.mapsTo_univ _ _) (a := c) (L := K) hH4)); simp only [Set.mem_univ, true_implies] at hyp; exact hyp)
   exact hI
 
 end Parley.Tests.Stdlib.Limits.AFunctionBoundedNearItsLimit

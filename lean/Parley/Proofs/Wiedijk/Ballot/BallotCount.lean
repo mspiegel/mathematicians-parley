@@ -107,13 +107,13 @@ theorem ballot_count (a : ℤ) (hH1 : 0 ≤ a) (b : ℤ) (hH2 : 0 ≤ b) (hH3 : 
           have s16_4_2 : ({c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + n) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + n) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)}.ncard : ℤ) = 1 := Eq.subst (motive := (fun t : ℤ => ({c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + t) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + t) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)}.ncard : ℤ) = 1)) hC4.symm s16_4_1
           -- 16.4.3. calculation
           have s16_4_3 : (LeanBridges.Counting.choose (m + n) m : ℤ) = 1 := by
-            calc (LeanBridges.Counting.choose (m + n) m : ℤ) = (LeanBridges.Counting.choose m m : ℤ) := by (have h := congrArg (fun t : ℤ => (LeanBridges.Counting.choose (m + t) m : ℤ)) hC4; push_cast [add_zero] at h ⊢; exact_mod_cast h)
+            calc (LeanBridges.Counting.choose (m + n) m : ℤ) = (LeanBridges.Counting.choose m m : ℤ) := by (have hyp := congrArg (fun t : ℤ => (LeanBridges.Counting.choose (m + t) m : ℤ)) hC4; push_cast [add_zero] at hyp ⊢; exact_mod_cast hyp)
               _ = 1 := by exact (Parley.Items.Stdlib.Counting.mun_binomial_all (n := m) hK4)
           -- 16.4.4. calculation
           calc ({c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + n) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + n) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)}.ncard : ℤ) * (m + n) = m + n := by
                 have e_nat : {c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + n) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + n) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)}.ncard = 1 := by exact_mod_cast s16_4_2
-                have e_w : ({c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + n) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + n) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)}.ncard : ℤ) = 1 := by have h := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at h ⊢; linear_combination h
-                (have h := congrArg (fun t : ℤ => t * (m + n)) e_w; push_cast [one_mul] at h ⊢; exact_mod_cast h)
+                have e_w : ({c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + n) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + n) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)}.ncard : ℤ) = 1 := by have hyp := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at hyp ⊢; linear_combination hyp
+                (have hyp := congrArg (fun t : ℤ => t * (m + n)) e_w; push_cast [one_mul] at hyp ⊢; exact_mod_cast hyp)
             _ = m - n := by linear_combination (2) * hC4
             _ = (m - n) * (LeanBridges.Counting.choose (m + n) m : ℤ) := by linear_combination (-m + n) * s16_4_3
         · skip

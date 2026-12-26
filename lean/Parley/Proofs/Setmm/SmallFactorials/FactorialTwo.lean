@@ -37,7 +37,7 @@ lemma factorial_two :
   -- 3. substitute
   have s3 : (LeanBridges.Counting.factorial (2 : ℤ) : ℤ) = 1 * 2 := by
     have c1 : (1 + 1 : ℤ) = 2 := by norm_num
-    have row1 : (LeanBridges.Counting.factorial (2 : ℤ) : ℤ) = 1 * 2 := by (have h := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.factorial t : ℤ) = 1 * t)) c1 s2; revert h; norm_num)
+    have row1 : (LeanBridges.Counting.factorial (2 : ℤ) : ℤ) = 1 * 2 := by (have hyp := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.factorial t : ℤ) = 1 * t)) c1 s2; revert hyp; norm_num)
     exact row1
   -- 4. calculation
   calc (LeanBridges.Counting.factorial (2 : ℤ) : ℤ) = 1 * 2 := s3

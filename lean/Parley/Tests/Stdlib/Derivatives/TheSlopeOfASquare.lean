@@ -57,7 +57,7 @@ theorem the_slope_of_a_square (g : ℝ → ℝ) (hH2 : ∀ x : ℝ, g x = x ^ 2)
   have s1_3 : (2 - 1 : ℤ) = 1 := by norm_num
   -- 1.4. calculation
   calc (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - L) < ε)))) x = 2 * x ^ ((2 - 1) : ℤ).toNat := s1_2
-    _ = 2 * x ^ 1 := by (have h := congrArg (fun t : ℤ => 2 * x ^ t.toNat) s1_3; push_cast at h ⊢; exact_mod_cast h)
+    _ = 2 * x ^ 1 := by (have hyp := congrArg (fun t : ℤ => 2 * x ^ t.toNat) s1_3; push_cast at hyp ⊢; exact_mod_cast hyp)
     _ = 2 * x := by
         refine (show 2 * x ^ 1 = 2 * x ↔ 2 * x = 2 * x by simp only [pow_one]).mpr ?_
         ring1

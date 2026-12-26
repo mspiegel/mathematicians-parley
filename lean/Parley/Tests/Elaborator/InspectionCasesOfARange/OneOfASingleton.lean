@@ -25,6 +25,6 @@ namespace Parley.Tests.Elaborator.InspectionCasesOfARange.OneOfASingleton
 theorem one_of_a_singleton (x : ℤ) (hH1 : x ∈ ({(3 : ℤ)} : Set ℤ)) :
     x = 3 := by
   -- 1. inspection, from H1
-  (have h := hH1; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h; tauto)
+  (have hyp := hH1; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hyp; tauto)
 
 end Parley.Tests.Elaborator.InspectionCasesOfARange.OneOfASingleton

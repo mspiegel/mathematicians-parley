@@ -22,6 +22,6 @@ namespace Parley.Tests.Elaborator.ADisequalityMovedByRows.ANegativeMultiple
 theorem a_negative_multiple (d : ℝ) (x : ℝ) (hH3 : -(3 * d) ≠ 6 * x) :
     d + 2 * x ≠ 0 := by
   -- 1. inequalities
-  exact fun h => hH3 (by linarith only [h])
+  exact fun hyp => hH3 (by linarith only [hyp])
 
 end Parley.Tests.Elaborator.ADisequalityMovedByRows.ANegativeMultiple

@@ -30,7 +30,7 @@ theorem a_term_said_whole_in_a_set_named_twice_in_the_proof (x : ℝ) (hH2 : ∃
   -- 2. substitute W = V (D2) into line 1
   -- 3. def:abs, from H3
   have s3 : ((Classical.choose hH2 : ℤ) : ℝ) = x := by
-    have hI : ((Classical.choose hH2 : ℤ) : ℝ) = x := by (have h := (Parley.Items.Stdlib.Numbers.def_abs_1 (x := x)) hH3; rw [← Classical.choose_spec hH2] at h; exact_mod_cast h)
+    have hI : ((Classical.choose hH2 : ℤ) : ℝ) = x := by (have hyp := (Parley.Items.Stdlib.Numbers.def_abs_1 (x := x)) hH3; rw [← Classical.choose_spec hH2] at hyp; exact_mod_cast hyp)
     exact hI
   -- 4. substitute |x| = x (line 3) into line 2
   have s4 : ∃ m : ℤ, (m : ℝ) = x := ⟨(Classical.choose hH2 : ℤ), by exact_mod_cast s3⟩

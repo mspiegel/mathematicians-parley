@@ -57,7 +57,7 @@ theorem remainder_of_small (A : ℝ) (B : ℝ) (hH3 : B > 0) (hH4 : 0 ≤ A) (hH
   have r67_1 : B > 0 := by exact hH3
   calc LeanBridges.Divisibility.mod A B = A - B * (⌊A / B⌋ : ℝ) := by exact (Parley.Items.Stdlib.Divisibility.mun_mod_value (a := A) (b := B) r67_1)
     _ = A - B * 0 := by
-        have e_w : (⌊A / B⌋ : ℝ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s5; push_cast at h ⊢; linear_combination h
+        have e_w : (⌊A / B⌋ : ℝ) = 0 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s5; push_cast at hyp ⊢; linear_combination hyp
         exact congrArg (fun t : ℝ => A - B * t) e_w
     _ = A := by ring1
 

@@ -53,9 +53,9 @@ namespace Parley.Proofs.Wiedijk.Derangements.Derangements
 theorem derangements {α : Type*} [Nonempty α] (A : Set α) (n : ℤ) (hH2 : 0 ≤ n) (hH3 : A.encard = ((n.toNat : ℕ) : ℕ∞)) :
     ({σ ∈ LeanBridges.Functions.functions_from A A | (Set.MapsTo σ A A ∧ Set.InjOn σ A ∧ Set.SurjOn σ A A) ∧ (∀ x ∈ A, ¬ σ x = x)}.ncard : ℚ) = (LeanBridges.Counting.factorial n : ℚ) * (∑ k ∈ Finset.Icc (0 : ℤ) n, ((-1) ^ k.toNat / (LeanBridges.Counting.factorial k : ℚ) : ℚ)) := by
   set D : Set (α → α) := {σ ∈ LeanBridges.Functions.functions_from A A | (Set.MapsTo σ A A ∧ Set.InjOn σ A ∧ Set.SurjOn σ A A) ∧ (∀ x ∈ A, ¬ σ x = x)} with hD1
-  have hD1_finite : D.Finite := by rw [hD1]; exact (LeanBridges.Functions.functions_from_finite (Set.finite_of_encard_eq_coe hH3) (Set.finite_of_encard_eq_coe hH3)).subset (fun _ h => h.1)
+  have hD1_finite : D.Finite := by rw [hD1]; exact (LeanBridges.Functions.functions_from_finite (Set.finite_of_encard_eq_coe hH3) (Set.finite_of_encard_eq_coe hH3)).subset (fun _ hyp => hyp.1)
   set M : Set (α → α) := {σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ (∅ : Set α), σ x = x)) ∧ (∀ x ∈ A, ¬ σ x = x)} with hD2
-  have hD2_finite : M.Finite := by rw [hD2]; exact (LeanBridges.Functions.functions_from_finite (Set.finite_of_encard_eq_coe hH3) (Set.finite_of_encard_eq_coe hH3)).subset (fun _ h => h.1)
+  have hD2_finite : M.Finite := by rw [hD2]; exact (LeanBridges.Functions.functions_from_finite (Set.finite_of_encard_eq_coe hH3) (Set.finite_of_encard_eq_coe hH3)).subset (fun _ hyp => hyp.1)
   -- 1. mun:card-finite, from H3
   have s1 : A.Finite := by exact (Parley.Items.Stdlib.Counting.mun_card_finite (X := A) (m := (A.ncard : ℤ)) (Nat.cast_nonneg _) (by rw [Int.toNat_natCast, Set.Finite.cast_ncard_eq ((Set.finite_of_encard_eq_coe hH3 : (A : Set α).Finite))]))
   -- 2. proof

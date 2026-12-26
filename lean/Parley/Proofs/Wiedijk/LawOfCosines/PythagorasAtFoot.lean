@@ -54,7 +54,7 @@ lemma pythagoras_at_foot (P : ℂ) (Q : ℂ) (H : ℂ) (hH4 : P ≠ H) (hH5 : P 
     -- 2.1. mun:distance-zero P := H, from C1
     have s2_1 : dist H Q = 0 := ((Parley.Items.Stdlib.Geometry.mun_distance_zero (P := H) (Q := Q))).mpr hC1
     -- 2.2. calculation
-    calc dist P Q ^ 2 = dist P H ^ 2 := by (have h := congrArg (fun t : ℂ => (dist P t : ℂ) ^ 2) hC1.symm; push_cast at h ⊢; exact_mod_cast h)
+    calc dist P Q ^ 2 = dist P H ^ 2 := by (have hyp := congrArg (fun t : ℂ => (dist P t : ℂ) ^ 2) hC1.symm; push_cast at hyp ⊢; exact_mod_cast hyp)
       _ = dist P H ^ 2 + dist H Q ^ 2 := by linear_combination (-dist H Q) * s2_1
   · skip
     -- 2.3. mun:modus-ponens, from C2, H6
@@ -62,6 +62,6 @@ lemma pythagoras_at_foot (P : ℂ) (Q : ℂ) (H : ℂ) (hH4 : P ≠ H) (hH5 : P 
     -- 2.4. mun:right-angle-triangle Q := H, R := Q, from C2, H4, H5, 2.3
     have s2_4 : LeanBridges.Geometry.Triangle P H Q := by exact (Parley.Items.Stdlib.Geometry.mun_right_angle_triangle (P := P) (Q := H) (R := Q) hH4 (Ne.symm hC2) s2_3 hH5)
     -- 2.5. thm:pythagoras A := P, B := Q, C := H, from 2.3, 2.4
-    exact (by (have h := (Parley.Proofs.Wiedijk.Pythagoras.Pythagoras.pythagoras (A := P) (B := Q) (C := H) (by (have h := s2_4; rw [LeanBridges.Geometry.triangle_swap_23 P H Q] at h; exact h) : LeanBridges.Geometry.Triangle P Q H) s2_3); rw [dist_comm Q H] at h; exact h) : dist P Q ^ 2 = dist P H ^ 2 + dist H Q ^ 2)
+    exact (by (have hyp := (Parley.Proofs.Wiedijk.Pythagoras.Pythagoras.pythagoras (A := P) (B := Q) (C := H) (by (have hyp := s2_4; rw [LeanBridges.Geometry.triangle_swap_23 P H Q] at hyp; exact hyp) : LeanBridges.Geometry.Triangle P Q H) s2_3); rw [dist_comm Q H] at hyp; exact hyp) : dist P Q ^ 2 = dist P H ^ 2 + dist H Q ^ 2)
 
 end Parley.Proofs.Wiedijk.LawOfCosines.PythagorasAtFoot

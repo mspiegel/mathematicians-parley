@@ -182,7 +182,7 @@ theorem product_of_linear_factors (m : ℤ) (hH1 : 0 ≤ m) (p : ℤ → ℝ) (q
           -- 24.11.6. calculation
           have r452_1 : 0 ≤ k - 1 + 1 := by exact s24_11_5
           have r452_2 : k ∈ Finset.Icc (0 : ℤ) (j + 1) := by exact s24_11_2
-          calc p (j + 1) * c (k - 1) * t ^ (k - 1 + 1) = p (j + 1) * c (k - 1) * t ^ k.toNat := by (have h := congrArg (fun w : ℤ => p (j + 1) * c (k - 1) * t ^ w) s24_11_4; simp only [parley_zpow_toNat (n := k - 1 + 1) (h := r452_1), parley_zpow_toNat (n := k) (h := le_trans (by norm_num) s24_11_1)] at h ⊢; exact_mod_cast h)
+          calc p (j + 1) * c (k - 1) * t ^ (k - 1 + 1) = p (j + 1) * c (k - 1) * t ^ k.toNat := by (have hyp := congrArg (fun w : ℤ => p (j + 1) * c (k - 1) * t ^ w) s24_11_4; simp only [parley_zpow_toNat (n := k - 1 + 1) (h := r452_1), parley_zpow_toNat (n := k) (h := le_trans (by norm_num) s24_11_1)] at hyp ⊢; exact_mod_cast hyp)
             _ = p (j + 1) * u k * t ^ k.toNat := congrArg (fun w : ℝ => p (j + 1) * w * t ^ k.toNat) s24_11_3.symm
             _ = u k * p (j + 1) * t ^ k.toNat := by ring1
         -- 24.12. proof
@@ -221,14 +221,14 @@ theorem product_of_linear_factors (m : ℤ) (hH1 : 0 ≤ m) (p : ℤ → ℝ) (q
         -- 24.19. calculation
         have r556_2 : (0 : ℤ) ∈ Finset.Icc (0 : ℤ) (j + 1) := by exact s19
         have s24_19 : (∑ k ∈ Finset.Icc (0 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℝ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℝ)) := by
-          calc (∑ k ∈ Finset.Icc (0 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℝ)) = u 0 * p (j + 1) * t ^ 0 + (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℝ)) := by (have h := (Parley.Items.Stdlib.Sums.mun_sum_first (t := (fun k : ℤ => u k * p (j + 1) * t ^ k.toNat)) (n := j + 1) (add_nonneg (hK4) (by norm_num))); simp only [Int.cast_one, Int.cast_zero, zero_add, Int.reduceToNat] at h ⊢; exact_mod_cast h)
+          calc (∑ k ∈ Finset.Icc (0 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℝ)) = u 0 * p (j + 1) * t ^ 0 + (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℝ)) := by (have hyp := (Parley.Items.Stdlib.Sums.mun_sum_first (t := (fun k : ℤ => u k * p (j + 1) * t ^ k.toNat)) (n := j + 1) (add_nonneg (hK4) (by norm_num))); simp only [Int.cast_one, Int.cast_zero, zero_add, Int.reduceToNat] at hyp ⊢; exact_mod_cast hyp)
             _ = 0 * p (j + 1) * t ^ 0 + (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℝ)) := congrArg (fun w : ℝ => w * p (j + 1) * t ^ 0 + (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℝ))) s20
             _ = (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℝ)) := by ring1
         -- 24.20. calculation
         have s24_20 : p (j + 1) * t * (∑ k ∈ Finset.Icc (0 : ℤ) j, (c k * t ^ k.toNat : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℝ)) := by
           calc p (j + 1) * t * (∑ k ∈ Finset.Icc (0 : ℤ) j, (c k * t ^ k.toNat : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) j, (p (j + 1) * t * (c k * t ^ k.toNat) : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_scaled (t := (fun k : ℤ => c k * t ^ k.toNat)) (a := (0 : ℤ)) (b := j) (c := p (j + 1) * t))
             _ = (∑ k ∈ Finset.Icc (0 : ℤ) j, (p (j + 1) * c k * t ^ (k + 1).toNat : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => p (j + 1) * t * (c k * t ^ k.toNat))) (u := (fun k : ℤ => p (j + 1) * c k * t ^ (k + 1).toNat)) (a := (0 : ℤ)) (b := j) s24_6)
-            _ = (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (p (j + 1) * c (k - 1) * t ^ (k - 1 + 1) : ℝ)) := by (have h := (Parley.Items.Stdlib.Sums.mun_sum_shift (t := (fun k : ℤ => p (j + 1) * c k * t ^ (k + 1).toNat)) (a := (0 : ℤ)) (b := j) (c := (1 : ℤ))); have hb1 : ∀ k ∈ Finset.Icc (1 : ℤ) (j + 1), t ^ (k - 1 + 1) = t ^ ((k - 1 + 1)).toNat := fun k hk => parley_zpow_toNat (t) ((k - 1 + 1)) (by linarith [(Finset.mem_Icc.mp hk).1]); simp +contextual only [hb1, zero_add] at h ⊢; exact_mod_cast h)
+            _ = (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (p (j + 1) * c (k - 1) * t ^ (k - 1 + 1) : ℝ)) := by (have hyp := (Parley.Items.Stdlib.Sums.mun_sum_shift (t := (fun k : ℤ => p (j + 1) * c k * t ^ (k + 1).toNat)) (a := (0 : ℤ)) (b := j) (c := (1 : ℤ))); have hb1 : ∀ k ∈ Finset.Icc (1 : ℤ) (j + 1), t ^ (k - 1 + 1) = t ^ ((k - 1 + 1)).toNat := fun k hk => parley_zpow_toNat (t) ((k - 1 + 1)) (by linarith [(Finset.mem_Icc.mp hk).1]); simp +contextual only [hb1, zero_add] at hyp ⊢; exact_mod_cast hyp)
             _ = (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => p (j + 1) * c (k - 1) * t ^ (k - 1 + 1))) (u := (fun k : ℤ => u k * p (j + 1) * t ^ k.toNat)) (a := (1 : ℤ)) (b := j + 1) s24_11)
             _ = (∑ k ∈ Finset.Icc (0 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℝ)) := s24_19.symm
         -- 24.21. calculation

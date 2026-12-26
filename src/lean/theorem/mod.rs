@@ -91,6 +91,10 @@ pub struct Instance {
     /// the value the citation gives it, to be compared with the line it
     /// proves.
     pub statement: super::expr::Printed,
+    /// The label of each function the citing header lets that the citation
+    /// gives the item by name (`Proof::header_given`): the item speaks of it
+    /// as the claim does, and neither is written out.
+    pub headers: Vec<String>,
 }
 
 fn statement(

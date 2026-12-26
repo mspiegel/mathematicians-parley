@@ -47,7 +47,7 @@ theorem positive_rational_fraction (A : ℝ) (hH2 : ∃ m : ℚ, (m : ℝ) = A) 
     -- 2.3. calculation
     have s2_3 : A ≤ 0 := by
       calc A = (p : ℝ) / (q : ℝ) := s1b
-        _ ≤ 0 / (q : ℝ) := (show (p : ℝ) / (q : ℝ) ≤ 0 / (q : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s2_2; simp only [Rat.cast_div, Rat.cast_zero, Rat.cast_intCast] at h; exact h)
+        _ ≤ 0 / (q : ℝ) := (show (p : ℝ) / (q : ℝ) ≤ 0 / (q : ℝ) by have hyp := (Rat.cast_le (K := ℝ)).mpr s2_2; simp only [Rat.cast_div, Rat.cast_zero, Rat.cast_intCast] at hyp; exact hyp)
         _ = 0 := by have hz1 : (q : ℝ) ≠ 0 := (by positivity); field
     -- 2.4. inequalities, from H3
     have s2_4 : ¬ A ≤ 0 := by linarith only [hH3]

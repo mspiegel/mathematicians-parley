@@ -63,7 +63,7 @@ theorem sum_of_roots (m : ℤ) (hH1 : 0 < m) (a : ℤ → ℝ) (r : ℤ → ℝ)
     intro b hK1
     intro x
     -- 1.1. calculation
-    calc (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (b j * x ^ (0 - j) : ℝ)) = b 0 * x ^ ((0 - 0) : ℤ).toNat := by (have h := (Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun j : ℤ => b j * x ^ (0 - j))) (a := (0 : ℤ))); simp only [Int.reduceAdd, Int.reduceSub, Int.reduceMul, zpow_zero, zpow_one, zpow_ofNat] at h; simp (disch := omega) only [Int.reduceSub, Int.reduceToNat, Int.toNat_add, Int.toNat_mul, Nat.reduceSub] at ⊢; push_cast at h ⊢; linear_combination h)
+    calc (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (b j * x ^ (0 - j) : ℝ)) = b 0 * x ^ ((0 - 0) : ℤ).toNat := by (have hyp := (Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun j : ℤ => b j * x ^ (0 - j))) (a := (0 : ℤ))); simp only [Int.reduceAdd, Int.reduceSub, Int.reduceMul, zpow_zero, zpow_one, zpow_ofNat] at hyp; simp (disch := omega) only [Int.reduceSub, Int.reduceToNat, Int.toNat_add, Int.toNat_mul, Nat.reduceSub] at ⊢; push_cast at hyp ⊢; linear_combination hyp)
       _ = b 0 * x ^ 0 := by norm_num
       _ = b 0 := by ring1
   -- 2. proof
@@ -209,7 +209,7 @@ theorem sum_of_roots (m : ℤ) (hH1 : 0 < m) (a : ℤ → ℝ) (r : ℤ → ℝ)
   -- 7. mun:function-into, from 6
   -- 8. def:one-to-one, from H3
   have s8 : True ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 m → (∀ l : ℤ, l ∈ Finset.Icc 1 m → r k = r l → k = l)) := ⟨by trivial, by
-    have hI : ∀ s : ℤ, s ∈ Finset.Icc 1 m → (∀ t : ℤ, t ∈ Finset.Icc 1 m → r s = r t → s = t) := by (have h := ((((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.Icc (1 : ℤ) m : Set ℤ)) (Y := (Set.univ : Set ℝ)) (f := r) (Set.mapsTo_univ _ _))).mp hH3).2); simp only [Finset.mem_Icc]; exact_mod_cast h)
+    have hI : ∀ s : ℤ, s ∈ Finset.Icc 1 m → (∀ t : ℤ, t ∈ Finset.Icc 1 m → r s = r t → s = t) := by (have hyp := ((((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.Icc (1 : ℤ) m : Set ℤ)) (Y := (Set.univ : Set ℝ)) (f := r) (Set.mapsTo_univ _ _))).mp hH3).2); simp only [Finset.mem_Icc]; exact_mod_cast hyp)
     exact hI⟩
   -- 9. proof
   have s9 : ∀ k : ℤ, k ∈ Finset.Icc 1 m → (∀ l : ℤ, l ∈ Finset.Icc 1 m → f k = f l → k = l) := by

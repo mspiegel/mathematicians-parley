@@ -60,22 +60,22 @@ theorem prime_power_not_less (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (
     refine ⟨(p ^ (a' - a).toNat), ?_, by (push_cast; simp only [whole1])⟩
     (exact (Parley.Items.Stdlib.Numbers.mun_power_nat (a := p) hH1 (m := a' - a) (le_of_lt s3_2)))
   -- 3.4. mun:exponent-sum a := p, m := a, n := a′ − a, from 3.2
-  have s3_4 : (p : ℚ) ^ (a + (a' - a)) = (p : ℚ) ^ a.toNat * (p : ℚ) ^ (a' - a) := by (have h := (Parley.Items.Stdlib.Numbers.mun_exponent_sum (a := (p : ℚ)) (m := a) hH3 (n := a' - a) (le_of_lt s3_2)); simp only [parley_zpow_toNat (n := a + (a' - a)) (h := add_nonneg (hH3) (le_of_lt s3_2)), parley_zpow_toNat (n := a' - a) (h := le_of_lt s3_2)] at h ⊢; exact_mod_cast h)
+  have s3_4 : (p : ℚ) ^ (a + (a' - a)) = (p : ℚ) ^ a.toNat * (p : ℚ) ^ (a' - a) := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_exponent_sum (a := (p : ℚ)) (m := a) hH3 (n := a' - a) (le_of_lt s3_2)); simp only [parley_zpow_toNat (n := a + (a' - a)) (h := add_nonneg (hH3) (le_of_lt s3_2)), parley_zpow_toNat (n := a' - a) (h := le_of_lt s3_2)] at hyp ⊢; exact_mod_cast hyp)
   -- 3.5. substitute
   have s3_5 : (p : ℚ) ^ a'.toNat = (p : ℚ) ^ a.toNat * (p : ℚ) ^ (a' - a) := by
     have c1 : a + (a' - a) = a' := by ring1
-    have row1 : (p : ℚ) ^ a'.toNat = (p : ℚ) ^ a.toNat * (p : ℚ) ^ (a' - a) := by (have h := Eq.subst (motive := (fun t : ℤ => (p : ℚ) ^ t = (p : ℚ) ^ a.toNat * (p : ℚ) ^ (a' - a))) c1 s3_4; simp only [parley_zpow_toNat (n := a') (h := hH4), parley_zpow_toNat (n := a' - a) (h := le_of_lt (lt_of_le_of_lt (by norm_num) s3_1))] at h ⊢; exact_mod_cast h)
+    have row1 : (p : ℚ) ^ a'.toNat = (p : ℚ) ^ a.toNat * (p : ℚ) ^ (a' - a) := by (have hyp := Eq.subst (motive := (fun t : ℤ => (p : ℚ) ^ t = (p : ℚ) ^ a.toNat * (p : ℚ) ^ (a' - a))) c1 s3_4; simp only [parley_zpow_toNat (n := a') (h := hH4), parley_zpow_toNat (n := a' - a) (h := le_of_lt (lt_of_le_of_lt (by norm_num) s3_1))] at hyp ⊢; exact_mod_cast hyp)
     exact row1
   -- 3.6. algebra, from H8, 3.5
   have s3_6 : (m : ℚ) * (p : ℚ) ^ a.toNat = (p : ℚ) ^ (a' - a) * (m' : ℚ) * (p : ℚ) ^ a.toNat := by
-    have hH8_w : (p : ℚ) ^ a.toNat * (m : ℚ) = (p : ℚ) ^ a'.toNat * (m' : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) hH8; push_cast at h; linear_combination h
+    have hH8_w : (p : ℚ) ^ a.toNat * (m : ℚ) = (p : ℚ) ^ a'.toNat * (m' : ℚ) := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) hH8; push_cast at hyp; linear_combination hyp
     have n2 := s3_5
     simp only [parley_zpow_toNat (n := a' - a) (h := le_of_lt (lt_of_le_of_lt (by norm_num) s3_1))] at n2
     simp only [parley_zpow_toNat (n := a' - a) (h := le_of_lt (lt_of_le_of_lt (by norm_num) s3_1))]
     linear_combination (norm := ring_nf) hH8_w + ((m' : ℚ)) * n2
   -- 3.7. mun:power-positive a := p, m := a
   have r462_1 : 0 < p := by exact hH1
-  have s3_7 : p ^ a.toNat > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (p : ℚ)) (m := a) (by exact_mod_cast gt_iff_lt.mpr r462_1)); simp only [parley_zpow_toNat (n := a) (h := hH3)] at h ⊢; exact_mod_cast h)
+  have s3_7 : p ^ a.toNat > 0 := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (p : ℚ)) (m := a) (by exact_mod_cast gt_iff_lt.mpr r462_1)); simp only [parley_zpow_toNat (n := a) (h := hH3)] at hyp ⊢; exact_mod_cast hyp)
   -- 3.8. inequalities
   have s3_8 : p ^ a.toNat ≠ 0 := ne_of_gt (by linarith only [s3_7])
   -- 3.9. mun:multiply-cancel a := m, b := p^(a′ − a)·m′, c := pᵃ, from 3.6, 3.8
@@ -101,11 +101,11 @@ theorem prime_power_not_less (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (
   -- 3.14. thm:divides-gcd d := p, a := m, b := p, from 3.10, 3.13
   have s3_14 : p ∣ (Int.gcd m p : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.thm_divides_gcd (d := p) (a := m) (b := p) s3_13 s3_10)
   -- 3.15. substitute gcd(m, p) = 1 (H7) into line 3.14
-  have s3_15 : p ∣ (1 : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => p ∣ t)) hH7 s3_14; push_cast at h ⊢; exact_mod_cast h)
+  have s3_15 : p ∣ (1 : ℤ) := by (have hyp := Eq.subst (motive := (fun t : ℤ => p ∣ t)) hH7 s3_14; push_cast at hyp ⊢; exact_mod_cast hyp)
   -- 3.16. substitute
   have s3_16 : (1 : ℤ) > 1 := by
     have c1 : p = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_one (d := p) hH1 s3_15)
-    have row1 : (1 : ℤ) > 1 := by (have h := Eq.subst (motive := (fun t : ℤ => t > 1)) c1 s2; revert h; norm_num)
+    have row1 : (1 : ℤ) > 1 := by (have hyp := Eq.subst (motive := (fun t : ℤ => t > 1)) c1 s2; revert hyp; norm_num)
     exact row1
   exact absurd s3_16 (by norm_num)
 

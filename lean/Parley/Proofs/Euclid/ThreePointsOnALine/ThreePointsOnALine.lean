@@ -48,7 +48,7 @@ theorem three_points_on_a_line (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : A = Complex.
     have row3 : Sbtw ℝ A B C := Eq.subst (motive := (fun t : ℂ => Sbtw ℝ A B t)) c3 row2
     exact row3
   -- 3. mun:between-collinear, from 2
-  have s3 : Collinear ℝ {A, B, C} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := B) (S := C) (T := A) (by (have h := s2; rw [sbtw_comm (x := A) (y := B) (z := C)] at h; exact h) : Sbtw ℝ C B A))
+  have s3 : Collinear ℝ {A, B, C} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := B) (S := C) (T := A) (by (have hyp := s2; rw [sbtw_comm (x := A) (y := B) (z := C)] at hyp; exact hyp) : Sbtw ℝ C B A))
   -- 4. join 3, 2
   have s4a : Collinear ℝ {A, B, C} := s3
   have s4b : Sbtw ℝ A B C := s2

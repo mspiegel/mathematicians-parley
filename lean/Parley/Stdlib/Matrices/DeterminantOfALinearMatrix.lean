@@ -103,7 +103,7 @@ theorem determinant_of_a_linear_matrix (m : ℤ) (hH1 : 0 < m) (P : Matrix (Fins
               refine (show 0 = ((m : ℝ) - 0 + 1) * 0 ↔ 0 = ((m : ℝ) + 1) * 0 by simp only [sub_zero]).mpr ?_
               ring1
           _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (0 : ℝ)) := by
-              have hI : (∑ k ∈ Finset.Icc (0 : ℤ) m, (0 : ℝ)) = ((m : ℝ) - 0 + 1) * 0 := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_constant (a := (0 : ℤ)) (b := m) r108_1 (c := (0 : ℝ)))); push_cast at h ⊢; exact h)
+              have hI : (∑ k ∈ Finset.Icc (0 : ℤ) m, (0 : ℝ)) = ((m : ℝ) - 0 + 1) * 0 := by (have hyp := ((Parley.Items.Stdlib.Sums.mun_sum_constant (a := (0 : ℤ)) (b := m) r108_1 (c := (0 : ℝ)))); push_cast at hyp ⊢; exact hyp)
               exact hI.symm
           _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (z k * t ^ k.toNat : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => (0 : ℝ))) (u := (fun k : ℤ => z k * t ^ k.toNat)) (a := (0 : ℤ)) (b := m) (fun k h_k => (s3_3_1 k h_k).symm))
       -- 3.4. exhibit, from 3.2, 3.3

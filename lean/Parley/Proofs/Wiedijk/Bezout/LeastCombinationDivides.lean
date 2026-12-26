@@ -51,7 +51,7 @@ lemma least_combination_divides (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) 
     have s3_5 : ¬ d ≤ r := by linarith only [s1c]
     exact s3_5 s3_4
   -- 4. substitute r = 0 (line 3) into line 1
-  have s4 : c = q * d := by (have h := Eq.subst (motive := (fun t : ℤ => c = q * d + t)) s3 s1a; push_cast [add_zero] at h ⊢; exact_mod_cast h)
+  have s4 : c = q * d := by (have hyp := Eq.subst (motive := (fun t : ℤ => c = q * d + t)) s3 s1a; push_cast [add_zero] at hyp ⊢; exact_mod_cast hyp)
   -- 5. algebra, from 4
   have s5 : c = d * q := by linear_combination s4
   -- 6. def:divides n := c, from 5

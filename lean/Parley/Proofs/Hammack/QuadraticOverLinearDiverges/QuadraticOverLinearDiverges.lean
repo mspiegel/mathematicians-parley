@@ -75,7 +75,7 @@ theorem quadratic_over_linear_diverges (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 <
     have r80_1 : 3 * n - 1 ≠ 0 := by exact s2_5
     have s2_10 : (3 * (n : ℝ) - 1) * ((n : ℝ) / 3) < (3 * (n : ℝ) - 1) * a n := by
       calc (3 * (n : ℝ) - 1) * ((n : ℝ) / 3) = (n : ℝ) ^ 2 - (n : ℝ) / 3 := by ring1
-        _ < (n : ℝ) ^ 2 := (show (n : ℝ) ^ 2 - (n : ℝ) / 3 < (n : ℝ) ^ 2 by have h := (Rat.cast_lt (K := ℝ)).mpr s2_6; simp only [Rat.cast_sub, Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)
+        _ < (n : ℝ) ^ 2 := (show (n : ℝ) ^ 2 - (n : ℝ) / 3 < (n : ℝ) ^ 2 by have hyp := (Rat.cast_lt (K := ℝ)).mpr s2_6; simp only [Rat.cast_sub, Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp)
         _ < 2 * (n : ℝ) ^ 2 + 1 := by exact_mod_cast s2_9
         _ = (3 * (n : ℝ) - 1) * a n := by have hz1 : (n : ℝ) * 3 - 1 ≠ 0 := (by rw [show (n : ℝ) * 3 - 1 = 3 * (n : ℝ) - 1 by ring]; exact (by exact_mod_cast r80_1)); linear_combination (norm := (field)) (-(3 * (n : ℝ)) + 1) * (hH2 n hK2)
     -- 2.11. mun:less-scaled x := n/3, y := a(n), c := 3n − 1, from 2.4, 2.10

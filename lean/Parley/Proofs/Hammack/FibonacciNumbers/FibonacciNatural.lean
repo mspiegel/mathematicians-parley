@@ -35,9 +35,9 @@ theorem fibonacci_natural (F : ℤ → ℤ) (G : ℤ → ℤ) (hD1 : F 0 = (0 : 
   induction k, h_k using LeanBridges.Functions.le_induction with
   | base =>
     -- 1. D1
-    have s1 : F 0 = 0 := by have h := hD1.1; ring_nf at h ⊢; linarith
+    have s1 : F 0 = 0 := by have hyp := hD1.1; ring_nf at hyp ⊢; linarith
     -- 2. D1
-    have s2 : G 0 = 1 := by have h := hD1.2.1; ring_nf at h ⊢; linarith
+    have s2 : G 0 = 1 := by have hyp := hD1.2.1; ring_nf at hyp ⊢; linarith
     -- 3. membership, from 1
     have s3 : 0 ≤ F 0 := le_of_le_of_eq (by norm_num) (s1).symm
     -- 4. membership, from 2
@@ -46,9 +46,9 @@ theorem fibonacci_natural (F : ℤ → ℤ) (G : ℤ → ℤ) (hD1 : F 0 = (0 : 
     exact ⟨s3, s4⟩
   | succ k hK hIH =>
     -- 6. D1
-    have s6 : F (k + 1) = G k := by have h := hD1.2.2.1 k hK; ring_nf at h ⊢; linarith
+    have s6 : F (k + 1) = G k := by have hyp := hD1.2.2.1 k hK; ring_nf at hyp ⊢; linarith
     -- 7. D1
-    have s7 : G (k + 1) = F k + G k := by have h := hD1.2.2.2 k hK; ring_nf at h ⊢; linarith
+    have s7 : G (k + 1) = F k + G k := by have hyp := hD1.2.2.2 k hK; ring_nf at hyp ⊢; linarith
     -- 8. membership, from IH, 6
     have s8 : 0 ≤ F (k + 1) := le_of_le_of_eq (hIH.2) (s6).symm
     -- 9. membership, from IH, 7

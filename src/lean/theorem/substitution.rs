@@ -1,5 +1,6 @@
 //! Proof methods: a recorded substitution written out.
 
+use crate::lean::names::HELD;
 use std::collections::{BTreeMap, BTreeSet};
 use std::{iter, mem};
 
@@ -154,7 +155,8 @@ impl<'a> Proof<'a> {
     /// another order (`Substituted::meeting`), is no motive's: the claim is
     /// not the line with the equation put in. Another spelling of the same
     /// notation, `0 < x` of `x > 0`, is one Lean writes alike or unfolds
-    /// (`Meeting::respells`). `natural_put_whole` is whether a natural
+    /// (`Meeting::respells`), and a bound letter named otherwise, `∏ k ∈ s, k`
+    /// of `∏ x ∈ s, x`, is no difference to it. `natural_put_whole` is whether a natural
     /// number is put for a letter written by its `toNat`.
     pub(super) fn put_closing(
         &self,
@@ -170,7 +172,7 @@ impl<'a> Proof<'a> {
         // claim by the notation's swap lemmas (`PutClosing::made`).
         let turnable =
             !m.flips.is_empty() && super::terms::flips_turned(&self.writer, m);
-        if (m.permuted && !turnable) || m.renamed {
+        if m.permuted && !turnable {
             return Route::no("a putting that meets the claim other than as written");
         }
         let turn =
@@ -1237,9 +1239,26 @@ impl<'a> Proof<'a> {
         );
         if let Some(whole) = witnessed {
             if int_exponent {
-                return Route::no(
-                    "a substitution into an exponent of a whole number's line",
-                );
+                // The motive at the new term says it of an integer power, and
+                // the claim of the natural one.
+                let said = inner
+                    .number_fixed(now, place_type)
+                    .built()
+                    .map(|n| super::super::doc::forms::substituted(&body, letter, &n));
+                let shown =
+                    || self.exponents_whole_in(&[claim, &rec.start, was, now], &[]);
+                let met = said.zip(claimed.as_ref()).and_then(|(said, claimed)| {
+                    self.powers_of_witness(&put_in, &said, claimed, shown)
+                });
+                return match met {
+                    Some(proof) => Route::Built(haves_then(
+                        haves,
+                        doc::Proof::By(Tactic::Exact(proof)),
+                    )),
+                    None => Route::no(
+                        "a substitution into an exponent of a whole number's line",
+                    ),
+                };
             }
             let w = match inner.number_fixed(now, whole) {
                 Route::Built(w) => w,
@@ -2685,7 +2704,7 @@ impl<'a> Proof<'a> {
     /// equation is faced so the other side is its left, ↑w = t. Where a
     /// line states the other side's membership, or another equation
     /// carries the other side on (`Besides::other_beside`), that witness is
-    /// carried along it, `s3.imp (fun _ h => h.trans s2.symm)`; otherwise
+    /// carried along it, `s3.imp (fun _ hyp => h.trans s2.symm)`; otherwise
     /// the other side, which Lean writes in n, is the witness itself,
     /// `⟨w, by exact_mod_cast s2.symm⟩`. None where a line it rests on is
     /// not among `cited`, or Lean writes the other side wider than n.
@@ -2733,9 +2752,9 @@ impl<'a> Proof<'a> {
         };
         let carried = Printed::of(
             super::super::doc::TermKind::Lambda {
-                letters: vec!["_".to_string(), "h".to_string()],
+                letters: vec!["_".to_string(), HELD.to_string()],
                 body: Box::new(applied_to(
-                    fields(super::super::tactics::hyp("h"), &["trans"]),
+                    fields(super::super::tactics::hyp(HELD), &["trans"]),
                     to_term,
                 )),
             },

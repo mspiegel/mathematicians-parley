@@ -54,7 +54,7 @@ theorem divisible_by_nine (n : ℤ) (hH1 : 0 ≤ n) :
       have s3 : 3 * (m + 1) = 3 * m + 3 := by ring1
       -- 4. calculation
       have s4 : (4 ^ (3 * (m + 1)).toNat : ℤ) = 4 ^ (3 * m).toNat * 4 ^ 3 := by
-        calc (4 ^ (3 * (m + 1)).toNat : ℤ) = 4 ^ (3 * m + 3).toNat := by (have h := congrArg (fun t : ℤ => ((4 ^ t.toNat) : ℤ)) s3; push_cast at h ⊢; exact_mod_cast h)
+        calc (4 ^ (3 * (m + 1)).toNat : ℤ) = 4 ^ (3 * m + 3).toNat := by (have hyp := congrArg (fun t : ℤ => ((4 ^ t.toNat) : ℤ)) s3; push_cast at hyp ⊢; exact_mod_cast hyp)
           _ = 4 ^ (3 * m).toNat * 4 ^ 3 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_sum (a := (4 : ℤ)) (m := 3 * m) (mul_nonneg (by norm_num) (hK)) (n := (3 : ℤ)) (by norm_num))
       -- 5. mun:divides-multiple e := 9, a := 4³ᵐ + 8, x := 64, from IH
       have s5 : (9 : ℤ) ∣ ((4 ^ (3 * m).toNat + 8) * 64 : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_multiple (e := (9 : ℤ)) (a := (4 ^ (3 * m).toNat + 8 : ℤ)) (x := (64 : ℤ)) hIH)
@@ -65,7 +65,7 @@ theorem divisible_by_nine (n : ℤ) (hH1 : 0 ≤ n) :
       have s7 : (9 : ℤ) ∣ ((4 ^ (3 * m).toNat + 8) * 64 - 504 : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_difference (d := (9 : ℤ)) (a := ((4 ^ (3 * m).toNat + 8) * 64 : ℤ)) (b := (504 : ℤ)) s5 s6)
       -- 8. substitute
       have c1 : ((4 ^ (3 * m).toNat + 8) * 64 - 504 : ℤ) = 4 ^ (3 * (m + 1)).toNat + 8 := by linear_combination (-1) * s4
-      have row1 : (9 : ℤ) ∣ (4 ^ (3 * (m + 1)).toNat + 8 : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => (9 : ℤ) ∣ t)) c1 s7; push_cast at h ⊢; exact_mod_cast h)
+      have row1 : (9 : ℤ) ∣ (4 ^ (3 * (m + 1)).toNat + 8 : ℤ) := by (have hyp := Eq.subst (motive := (fun t : ℤ => (9 : ℤ) ∣ t)) c1 s7; push_cast at hyp ⊢; exact_mod_cast hyp)
       exact row1
   -- the suffices line. instantiate m := n in G
   exact (hG n hH1)

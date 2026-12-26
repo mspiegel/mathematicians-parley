@@ -52,7 +52,7 @@ theorem size_is_natural {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.Finite)
     have s5 : (A.ncard : ℤ) ≠ 0 := by
       intro hS2
       -- 5.1. mun:card-zero X := A, from S2
-      have s5_1 : A = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_zero (X := A) (by (have h := hS2; rw [← Set.Finite.cast_ncard_eq ((hH2 : (A : Set α).Finite))]; exact_mod_cast h)))
+      have s5_1 : A = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_zero (X := A) (by (have hyp := hS2; rw [← Set.Finite.cast_ncard_eq ((hH2 : (A : Set α).Finite))]; exact_mod_cast hyp)))
       -- 5.2. restate C2
       have s5_2 : ¬ A = ∅ := by exact hC2
       exact s5_2 s5_1

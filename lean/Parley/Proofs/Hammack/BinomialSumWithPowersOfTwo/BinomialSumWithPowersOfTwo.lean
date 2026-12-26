@@ -62,10 +62,10 @@ theorem binomial_sum_with_powers_of_two (n : ℤ) (hH1 : 0 ≤ n) :
   qify
   calc (∑ k ∈ Finset.Icc (0 : ℤ) n, (2 ^ k.toNat * (LeanBridges.Counting.choose n k : ℚ) : ℚ)) = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((LeanBridges.Counting.choose n k : ℚ) * 1 ^ (n - k) * 2 ^ k.toNat : ℚ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => 2 ^ k.toNat * (LeanBridges.Counting.choose n k : ℚ))) (u := (fun k : ℤ => (LeanBridges.Counting.choose n k : ℚ) * 1 ^ (n - k) * 2 ^ k.toNat)) (a := (0 : ℤ)) (b := n) (fun k h_k => (s1 k h_k).symm))
     _ = (1 + 2) ^ n.toNat := by
-        have hI : (1 + 2) ^ n.toNat = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((LeanBridges.Counting.choose n k : ℚ) * 1 ^ (n - k) * 2 ^ k.toNat : ℚ)) := by (have h := ((Parley.Proofs.Wiedijk.Binomial.Binomial.binomial (x := (1 : ℝ)) (y := (2 : ℝ)) (n := n) hH1)); rify; exact_mod_cast h)
+        have hI : (1 + 2) ^ n.toNat = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((LeanBridges.Counting.choose n k : ℚ) * 1 ^ (n - k) * 2 ^ k.toNat : ℚ)) := by (have hyp := ((Parley.Proofs.Wiedijk.Binomial.Binomial.binomial (x := (1 : ℝ)) (y := (2 : ℝ)) (n := n) hH1)); rify; exact_mod_cast hyp)
         exact hI.symm
     _ = 3 ^ n.toNat := by
-        have e_w : (1 + 2 : ℚ) = 3 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s2; push_cast at h ⊢; linear_combination h
+        have e_w : (1 + 2 : ℚ) = 3 := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s2; push_cast at hyp ⊢; linear_combination hyp
         exact congrArg (fun t : ℚ => t ^ n.toNat) e_w
 
 end Parley.Proofs.Hammack.BinomialSumWithPowersOfTwo.BinomialSumWithPowersOfTwo

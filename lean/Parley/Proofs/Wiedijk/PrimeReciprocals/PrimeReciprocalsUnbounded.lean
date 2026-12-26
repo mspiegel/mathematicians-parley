@@ -95,7 +95,7 @@ theorem prime_reciprocals_unbounded (M : ℝ) :
     exact hS1 s3_2
   -- 4. mun:function-into E := R, from 1
   -- 5. obtain L: thm:monotone-limit x := R, from 2, 3, 4
-  obtain ⟨L, s5⟩ := (Parley.Stdlib.Sequences.MonotoneLimit.monotone_limit (x := (fun n : ℤ => ∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ))) (by intro n h_n; exact by have h := (Rat.cast_le (K := ℝ)).mpr (s2 n h_n); simp only [LeanBridges.Sums.rat_cast_finsum, Rat.cast_add, Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at h; push_cast at h ⊢; exact h) (B := M) s3)
+  obtain ⟨L, s5⟩ := (Parley.Stdlib.Sequences.MonotoneLimit.monotone_limit (x := (fun n : ℤ => ∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ))) (by intro n h_n; exact by have hyp := (Rat.cast_le (K := ℝ)).mpr (s2 n h_n); simp only [LeanBridges.Sums.rat_cast_finsum, Rat.cast_add, Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at hyp; push_cast at hyp ⊢; exact hyp) (B := M) s3)
   -- 6. def:sequence-limit x := R, from 5
   have s6 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) - L) < ε)) := s5
   -- 7. instantiate ε := 1/4 in line 6
@@ -125,8 +125,8 @@ theorem prime_reciprocals_unbounded (M : ℝ) :
   have s15 : L + 1 / 4 < (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) + 1 / 2 := by linarith only [s13.1]
   -- 16. transitivity, from 14, 15
   have s16 : (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + x) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) < (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) + 1 / 2 := by
-    have h : (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + x) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) < (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) + 1 / 2 := lt_trans s14.2 s15
-    exact (Rat.cast_lt (K := ℝ)).mp (by simp only [LeanBridges.Sums.rat_cast_finsum, Rat.cast_add, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast]; exact h)
+    have hyp : (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + x) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) < (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) + 1 / 2 := lt_trans s14.2 s15
+    exact (Rat.cast_lt (K := ℝ)).mp (by simp only [LeanBridges.Sums.rat_cast_finsum, Rat.cast_add, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast]; exact hyp)
   -- 17. inequalities
   have s17 : (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + x) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) < 1 / 2 := by linarith only [s16]
   -- 18. lem:few-with-a-large-prime
@@ -146,7 +146,7 @@ theorem prime_reciprocals_unbounded (M : ℝ) :
   have s23 : (q : ℚ) * 2 ^ K.toNat = (x : ℚ) * (1 / 2) := by
     calc (q : ℚ) * 2 ^ K.toNat = (q : ℚ) * (2 ^ K.toNat * 2) * (1 / 2) := by ring1
       _ = (q : ℚ) * (q : ℚ) * (1 / 2) := by
-          have e_w : 2 ^ K.toNat * 2 = (q : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s22.symm; push_cast at h; linear_combination h
+          have e_w : 2 ^ K.toNat * 2 = (q : ℚ) := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s22.symm; push_cast at hyp; linear_combination hyp
           exact congrArg (fun t : ℚ => (q : ℚ) * t * (1 / 2)) e_w
       _ = (q : ℚ) ^ 2 * (1 / 2) := by ring1
       _ = (x : ℚ) * (1 / 2) := by simp (disch := omega) only [hD3]; push_cast; norm_num
@@ -213,15 +213,15 @@ theorem prime_reciprocals_unbounded (M : ℝ) :
   have s33 : (x : ℚ) * (1 / 2) + (x : ℚ) * ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + x) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ))) < (x : ℚ) * (1 / 2) + (x : ℚ) * (1 / 2) := by linarith only [s32]
   -- 34. calculation
   have s34 : x < x := by
-    have h := by
+    have hyp := by
       calc (x : ℚ) = ((Set.Icc (1 : ℤ) x : Set ℤ).ncard : ℚ) := by exact_mod_cast (Parley.Items.Stdlib.Counting.mun_range_size (n := x) (le_of_lt hD3_pos)).symm
-        _ ≤ (({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∀ p : ℤ, 0 < p → Nat.Prime p.toNat ∧ p ∣ m → p ≤ K} ∪ {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + x) ∧ (Nat.Prime p.toNat ∧ p ∣ m)}).ncard : ℚ) := by (have h := (Parley.Items.Stdlib.Counting.mun_card_subset (A := (Set.Icc (1 : ℤ) x : Set ℤ)) (B := {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∀ p : ℤ, 0 < p → Nat.Prime p.toNat ∧ p ∣ m → p ≤ K} ∪ {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + x) ∧ (Nat.Prime p.toNat ∧ p ∣ m)}) s25); simp only [← Set.Finite.cast_ncard_eq ((s26 : ((Set.Icc (1 : ℤ) x : Set ℤ) : Set ℤ).Finite)), ← Set.Finite.cast_ncard_eq (((s28).union (s30) : ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∀ p : ℤ, 0 < p → Nat.Prime p.toNat ∧ p ∣ m → p ≤ K} ∪ {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + x) ∧ (Nat.Prime p.toNat ∧ p ∣ m)} : Set ℤ).Finite))] at h ⊢; exact_mod_cast h)
+        _ ≤ (({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∀ p : ℤ, 0 < p → Nat.Prime p.toNat ∧ p ∣ m → p ≤ K} ∪ {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + x) ∧ (Nat.Prime p.toNat ∧ p ∣ m)}).ncard : ℚ) := by (have hyp := (Parley.Items.Stdlib.Counting.mun_card_subset (A := (Set.Icc (1 : ℤ) x : Set ℤ)) (B := {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∀ p : ℤ, 0 < p → Nat.Prime p.toNat ∧ p ∣ m → p ≤ K} ∪ {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + x) ∧ (Nat.Prime p.toNat ∧ p ∣ m)}) s25); simp only [← Set.Finite.cast_ncard_eq ((s26 : ((Set.Icc (1 : ℤ) x : Set ℤ) : Set ℤ).Finite)), ← Set.Finite.cast_ncard_eq (((s28).union (s30) : ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∀ p : ℤ, 0 < p → Nat.Prime p.toNat ∧ p ∣ m → p ≤ K} ∪ {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + x) ∧ (Nat.Prime p.toNat ∧ p ∣ m)} : Set ℤ).Finite))] at hyp ⊢; exact_mod_cast hyp)
         _ ≤ ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∀ p : ℤ, 0 < p → Nat.Prime p.toNat ∧ p ∣ m → p ≤ K}.ncard : ℚ) + ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + x) ∧ (Nat.Prime p.toNat ∧ p ∣ m)}.ncard : ℚ) := by exact_mod_cast (Parley.Proofs.Setmm.SizeOfUnion.SizeOfUnion.size_of_union (A := {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∀ p : ℤ, 0 < p → Nat.Prime p.toNat ∧ p ∣ m → p ≤ K}) (B := {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + x) ∧ (Nat.Prime p.toNat ∧ p ∣ m)}) s28 s30)
         _ ≤ (q : ℚ) * 2 ^ K.toNat + (x : ℚ) * ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + x) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ))) := s31
         _ = (x : ℚ) * (1 / 2) + (x : ℚ) * ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + x) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ))) := congrArg (fun t : ℚ => t + (x : ℚ) * ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + x) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)))) s23
         _ < (x : ℚ) * (1 / 2) + (x : ℚ) * (1 / 2) := s33
         _ = (x : ℚ) := by ring1
-    exact_mod_cast h
+    exact_mod_cast hyp
   -- 35. inequalities
   have s35 : ¬ x < x := by linarith
   exact s35 s34

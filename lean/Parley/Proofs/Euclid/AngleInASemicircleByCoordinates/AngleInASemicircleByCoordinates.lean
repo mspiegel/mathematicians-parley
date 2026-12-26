@@ -74,7 +74,7 @@ theorem angle_in_a_semicircle_by_coordinates (A : ℂ) (B : ℂ) (C : ℂ) (O : 
   have s5 : dist A B ^ 2 = dist A C ^ 2 + dist B C ^ 2 := by
     calc dist A B ^ 2 = 10 ^ 2 := by
           rw [dist_comm A B]
-          (have h := congrArg (fun t : ℝ => t ^ 2) s4; push_cast at h ⊢; exact_mod_cast h)
+          (have hyp := congrArg (fun t : ℝ => t ^ 2) s4; push_cast at hyp ⊢; exact_mod_cast hyp)
       _ = 80 + 20 := by norm_num
       _ = Real.sqrt (80 : ℝ) ^ 2 + Real.sqrt (20 : ℝ) ^ 2 := by
           have hv1 : Real.sqrt (20 : ℝ) = 2 * Real.sqrt (5 : ℝ) := by rw [congrArg Real.sqrt (show (20 : ℝ) = 2 ^ 2 * 5 by ring1), Real.sqrt_mul (show (0 : ℝ) ≤ 2 ^ 2 by positivity) 5, Real.sqrt_sq (show (0 : ℝ) ≤ 2 by norm_num)]
@@ -82,9 +82,9 @@ theorem angle_in_a_semicircle_by_coordinates (A : ℂ) (B : ℂ) (C : ℂ) (O : 
           have hr5 : Real.sqrt (5 : ℝ) ^ 2 = 5 := Real.sq_sqrt (show (0 : ℝ) ≤ 5 by norm_num)
           linear_combination (-Real.sqrt (20 : ℝ) - 2 * Real.sqrt (5 : ℝ)) * hv1 + (-(4 * Real.sqrt (5 : ℝ)) - Real.sqrt (80 : ℝ)) * hv2 + (-20) * hr5
       _ = dist A C ^ 2 + Real.sqrt (20 : ℝ) ^ 2 := congrArg (fun t : ℝ => t ^ 2 + Real.sqrt (20 : ℝ) ^ 2) s2.symm
-      _ = dist A C ^ 2 + dist B C ^ 2 := by (have h := (by (have h := congrArg (fun t : ℝ => dist A C ^ 2 + t ^ 2) s3.symm; rw [dist_comm C B] at h; exact h) : dist A C ^ 2 + Real.sqrt (20 : ℝ) ^ 2 = dist A C ^ 2 + dist B C ^ 2); push_cast at h ⊢; exact_mod_cast h)
+      _ = dist A C ^ 2 + dist B C ^ 2 := by (have hyp := (by (have hyp := congrArg (fun t : ℝ => dist A C ^ 2 + t ^ 2) s3.symm; rw [dist_comm C B] at hyp; exact hyp) : dist A C ^ 2 + Real.sqrt (20 : ℝ) ^ 2 = dist A C ^ 2 + dist B C ^ 2); push_cast at hyp ⊢; exact_mod_cast hyp)
   -- 6. thm:converse-of-pythagoras, from H9, 5
-  have s6 : EuclideanGeometry.angle A C B = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Proofs.Euclid.ConverseOfPythagoras.ConverseOfPythagoras.converse_of_pythagoras (A := A) (B := B) (C := C) (by (have h := hH9; rw [LeanBridges.Geometry.triangle_swap_23 A C B] at h; exact h) : LeanBridges.Geometry.Triangle A B C) s5)
+  have s6 : EuclideanGeometry.angle A C B = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Proofs.Euclid.ConverseOfPythagoras.ConverseOfPythagoras.converse_of_pythagoras (A := A) (B := B) (C := C) (by (have hyp := hH9; rw [LeanBridges.Geometry.triangle_swap_23 A C B] at hyp; exact hyp) : LeanBridges.Geometry.Triangle A B C) s5)
   -- 7. join 1, 6
   have s7a : dist O C = 5 := s1
   have s7b : EuclideanGeometry.angle A C B = (90 : ℝ) * Real.pi / 180 := s6

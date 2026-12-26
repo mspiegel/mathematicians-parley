@@ -105,7 +105,7 @@ theorem inverse_square_has_no_limit (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.
     have s10_6 : 1 / (2 / p) = p / 2 := by have hz1 : p ≠ 0 := r87_1; field
     -- 10.7. transitivity, from 10.3, 10.5, 10.6, 8
     have r91_1 : p ≠ 0 := by exact s5
-    have s10_7 : 1 / (j : ℝ) < p := by exact lt_of_le_of_lt (LE.le.trans_eq (le_trans (show 1 / (j : ℝ) ≤ 1 / (m : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s10_3; simp only [Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at h; exact h) s10_5) s10_6) s8
+    have s10_7 : 1 / (j : ℝ) < p := by exact lt_of_le_of_lt (LE.le.trans_eq (le_trans (show 1 / (j : ℝ) ≤ 1 / (m : ℝ) by have hyp := (Rat.cast_le (K := ℝ)).mpr s10_3; simp only [Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at hyp; exact hyp) s10_5) s10_6) s8
     set t : ℝ := 1 / (j : ℝ) with hD1
     -- 10.8. mun:reciprocal-positive x := j, from D1, 10.1
     have s10_8 : t > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (j : ℝ)) (by exact_mod_cast s10_1))

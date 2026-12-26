@@ -47,7 +47,7 @@ theorem binomial_of_three (m : ℤ) (hH1 : 0 ≤ m) :
       -- 4. substitute 3 − 1 = 2 (arithmetic) into line 3
       have s4 : (LeanBridges.Counting.choose j (3 : ℤ) : ℤ) + (LeanBridges.Counting.choose j (2 : ℤ) : ℤ) = (LeanBridges.Counting.choose (j + 1) (3 : ℤ) : ℤ) := by
         have e_arith : (3 - 1 : ℤ) = 2 := by norm_num
-        (have h := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose j (3 : ℤ) : ℤ) + (LeanBridges.Counting.choose j t : ℤ) = (LeanBridges.Counting.choose (j + 1) (3 : ℤ) : ℤ))) e_arith s3; push_cast at h ⊢; exact_mod_cast h)
+        (have hyp := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose j (3 : ℤ) : ℤ) + (LeanBridges.Counting.choose j t : ℤ) = (LeanBridges.Counting.choose (j + 1) (3 : ℤ) : ℤ))) e_arith s3; push_cast at hyp ⊢; exact_mod_cast hyp)
       -- 5. thm:binomial-of-two m := j
       have s5 : 2 * (LeanBridges.Counting.choose j (2 : ℤ) : ℤ) = j * (j - 1) := by exact (Parley.Proofs.Hammack.BinomialOfTwo.BinomialOfTwo.binomial_of_two (m := j) hK)
       -- 6. algebra, from IH, 4, 5

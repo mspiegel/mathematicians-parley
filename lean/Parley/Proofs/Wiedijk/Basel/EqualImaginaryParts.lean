@@ -42,12 +42,12 @@ lemma equal_imaginary_parts (a : ℝ) (b : ℝ) (c : ℝ) (d : ℝ) (hH5 : (a : 
   -- 3. algebra, from H5, 1
   have s3 : Complex.I * (b : ℂ) = Complex.I * (d : ℂ) := by linear_combination ((1 / 2 : ℂ)) * hH5 + (-(1 / 2 : ℂ)) * s1
   -- 4. calculation
-  have h := by
+  have hyp := by
     calc (b : ℂ) = -(Complex.I * Complex.I * (b : ℂ)) := by linear_combination ((b : ℂ)) * s2
       _ = -(Complex.I * (Complex.I * (b : ℂ))) := by ring1
       _ = -(Complex.I * (Complex.I * (d : ℂ))) := congrArg (fun t : ℂ => -(Complex.I * t)) s3
       _ = -(Complex.I * Complex.I * (d : ℂ)) := by ring1
       _ = (d : ℂ) := by linear_combination (-(d : ℂ)) * s2
-  exact_mod_cast h
+  exact_mod_cast hyp
 
 end Parley.Proofs.Wiedijk.Basel.EqualImaginaryParts

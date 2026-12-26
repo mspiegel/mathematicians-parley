@@ -54,7 +54,7 @@ theorem alternate_angles_converse (P : ℂ) (Q : ℂ) (R : ℂ) (S : ℂ) (hH5 :
   have s2a : S ≠ R := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := R) (B := P) (P := S) s1a s1b)
   have s2b : S ≠ P := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_apart_2 (A := R) (B := P) (P := S) s1a s1b)
   -- 3. mun:triangle-not-on-line P := R, Q := P, R := Q, from H5
-  have s3 : ¬ Collinear ℝ {P, Q, R} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := R) (Q := P) (R := Q) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_rot_312 P Q R] at h; exact h) : LeanBridges.Geometry.Triangle R P Q))
+  have s3 : ¬ Collinear ℝ {P, Q, R} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := R) (Q := P) (R := Q) (by (have hyp := hH5; rw [LeanBridges.Geometry.triangle_rot_312 P Q R] at hyp; exact hyp) : LeanBridges.Geometry.Triangle R P Q))
   -- 4. contradiction
   have s4 : ¬ (∃ X ∈ (Set.univ : Set ℂ), Collinear ℝ {R, S, X} ∧ Collinear ℝ {P, Q, X}) := by
     intro hS1
@@ -79,14 +79,14 @@ theorem alternate_angles_converse (P : ℂ) (Q : ℂ) (R : ℂ) (S : ℂ) (hH5 :
       rcases s4_7 with hC1 | hC2
       · skip
         -- 4.8.1. mun:same-opposite-opposite A := R, B := P, P := X, R := S, from C1, H6
-        have s4_8_1 : Complex.im ((X - R) / (P - R)) * Complex.im ((S - R) / (P - R)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_same_opposite_opposite (A := R) (B := P) (P := X) (Q := Q) (R := S) hC1 (by (have h := hH6; rw [mul_comm (Complex.im ((S - R) / (P - R))) (Complex.im ((Q - R) / (P - R)))] at h; exact h) : Complex.im ((Q - R) / (P - R)) * Complex.im ((S - R) / (P - R)) < 0))
+        have s4_8_1 : Complex.im ((X - R) / (P - R)) * Complex.im ((S - R) / (P - R)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_same_opposite_opposite (A := R) (B := P) (P := X) (Q := Q) (R := S) hC1 (by (have hyp := hH6; rw [mul_comm (Complex.im ((S - R) / (P - R))) (Complex.im ((Q - R) / (P - R)))] at hyp; exact hyp) : Complex.im ((Q - R) / (P - R)) * Complex.im ((S - R) / (P - R)) < 0))
         -- 4.8.2. mun:line-crossing-between, from 4.2, 4.8.1
-        have s4_8_2 : Sbtw ℝ S R X := by exact (Parley.Items.Stdlib.Geometry.mun_line_crossing_between (P := P) (R := R) (S := S) (X := X) s4_2b (by (have h := s4_8_1; rw [mul_comm (Complex.im ((X - R) / (P - R))) (Complex.im ((S - R) / (P - R)))] at h; exact h) : Complex.im ((S - R) / (P - R)) * Complex.im ((X - R) / (P - R)) < 0))
+        have s4_8_2 : Sbtw ℝ S R X := by exact (Parley.Items.Stdlib.Geometry.mun_line_crossing_between (P := P) (R := R) (S := S) (X := X) s4_2b (by (have hyp := s4_8_1; rw [mul_comm (Complex.im ((X - R) / (P - R))) (Complex.im ((S - R) / (P - R)))] at hyp; exact hyp) : Complex.im ((S - R) / (P - R)) * Complex.im ((X - R) / (P - R)) < 0))
         -- 4.8.3. mun:triangle-off-line P := X, Q := R, R := P, from H5, 4.4
         have s4_8_3 : LeanBridges.Geometry.Triangle X R P := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := X) (Q := R) (R := P) (Ne.symm hH5.2.2.1) s4_4)
         -- 4.8.4. thm:exterior-angle-greater A := P, B := X, C := R, D := S, from 4.8.2, 4.8.3
-        have r409_1 : LeanBridges.Geometry.Triangle P R S := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := P) (Q := R) (R := X) (S := S) (by (have h := s4_8_3; rw [LeanBridges.Geometry.triangle_swap_13 X R P] at h; exact h) : LeanBridges.Geometry.Triangle P R X) (by (have h := s4_8_2; rw [sbtw_comm (x := S) (y := R) (z := X)] at h; exact h) : Sbtw ℝ X R S))
-        have s4_8_4 : EuclideanGeometry.angle P R S > EuclideanGeometry.angle X P R := by exact (Parley.Stdlib.Geometry.ExteriorAngleGreater.exterior_angle_greater (A := P) (B := X) (C := R) (D := S) (by (have h := s4_8_3; rw [LeanBridges.Geometry.triangle_rot_312 X R P] at h; exact h) : LeanBridges.Geometry.Triangle P X R) (by (have h := s4_8_2; rw [sbtw_comm (x := S) (y := R) (z := X)] at h; exact h) : Sbtw ℝ X R S) r409_1)
+        have r409_1 : LeanBridges.Geometry.Triangle P R S := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := P) (Q := R) (R := X) (S := S) (by (have hyp := s4_8_3; rw [LeanBridges.Geometry.triangle_swap_13 X R P] at hyp; exact hyp) : LeanBridges.Geometry.Triangle P R X) (by (have hyp := s4_8_2; rw [sbtw_comm (x := S) (y := R) (z := X)] at hyp; exact hyp) : Sbtw ℝ X R S))
+        have s4_8_4 : EuclideanGeometry.angle P R S > EuclideanGeometry.angle X P R := by exact (Parley.Stdlib.Geometry.ExteriorAngleGreater.exterior_angle_greater (A := P) (B := X) (C := R) (D := S) (by (have hyp := s4_8_3; rw [LeanBridges.Geometry.triangle_rot_312 X R P] at hyp; exact hyp) : LeanBridges.Geometry.Triangle P X R) (by (have hyp := s4_8_2; rw [sbtw_comm (x := S) (y := R) (z := X)] at hyp; exact hyp) : Sbtw ℝ X R S) r409_1)
         -- 4.8.5. mun:same-side-of-line A := R, B := P, C := P, D := R, P := X, from C1, H5, 4.6
         have s4_8_5 : 0 < Complex.im ((X - P) / (R - P)) * Complex.im ((Q - P) / (R - P)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_of_line (A := R) (B := P) (C := P) (D := R) (P := X) (Q := Q) (Ne.symm hH5.2.2.1) hH5.2.2.1 s4_6b s4_6a hC1)
         -- 4.8.6. calculation
@@ -99,16 +99,16 @@ theorem alternate_angles_converse (P : ℂ) (Q : ℂ) (R : ℂ) (S : ℂ) (hH5 :
         exact ne_of_gt (by linarith only [s4_8_6])
       · skip
         -- 4.8.8. mun:opposite-opposite-same A := R, B := P, P := X, R := S, from C2, H6
-        have s4_8_8 : 0 < Complex.im ((X - R) / (P - R)) * Complex.im ((S - R) / (P - R)) := by exact (Parley.Items.Stdlib.Geometry.mun_opposite_opposite_same (A := R) (B := P) (P := X) (Q := Q) (R := S) hC2 (by (have h := hH6; rw [mul_comm (Complex.im ((S - R) / (P - R))) (Complex.im ((Q - R) / (P - R)))] at h; exact h) : Complex.im ((Q - R) / (P - R)) * Complex.im ((S - R) / (P - R)) < 0))
+        have s4_8_8 : 0 < Complex.im ((X - R) / (P - R)) * Complex.im ((S - R) / (P - R)) := by exact (Parley.Items.Stdlib.Geometry.mun_opposite_opposite_same (A := R) (B := P) (P := X) (Q := Q) (R := S) hC2 (by (have hyp := hH6; rw [mul_comm (Complex.im ((S - R) / (P - R))) (Complex.im ((Q - R) / (P - R)))] at hyp; exact hyp) : Complex.im ((Q - R) / (P - R)) * Complex.im ((S - R) / (P - R)) < 0))
         -- 4.8.9. mun:opposite-sides-of-line A := R, B := P, C := P, D := R, P := Q, Q := X, from C2, H5, 4.6
-        have s4_8_9 : Complex.im ((Q - P) / (R - P)) * Complex.im ((X - P) / (R - P)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_opposite_sides_of_line (A := R) (B := P) (C := P) (D := R) (P := Q) (Q := X) (Ne.symm hH5.2.2.1) hH5.2.2.1 s4_6b s4_6a (by (have h := hC2; rw [mul_comm (Complex.im ((X - R) / (P - R))) (Complex.im ((Q - R) / (P - R)))] at h; exact h) : Complex.im ((Q - R) / (P - R)) * Complex.im ((X - R) / (P - R)) < 0))
+        have s4_8_9 : Complex.im ((Q - P) / (R - P)) * Complex.im ((X - P) / (R - P)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_opposite_sides_of_line (A := R) (B := P) (C := P) (D := R) (P := Q) (Q := X) (Ne.symm hH5.2.2.1) hH5.2.2.1 s4_6b s4_6a (by (have hyp := hC2; rw [mul_comm (Complex.im ((X - R) / (P - R))) (Complex.im ((Q - R) / (P - R)))] at hyp; exact hyp) : Complex.im ((Q - R) / (P - R)) * Complex.im ((X - R) / (P - R)) < 0))
         -- 4.8.10. mun:line-crossing-between R := P, P := R, S := Q, from 4.2, 4.8.9
         have s4_8_10 : Sbtw ℝ Q P X := by exact (Parley.Items.Stdlib.Geometry.mun_line_crossing_between (P := R) (R := P) (S := Q) (X := X) s4_2c s4_8_9)
         -- 4.8.11. mun:triangle-off-line P := X, Q := R, R := P, from H5, 4.4
-        have s4_8_11 : LeanBridges.Geometry.Triangle R X P := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := X) (Q := R) (R := P) (Ne.symm hH5.2.2.1) s4_4); rw [LeanBridges.Geometry.triangle_swap_12 X R P] at h; exact h) : LeanBridges.Geometry.Triangle R X P)
+        have s4_8_11 : LeanBridges.Geometry.Triangle R X P := by exact (by (have hyp := (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := X) (Q := R) (R := P) (Ne.symm hH5.2.2.1) s4_4); rw [LeanBridges.Geometry.triangle_swap_12 X R P] at hyp; exact hyp) : LeanBridges.Geometry.Triangle R X P)
         -- 4.8.12. thm:exterior-angle-greater A := R, B := X, C := P, D := Q, from 4.8.10, 4.8.11
-        have r448_1 : LeanBridges.Geometry.Triangle R P Q := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := R) (Q := P) (R := X) (S := Q) (by (have h := s4_8_11; rw [LeanBridges.Geometry.triangle_swap_23 R X P] at h; exact h) : LeanBridges.Geometry.Triangle R P X) (by (have h := s4_8_10; rw [sbtw_comm (x := Q) (y := P) (z := X)] at h; exact h) : Sbtw ℝ X P Q))
-        have s4_8_12 : EuclideanGeometry.angle R P Q > EuclideanGeometry.angle X R P := by exact (Parley.Stdlib.Geometry.ExteriorAngleGreater.exterior_angle_greater (A := R) (B := X) (C := P) (D := Q) s4_8_11 (by (have h := s4_8_10; rw [sbtw_comm (x := Q) (y := P) (z := X)] at h; exact h) : Sbtw ℝ X P Q) r448_1)
+        have r448_1 : LeanBridges.Geometry.Triangle R P Q := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := R) (Q := P) (R := X) (S := Q) (by (have hyp := s4_8_11; rw [LeanBridges.Geometry.triangle_swap_23 R X P] at hyp; exact hyp) : LeanBridges.Geometry.Triangle R P X) (by (have hyp := s4_8_10; rw [sbtw_comm (x := Q) (y := P) (z := X)] at hyp; exact hyp) : Sbtw ℝ X P Q))
+        have s4_8_12 : EuclideanGeometry.angle R P Q > EuclideanGeometry.angle X R P := by exact (Parley.Stdlib.Geometry.ExteriorAngleGreater.exterior_angle_greater (A := R) (B := X) (C := P) (D := Q) s4_8_11 (by (have hyp := s4_8_10; rw [sbtw_comm (x := Q) (y := P) (z := X)] at hyp; exact hyp) : Sbtw ℝ X P Q) r448_1)
         -- 4.8.13. calculation
         have s4_8_13 : EuclideanGeometry.angle R P Q > EuclideanGeometry.angle S R P := by
           calc EuclideanGeometry.angle R P Q > EuclideanGeometry.angle X R P := s4_8_12

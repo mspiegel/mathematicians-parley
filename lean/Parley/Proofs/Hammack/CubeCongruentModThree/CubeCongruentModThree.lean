@@ -47,7 +47,7 @@ theorem cube_congruent_mod_three (a : ℤ) :
     rcases s2 with (hC1 | hC2) | hC3
     · skip
       -- 4.1. substitute a mod 3 = 0 (C1) into line 3
-      have s4_1 : q * 3 = a := by (have h := Eq.subst (motive := (fun t : ℤ => q * 3 + t = a)) hC1 s3; push_cast [add_zero] at h ⊢; exact_mod_cast h)
+      have s4_1 : q * 3 = a := by (have hyp := Eq.subst (motive := (fun t : ℤ => q * 3 + t = a)) hC1 s3; push_cast [add_zero] at hyp ⊢; exact_mod_cast hyp)
       -- 4.2. calculation
       have s4_2 : a ^ 3 - a = 3 * (9 * q ^ 3 - q) := by
         calc a ^ 3 - a = (q * 3) ^ 3 - q * 3 := congrArg (fun t : ℤ => t ^ 3 - t) s4_1.symm

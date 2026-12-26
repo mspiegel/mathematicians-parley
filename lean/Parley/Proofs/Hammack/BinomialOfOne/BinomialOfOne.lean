@@ -44,7 +44,7 @@ theorem binomial_of_one (m : ℤ) (hH1 : 0 ≤ m) :
       -- 4. substitute 1 − 1 = 0 (arithmetic) into line 2
       have s4 : (LeanBridges.Counting.choose j (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose j (0 : ℤ) : ℤ) = (LeanBridges.Counting.choose (j + 1) (1 : ℤ) : ℤ) := by
         have e_arith : (1 - 1 : ℤ) = 0 := by norm_num
-        (have h := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose j (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose j t : ℤ) = (LeanBridges.Counting.choose (j + 1) (1 : ℤ) : ℤ))) e_arith s2; push_cast at h ⊢; exact_mod_cast h)
+        (have hyp := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose j (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose j t : ℤ) = (LeanBridges.Counting.choose (j + 1) (1 : ℤ) : ℤ))) e_arith s2; push_cast at hyp ⊢; exact_mod_cast hyp)
       -- 5. calculation
       calc (LeanBridges.Counting.choose (j + 1) (1 : ℤ) : ℤ) = (LeanBridges.Counting.choose j (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose j (0 : ℤ) : ℤ) := s4.symm
         _ = j + (LeanBridges.Counting.choose j (0 : ℤ) : ℤ) := congrArg (fun t : ℤ => t + (LeanBridges.Counting.choose j (0 : ℤ) : ℤ)) hIH

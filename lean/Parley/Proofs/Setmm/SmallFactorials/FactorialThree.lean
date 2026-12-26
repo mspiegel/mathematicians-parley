@@ -38,7 +38,7 @@ lemma factorial_three :
   -- 3. substitute
   have s3 : (LeanBridges.Counting.factorial (3 : ℤ) : ℤ) = 2 * 3 := by
     have c1 : (2 + 1 : ℤ) = 3 := by norm_num
-    have row1 : (LeanBridges.Counting.factorial (3 : ℤ) : ℤ) = 2 * 3 := by (have h := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.factorial t : ℤ) = 2 * t)) c1 s2; revert h; norm_num)
+    have row1 : (LeanBridges.Counting.factorial (3 : ℤ) : ℤ) = 2 * 3 := by (have hyp := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.factorial t : ℤ) = 2 * t)) c1 s2; revert hyp; norm_num)
     exact row1
   -- 4. calculation
   calc (LeanBridges.Counting.factorial (3 : ℤ) : ℤ) = 2 * 3 := s3

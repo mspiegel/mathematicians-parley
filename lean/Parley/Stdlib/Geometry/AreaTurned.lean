@@ -50,15 +50,15 @@ theorem area_turned (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : LeanBridges.Geometry.Tr
   -- 2. D4 P := H, A := Q, B := R, from 1
   have s2 : Collinear ℝ {Q, R, H} := s1c
   -- 3. D4 P := H, A := R, B := Q, from 2
-  have s3 : Collinear ℝ {R, Q, H} := (by (have h := s2; rw [LeanBridges.Geometry.collinear_swap_12 Q R H] at h; exact h) : Collinear ℝ {R, Q, H})
+  have s3 : Collinear ℝ {R, Q, H} := (by (have hyp := s2; rw [LeanBridges.Geometry.collinear_swap_12 Q R H] at hyp; exact hyp) : Collinear ℝ {R, Q, H})
   -- 4. D4 P := S, A := Q, B := R, from 1
   have s4 : Collinear ℝ {Q, R, S} := s1d
   -- 5. D4 P := S, A := R, B := Q, from 4
-  have s5 : Collinear ℝ {R, Q, S} := (by (have h := s4; rw [LeanBridges.Geometry.collinear_swap_12 Q R S] at h; exact h) : Collinear ℝ {R, Q, S})
+  have s5 : Collinear ℝ {R, Q, S} := (by (have hyp := s4; rw [LeanBridges.Geometry.collinear_swap_12 Q R S] at hyp; exact hyp) : Collinear ℝ {R, Q, S})
   -- 6. calculation
   calc 1 / 2 * (dist Q R * dist P R) * abs (Real.sin (Complex.arg ((P - R) / (Q - R)))) = 1 / 2 * dist Q R * dist P H := by exact (Parley.Stdlib.Geometry.HeightArea.height_area (P := P) (Q := Q) (R := R) (H := H) (S := S) hH4 s1c s1d s1e s1f s1g s1h)
     _ = 1 / 2 * dist R Q * dist P H := by
         rw [dist_comm P H, dist_comm R Q]
-    _ = 1 / 2 * (dist R Q * dist P Q) * abs (Real.sin (Complex.arg ((P - Q) / (R - Q)))) := by exact (Parley.Stdlib.Geometry.HeightArea.height_area (P := P) (Q := R) (R := Q) (H := H) (S := S) (by (have h := hH4; rw [LeanBridges.Geometry.triangle_swap_23 P Q R] at h; exact h) : LeanBridges.Geometry.Triangle P R Q) s3 s5 s1e s1f s1g s1h).symm
+    _ = 1 / 2 * (dist R Q * dist P Q) * abs (Real.sin (Complex.arg ((P - Q) / (R - Q)))) := by exact (Parley.Stdlib.Geometry.HeightArea.height_area (P := P) (Q := R) (R := Q) (H := H) (S := S) (by (have hyp := hH4; rw [LeanBridges.Geometry.triangle_swap_23 P Q R] at hyp; exact hyp) : LeanBridges.Geometry.Triangle P R Q) s3 s5 s1e s1f s1g s1h).symm
 
 end Parley.Stdlib.Geometry.AreaTurned

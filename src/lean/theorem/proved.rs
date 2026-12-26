@@ -6,6 +6,7 @@ use super::super::tactics as t;
 use super::super::templates::Num;
 use super::*;
 use crate::formula::symbol::Symbol;
+use crate::lean::names::HELD;
 use crate::matching::Meeting;
 use crate::notations::{FOR_ALL, MEMBERSHIP, NUMBER_SYSTEMS, SET_BUILDER, THERE_IS};
 use crate::rules::System;
@@ -109,7 +110,7 @@ pub(super) enum CastsBy {
     /// brings them to one form, a line in a narrower type than the goal's
     /// among them.
     NormCast,
-    /// `push_cast at h ⊢; exact h`: `push_cast` moves every cast of both to
+    /// `push_cast at hyp ⊢; exact hyp`: `push_cast` moves every cast of both to
     /// the letters and numerals and `norm_cast` does not, a numeral
     /// quotient among them, and neither is in a narrower type.
     PushCast,
@@ -199,7 +200,7 @@ impl Proved {
                 if !apart.at_given.is_empty() {
                     steps.push(rewrite(
                         &apart.at_given,
-                        super::super::doc::Location::Hypothesis("h".to_string()),
+                        super::super::doc::Location::Hypothesis(HELD.to_string()),
                     ));
                 }
                 if !apart.at_line.is_empty() {
@@ -209,13 +210,13 @@ impl Proved {
                     ));
                 }
                 if *numerals {
-                    steps.push(t::call("revert", vec![TacticArg::Term(t::hyp("h"))]));
+                    steps.push(t::call("revert", vec![TacticArg::Term(t::hyp(HELD))]));
                     steps.push(t::call("norm_num", vec![]));
                     return t::on_h(line, steps);
                 }
                 let last = match apart.lift {
-                    true => t::exact_mod_cast(t::hyp("h")),
-                    false => Tactic::Exact(t::hyp("h")),
+                    true => t::exact_mod_cast(t::hyp(HELD)),
+                    false => Tactic::Exact(t::hyp(HELD)),
                 };
                 steps.push(t::push_cast(Some(t::at_h(true))));
                 steps.push(last);
@@ -232,7 +233,7 @@ impl Proved {
                             line,
                             vec![
                                 t::push_cast(Some(t::at_h(true))),
-                                Tactic::Exact(t::hyp("h")),
+                                Tactic::Exact(t::hyp(HELD)),
                             ],
                         ),
                     };
@@ -733,7 +734,7 @@ pub(super) fn ring_combination(
     let places = |test: &dyn Fn(&Printed) -> bool| {
         let mut at = Vec::new();
         if test(says) {
-            at.push(Location::Hypothesis("h".to_string()));
+            at.push(Location::Hypothesis(HELD.to_string()));
         }
         if test(wanted) {
             at.push(Location::Goal);
@@ -786,7 +787,7 @@ pub(super) fn ring_combination(
     if steps.is_empty() {
         return t::linear_combination(proof.clone());
     }
-    steps.push(t::linear_combination(t::hyp("h")));
+    steps.push(t::linear_combination(t::hyp(HELD)));
     t::on_h(proof, steps)
 }
 

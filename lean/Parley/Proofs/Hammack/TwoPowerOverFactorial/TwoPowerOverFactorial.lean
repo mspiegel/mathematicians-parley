@@ -90,13 +90,13 @@ theorem two_power_over_factorial (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n →
       have r157_1 : (2 ^ n.toNat : ℤ) > 0 := by linarith only [s3_8]
       have s3_9 : 2 ^ n.toNat / (LeanBridges.Counting.factorial n : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := (2 ^ n.toNat : ℚ)) (y := (LeanBridges.Counting.factorial n : ℚ)) (by exact_mod_cast r157_1) (by exact_mod_cast s3_1))
       -- 3.10. transitivity, from 3.9, H2
-      have s3_10 : 0 < a n := by exact LT.lt.trans_eq (show 2 ^ n.toNat / (LeanBridges.Counting.factorial n : ℝ) > 0 by have h := (Rat.cast_lt (K := ℝ)).mpr s3_9; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_zero, Rat.cast_ofNat, Rat.cast_natCast] at h; exact h) (hH2 n hK2).symm
+      have s3_10 : 0 < a n := by exact LT.lt.trans_eq (show 2 ^ n.toNat / (LeanBridges.Counting.factorial n : ℝ) > 0 by have hyp := (Rat.cast_lt (K := ℝ)).mpr s3_9; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_zero, Rat.cast_ofNat, Rat.cast_natCast] at hyp; exact hyp) (hH2 n hK2).symm
       -- 3.11. inequalities
       have s3_11 : 0 - ε < 0 := by linarith only [hA1]
       -- 3.12. transitivity, from 3.11, 3.10
       have s3_12 : 0 - ε < a n := by exact lt_trans s3_11 s3_10
       -- 3.13. transitivity, from H2, 3.4, 3.6, 3.7
-      have s3_13 : a n < ε := by exact lt_of_le_of_lt (le_trans (Eq.trans_le (hH2 n hK2) (show 2 ^ n.toNat / (LeanBridges.Counting.factorial n : ℝ) ≤ 4 / (n : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s3_4; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_intCast, Rat.cast_natCast] at h; exact h)) (show 4 / (n : ℝ) ≤ 4 / (N : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s3_6; simp only [Rat.cast_div, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)) s3_7
+      have s3_13 : a n < ε := by exact lt_of_le_of_lt (le_trans (Eq.trans_le (hH2 n hK2) (show 2 ^ n.toNat / (LeanBridges.Counting.factorial n : ℝ) ≤ 4 / (n : ℝ) by have hyp := (Rat.cast_le (K := ℝ)).mpr s3_4; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_intCast, Rat.cast_natCast] at hyp; exact hyp)) (show 4 / (n : ℝ) ≤ 4 / (N : ℝ) by have hyp := (Rat.cast_le (K := ℝ)).mpr s3_6; simp only [Rat.cast_div, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp)) s3_7
       -- 3.14. join 3.12, 3.13
       have s3_14 : 0 - ε < a n ∧ a n < ε := ⟨s3_12, s3_13⟩
       -- 3.15. mun:abs-difference-lt x := a(n), c := 0, δ := ε, from 3.14

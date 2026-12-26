@@ -48,7 +48,7 @@ lemma foot_on_ray (P : ℂ) (Q : ℂ) (R : ℂ) (H : ℂ) (hH5 : LeanBridges.Geo
   -- 2. calculation
   have s2 : EuclideanGeometry.angle H Q P = EuclideanGeometry.angle P Q R := by
     calc EuclideanGeometry.angle H Q P = EuclideanGeometry.angle R Q P := hH9
-      _ = EuclideanGeometry.angle P Q R := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := R) (Q := Q) (R := P) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_swap_13 P Q R] at h; exact h) : LeanBridges.Geometry.Triangle R Q P))
+      _ = EuclideanGeometry.angle P Q R := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := R) (Q := Q) (R := P) (by (have hyp := hH5; rw [LeanBridges.Geometry.triangle_swap_13 P Q R] at hyp; exact hyp) : LeanBridges.Geometry.Triangle R Q P))
   -- 3. substitute ∠HQP = ∠PQR (line 2) into line 1
   have s3 : dist Q H = dist Q P * Real.cos (EuclideanGeometry.angle P Q R) := Eq.subst (motive := (fun t : ℝ => dist Q H = dist Q P * Real.cos t)) s2 s1
   -- 4. algebra, from H10

@@ -32,7 +32,7 @@ theorem a_member_of_its_set_claimed (B : Set ℝ) (hH1 : B ⊆ (Set.univ : Set �
   -- 1.2. instantiate c := t in H2, from K1
   have s1_2 : t > 1 := by exact (hH2 t hK1)
   -- 1.3. def:set-builder u := t, from 1.1, 1.2
-  have hI : t ∈ {a : ℝ | a > 1} := by (have h := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun t : ℝ => t > 1)) (X := (Set.univ : Set ℝ)) (u := t))).mpr ⟨Set.mem_univ _, s1_2⟩); simp only [Set.mem_univ, true_and] at h; exact h)
+  have hI : t ∈ {a : ℝ | a > 1} := by (have hyp := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun t : ℝ => t > 1)) (X := (Set.univ : Set ℝ)) (u := t))).mpr ⟨Set.mem_univ _, s1_2⟩); simp only [Set.mem_univ, true_and] at hyp; exact hyp)
   exact hI
 
 end Parley.Tests.Elaborator.AMemberNamedAsTheSetsLetter.AMemberOfItsSetClaimed

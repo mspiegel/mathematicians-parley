@@ -33,7 +33,7 @@ theorem a_product_of_numerals_under_a_limit (hH1 : ∀ ε : ℝ, ε > 0 → (∃
   -- 1. substitute
   have c1 : (4 * 0 : ℤ) = 0 := by norm_num
   have row1 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (4 * (1 / (n : ℝ)) - 0) < ε)) := by
-    have e_w : (4 * 0 : ℝ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℝ)) c1; push_cast at h ⊢; linear_combination h
+    have e_w : (4 * 0 : ℝ) = 0 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) c1; push_cast at hyp ⊢; linear_combination hyp
     exact Eq.subst (motive := (fun t : ℝ => ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (4 * (1 / (n : ℝ)) - t) < ε)))) e_w hH1
   exact row1
 

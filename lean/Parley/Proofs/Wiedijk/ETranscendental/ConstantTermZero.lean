@@ -86,7 +86,7 @@ lemma constant_term_zero (d : ℤ) (hH1 : 0 ≤ d) (a : ℤ → ℤ) (hH3 : (∑
   -- 2. mun:sum-nonneg a := 0, b := d, from 1
   have s2 : (∑ k ∈ Finset.Icc (0 : ℤ) d, (abs (a k) : ℤ)) ≥ 0 := by exact (Parley.Items.Stdlib.Sums.mun_sum_nonneg (t := (fun k : ℤ => abs (a k))) (a := (0 : ℤ)) (b := d) s1)
   -- 3. restate D6, 2
-  have s3 : W ≥ 0 := by (have h := s2; simp only [hD6] at h ⊢; push_cast at h ⊢; exact_mod_cast h)
+  have s3 : W ≥ 0 := by (have hyp := s2; simp only [hD6] at hyp ⊢; push_cast at hyp ⊢; exact_mod_cast hyp)
   -- 4. mun:exp-positive x := ν
   have s4 : Real.exp (ν : ℝ) > 0 := by exact (Parley.Items.Stdlib.Logarithms.mun_exp_positive (x := (ν : ℝ)))
   -- 5. inequalities
@@ -197,11 +197,11 @@ lemma constant_term_zero (d : ℤ) (hH1 : 0 ≤ d) (a : ℤ → ℤ) (hH3 : (∑
     have row1 : abs ((a 0 : ℝ) * (A : ℝ) + (p : ℝ) * (Z : ℝ) - 0 * (A : ℝ)) ≤ (∑ k ∈ Finset.Icc (0 : ℤ) d, (abs (a k : ℝ) : ℝ)) * E := Eq.subst (motive := (fun t : ℝ => abs ((a 0 : ℝ) * (A : ℝ) + (p : ℝ) * (Z : ℝ) - t * (A : ℝ)) ≤ (∑ k ∈ Finset.Icc (0 : ℤ) d, (abs (a k : ℝ) : ℝ)) * E)) c1 s44
     have c2 : a 0 * A + p * Z - 0 * A = a 0 * A + p * Z := by ring1
     have row2 : abs ((a 0 : ℝ) * (A : ℝ) + (p : ℝ) * (Z : ℝ)) ≤ (∑ k ∈ Finset.Icc (0 : ℤ) d, (abs (a k : ℝ) : ℝ)) * E := by
-      have e_w : (a 0 : ℝ) * (A : ℝ) + (p : ℝ) * (Z : ℝ) - 0 * (A : ℝ) = (a 0 : ℝ) * (A : ℝ) + (p : ℝ) * (Z : ℝ) := by have h := congrArg (fun x : ℤ => (x : ℝ)) c2; push_cast at h ⊢; linear_combination h
+      have e_w : (a 0 : ℝ) * (A : ℝ) + (p : ℝ) * (Z : ℝ) - 0 * (A : ℝ) = (a 0 : ℝ) * (A : ℝ) + (p : ℝ) * (Z : ℝ) := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) c2; push_cast at hyp ⊢; linear_combination hyp
       exact Eq.subst (motive := (fun t : ℝ => abs t ≤ (∑ k ∈ Finset.Icc (0 : ℤ) d, (abs (a k : ℝ) : ℝ)) * E)) e_w row1
     have c3 : a 0 * A + p * Z = z := congrArg (fun t : ℤ => t) hD13.symm
     have row3 : abs (z : ℝ) ≤ (∑ k ∈ Finset.Icc (0 : ℤ) d, (abs (a k : ℝ) : ℝ)) * E := by
-      have e_w : (a 0 : ℝ) * (A : ℝ) + (p : ℝ) * (Z : ℝ) = (z : ℝ) := by have h := congrArg (fun x : ℤ => (x : ℝ)) c3; push_cast at h ⊢; linear_combination h
+      have e_w : (a 0 : ℝ) * (A : ℝ) + (p : ℝ) * (Z : ℝ) = (z : ℝ) := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) c3; push_cast at hyp ⊢; linear_combination hyp
       exact Eq.subst (motive := (fun t : ℝ => abs t ≤ (∑ k ∈ Finset.Icc (0 : ℤ) d, (abs (a k : ℝ) : ℝ)) * E)) e_w row2
     have c4 : (∑ k ∈ Finset.Icc (0 : ℤ) d, (abs (a k : ℝ) : ℝ)) = W := congrArg (fun t : ℝ => t) hD6.symm
     have row4 : abs (z : ℝ) ≤ W * E := Eq.subst (motive := (fun t : ℝ => abs (z : ℝ) ≤ t * E)) c4 row3
@@ -211,7 +211,7 @@ lemma constant_term_zero (d : ℤ) (hH1 : 0 ≤ d) (a : ℤ → ℤ) (hH3 : (∑
   -- 47. substitute
   have r2598_1 : 0 ≤ j := by exact le_of_lt s27
   have s47 : abs r < ε := by
-    have c1 : X ^ j.toNat / (LeanBridges.Counting.factorial j : ℝ) - 0 = r := by (have h := congrArg (fun t : ℝ => t - 0) hD11.symm; push_cast [sub_zero] at h ⊢; exact_mod_cast h)
+    have c1 : X ^ j.toNat / (LeanBridges.Counting.factorial j : ℝ) - 0 = r := by (have hyp := congrArg (fun t : ℝ => t - 0) hD11.symm; push_cast [sub_zero] at hyp ⊢; exact_mod_cast hyp)
     have row1 : abs r < ε := Eq.subst (motive := (fun t : ℝ => abs t < ε)) c1 s46
     exact row1
   -- 48. def:abs x := r, from 38

@@ -51,11 +51,11 @@ lemma one_to_one_is_onto {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.Finite
     calc ((A \ f '' (A ∩ A)).ncard : ℤ) = (A.ncard : ℤ) - ((f '' (A ∩ A)).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_difference (X := A) (Y := f '' (A ∩ A)) hH2 s3)
       _ = (A.ncard : ℤ) - (A.ncard : ℤ) := by
           have e_nat : (f '' (A ∩ A)).ncard = A.ncard := by exact_mod_cast s2
-          have e_w : ((f '' (A ∩ A)).ncard : ℤ) = (A.ncard : ℤ) := by have h := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at h ⊢; linear_combination h
+          have e_w : ((f '' (A ∩ A)).ncard : ℤ) = (A.ncard : ℤ) := by have hyp := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun t : ℤ => (A.ncard : ℤ) - t) e_w
       _ = 0 := by ring1
   -- 6. mun:card-zero, from 5
-  have s6 : A \ f '' (A ∩ A) = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_zero (X := A \ f '' (A ∩ A)) (by (have h := s5; rw [← Set.Finite.cast_ncard_eq (((hH2).subset (fun _ h => h.1) : (A \ f '' (A ∩ A) : Set α).Finite))]; exact_mod_cast h)))
+  have s6 : A \ f '' (A ∩ A) = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_zero (X := A \ f '' (A ∩ A)) (by (have hyp := s5; rw [← Set.Finite.cast_ncard_eq (((hH2).subset (fun _ hyp => hyp.1) : (A \ f '' (A ∩ A) : Set α).Finite))]; exact_mod_cast hyp)))
   -- 7. mun:nothing-left-outside, from 6
   have s7 : A ⊆ f '' (A ∩ A) := ((Parley.Items.Stdlib.Sets.mun_nothing_left_outside (X := f '' (A ∩ A)) (Y := A))).mpr s6
   -- 8. proof

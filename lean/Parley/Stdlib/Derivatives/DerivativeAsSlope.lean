@@ -78,7 +78,7 @@ theorem derivative_as_slope (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f 
       exact ⟨M, ⟨s7_4_2, s7_4_3⟩⟩
     · skip
       -- 7.4.5. algebra, from C2, 1, 7.1
-      have s7_4_5 : y - d ≠ 0 := by intro h; exact hC2 (by linear_combination h)
+      have s7_4_5 : y - d ≠ 0 := by intro hyp; exact hC2 (by linear_combination hyp)
       set s : ℝ := (f y - f d) / (y - d) with hD6
       -- 7.4.6. mun:abs-positive x := y − d, from 1, 7.1, 7.4.5
       have s7_4_6 : 0 < abs (y - d) := by

@@ -20,6 +20,9 @@ const SERIES_FILE: &str = "tests/elaborator/series-define.proof";
 /// between two of its slots.
 const INTEGRAL_FILE: &str = "tests/elaborator/integral.proof";
 
+/// The theorems whose header lets a function, cited.
+const HEADER_DEFINES_FILE: &str = "tests/elaborator/header-defines-cited.proof";
+
 pub(super) fn cases() -> Vec<Case> {
     vec![
         // A phrase binding a letter writes the letter once more, as the
@@ -622,6 +625,32 @@ pub(super) fn cases() -> Vec<Case> {
                 edit("proofs/wiedijk/geometric-series.proof", Some("for a ∈ ℝ, n ∈ ℕ₀".to_string()), "for n ∈ ℕ₀, a ∈ ℝ".to_string()),
             ],
             "define G(a, n) gives the domain of n",
+        ),
+        // A theorem whose header lets a function, and a set by it, is cited of
+        // that function and no other, its set written out with the function in
+        // it: of a function on pairs at a point z, as the map it is.
+        case(
+            "cite a theorem of a function on pairs for another function",
+            vec![edit(
+                HEADER_DEFINES_FILE,
+                Some("let w(y, x) = 5·y − 3·x, for (y, x) ∈ ℤ × ℤ                           (D1)".to_string()),
+                "let w(y, x) = 5·y − 2·x, for (y, x) ∈ ℤ × ℤ                           (D1)".to_string(),
+            )],
+            "claims something that thm:a-part-cut-by-a-function-on-pairs does not conclude",
+        ),
+        case(
+            "cite a theorem of a function for another function",
+            vec![edit(
+                HEADER_DEFINES_FILE,
+                Some("let w(y) = 5·y, for y ∈ Y                                             (D1)".to_string()),
+                "let w(y) = 4·y, for y ∈ Y                                             (D1)".to_string(),
+            )],
+            "claims something that thm:a-part-cut-by-a-function does not conclude",
+        ),
+        case(
+            "cite a theorem of a set a file's define cuts for any set",
+            vec![edit("proofs/zz/file-define.proof", None, FILE_DEFINE.to_string())],
+            "claims something that thm:cut-by-a-file-define does not conclude",
         ),
         // A function on pairs (`SYNTAX.md`): its set a product, its two
         // coordinates named once each, and each value in its own set.
@@ -1719,4 +1748,29 @@ const OUTSIDE_DOMAIN: &str = "theorem outside-domain
 
 2.  Σ(k = 1 to n) F(k − 2) = 5
     restate H2
+";
+
+/// A theorem of a set given by a function its file defines, and one citing
+/// it for any set at all.
+const FILE_DEFINE: &str = "import mundane theorem    stdlib/sets/set-builder-subset
+
+define s(a) := 5·a, for a ∈ ℤ                                         (D0)
+       reads five times the number
+
+theorem cut-by-a-file-define
+  let X ⊆ ℤ                                                           (H1)
+  let L = {z ∈ X : s(z) < 0}                                          (D1)
+         reads those that make it negative
+  then L ⊆ X
+
+1.  L ⊆ X
+    mun:set-builder-subset, from D1
+
+theorem any-set
+  let X ⊆ ℤ                                                           (H1)
+  let Y ⊆ ℤ                                                           (H2)
+  then Y ⊆ X
+
+1.  Y ⊆ X
+    thm:cut-by-a-file-define, from H1, H2
 ";

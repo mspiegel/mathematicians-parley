@@ -34,6 +34,6 @@ namespace Parley.Tests.Elaborator.APhraseWhoseSlotsCommute.NearOrBetweenEitherWa
 theorem near_or_between_either_way (A : ℂ) (B : ℂ) (M : ℂ) (hH4 : Sbtw ℝ A M B ∨ dist A M = dist M B) :
     (Sbtw ℝ B M A ∨ dist B M = dist M A) := by
   -- 1. restate H4
-  exact (by (have h := hH4; rw [or_congr ((by (rw [sbtw_comm (x := A) (y := M) (z := B)]) : Sbtw ℝ A M B ↔ Sbtw ℝ B M A)) ((by (rw [dist_comm A M, dist_comm M B]; exact eq_comm) : dist A M = dist M B ↔ dist B M = dist M A))] at h; exact h) : Sbtw ℝ B M A ∨ dist B M = dist M A)
+  exact (by (have hyp := hH4; rw [or_congr ((by (rw [sbtw_comm (x := A) (y := M) (z := B)]) : Sbtw ℝ A M B ↔ Sbtw ℝ B M A)) ((by (rw [dist_comm A M, dist_comm M B]; exact eq_comm) : dist A M = dist M B ↔ dist B M = dist M A))] at hyp; exact hyp) : Sbtw ℝ B M A ∨ dist B M = dist M A)
 
 end Parley.Tests.Elaborator.APhraseWhoseSlotsCommute.NearOrBetweenEitherWay

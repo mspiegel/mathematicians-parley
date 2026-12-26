@@ -85,9 +85,9 @@ theorem angle_at_centre (A : ℂ) (B : ℂ) (C : ℂ) (O : ℂ) (hH5 : A ≠ C) 
   -- 28. substitute ∡CBO = ∡OCB (line 6) into line 26
   have s28 : Complex.arg ((C - O) / (B - O)) + Complex.arg ((B - C) / (O - C)) + Complex.arg ((B - C) / (O - C)) = (2 * (r : ℝ) + 1) * Real.pi := Eq.subst (motive := (fun t : ℝ => Complex.arg ((C - O) / (B - O)) + t + Complex.arg ((B - C) / (O - C)) = (2 * (r : ℝ) + 1) * Real.pi)) s6.symm s26
   -- 29. substitute ∡AOA = 0 (line 13) into line 11
-  have s29 : Complex.arg ((C - O) / (A - O)) + Complex.arg ((A - O) / (C - O)) = 2 * (m : ℝ) * Real.pi := by (have h := Eq.subst (motive := (fun t : ℝ => Complex.arg ((C - O) / (A - O)) + Complex.arg ((A - O) / (C - O)) = t + 2 * (m : ℝ) * Real.pi)) s13 s11; push_cast [zero_add] at h ⊢; exact_mod_cast h)
+  have s29 : Complex.arg ((C - O) / (A - O)) + Complex.arg ((A - O) / (C - O)) = 2 * (m : ℝ) * Real.pi := by (have hyp := Eq.subst (motive := (fun t : ℝ => Complex.arg ((C - O) / (A - O)) + Complex.arg ((A - O) / (C - O)) = t + 2 * (m : ℝ) * Real.pi)) s13 s11; push_cast [zero_add] at hyp ⊢; exact_mod_cast hyp)
   -- 30. substitute ∡COC = 0 (line 14) into line 12
-  have s30 : Complex.arg ((B - O) / (C - O)) + Complex.arg ((C - O) / (B - O)) = 2 * (p : ℝ) * Real.pi := by (have h := Eq.subst (motive := (fun t : ℝ => Complex.arg ((B - O) / (C - O)) + Complex.arg ((C - O) / (B - O)) = t + 2 * (p : ℝ) * Real.pi)) s14 s12; push_cast [zero_add] at h ⊢; exact_mod_cast h)
+  have s30 : Complex.arg ((B - O) / (C - O)) + Complex.arg ((C - O) / (B - O)) = 2 * (p : ℝ) * Real.pi := by (have hyp := Eq.subst (motive := (fun t : ℝ => Complex.arg ((B - O) / (C - O)) + Complex.arg ((C - O) / (B - O)) = t + 2 * (p : ℝ) * Real.pi)) s14 s12; push_cast [zero_add] at hyp ⊢; exact_mod_cast hyp)
   -- 31. algebra, from 9
   have s31 : Complex.arg ((B - O) / (A - O)) = Complex.arg ((C - O) / (A - O)) + Complex.arg ((B - O) / (C - O)) - 2 * (i : ℝ) * Real.pi := by linear_combination (-1) * s9
   -- 32. substitute

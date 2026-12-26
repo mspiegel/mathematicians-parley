@@ -54,11 +54,11 @@ theorem between_split (A : ℂ) (B : ℂ) (M : ℂ) (P : ℂ) (hH5 : Sbtw ℝ A 
   -- 4. mun:between-collinear R := M, S := A, T := B, from H5
   have s4 : Collinear ℝ {B, M, A} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := M) (S := A) (T := B) hH5)
   -- 5. D4 P := M, from 4
-  have s5 : Collinear ℝ {A, B, M} := (by (have h := s4; rw [LeanBridges.Geometry.collinear_rot_312 B M A] at h; exact h) : Collinear ℝ {A, B, M})
+  have s5 : Collinear ℝ {A, B, M} := (by (have hyp := s4; rw [LeanBridges.Geometry.collinear_rot_312 B M A] at hyp; exact hyp) : Collinear ℝ {A, B, M})
   -- 6. mun:between-collinear R := P, S := A, T := B, from H6
   have s6 : Collinear ℝ {B, P, A} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := P) (S := A) (T := B) hH6)
   -- 7. D4, from 6
-  have s7 : Collinear ℝ {A, B, P} := (by (have h := s6; rw [LeanBridges.Geometry.collinear_rot_312 B P A] at h; exact h) : Collinear ℝ {A, B, P})
+  have s7 : Collinear ℝ {A, B, P} := (by (have hyp := s6; rw [LeanBridges.Geometry.collinear_rot_312 B P A] at hyp; exact hyp) : Collinear ℝ {A, B, P})
   -- 8. mun:on-line-ends, from 1
   have s8a : Collinear ℝ {A, B, A} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := A) (B := B) s1)
   have s8b : Collinear ℝ {A, B, B} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := A) (B := B) s1)
@@ -115,7 +115,7 @@ theorem between_split (A : ℂ) (B : ℂ) (M : ℂ) (P : ℂ) (hH5 : Sbtw ℝ A 
           exact absurd hC4.symm s12_14_3_1
         · skip
           -- 12.14.3.2. mun:segment-off-line A := P, B := O, P := B, Q := P, X := M, from C5, 10, 12.6, 12.9
-          have s12_14_3_2 : 0 < Complex.im ((M - P) / (O - P)) * Complex.im ((B - P) / (O - P)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_off_line (A := P) (B := O) (P := B) (Q := P) (X := M) s10 s12_9a s12_6 (by (have h := hC5; rw [sbtw_comm (x := P) (y := M) (z := B)] at h; exact h) : Sbtw ℝ B M P))
+          have s12_14_3_2 : 0 < Complex.im ((M - P) / (O - P)) * Complex.im ((B - P) / (O - P)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_off_line (A := P) (B := O) (P := B) (Q := P) (X := M) s10 s12_9a s12_6 (by (have hyp := hC5; rw [sbtw_comm (x := P) (y := M) (z := B)] at hyp; exact hyp) : Sbtw ℝ B M P))
           -- 12.14.3.3. mun:same-not-opposite A := P, B := O, P := M, Q := B, from 12.14.3.2
           have s12_14_3_3 : ¬ Complex.im ((M - P) / (O - P)) * Complex.im ((B - P) / (O - P)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_same_not_opposite (A := P) (B := O) (P := M) (Q := B) s12_14_3_2)
           -- 12.14.3.4. restate 12.14.1
@@ -127,7 +127,7 @@ theorem between_split (A : ℂ) (B : ℂ) (M : ℂ) (P : ℂ) (hH5 : Sbtw ℝ A 
           exact absurd hC6.symm s12_14_3_5
         · skip
           -- 12.14.3.6. mun:segment-beyond-off-line A := P, B := O, P := M, Q := P, X := B, from C7, 10, 12.6, 12.9
-          have s12_14_3_6 : 0 < Complex.im ((M - P) / (O - P)) * Complex.im ((B - P) / (O - P)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_beyond_off_line (A := P) (B := O) (P := M) (Q := P) (X := B) s10 s12_9a s12_6 (by (have h := hC7; rw [sbtw_comm (x := P) (y := B) (z := M)] at h; exact h) : Sbtw ℝ M B P))
+          have s12_14_3_6 : 0 < Complex.im ((M - P) / (O - P)) * Complex.im ((B - P) / (O - P)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_beyond_off_line (A := P) (B := O) (P := M) (Q := P) (X := B) s10 s12_9a s12_6 (by (have hyp := hC7; rw [sbtw_comm (x := P) (y := B) (z := M)] at hyp; exact hyp) : Sbtw ℝ M B P))
           -- 12.14.3.7. mun:same-not-opposite A := P, B := O, P := M, Q := B, from 12.14.3.6
           have s12_14_3_7 : ¬ Complex.im ((M - P) / (O - P)) * Complex.im ((B - P) / (O - P)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_same_not_opposite (A := P) (B := O) (P := M) (Q := B) s12_14_3_6)
           -- 12.14.3.8. restate 12.14.1
@@ -149,7 +149,7 @@ theorem between_split (A : ℂ) (B : ℂ) (M : ℂ) (P : ℂ) (hH5 : Sbtw ℝ A 
           exact absurd hC10.symm s12_14_6_1
         · skip
           -- 12.14.6.2. mun:segment-off-line A := P, B := O, P := A, Q := P, X := M, from C11, 10, 12.4, 12.9
-          have s12_14_6_2 : 0 < Complex.im ((M - P) / (O - P)) * Complex.im ((A - P) / (O - P)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_off_line (A := P) (B := O) (P := A) (Q := P) (X := M) s10 s12_9a s12_4 (by (have h := hC11; rw [sbtw_comm (x := P) (y := M) (z := A)] at h; exact h) : Sbtw ℝ A M P))
+          have s12_14_6_2 : 0 < Complex.im ((M - P) / (O - P)) * Complex.im ((A - P) / (O - P)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_off_line (A := P) (B := O) (P := A) (Q := P) (X := M) s10 s12_9a s12_4 (by (have hyp := hC11; rw [sbtw_comm (x := P) (y := M) (z := A)] at hyp; exact hyp) : Sbtw ℝ A M P))
           -- 12.14.6.3. mun:same-not-opposite A := P, B := O, P := M, Q := A, from 12.14.6.2
           have s12_14_6_3 : ¬ Complex.im ((M - P) / (O - P)) * Complex.im ((A - P) / (O - P)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_same_not_opposite (A := P) (B := O) (P := M) (Q := A) s12_14_6_2)
           -- 12.14.6.4. restate C9
@@ -161,7 +161,7 @@ theorem between_split (A : ℂ) (B : ℂ) (M : ℂ) (P : ℂ) (hH5 : Sbtw ℝ A 
           exact absurd hC12.symm s12_14_6_5
         · skip
           -- 12.14.6.6. mun:segment-beyond-off-line A := P, B := O, P := M, Q := P, X := A, from C13, 10, 12.4, 12.9
-          have s12_14_6_6 : 0 < Complex.im ((M - P) / (O - P)) * Complex.im ((A - P) / (O - P)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_beyond_off_line (A := P) (B := O) (P := M) (Q := P) (X := A) s10 s12_9a s12_4 (by (have h := hC13; rw [sbtw_comm (x := P) (y := A) (z := M)] at h; exact h) : Sbtw ℝ M A P))
+          have s12_14_6_6 : 0 < Complex.im ((M - P) / (O - P)) * Complex.im ((A - P) / (O - P)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_beyond_off_line (A := P) (B := O) (P := M) (Q := P) (X := A) s10 s12_9a s12_4 (by (have hyp := hC13; rw [sbtw_comm (x := P) (y := A) (z := M)] at hyp; exact hyp) : Sbtw ℝ M A P))
           -- 12.14.6.7. mun:same-not-opposite A := P, B := O, P := M, Q := A, from 12.14.6.6
           have s12_14_6_7 : ¬ Complex.im ((M - P) / (O - P)) * Complex.im ((A - P) / (O - P)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_same_not_opposite (A := P) (B := O) (P := M) (Q := A) s12_14_6_6)
           -- 12.14.6.8. restate C9
@@ -170,7 +170,7 @@ theorem between_split (A : ℂ) (B : ℂ) (M : ℂ) (P : ℂ) (hH5 : Sbtw ℝ A 
         · skip
           exact hC14
       -- 12.14.7. mun:or-right, from 12.14.6
-      have s12_14_7 : P = M ∨ Sbtw ℝ A P M := by exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := P = M) (Q := Sbtw ℝ A P M) (by (have h := s12_14_6; rw [sbtw_comm (x := M) (y := P) (z := A)] at h; exact h) : Sbtw ℝ A P M))
+      have s12_14_7 : P = M ∨ Sbtw ℝ A P M := by exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := P = M) (Q := Sbtw ℝ A P M) (by (have hyp := s12_14_6; rw [sbtw_comm (x := M) (y := P) (z := A)] at hyp; exact hyp) : Sbtw ℝ A P M))
       -- 12.14.8. mun:or-left, from 12.14.7
       exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := P = M ∨ Sbtw ℝ A P M) (Q := Sbtw ℝ M P B) s12_14_7)
 

@@ -116,11 +116,11 @@ theorem limit_power_over_factorial (x : ℝ) :
       _ = abs (x ^ (K + n + 1).toNat) / abs (LeanBridges.Counting.factorial (K + n + 1) : ℝ) := s8_10
       _ = abs x ^ (K + n + 1).toNat / abs (LeanBridges.Counting.factorial (K + n + 1) : ℝ) := congrArg (fun t : ℝ => t / abs (LeanBridges.Counting.factorial (K + n + 1) : ℝ)) s8_6
       _ = abs x ^ (K + n + 1).toNat / (LeanBridges.Counting.factorial (K + n + 1) : ℝ) := by
-          have e_w : abs (LeanBridges.Counting.factorial (K + n + 1) : ℝ) = (LeanBridges.Counting.factorial (K + n + 1) : ℝ) := by have h := congrArg (fun x : ℤ => (x : ℝ)) s8_5; push_cast at h ⊢; linear_combination h
+          have e_w : abs (LeanBridges.Counting.factorial (K + n + 1) : ℝ) = (LeanBridges.Counting.factorial (K + n + 1) : ℝ) := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s8_5; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun t : ℝ => abs x ^ (K + n + 1).toNat / t) e_w
       _ = abs x ^ (K + n).toNat * abs x / (LeanBridges.Counting.factorial (K + n + 1) : ℝ) := congrArg (fun t : ℝ => t / (LeanBridges.Counting.factorial (K + n + 1) : ℝ)) s8_2
       _ = abs x ^ (K + n).toNat * abs x / ((LeanBridges.Counting.factorial (K + n) : ℝ) * ((K : ℝ) + (n : ℝ) + 1)) := by
-          have e_w : (LeanBridges.Counting.factorial (K + n + 1) : ℝ) = (LeanBridges.Counting.factorial (K + n) : ℝ) * ((K : ℝ) + (n : ℝ) + 1) := by have h := congrArg (fun x : ℤ => (x : ℝ)) s8_1; push_cast at h ⊢; linear_combination h
+          have e_w : (LeanBridges.Counting.factorial (K + n + 1) : ℝ) = (LeanBridges.Counting.factorial (K + n) : ℝ) * ((K : ℝ) + (n : ℝ) + 1) := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s8_1; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun t : ℝ => abs x ^ (K + n).toNat * abs x / t) e_w
       _ = abs x ^ (K + n).toNat / (LeanBridges.Counting.factorial (K + n) : ℝ) * (abs x / ((K : ℝ) + (n : ℝ) + 1)) := by have hz1 : (LeanBridges.Counting.factorial (K + n) : ℝ) ≠ 0 := (by positivity); have hz2 : (K : ℝ) + (n : ℝ) + 1 ≠ 0 := (by positivity); field
       _ ≤ abs x ^ K.toNat / (LeanBridges.Counting.factorial K : ℝ) * (abs x / ((K : ℝ) + (n : ℝ) + 1)) := s8_16

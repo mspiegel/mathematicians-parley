@@ -7,6 +7,7 @@
 //! obtained from `LeanBridges.Functions.recursion_exists`, and a step
 //! citing a rule is that rule's equation at the values the checker took.
 
+use crate::lean::names::HELD;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::super::doc::bridges::BridgeModule;
@@ -534,7 +535,7 @@ fn existence(
             chain = match rule_condition(rule, r, &at_x) {
                 Some(cond) => Printed {
                     kind: TermKind::DependentIf {
-                        proof: "h".to_string(),
+                        proof: HELD.to_string(),
                         cond: Box::new(cond),
                         yes: Box::new(value),
                         no: Box::new(chain),

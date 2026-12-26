@@ -33,7 +33,7 @@ theorem a_symbol_define_read_at_a_point_of_a_named_set (f : ℝ → ℝ) (c : �
   set P : Set ℝ := {t : ℝ | t > 0} with hD2
   -- 1. def:set-builder u := c, from D2, H3
   have s1 : c ∈ P := by
-    have hI : c ∈ {a : ℝ | 0 < a} := by (have h := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun t : ℝ => 0 < t)) (X := (Set.univ : Set ℝ)) (u := c))).mpr ⟨Set.mem_univ _, hH3⟩); simp only [Set.mem_univ, true_and] at h; exact h)
+    have hI : c ∈ {a : ℝ | 0 < a} := by (have hyp := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun t : ℝ => 0 < t)) (X := (Set.univ : Set ℝ)) (u := c))).mpr ⟨Set.mem_univ _, hH3⟩); simp only [Set.mem_univ, true_and] at hyp; exact hyp)
     exact hI
   -- 2. D1, from D2, 1
   exact rfl

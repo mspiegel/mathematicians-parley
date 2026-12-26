@@ -56,7 +56,7 @@ theorem parallel_same_side (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (X : ℂ) (hH
     -- 5.2. mun:between-collinear R := Y, S := X, T := A, from 5.1
     have s5_2 : Collinear ℝ {A, Y, X} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := Y) (S := X) (T := A) s5_1c)
     -- 5.3. D4 P := Y, B := X, from 5.2
-    have s5_3 : Collinear ℝ {A, X, Y} := (by (have h := s5_2; rw [LeanBridges.Geometry.collinear_swap_23 A Y X] at h; exact h) : Collinear ℝ {A, X, Y})
+    have s5_3 : Collinear ℝ {A, X, Y} := (by (have hyp := s5_2; rw [LeanBridges.Geometry.collinear_swap_23 A Y X] at hyp; exact hyp) : Collinear ℝ {A, X, Y})
     -- 5.4. substitute line AX = line AB (line 4) into line 5.3
     have s5_4 : Collinear ℝ {A, B, Y} := Eq.subst (motive := (fun t : Set ℂ => Y ∈ t)) s4 s5_3
     -- 5.5. mun:parallel-off X := Y, from H6, H7, H8, H9, 5.4

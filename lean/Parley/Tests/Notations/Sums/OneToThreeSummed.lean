@@ -41,7 +41,7 @@ theorem one_to_three_summed :
   -- 4. arithmetic
   have s4 : (1 + 1 : ℤ) = 2 := by norm_num
   -- 5. substitute 1 + 1 = 2 (line 4) into line 2
-  have s5 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 : ℤ), (k : ℤ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (k : ℤ)) + 2 := by (have h := Eq.subst (motive := (fun t : ℤ => (∑ k ∈ Finset.Icc (1 : ℤ) t, (k : ℤ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (k : ℤ)) + t)) s4 s2; push_cast at h ⊢; exact_mod_cast h)
+  have s5 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 : ℤ), (k : ℤ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (k : ℤ)) + 2 := by (have hyp := Eq.subst (motive := (fun t : ℤ => (∑ k ∈ Finset.Icc (1 : ℤ) t, (k : ℤ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (k : ℤ)) + t)) s4 s2; push_cast at hyp ⊢; exact_mod_cast hyp)
   -- 6. substitute Σ(k = 1 to 1) k = 1 (line 1) into line 5
   have s6 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 : ℤ), (k : ℤ)) = 1 + 2 := Eq.subst (motive := (fun t : ℤ => (∑ k ∈ Finset.Icc (1 : ℤ) (2 : ℤ), (k : ℤ)) = t + 2)) s1 s5
   -- 7. calculation
@@ -51,7 +51,7 @@ theorem one_to_three_summed :
   -- 8. arithmetic
   have s8 : (2 + 1 : ℤ) = 3 := by norm_num
   -- 9. substitute 2 + 1 = 3 (line 8) into line 3
-  have s9 : (∑ k ∈ Finset.Icc (1 : ℤ) (3 : ℤ), (k : ℤ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (2 : ℤ), (k : ℤ)) + 3 := by (have h := Eq.subst (motive := (fun t : ℤ => (∑ k ∈ Finset.Icc (1 : ℤ) t, (k : ℤ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (2 : ℤ), (k : ℤ)) + t)) s8 s3; push_cast at h ⊢; exact_mod_cast h)
+  have s9 : (∑ k ∈ Finset.Icc (1 : ℤ) (3 : ℤ), (k : ℤ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (2 : ℤ), (k : ℤ)) + 3 := by (have hyp := Eq.subst (motive := (fun t : ℤ => (∑ k ∈ Finset.Icc (1 : ℤ) t, (k : ℤ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (2 : ℤ), (k : ℤ)) + t)) s8 s3; push_cast at hyp ⊢; exact_mod_cast hyp)
   -- 10. substitute Σ(k = 1 to 2) k = 3 (line 7) into line 9
   have s10 : (∑ k ∈ Finset.Icc (1 : ℤ) (3 : ℤ), (k : ℤ)) = 3 + 3 := Eq.subst (motive := (fun t : ℤ => (∑ k ∈ Finset.Icc (1 : ℤ) (3 : ℤ), (k : ℤ)) = t + 3)) s7 s9
   -- 11. calculation

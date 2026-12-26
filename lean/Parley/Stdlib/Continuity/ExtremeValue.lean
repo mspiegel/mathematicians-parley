@@ -58,13 +58,13 @@ theorem extreme_value (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ) (hH4
   have s4 : ∃ x ∈ (Set.Icc a b : Set ℝ), f a = f x := ⟨a, s2, rfl⟩
   -- 5. def:set-builder u := f(a), from D3, 4
   have s5 : f a ∈ T := by
-    have hI : f a ∈ {t : ℝ | ∃ x ∈ (Set.Icc a b : Set ℝ), t = f x} := by (have h := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun y : ℝ => ∃ x ∈ (Set.Icc a b : Set ℝ), y = f x)) (X := (Set.univ : Set ℝ)) (u := f a))).mpr ⟨Set.mem_univ _, s4⟩); simp only [Set.mem_univ, true_and] at h; exact h)
+    have hI : f a ∈ {t : ℝ | ∃ x ∈ (Set.Icc a b : Set ℝ), t = f x} := by (have hyp := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun y : ℝ => ∃ x ∈ (Set.Icc a b : Set ℝ), y = f x)) (X := (Set.univ : Set ℝ)) (u := f a))).mpr ⟨Set.mem_univ _, s4⟩); simp only [Set.mem_univ, true_and] at hyp; exact hyp)
     exact hI
   -- 6. mun:set-builder-subset, from D3
   have s6 : T ⊆ (Set.univ : Set ℝ) := by
     simp only [hD3] at ⊢
     push_cast at ⊢
-    have hI : {t : ℝ | ∃ x ∈ (Set.Icc a b : Set ℝ), t = f x} ⊆ (Set.univ : Set ℝ) := by (have h := ((Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun y : ℝ => ∃ x ∈ (Set.Icc a b : Set ℝ), y = f x)) (X := (Set.univ : Set ℝ)))); simp only [Set.mem_univ, true_and] at h; exact h)
+    have hI : {t : ℝ | ∃ x ∈ (Set.Icc a b : Set ℝ), t = f x} ⊆ (Set.univ : Set ℝ) := by (have hyp := ((Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun y : ℝ => ∃ x ∈ (Set.Icc a b : Set ℝ), y = f x)) (X := (Set.univ : Set ℝ)))); simp only [Set.mem_univ, true_and] at hyp; exact hyp)
     exact hI
   -- 7. proof
   have s7 : ∀ y ∈ T, y ≤ B := by
@@ -95,7 +95,7 @@ theorem extreme_value (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ) (hH4
     have s12_1 : ∃ z ∈ (Set.Icc a b : Set ℝ), f x = f z := ⟨x, hK2, rfl⟩
     -- 12.2. def:set-builder u := f(x), from D3, 12.1
     have s12_2 : f x ∈ T := by
-      have hI : f x ∈ {t : ℝ | ∃ x ∈ (Set.Icc a b : Set ℝ), t = f x} := by (have h := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun y : ℝ => ∃ x ∈ (Set.Icc a b : Set ℝ), y = f x)) (X := (Set.univ : Set ℝ)) (u := f x))).mpr ⟨Set.mem_univ _, s12_1⟩); simp only [Set.mem_univ, true_and] at h; exact h)
+      have hI : f x ∈ {t : ℝ | ∃ x ∈ (Set.Icc a b : Set ℝ), t = f x} := by (have hyp := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun y : ℝ => ∃ x ∈ (Set.Icc a b : Set ℝ), y = f x)) (X := (Set.univ : Set ℝ)) (u := f x))).mpr ⟨Set.mem_univ _, s12_1⟩); simp only [Set.mem_univ, true_and] at hyp; exact hyp)
       exact hI
     -- 12.3. instantiate y := f(x) in line 11, from 12.2
     exact (s11 (f x) s12_2)

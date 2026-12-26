@@ -69,7 +69,7 @@ theorem apollonius (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (hH5 : Sbtw ℝ B M C
   -- 3. mun:between-collinear R := M, S := B, T := C, from H5
   have s3 : Collinear ℝ {C, M, B} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := M) (S := B) (T := C) hH5)
   -- 4. def:on-line P := M, A := B, B := C, from 3
-  have s4 : Collinear ℝ {B, C, M} := (by (have h := s3; rw [LeanBridges.Geometry.collinear_rot_312 C M B] at h; exact h) : Collinear ℝ {B, C, M})
+  have s4 : Collinear ℝ {B, C, M} := (by (have hyp := s3; rw [LeanBridges.Geometry.collinear_rot_312 C M B] at hyp; exact hyp) : Collinear ℝ {B, C, M})
   -- 5. def:line P := B, A := B, B := C, from 1, 2
   have s5 : B ∈ LeanBridges.Geometry.line B C := ((Parley.Items.Stdlib.Geometry.def_line (P := B) (A := B) (B := C) s1)).mpr s2a
   -- 6. def:line P := C, A := B, B := C, from 1, 2
@@ -166,7 +166,7 @@ theorem apollonius (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (hH5 : Sbtw ℝ B M C
         -- 20.4.2.1. mun:distance-zero P := H, Q := X, from C3
         have s20_4_2_1 : dist H X = 0 := ((Parley.Items.Stdlib.Geometry.mun_distance_zero (P := H) (Q := X))).mpr hC3.symm
         -- 20.4.2.2. calculation
-        calc dist A X ^ 2 = dist A H ^ 2 := by (have h := congrArg (fun t : ℂ => (dist A t : ℂ) ^ 2) hC3; push_cast at h ⊢; exact_mod_cast h)
+        calc dist A X ^ 2 = dist A H ^ 2 := by (have hyp := congrArg (fun t : ℂ => (dist A t : ℂ) ^ 2) hC3; push_cast at hyp ⊢; exact_mod_cast hyp)
           _ = dist A H ^ 2 + dist H X ^ 2 := by linear_combination (-dist H X) * s20_4_2_1
       · skip
         -- 20.4.2.3. mun:on-line-other A := B, B := C, X := H, Y := S, Z := X, from A2, 1, 20.3
@@ -178,8 +178,8 @@ theorem apollonius (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (hH5 : Sbtw ℝ B M C
         -- 20.4.2.6. mun:right-angle-along P := A, T := X, from 20.3, 20.4.2.3, 20.4.2.5
         have s20_4_2_6 : EuclideanGeometry.angle A H X = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Stdlib.Geometry.RightAngleAlong.right_angle_along (P := A) (H := H) (S := S) (T := X) s20_3f s20_3e s20_3h s20_4_2_3 (Ne.symm s20_4_2_5.2.1) s20_3g s20_4_2_5)
         -- 20.4.2.7. thm:pythagoras B := X, C := H, from 20.4.2.5, 20.4.2.6
-        have s20_4_2_7 : dist A X ^ 2 = dist A H ^ 2 + dist X H ^ 2 := by exact (Parley.Proofs.Wiedijk.Pythagoras.Pythagoras.pythagoras (A := A) (B := X) (C := H) (by (have h := s20_4_2_5; rw [LeanBridges.Geometry.triangle_swap_23 A H X] at h; exact h) : LeanBridges.Geometry.Triangle A X H) s20_4_2_6)
-        exact (by (have h := s20_4_2_7; rw [dist_comm X H] at h; exact h) : dist A X ^ 2 = dist A H ^ 2 + dist H X ^ 2)
+        have s20_4_2_7 : dist A X ^ 2 = dist A H ^ 2 + dist X H ^ 2 := by exact (Parley.Proofs.Wiedijk.Pythagoras.Pythagoras.pythagoras (A := A) (B := X) (C := H) (by (have hyp := s20_4_2_5; rw [LeanBridges.Geometry.triangle_swap_23 A H X] at hyp; exact hyp) : LeanBridges.Geometry.Triangle A X H) s20_4_2_6)
+        exact (by (have hyp := s20_4_2_7; rw [dist_comm X H] at hyp; exact hyp) : dist A X ^ 2 = dist A H ^ 2 + dist H X ^ 2)
     -- 20.5. instantiate X := B in line 20.4, from 2
     have s20_5 : dist A B ^ 2 = dist A H ^ 2 + dist H B ^ 2 := by exact (s20_4 B (Set.mem_univ _) s2a)
     -- 20.6. instantiate X := C in line 20.4, from 2

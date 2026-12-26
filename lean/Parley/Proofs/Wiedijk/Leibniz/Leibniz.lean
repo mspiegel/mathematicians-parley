@@ -91,7 +91,7 @@ theorem leibniz :
     -- 4.3. lem:remainder-between-bounds m := 2(n + 1), from 4.2
     have s4_3a : 0 ≤ F 1 := by exact (Parley.Proofs.Wiedijk.Leibniz.RemainderBetweenBounds.remainder_between_bounds (m := 2 * (n + 1)) (mul_nonneg (by norm_num) (add_nonneg (le_of_lt hK1) (by norm_num))) (F := F) s4_2a s4_2c).1
     have s4_3b : F 1 ≤ 1 / (2 * ((n : ℝ) + 1) + 1) := by
-      have hI : F 1 ≤ 1 / (2 * ((n : ℝ) + 1) + 1) := by (have h := ((Parley.Proofs.Wiedijk.Leibniz.RemainderBetweenBounds.remainder_between_bounds (m := 2 * (n + 1)) (mul_nonneg (by norm_num) (add_nonneg (le_of_lt hK1) (by norm_num))) (F := F) s4_2a s4_2c).2); push_cast at h ⊢; exact h)
+      have hI : F 1 ≤ 1 / (2 * ((n : ℝ) + 1) + 1) := by (have hyp := ((Parley.Proofs.Wiedijk.Leibniz.RemainderBetweenBounds.remainder_between_bounds (m := 2 * (n + 1)) (mul_nonneg (by norm_num) (add_nonneg (le_of_lt hK1) (by norm_num))) (F := F) s4_2a s4_2c).2); push_cast at hyp ⊢; exact hyp)
       exact hI
     -- 4.4. membership, from 4.2
     -- 4.5. mun:sum-real a := 0, b := n
@@ -105,7 +105,7 @@ theorem leibniz :
     have s4_8 : (abs ((-1) ^ (n + 1).toNat) : ℤ) = 1 := by
       calc (abs ((-1) ^ (n + 1).toNat) : ℤ) = abs (-1) ^ (n + 1).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_abs_power (x := (-1 : ℤ)) (n := n + 1) (add_nonneg (le_of_lt hK1) (by norm_num)))
         _ = 1 ^ (n + 1).toNat := congrArg (fun u : ℤ => u ^ (n + 1).toNat) s4_7
-        _ = 1 := by (have h := (Parley.Items.Stdlib.Numbers.mun_one_power (m := n + 1)); simp only [parley_zpow_toNat (n := n + 1) (h := add_nonneg (le_of_lt hK1) (by norm_num))] at h ⊢; exact_mod_cast h)
+        _ = 1 := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_one_power (m := n + 1)); simp only [parley_zpow_toNat (n := n + 1) (h := add_nonneg (le_of_lt hK1) (by norm_num))] at hyp ⊢; exact_mod_cast hyp)
     -- 4.9. def:abs x := F(1), from 4.3, 4.4
     have s4_9 : abs (F 1) = F 1 := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := F 1)) s4_3a
     -- 4.10. calculation
@@ -114,7 +114,7 @@ theorem leibniz :
         _ = abs ((-1) ^ (n + 1).toNat * F 1) := by exact (Parley.Items.Stdlib.Numbers.mun_abs_negative (x := (-1) ^ (n + 1).toNat * F 1))
         _ = abs ((-1) ^ (n + 1).toNat) * abs (F 1) := by exact (Parley.Items.Stdlib.Numbers.mun_abs_product (x := ((-1) ^ (n + 1).toNat : ℝ)) (y := F 1))
         _ = 1 * abs (F 1) := by
-            have e_w : (abs ((-1) ^ (n + 1).toNat) : ℝ) = 1 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s4_8; push_cast at h ⊢; linear_combination h
+            have e_w : (abs ((-1) ^ (n + 1).toNat) : ℝ) = 1 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s4_8; push_cast at hyp ⊢; linear_combination hyp
             exact congrArg (fun u : ℝ => u * abs (F 1)) e_w
         _ = 1 * F 1 := congrArg (fun u : ℝ => 1 * u) s4_9
         _ = F 1 := by
@@ -127,7 +127,7 @@ theorem leibniz :
     have r778_2 : 2 * (n + 1) + 1 > 0 := by linarith only [hK1, hK1]
     have s4_12 : 1 / (2 * ((n : ℚ) + 1) + 1) ≤ 1 / (n : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (n : ℚ)) (by exact_mod_cast r778_1) (y := 2 * ((n : ℚ) + 1) + 1) (by exact_mod_cast r778_2))).mp (by exact_mod_cast s4_11)
     -- 4.13. transitivity, from 4.10, 4.3, 4.12
-    exact le_trans (Eq.trans_le s4_10 s4_3b) (show 1 / (2 * ((n : ℝ) + 1) + 1) ≤ 1 / (n : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s4_12; simp only [Rat.cast_add, Rat.cast_mul, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)
+    exact le_trans (Eq.trans_le s4_10 s4_3b) (show 1 / (2 * ((n : ℝ) + 1) + 1) ≤ 1 / (n : ℝ) by have hyp := (Rat.cast_le (K := ℝ)).mpr s4_12; simp only [Rat.cast_add, Rat.cast_mul, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp)
   -- 5. thm:limit-one-over-n
   have s5 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (1 / (a : ℝ) - 0) < ε)) := by exact Parley.Stdlib.Sequences.LimitOneOverN.limit_one_over_n
   -- 6. membership
@@ -138,6 +138,6 @@ theorem leibniz :
   -- 9. thm:series-value-from-zero L := π/4, from D1, 2, 8
   have s9 : LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs ((∑ k ∈ Finset.Icc (0 : ℤ) a, ((t k : ℝ) : ℝ)) - L) < ε))) = Real.pi / 4 := (Parley.Stdlib.Sequences.SeriesValueFromZero.series_value_from_zero (t := (fun x : ℤ => ((t (x : ℤ) : ℚ) : ℝ))) (L := Real.pi / 4) s8)
   -- 10. restate D1, 9
-  (have h := s9; simp only [hD1] at h ⊢; push_cast at h ⊢; exact h)
+  (have hyp := s9; simp only [hD1] at hyp ⊢; push_cast at hyp ⊢; exact hyp)
 
 end Parley.Proofs.Wiedijk.Leibniz.Leibniz

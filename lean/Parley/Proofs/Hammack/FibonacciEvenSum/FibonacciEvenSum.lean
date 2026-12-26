@@ -62,11 +62,11 @@ theorem fibonacci_even_sum (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ �
       -- 4.1. proof
       -- what this block shows, Lean's types give
       -- 4.2. D1
-      have s4_2 : F 1 = G 0 := by have h := hD1.2.2.1 (0 : ℤ) (by norm_num); ring_nf at h ⊢; linarith
+      have s4_2 : F 1 = G 0 := by have hyp := hD1.2.2.1 (0 : ℤ) (by norm_num); ring_nf at hyp ⊢; linarith
       -- 4.3. D1
-      have s4_3 : G 0 = 1 := by have h := hD1.2.1; ring_nf at h ⊢; linarith
+      have s4_3 : G 0 = 1 := by have hyp := hD1.2.1; ring_nf at hyp ⊢; linarith
       -- 4.4. D1
-      have s4_4 : F 0 = 0 := by have h := hD1.1; ring_nf at h ⊢; linarith
+      have s4_4 : F 0 = 0 := by have hyp := hD1.1; ring_nf at hyp ⊢; linarith
       -- 4.5. calculation
       have s4_5 : F 1 = 1 := by
         calc F 1 = G 0 := s4_2

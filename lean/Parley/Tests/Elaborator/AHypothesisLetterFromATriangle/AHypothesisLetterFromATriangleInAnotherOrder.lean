@@ -34,6 +34,6 @@ namespace Parley.Tests.Elaborator.AHypothesisLetterFromATriangle.AHypothesisLett
 theorem a_hypothesis_letter_from_a_triangle_in_another_order (A : ℂ) (B : ℂ) (D : ℂ) (O : ℂ) (hH5 : LeanBridges.Geometry.Triangle A B D) (hH6 : Sbtw ℝ D O A) :
     LeanBridges.Geometry.Triangle B D O := by
   -- 1. mun:triangle-on-side P := B, Q := D, R := A, S := O, from H5, H6
-  exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := B) (Q := D) (R := A) (S := O) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_rot_231 A B D] at h; exact h) : LeanBridges.Geometry.Triangle B D A) hH6)
+  exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := B) (Q := D) (R := A) (S := O) (by (have hyp := hH5; rw [LeanBridges.Geometry.triangle_rot_231 A B D] at hyp; exact hyp) : LeanBridges.Geometry.Triangle B D A) hH6)
 
 end Parley.Tests.Elaborator.AHypothesisLetterFromATriangle.AHypothesisLetterFromATriangleInAnotherOrder

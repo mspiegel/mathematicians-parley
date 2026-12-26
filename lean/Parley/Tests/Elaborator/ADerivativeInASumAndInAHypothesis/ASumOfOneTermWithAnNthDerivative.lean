@@ -36,7 +36,7 @@ namespace Parley.Tests.Elaborator.ADerivativeInASumAndInAHypothesis.ASumOfOneTer
 theorem a_sum_of_one_term_with_an_nth_derivative (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ) (hH2 : Set.MapsTo f D (Set.univ : Set ℝ)) (c : ℝ) :
     (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c * (k : ℝ) : ℝ)) = (Parley.Items.Stdlib.Derivatives.nthDerivative f D (0 : ℤ)).1 c * 0 := by
   -- 1. mun:sum-single, from H4
-  have hI : (∑ b ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D b).1 c * (b : ℝ) : ℝ)) = (Parley.Items.Stdlib.Derivatives.nthDerivative f D (0 : ℤ)).1 c * 0 := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun k : ℤ => (Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c * (k : ℝ))) (a := (0 : ℤ)))); push_cast at h ⊢; exact h)
+  have hI : (∑ b ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D b).1 c * (b : ℝ) : ℝ)) = (Parley.Items.Stdlib.Derivatives.nthDerivative f D (0 : ℤ)).1 c * 0 := by (have hyp := ((Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun k : ℤ => (Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c * (k : ℝ))) (a := (0 : ℤ)))); push_cast at hyp ⊢; exact hyp)
   exact hI
 
 end Parley.Tests.Elaborator.ADerivativeInASumAndInAHypothesis.ASumOfOneTermWithAnNthDerivative

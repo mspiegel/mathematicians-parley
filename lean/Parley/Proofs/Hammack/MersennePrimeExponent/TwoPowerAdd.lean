@@ -45,15 +45,15 @@ lemma two_power_add (a : ℤ) (hH1 : 0 ≤ a) (b : ℤ) (hH2 : 0 ≤ b) :
       -- 1.1. arithmetic
       have s1_1 : (2 ^ 0 : ℤ) = 1 := by norm_num
       -- 1.2. substitute 2⁰ = 1 (line 1.1)
-      have s1_2 : (2 ^ a.toNat : ℤ) = 2 ^ a.toNat * 2 ^ 0 := by (have h := (congrArg (fun t : ℤ => 2 ^ a.toNat * t) s1_1).symm; push_cast [mul_one] at h ⊢; exact_mod_cast h)
-      exact by (have h := s1_2; simp only [add_zero, Int.reduceToNat] at h ⊢; exact_mod_cast h)
+      have s1_2 : (2 ^ a.toNat : ℤ) = 2 ^ a.toNat * 2 ^ 0 := by (have hyp := (congrArg (fun t : ℤ => 2 ^ a.toNat * t) s1_1).symm; push_cast [mul_one] at hyp ⊢; exact_mod_cast hyp)
+      exact by (have hyp := s1_2; simp only [add_zero, Int.reduceToNat] at hyp ⊢; exact_mod_cast hyp)
     | succ k hK hIH =>
       -- 1.3. algebra
       have s1_3 : a + (k + 1) = a + k + 1 := by ring1
       -- 1.4. mun:exponent-step a := 2, m := k
       have s1_4 : (2 ^ (k + 1).toNat : ℤ) = 2 ^ k.toNat * 2 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (2 : ℤ)) (m := k) hK)
       -- 1.5. calculation
-      calc (2 ^ (a + (k + 1)).toNat : ℤ) = 2 ^ (a + k + 1).toNat := by (have h := congrArg (fun t : ℤ => ((2 ^ t.toNat) : ℤ)) s1_3; push_cast at h ⊢; exact_mod_cast h)
+      calc (2 ^ (a + (k + 1)).toNat : ℤ) = 2 ^ (a + k + 1).toNat := by (have hyp := congrArg (fun t : ℤ => ((2 ^ t.toNat) : ℤ)) s1_3; push_cast at hyp ⊢; exact_mod_cast hyp)
         _ = 2 ^ (a + k).toNat * 2 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (2 : ℤ)) (m := a + k) (add_nonneg (hH1) (hK)))
         _ = 2 ^ a.toNat * 2 ^ k.toNat * 2 := congrArg (fun t : ℤ => t * 2) hIH
         _ = 2 ^ a.toNat * (2 ^ k.toNat * 2) := by ring1

@@ -75,7 +75,7 @@ theorem weighted_sum_is_a_binomial (n : ℤ) (hH1 : 0 < n) :
       -- 1.6. substitute 3 − 1 = 2 (arithmetic) into line 1.5
       have s1_6 : (LeanBridges.Counting.choose (j + 2) (3 : ℤ) : ℤ) + (LeanBridges.Counting.choose (j + 2) (2 : ℤ) : ℤ) = (LeanBridges.Counting.choose (j + 2 + 1) (3 : ℤ) : ℤ) := by
         have e_arith : (3 - 1 : ℤ) = 2 := by norm_num
-        (have h := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose (j + 2) (3 : ℤ) : ℤ) + (LeanBridges.Counting.choose (j + 2) t : ℤ) = (LeanBridges.Counting.choose (j + 2 + 1) (3 : ℤ) : ℤ))) e_arith s1_5; push_cast at h ⊢; exact_mod_cast h)
+        (have hyp := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose (j + 2) (3 : ℤ) : ℤ) + (LeanBridges.Counting.choose (j + 2) t : ℤ) = (LeanBridges.Counting.choose (j + 2 + 1) (3 : ℤ) : ℤ))) e_arith s1_5; push_cast at hyp ⊢; exact_mod_cast hyp)
       -- 1.7. substitute
       have s1_7 : (LeanBridges.Counting.choose (j + 2) (3 : ℤ) : ℤ) + (LeanBridges.Counting.choose (j + 2) (2 : ℤ) : ℤ) = (LeanBridges.Counting.choose (j + 1 + 2) (3 : ℤ) : ℤ) := by
         have c1 : j + 2 + 1 = j + 1 + 2 := by ring1

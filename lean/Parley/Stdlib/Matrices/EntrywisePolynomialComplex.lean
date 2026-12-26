@@ -194,10 +194,10 @@ theorem entrywise_polynomial_complex (n : ℤ) (hH1 : 0 < n) (d : ℤ) (hH2 : 0 
               have s1_9_14_4_2 : LeanBridges.Matrices.entry (F k) x y = LeanBridges.Matrices.entry (C k) x y := by
                 calc LeanBridges.Matrices.entry (F k) x y = LeanBridges.Matrices.entry (C k + w k • LeanBridges.Matrices.complexOf E) x y := by simp (disch := omega) only [hD4]
                   _ = LeanBridges.Matrices.entry (C k) x y + w k * ((LeanBridges.Matrices.entry E x y : ℝ) : ℂ) := by
-                      have hI : LeanBridges.Matrices.entry (C k + w k • LeanBridges.Matrices.complexOf E) x y = LeanBridges.Matrices.entry (C k) x y + w k * ((LeanBridges.Matrices.entry E x y : ℝ) : ℂ) := by (have h := ((Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum (n := n) hH1 (m := n) hH1 (c := w k) (X := C k) (Y := LeanBridges.Matrices.complexOf E) (i := x) hK8 (j := y) hK9)); simp only [LeanBridges.Matrices.entry_complexOf] at h; exact h)
+                      have hI : LeanBridges.Matrices.entry (C k + w k • LeanBridges.Matrices.complexOf E) x y = LeanBridges.Matrices.entry (C k) x y + w k * ((LeanBridges.Matrices.entry E x y : ℝ) : ℂ) := by (have hyp := ((Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum (n := n) hH1 (m := n) hH1 (c := w k) (X := C k) (Y := LeanBridges.Matrices.complexOf E) (i := x) hK8 (j := y) hK9)); simp only [LeanBridges.Matrices.entry_complexOf] at hyp; exact hyp)
                       exact hI
                   _ = LeanBridges.Matrices.entry (C k) x y + w k * 0 := by
-                      have e_w : ((LeanBridges.Matrices.entry E x y : ℝ) : ℂ) = 0 := by have h := congrArg (fun x : ℝ => (x : ℂ)) s1_9_14_2; push_cast at h ⊢; linear_combination h
+                      have e_w : ((LeanBridges.Matrices.entry E x y : ℝ) : ℂ) = 0 := by have hyp := congrArg (fun x : ℝ => (x : ℂ)) s1_9_14_2; push_cast at hyp ⊢; linear_combination hyp
                       exact congrArg (fun u : ℂ => LeanBridges.Matrices.entry (C k) x y + w k * u) e_w
                   _ = LeanBridges.Matrices.entry (C k) x y := by ring1
               -- 1.9.14.4.3. substitute F(k)(x, y) = C(k)(x, y) (line 1.9.14.4.2)
@@ -231,10 +231,10 @@ theorem entrywise_polynomial_complex (n : ℤ) (hH1 : 0 < n) (d : ℤ) (hH2 : 0 
             have r1170_3 : l + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_9_6
             calc LeanBridges.Matrices.entry (F k) (m + 1) (l + 1) = LeanBridges.Matrices.entry (C k + w k • LeanBridges.Matrices.complexOf E) (m + 1) (l + 1) := by simp (disch := omega) only [hD4]
               _ = LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + w k * ((LeanBridges.Matrices.entry E (m + 1) (l + 1) : ℝ) : ℂ) := by
-                  have hI : LeanBridges.Matrices.entry (C k + w k • LeanBridges.Matrices.complexOf E) (m + 1) (l + 1) = LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + w k * ((LeanBridges.Matrices.entry E (m + 1) (l + 1) : ℝ) : ℂ) := by (have h := ((Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum (n := n) hH1 (m := n) hH1 (c := w k) (X := C k) (Y := LeanBridges.Matrices.complexOf E) (i := m + 1) r1170_2 (j := l + 1) r1170_3)); simp only [LeanBridges.Matrices.entry_complexOf] at h; exact h)
+                  have hI : LeanBridges.Matrices.entry (C k + w k • LeanBridges.Matrices.complexOf E) (m + 1) (l + 1) = LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + w k * ((LeanBridges.Matrices.entry E (m + 1) (l + 1) : ℝ) : ℂ) := by (have hyp := ((Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum (n := n) hH1 (m := n) hH1 (c := w k) (X := C k) (Y := LeanBridges.Matrices.complexOf E) (i := m + 1) r1170_2 (j := l + 1) r1170_3)); simp only [LeanBridges.Matrices.entry_complexOf] at hyp; exact hyp)
                   exact hI
               _ = LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + w k * 1 := by
-                  have e_w : ((LeanBridges.Matrices.entry E (m + 1) (l + 1) : ℝ) : ℂ) = 1 := by have h := congrArg (fun x : ℝ => (x : ℂ)) s1_9_18; push_cast at h ⊢; linear_combination h
+                  have e_w : ((LeanBridges.Matrices.entry E (m + 1) (l + 1) : ℝ) : ℂ) = 1 := by have hyp := congrArg (fun x : ℝ => (x : ℂ)) s1_9_18; push_cast at hyp ⊢; linear_combination hyp
                   exact congrArg (fun t : ℂ => LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + w k * t) e_w
               _ = LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + (c k - LeanBridges.Matrices.entry (C k) (m + 1) (l + 1)) * 1 := congrArg (fun t : ℂ => LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + t * 1) s1_9_19_3
               _ = c k := by

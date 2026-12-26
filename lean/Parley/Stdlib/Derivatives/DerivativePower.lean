@@ -87,10 +87,10 @@ theorem derivative_power (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (h : �
           -- 8.1.1.1. instantiate x := x in A1, from K2
           have s8_1_1_1 : p x = x ^ (0 + 1) := by exact (hA1 x hK2)
           -- 8.1.1.2. calculation
-          have h := by
+          have hyp := by
             calc p x = x ^ (0 + 1) := s8_1_1_1
               _ = x ^ 1 := by norm_num
-          exact by simpa only [pow_one] using h
+          exact by simpa only [pow_one] using hyp
         -- 8.1.2. thm:derivative-identity h := p, from H1, H6, H7, 8.1.1
         have s8_1_2 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((p x - p c) / (x - c) - 1) < ε)) := by exact (Parley.Stdlib.Derivatives.DerivativeIdentity.derivative_identity (D := D) hH1 (h := p) (Set.mapsTo_univ _ _) (c := c) (r := r) hH6 hH7 s8_1_1)
         -- 8.1.3. substitute
@@ -163,7 +163,7 @@ theorem derivative_power (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (h : �
   have s12 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((h x - h c) / (x - c) - ((n : ℝ) - 1 + 1) * c ^ (n - 1).toNat) < ε)) := by exact_mod_cast (s8 (n - 1) s9 h (Set.mapsTo_univ _ _) s11)
   -- 13. substitute (n − 1) + 1 = n (line 10) into line 12
   have r1992_1 : 0 ≤ n - 1 := by exact s9
-  have e_w : (n : ℝ) - 1 + 1 = (n : ℝ) := by have h := congrArg (fun x : ℤ => (x : ℝ)) s10; push_cast at h; linear_combination h
+  have e_w : (n : ℝ) - 1 + 1 = (n : ℝ) := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s10; push_cast at hyp; linear_combination hyp
   exact Eq.subst (motive := (fun t : ℝ => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((h x - h c) / (x - c) - t * c ^ (n - 1).toNat) < ε)))) e_w s12
 
 end Parley.Stdlib.Derivatives.DerivativePower

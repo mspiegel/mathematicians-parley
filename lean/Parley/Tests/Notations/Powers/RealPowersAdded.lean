@@ -32,6 +32,6 @@ theorem real_powers_added (x : ℝ) (hH2 : x > 0) (a : ℝ) (b : ℝ) :
     x ^ (a + b) = x ^ a * x ^ b := by
   -- 1. mun:real-power-sum, from H2
   have r140_1 : x ≠ 0 := ne_of_gt (by linarith only [hH2])
-  (have h := (Parley.Items.Stdlib.Numbers.mun_real_power_sum (x := (x : ℂ)) (by exact_mod_cast r140_1) (a := (a : ℂ)) (b := (b : ℂ))); simp (disch := positivity) only [← Complex.ofReal_cpow, ← Complex.ofReal_mul, ← Complex.ofReal_add] at h; exact_mod_cast h)
+  (have hyp := (Parley.Items.Stdlib.Numbers.mun_real_power_sum (x := (x : ℂ)) (by exact_mod_cast r140_1) (a := (a : ℂ)) (b := (b : ℂ))); simp (disch := positivity) only [← Complex.ofReal_cpow, ← Complex.ofReal_mul, ← Complex.ofReal_add] at hyp; exact_mod_cast hyp)
 
 end Parley.Tests.Notations.Powers.RealPowersAdded

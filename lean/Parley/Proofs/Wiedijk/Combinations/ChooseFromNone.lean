@@ -42,7 +42,7 @@ namespace Parley.Proofs.Wiedijk.Combinations.ChooseFromNone
 lemma choose_from_none {α : Type*} [Nonempty α] (X : Set α) (j : ℤ) (hH3 : X.encard = ((0 : ℕ) : ℕ∞)) :
     ({S ∈ 𝒫 X | (S.ncard : ℤ) = j}.ncard : ℤ) = (LeanBridges.Counting.choose (0 : ℤ) j : ℤ) := by
   set F : Set (Set α) := {S ∈ 𝒫 X | (S.ncard : ℤ) = j} with hD1
-  have hD1_finite : F.Finite := by rw [hD1]; exact ((Set.finite_of_encard_eq_coe hH3).powerset).subset (fun _ h => h.1)
+  have hD1_finite : F.Finite := by rw [hD1]; exact ((Set.finite_of_encard_eq_coe hH3).powerset).subset (fun _ hyp => hyp.1)
   -- 1. mun:card-zero, from H3
   have s1 : X = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_zero (X := X) hH3)
   -- 2. axi:excluded-middle P := j = 0
@@ -80,7 +80,7 @@ lemma choose_from_none {α : Type*} [Nonempty α] (X : Set α) (j : ℤ) (hH3 : 
       calc (F.ncard : ℤ) = (({(∅ : Set α)} : Set (Set α)).ncard : ℤ) := congrArg (fun t : Set (Set α) => (t.ncard : ℤ)) s3_7
         _ = 1 := by exact (Parley.Items.Stdlib.Counting.mun_card_singleton (x := (∅ : Set α)))
         _ = (LeanBridges.Counting.choose (0 : ℤ) (0 : ℤ) : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_binomial_zero_index (n := (0 : ℤ)) (by norm_num)).symm
-        _ = (LeanBridges.Counting.choose (0 : ℤ) j : ℤ) := by (have h := congrArg (fun t : ℤ => (LeanBridges.Counting.choose (0 : ℤ) t : ℤ)) hC1.symm; push_cast at h ⊢; exact_mod_cast h)
+        _ = (LeanBridges.Counting.choose (0 : ℤ) j : ℤ) := by (have hyp := congrArg (fun t : ℤ => (LeanBridges.Counting.choose (0 : ℤ) t : ℤ)) hC1.symm; push_cast at hyp ⊢; exact_mod_cast hyp)
     · skip
       -- 3.9. proof
       have s3_9 : ∀ R ∈ 𝒫 X, (R.ncard : ℤ) ≠ j := by

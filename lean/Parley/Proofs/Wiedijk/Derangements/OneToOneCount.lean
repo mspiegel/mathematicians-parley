@@ -114,7 +114,7 @@ lemma one_to_one_count {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.Finite) 
   -- 9. membership
   -- 10. mun:product-reindex t := (z ∈ {1, …, n} ↦ z), g := r, from D2, 7, 8
   have s10 : (∏ z ∈ Finset.Icc (1 : ℤ) n, (z : ℤ)) = (∏ k ∈ Finset.Icc (0 : ℤ) (n - 1), (n - k : ℤ)) := by
-    have hI : (∏ a ∈ Finset.Icc (1 : ℤ) n, (a : ℤ)) = (∏ y ∈ Finset.Icc (0 : ℤ) (n - 1), (r y : ℤ)) := by (have h := ((Parley.Items.Stdlib.Sums.mun_product_reindex (t := (fun z : ℤ => z)) (Y := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (Z := (Set.Icc (1 : ℤ) n : Set ℤ)) (g := r) s8 s7)); simp only [LeanBridges.Sums.finprod_Icc] at h; exact h)
+    have hI : (∏ a ∈ Finset.Icc (1 : ℤ) n, (a : ℤ)) = (∏ y ∈ Finset.Icc (0 : ℤ) (n - 1), (r y : ℤ)) := by (have hyp := ((Parley.Items.Stdlib.Sums.mun_product_reindex (t := (fun z : ℤ => z)) (Y := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (Z := (Set.Icc (1 : ℤ) n : Set ℤ)) (g := r) s8 s7)); simp only [LeanBridges.Sums.finprod_Icc] at hyp; exact hyp)
     exact hI
   -- 11. thm:count-one-to-one X := A, Y := A, from D1, H2
   have r1055_1 : (A.ncard : ℤ) ≤ (A.ncard : ℤ) := by linarith only [hD1]

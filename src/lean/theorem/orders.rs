@@ -1,5 +1,6 @@
 //! Proof methods: chains, orders and instantiation.
 
+use crate::lean::names::HELD;
 use std::{cmp, iter, ptr};
 
 use super::super::doc::{
@@ -16,7 +17,7 @@ use crate::checker::record::{
 };
 use crate::citing::finite::FiniteSets;
 use crate::citing::{finite, forward_side, Implication};
-use crate::corpus::{DefineParts, RuleText};
+use crate::corpus::DefineParts;
 use crate::formula::node::ByShape;
 use crate::formula::symbol::Symbol;
 use crate::formula::{page, Sort};
@@ -609,7 +610,7 @@ impl<'a> Proof<'a> {
                     return Route::Built(doc::Proof::Term(turned));
                 }
             }
-            let mut with = vec![super::super::tactics::hyp("h")];
+            let mut with = vec![super::super::tactics::hyp(HELD)];
             for f in &part.uses {
                 match self.order_fact(f, w) {
                     Route::Built(t)
@@ -638,7 +639,7 @@ impl<'a> Proof<'a> {
             );
             return Route::Built(doc::Proof::Term(Printed::of(
                 TermKind::Lambda {
-                    letters: vec!["h".to_string()],
+                    letters: vec![HELD.to_string()],
                     body: Box::new(body),
                 },
                 LeanType::Prop,
@@ -1228,17 +1229,20 @@ impl<'a> Proof<'a> {
     /// each argument the record found its domain said for
     /// (`domains_read`): the define as `put_define` writes it out, and its
     /// equation there, `hD1 _ hH2 : V N = {S ∈ 𝒫 (Set.Icc 1 N) | N ∈ S}`.
-    /// Declined where the record found no domain for a header function the
-    /// step cites.
+    /// Not of one of `by_name`, which the item cited speaks of by its name
+    /// (`Instance::headers`). Declined where the record found no domain for
+    /// a header function the step cites.
     pub(super) fn header_functions_applied(
         &self,
         just: &Justification,
+        by_name: &[String],
     ) -> Route<Vec<HeaderApplied>> {
         let mut out = Vec::new();
         for label in just
             .refs
             .iter()
             .filter(|r| self.header_function_named(r).is_some())
+            .filter(|r| !by_name.contains(r))
         {
             let Some(hyp) = self.header_function_named(label) else {
                 continue;
@@ -1261,7 +1265,7 @@ impl<'a> Proof<'a> {
                 }
                 // At a sum's index, under the sum: each term the sum adds by
                 // the equation at its index, whose range the record found
-                // inside the domain, `Finset.sum_congr rfl (by intro k h;
+                // inside the domain, `Finset.sum_congr rfl (by intro k hyp;
                 // exact hD1 k (…))`, k's fact from its place in the range.
                 if let [AppliedDomain {
                     said: DomainSaid::SumRange { range },
@@ -1402,7 +1406,7 @@ impl<'a> Proof<'a> {
                         LeanType::Prop,
                     ),
                     proof: Box::new(doc::Proof::Term(untyped_lambda(
-                        &[k.as_str(), "h"],
+                        &[k.as_str(), HELD],
                         super::terms::hyp_applied(&hyp, given),
                     ))),
                 });
@@ -1437,7 +1441,7 @@ impl<'a> Proof<'a> {
         let put = t::simp_only(true, None, rules, Some(t::at_h(false)));
         let steps = read
             .into_iter()
-            .chain([put, t::exact_mod_cast(t::hyp("h"))])
+            .chain([put, t::exact_mod_cast(t::hyp(HELD))])
             .collect();
         haves.push(t::on_h(term, steps));
         Some(doc::Proof::Block(haves))
@@ -1454,14 +1458,12 @@ impl<'a> Proof<'a> {
         if def.params.is_empty() {
             return None;
         }
-        let RuleText::Term(body_text) = &def.body else {
-            return None;
-        };
+        let body_text = def.body.text();
         let body = self
             .rec
             .page
             .entries()
-            .find(|(key, _)| key.line == d.line && key.text == *body_text)
+            .find(|(key, _)| key.line == d.line && key.text == body_text)
             .map(|(_, node)| node)?;
         Some(CitedDefine {
             name: Node::name(Sort::none(), &def.name),
@@ -1484,14 +1486,12 @@ impl<'a> Proof<'a> {
         if def.params.len() != args.len() {
             return None;
         }
-        let RuleText::Term(body_text) = &def.body else {
-            return None;
-        };
+        let body_text = def.body.text();
         let body = self
             .rec
             .page
             .entries()
-            .find(|(key, _)| key.line == d.line && key.text == *body_text)
+            .find(|(key, _)| key.line == d.line && key.text == body_text)
             .map(|(_, node)| node)?;
         let application = self.rec.page.entries().find_map(|(_, node)| {
             node.walk().into_iter().find(|n| {
@@ -1763,7 +1763,7 @@ impl<'a> Proof<'a> {
         node: &Node,
         writer: &Writer,
     ) -> Route<doc::Proof> {
-        let headers = match self.header_functions_applied(just) {
+        let headers = match self.header_functions_applied(just, &[]) {
             Route::Built(h) => h,
             Route::Declined(d) => return Route::Declined(d),
         };
@@ -1789,14 +1789,14 @@ impl<'a> Proof<'a> {
             (!rules.is_empty()).then(|| t::call("rw", args))
         };
         let mut steps = vec![Tactic::Have {
-            name: "h".to_string(),
+            name: HELD.to_string(),
             says,
             proof: Box::new(proof),
         }];
-        let at_h = doc::Location::Hypothesis("h".to_string());
+        let at_h = doc::Location::Hypothesis(HELD.to_string());
         steps.extend(rewrites(&item, Some(at_h)));
         steps.extend(rewrites(node, None));
-        steps.push(Tactic::Exact(t::hyp("h")));
+        steps.push(Tactic::Exact(t::hyp(HELD)));
         Route::Built(doc::Proof::Block(steps))
     }
 
@@ -2505,7 +2505,7 @@ impl<'a> Proof<'a> {
             Some(_) => Vec::new(),
             None => vec![t::backwards(cast_ncard_eq(&self.shown_finite(set)?))],
         };
-        rules.push(t::forwards(t::hyp("h")));
+        rules.push(t::forwards(t::hyp(HELD)));
         // The line's count taken to ℕ, `S.ncard = j.toNat`, and the goal's
         // count rewritten by it alone: j may stand inside S as well,
         // `{1, …, m}` counted as m, which rewriting j would change.
@@ -2516,7 +2516,7 @@ impl<'a> Proof<'a> {
             super::super::doc::LeanType::Prop,
         );
         let at = TacticArg::At(vec![super::super::doc::Location::Hypothesis(
-            "h".to_string(),
+            HELD.to_string(),
         )]);
         Some(super::super::doc::Proof::By(t::on_h(
             &to_nat,
@@ -2897,7 +2897,7 @@ fn numerals_worked(p: &Printed) -> Printed {
 
 /// A sum of a function the header lets, `hyp` its equation, said term by
 /// term by that equation at the sum's index `index`: `Finset.sum_congr (f :=
-/// q) rfl (by intro k h; exact hD1 k (by simp only [Finset.mem_Icc] at h ⊢;
+/// q) rfl (by intro k hyp; exact hD1 k (by simp only [Finset.mem_Icc] at hyp ⊢;
 /// omega))`, the index's fact read off its place in the range. It names the
 /// function, so that of several sums a rewrite finds one still of it.
 fn sum_term_by_term(hyp: &str, function: &str, index: &str) -> Printed {
@@ -2912,7 +2912,7 @@ fn sum_term_by_term(hyp: &str, function: &str, index: &str) -> Printed {
         t::call("omega", vec![]),
     ])));
     let term = t::by_term(doc::Proof::By(Tactic::Seq(vec![
-        Tactic::Intro(vec![k.clone(), "h".to_string()]),
+        Tactic::Intro(vec![k.clone(), HELD.to_string()]),
         Tactic::Exact(super::terms::hyp_applied(hyp, vec![t::hyp(&k), in_domain])),
     ])));
     let rfl = Printed::constant(

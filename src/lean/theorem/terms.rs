@@ -1,5 +1,6 @@
 //! Terms, orders and rational casts of Lean statements.
 
+use crate::lean::names::HELD;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::super::congruence::Congruences;
@@ -446,7 +447,7 @@ pub(super) fn turned_under(
     says: &Printed,
     letter: Option<&str>,
 ) -> Printed {
-    // `fun a h => body`, the letters' types left to Lean.
+    // `fun a hyp => body`, the letters' types left to Lean.
     let fun = |letters: Vec<String>, body: Printed| Printed {
         kind: TermKind::Lambda {
             letters,
@@ -1132,7 +1133,7 @@ pub(super) fn rewritten_both_to(
                     t::at_h(goal_too),
                 ],
             ),
-            super::super::doc::Tactic::Exact(t::hyp("h")),
+            super::super::doc::Tactic::Exact(t::hyp(HELD)),
         ],
     )));
     Printed {
@@ -1610,14 +1611,14 @@ pub(super) fn rat_lifted(proof: Printed, says: &Printed) -> Option<Printed> {
         proof,
     );
     let both = super::super::doc::TacticArg::At(vec![
-        super::super::doc::Location::Hypothesis("h".to_string()),
+        super::super::doc::Location::Hypothesis(HELD.to_string()),
         super::super::doc::Location::Goal,
     ]);
     Some(t::by_term(super::super::doc::Proof::By(Tactic::Seq(vec![
         t::name_h(&up),
         t::simp_only(false, None, rat_cast_lemmas(says), Some(t::at_h(false))),
         t::push_cast(Some(both)),
-        Tactic::Exact(t::hyp("h")),
+        Tactic::Exact(t::hyp(HELD)),
     ]))))
 }
 
@@ -1767,11 +1768,11 @@ pub(super) fn rat_to_real(
     }
     let steps = vec![
         Tactic::Name {
-            name: "h".to_string(),
+            name: HELD.to_string(),
             term: cast,
         },
         t::simp_only(false, None, lemmas, Some(t::at_h(false))),
-        Tactic::Exact(t::hyp("h")),
+        Tactic::Exact(t::hyp(HELD)),
     ];
     Some(t::bracket(shown(wide, doc::Proof::By(Tactic::Seq(steps)))))
 }
@@ -1790,7 +1791,7 @@ pub(super) fn real_to_rat(
     let lemmas = rat_cast_lemmas(&wide);
     let pushed = doc::Proof::By(Tactic::Seq(vec![
         t::simp_only(false, None, lemmas, None),
-        Tactic::Exact(t::hyp("h")),
+        Tactic::Exact(t::hyp(HELD)),
     ]));
     let back = Printed::of(
         TermKind::App {
@@ -1804,7 +1805,7 @@ pub(super) fn real_to_rat(
     );
     Some(doc::Proof::Block(vec![
         Tactic::Have {
-            name: "h".to_string(),
+            name: HELD.to_string(),
             says: wide,
             proof: Box::new(proof),
         },
@@ -2079,6 +2080,48 @@ pub(super) fn lambda(
         },
     );
     super::super::tactics::bracket(fun)
+}
+
+/// `fun z : ℤ × ℤ => q * z.1 - p * z.2`: a function on pairs, of its value in
+/// the letters of a pair's two coordinates. Each is written as the coordinate
+/// of the one argument, whose letter is apart from those the value names.
+pub(super) fn lambda_on_pairs(
+    letters: &[String],
+    ty: LeanType,
+    value: &Printed,
+) -> Printed {
+    let mut used: BTreeSet<String> = value
+        .walk()
+        .iter()
+        .filter_map(|t| match &t.kind {
+            TermKind::Letter(l) => Some(l.clone()),
+            _ => None,
+        })
+        .collect();
+    let point = match used.contains("z") {
+        true => super::super::doc::term::fresh_letter("z", &mut used),
+        false => "z".to_string(),
+    };
+    let sides = match &ty {
+        LeanType::Prod(first, second) => vec![Some(&**first), Some(&**second)],
+        _ => vec![None, None],
+    };
+    let coordinates = letters
+        .iter()
+        .zip(["1", "2"])
+        .zip(sides)
+        .map(|((letter, field), side)| {
+            let coordinate = Printed {
+                kind: TermKind::Field {
+                    inner: Box::new(Printed::letter(point.clone(), ty.clone())),
+                    field: field.to_string(),
+                },
+                ty: side.cloned(),
+            };
+            (letter.clone(), coordinate)
+        })
+        .collect();
+    lambda(&point, ty, value.substituted(&coordinates))
 }
 
 /// `(fun x : A => ((f (x : B) : C) : D))`: a function of numbers taken at

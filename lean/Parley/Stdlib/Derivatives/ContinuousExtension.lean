@@ -100,7 +100,7 @@ theorem continuous_extension (U : Set ℝ) (hH1 : U ⊆ (Set.univ : Set ℝ)) (h
             exact Eq.trans_lt s3_3_2_4_3_2 hK3
           · skip
             -- 3.3.2.4.3.4. algebra, from C3, 3.3.2.4.1
-            have s3_3_2_4_3_4 : x - c ≠ 0 := by intro h; exact hC3 (by linear_combination h)
+            have s3_3_2_4_3_4 : x - c ≠ 0 := by intro hyp; exact hC3 (by linear_combination hyp)
             -- 3.3.2.4.3.5. mun:abs-positive x := x − c, from 3.3.2.4.1, 3.3.2.4.3.4
             have s3_3_2_4_3_5 : 0 < abs (x - c) := by
               have hI : abs (x - c) > 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (x : ℂ) - (c : ℂ)))).mp (by exact_mod_cast s3_3_2_4_3_4))

@@ -26,7 +26,7 @@ namespace Parley.Tests.Stdlib.Sets.ProductSetMembers
 theorem product_set_members (z : ℤ × ℤ) (hH1 : z ∈ (Set.univ : Set ℤ) ×ˢ (Set.univ : Set ℤ)) :
     (∃ x : ℤ, ∃ y : ℤ, z = (x, y)) := by
   -- 1. thm:sets-product-set-members, from H1
-  have hI : ∃ x : ℤ, ∃ y : ℤ, z = (x, y) := by (have h := (((Parley.Items.Stdlib.Sets.thm_product_set_members (X := (Set.univ : Set ℤ)) (Y := (Set.univ : Set ℤ)) (z := z))).mp hH1); simp only [Set.mem_univ, true_and] at h; exact h)
+  have hI : ∃ x : ℤ, ∃ y : ℤ, z = (x, y) := by (have hyp := (((Parley.Items.Stdlib.Sets.thm_product_set_members (X := (Set.univ : Set ℤ)) (Y := (Set.univ : Set ℤ)) (z := z))).mp hH1); simp only [Set.mem_univ, true_and] at hyp; exact hyp)
   exact hI
 
 end Parley.Tests.Stdlib.Sets.ProductSetMembers

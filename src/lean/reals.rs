@@ -26,6 +26,7 @@
 //! `linear_combination` is given (`Real.sq_sqrt`), as `metamath::real`'s
 //! `identity` finds them.
 
+use crate::lean::names::HELD;
 use std::collections::BTreeSet;
 
 use indexmap::IndexMap;
@@ -1025,7 +1026,7 @@ impl<'a> Work<'a> {
             let mut terms = vec![Printed::infix(
                 Op::TIMES,
                 t::bracket(c_said),
-                t::hyp("h"),
+                t::hyp(HELD),
                 real(),
             )];
             match self.combination(
@@ -1038,7 +1039,7 @@ impl<'a> Work<'a> {
             let zero = eq(typed(rational(&norm)), whole(0, Num::Real));
             let reached = show(zero, closing(terms));
             return Route::Built(vec![
-                Tactic::Intro(vec!["h".to_string()]),
+                Tactic::Intro(vec![HELD.to_string()]),
                 Tactic::Have {
                     name: "h0".to_string(),
                     says: eq(typed(rational(&norm)), whole(0, Num::Real)),
@@ -1075,7 +1076,7 @@ impl<'a> Work<'a> {
         }
         let logs_poly = self.real_poly(&logs);
         let mut terms = vec![
-            self.multiple(&field::constant(n.clone()), t::hyp("h")),
+            self.multiple(&field::constant(n.clone()), t::hyp(HELD)),
             t::hyp(&hl),
         ];
         match self.combination(
@@ -1091,7 +1092,7 @@ impl<'a> Work<'a> {
             show_by_norm_num(unequal(typed(rational(&r.ratio)), whole(1, Num::Real)));
         let is_zero = t::bracket(t::by_term(Proof::By(closing(terms))));
         Route::Built(vec![
-            Tactic::Intro(vec!["h".to_string()]),
+            Tactic::Intro(vec![HELD.to_string()]),
             Tactic::Exact(lemma(
                 "Real.log_ne_zero_of_pos_of_ne_one",
                 vec![positive, not_one, is_zero],
@@ -1168,10 +1169,10 @@ impl<'a> Work<'a> {
         if bounded {
             pattern.push(name("hm"));
         }
-        pattern.push(name("h"));
+        pattern.push(name(HELD));
         let m_said =
             Printed::cast(Printed::letter("m", LeanType::Num(Num::Int)), real());
-        let mut all = vec![t::hyp("h")];
+        let mut all = vec![t::hyp(HELD)];
         all.extend(terms);
         let at_h1 = || {
             super::doc::TacticArg::At(vec![super::doc::Location::Hypothesis(

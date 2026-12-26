@@ -55,9 +55,9 @@ theorem cubed_mobius_one_to_one (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.univ
       have hI : t ≠ 1 := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.univ : Set ℝ)) (a := (1 : ℝ)) (u := t))).mp hK2).2)
       exact hI
     -- 3. algebra, from 1
-    have s3 : s - 1 ≠ 0 := by intro h; exact s1 (by linear_combination h)
+    have s3 : s - 1 ≠ 0 := by intro hyp; exact s1 (by linear_combination hyp)
     -- 4. algebra, from 2
-    have s4 : t - 1 ≠ 0 := by intro h; exact s2 (by linear_combination h)
+    have s4 : t - 1 ≠ 0 := by intro hyp; exact s2 (by linear_combination hyp)
     -- 5. calculation
     have r90_1 : s - 1 ≠ 0 := by exact s3
     have r90_2 : t - 1 ≠ 0 := by exact s4

@@ -58,7 +58,7 @@ theorem angle_angle_similar (P : ℂ) (Q : ℂ) (R : ℂ) (P' : ℂ) (Q' : ℂ) 
   -- 3. obtain X: mun:ray-point A := P, B := Q, C := R, r := |P′Q′|, from H7, 1
   obtain ⟨X, s3a, ⟨⟨s3b, s3c⟩, s3d⟩⟩ := (Parley.Stdlib.Geometry.RayPoint.ray_point (A := P) (B := Q) (C := R) (r := dist P' Q') hH7 s1)
   -- 4. obtain Y: mun:ray-point A := P, B := R, C := Q, r := |P′R′|, from H7, 2
-  obtain ⟨Y, s4a, ⟨⟨s4b, s4c⟩, s4d⟩⟩ := (Parley.Stdlib.Geometry.RayPoint.ray_point (A := P) (B := R) (C := Q) (r := dist P' R') (by (have h := hH7; rw [LeanBridges.Geometry.triangle_swap_23 P Q R] at h; exact h) : LeanBridges.Geometry.Triangle P R Q) s2)
+  obtain ⟨Y, s4a, ⟨⟨s4b, s4c⟩, s4d⟩⟩ := (Parley.Stdlib.Geometry.RayPoint.ray_point (A := P) (B := R) (C := Q) (r := dist P' R') (by (have hyp := hH7; rw [LeanBridges.Geometry.triangle_swap_23 P Q R] at hyp; exact hyp) : LeanBridges.Geometry.Triangle P R Q) s2)
   -- 5. mun:same-side-off-line A := P, B := R, P := X, from 3
   have s5 : ¬ Collinear ℝ {P, R, X} := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_2 (A := P) (B := R) (P := X) (Q := Q) s3c)
   -- 6. mun:off-line-apart A := P, B := R, P := X, from H7, 5
@@ -93,15 +93,15 @@ theorem angle_angle_similar (P : ℂ) (Q : ℂ) (R : ℂ) (P' : ℂ) (Q' : ℂ) 
   -- 16. restate 4
   have s16 : dist P Y = dist P' R' := by exact s4d
   -- 17. restate 15
-  have s17 : dist Q' P' = dist X P := by exact (by (have h := s15.symm; rw [dist_comm P' Q', dist_comm P X] at h; exact h) : dist Q' P' = dist X P)
+  have s17 : dist Q' P' = dist X P := by exact (by (have hyp := s15.symm; rw [dist_comm P' Q', dist_comm P X] at hyp; exact hyp) : dist Q' P' = dist X P)
   -- 18. restate 16
   have s18 : dist P' R' = dist P Y := by exact s16.symm
   -- 19. axi:side-angle-side P := Q′, Q := P′, R := R′, P′ := X, Q′ := P, R′ := Y, from H8, 13, 14, 17, 18
-  have s19 : dist Q' P' = dist X P ∧ dist P' R' = dist P Y ∧ dist R' Q' = dist Y X ∧ EuclideanGeometry.angle Q' P' R' = EuclideanGeometry.angle X P Y ∧ EuclideanGeometry.angle P' R' Q' = EuclideanGeometry.angle P Y X ∧ EuclideanGeometry.angle R' Q' P' = EuclideanGeometry.angle Y X P := by exact (Parley.Items.Stdlib.Geometry.axi_side_angle_side (P := Q') (P' := X) (Q := P') (Q' := P) (R := R') (R' := Y) (by (have h := hH8; rw [LeanBridges.Geometry.triangle_swap_12 P' Q' R'] at h; exact h) : LeanBridges.Geometry.Triangle Q' P' R') s13 s17 s14 s18)
+  have s19 : dist Q' P' = dist X P ∧ dist P' R' = dist P Y ∧ dist R' Q' = dist Y X ∧ EuclideanGeometry.angle Q' P' R' = EuclideanGeometry.angle X P Y ∧ EuclideanGeometry.angle P' R' Q' = EuclideanGeometry.angle P Y X ∧ EuclideanGeometry.angle R' Q' P' = EuclideanGeometry.angle Y X P := by exact (Parley.Items.Stdlib.Geometry.axi_side_angle_side (P := Q') (P' := X) (Q := P') (Q' := P) (R := R') (R' := Y) (by (have hyp := hH8; rw [LeanBridges.Geometry.triangle_swap_12 P' Q' R'] at hyp; exact hyp) : LeanBridges.Geometry.Triangle Q' P' R') s13 s17 s14 s18)
   -- 20. calculation
   have s20 : EuclideanGeometry.angle P X Y = EuclideanGeometry.angle P Q R := by
     calc EuclideanGeometry.angle P X Y = EuclideanGeometry.angle Y X P := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := P) (Q := X) (R := Y) (Ne.symm s13.1) (Ne.symm s13.2.2.1) s13.2.1)
-      _ = EuclideanGeometry.angle R' Q' P' := by exact (((Parley.Items.Stdlib.Geometry.def_congruent (P := Q') (P' := X) (Q := P') (Q' := P) (R := R') (R' := Y) (by (have h := hH8; rw [LeanBridges.Geometry.triangle_swap_12 P' Q' R'] at h; exact h) : LeanBridges.Geometry.Triangle Q' P' R') s13)).mp s19).2.symm
+      _ = EuclideanGeometry.angle R' Q' P' := by exact (((Parley.Items.Stdlib.Geometry.def_congruent (P := Q') (P' := X) (Q := P') (Q' := P) (R := R') (R' := Y) (by (have hyp := hH8; rw [LeanBridges.Geometry.triangle_swap_12 P' Q' R'] at hyp; exact hyp) : LeanBridges.Geometry.Triangle Q' P' R') s13)).mp s19).2.symm
       _ = EuclideanGeometry.angle P' Q' R' := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := R') (Q := Q') (R := P') (Ne.symm hH8.2.1) hH8.1 (Ne.symm hH8.2.2.1))
       _ = EuclideanGeometry.angle P Q R := hH10.symm
   -- 21. mun:on-line-cases P := X, Q := P, R := Q, from H7, 3
@@ -134,9 +134,9 @@ theorem angle_angle_similar (P : ℂ) (Q : ℂ) (R : ℂ) (P' : ℂ) (Q' : ℂ) 
     -- 22.8. mun:same-side-of-line A := P, B := Q, C := Q, D := P, P := Y, Q := R, from H7, 4, 7
     have s22_8 : 0 < Complex.im ((Y - Q) / (P - Q)) * Complex.im ((R - Q) / (P - Q)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_of_line (A := P) (B := Q) (C := Q) (D := P) (P := Y) (Q := R) hH7.1 (Ne.symm hH7.1) s7b s7a s4c)
     -- 22.9. mun:same-side-same A := Q, B := P, P := R, Q := Y, from 22.8
-    have s22_9 : 0 < Complex.im ((R - Q) / (P - Q)) * Complex.im ((R - Q) / (P - Q)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_same (A := Q) (B := P) (P := R) (Q := Y) (R := R) (by (have h := s22_8; rw [mul_comm (Complex.im ((Y - Q) / (P - Q))) (Complex.im ((R - Q) / (P - Q)))] at h; exact h) : 0 < Complex.im ((R - Q) / (P - Q)) * Complex.im ((Y - Q) / (P - Q))) s22_8)
+    have s22_9 : 0 < Complex.im ((R - Q) / (P - Q)) * Complex.im ((R - Q) / (P - Q)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_same (A := Q) (B := P) (P := R) (Q := Y) (R := R) (by (have hyp := s22_8; rw [mul_comm (Complex.im ((Y - Q) / (P - Q))) (Complex.im ((R - Q) / (P - Q)))] at hyp; exact hyp) : 0 < Complex.im ((R - Q) / (P - Q)) * Complex.im ((Y - Q) / (P - Q))) s22_8)
     -- 22.10. axi:angle-construction-unique A := Q, B := P, C := R, D := R, E := Y, from H7, 22.7, 22.8, 22.9
-    have s22_10 : Y ∈ LeanBridges.Geometry.ray Q R := by exact (Parley.Items.Stdlib.Geometry.axi_angle_construction_unique (E := Y) (A := Q) (B := P) (C := R) (D := R) (by (have h := hH7; rw [LeanBridges.Geometry.triangle_swap_12 P Q R] at h; exact h) : LeanBridges.Geometry.Triangle Q P R) s22_9 s22_8 s22_7.symm)
+    have s22_10 : Y ∈ LeanBridges.Geometry.ray Q R := by exact (Parley.Items.Stdlib.Geometry.axi_angle_construction_unique (E := Y) (A := Q) (B := P) (C := R) (D := R) (by (have hyp := hH7; rw [LeanBridges.Geometry.triangle_swap_12 P Q R] at hyp; exact hyp) : LeanBridges.Geometry.Triangle Q P R) s22_9 s22_8 s22_7.symm)
     -- 22.11. mun:ray-on-line P := Y, A := Q, B := R, from H7, 22.10
     have s22_11 : Collinear ℝ {Q, R, Y} := by exact (Parley.Items.Stdlib.Geometry.mun_ray_on_line (P := Y) (A := Q) (B := R) hH7.2.1 s22_10)
     -- 22.12. contradiction
@@ -173,7 +173,7 @@ theorem angle_angle_similar (P : ℂ) (Q : ℂ) (R : ℂ) (P' : ℂ) (Q' : ℂ) 
     exact Eq.trans s22_15 s22_16.symm
   · skip
     -- 22.18. mun:same-side-of-line A := P, B := Q, C := P, D := X, P := R, Q := Y, from H7, 3, 4, 6, 7
-    have s22_18 : 0 < Complex.im ((R - P) / (X - P)) * Complex.im ((Y - P) / (X - P)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_of_line (A := P) (B := Q) (C := P) (D := X) (P := R) (Q := Y) hH7.1 (Ne.symm s6a) s7a s3b (by (have h := s4c; rw [mul_comm (Complex.im ((Y - P) / (Q - P))) (Complex.im ((R - P) / (Q - P)))] at h; exact h) : 0 < Complex.im ((R - P) / (Q - P)) * Complex.im ((Y - P) / (Q - P))))
+    have s22_18 : 0 < Complex.im ((R - P) / (X - P)) * Complex.im ((Y - P) / (X - P)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_of_line (A := P) (B := Q) (C := P) (D := X) (P := R) (Q := Y) hH7.1 (Ne.symm s6a) s7a s3b (by (have hyp := s4c; rw [mul_comm (Complex.im ((Y - P) / (Q - P))) (Complex.im ((R - P) / (Q - P)))] at hyp; exact hyp) : 0 < Complex.im ((R - P) / (Q - P)) * Complex.im ((Y - P) / (Q - P))))
     -- 22.19. calculation
     have s22_19 : EuclideanGeometry.angle P Q R = EuclideanGeometry.angle P X Y := s20.symm
     -- 22.20. thm:corresponding-angles-converse X := Q, Q := X, Y := R, R := Y, from C4, H7, 22.18, 22.19
@@ -189,9 +189,9 @@ theorem angle_angle_similar (P : ℂ) (Q : ℂ) (R : ℂ) (P' : ℂ) (Q' : ℂ) 
     -- 22.25. restate 22.18
     have s22_25 : 0 < Complex.im ((R - P) / (X - P)) * Complex.im ((Y - P) / (X - P)) := by exact s22_18
     -- 22.26. thm:parallel-between Q := X, R := Y, X := Q, Y := R, from C4, 13, 22.20, 22.24, 22.25
-    have s22_26 : Sbtw ℝ P R Y := by exact (Parley.Stdlib.Geometry.ParallelBetween.parallel_between (P := P) (Q := X) (R := Y) (X := Q) (Y := R) (by (have h := s13; rw [LeanBridges.Geometry.triangle_swap_12 X P Y] at h; exact h) : LeanBridges.Geometry.Triangle P X Y) hC4 s22_24 s22_25 s22_20)
+    have s22_26 : Sbtw ℝ P R Y := by exact (Parley.Stdlib.Geometry.ParallelBetween.parallel_between (P := P) (Q := X) (R := Y) (X := Q) (Y := R) (by (have hyp := s13; rw [LeanBridges.Geometry.triangle_swap_12 X P Y] at hyp; exact hyp) : LeanBridges.Geometry.Triangle P X Y) hC4 s22_24 s22_25 s22_20)
     -- 22.27. thm:proportional-segments Q := X, R := Y, X := Q, Y := R, from C4, 13, 22.20, 22.26
-    have s22_27 : dist P Q * dist P Y = dist P R * dist P X := by exact (Parley.Stdlib.Geometry.ProportionalSegments.proportional_segments (P := P) (Q := X) (R := Y) (X := Q) (Y := R) (by (have h := s13; rw [LeanBridges.Geometry.triangle_swap_12 X P Y] at h; exact h) : LeanBridges.Geometry.Triangle P X Y) hC4 s22_26 s22_20)
+    have s22_27 : dist P Q * dist P Y = dist P R * dist P X := by exact (Parley.Stdlib.Geometry.ProportionalSegments.proportional_segments (P := P) (Q := X) (R := Y) (X := Q) (Y := R) (by (have hyp := s13; rw [LeanBridges.Geometry.triangle_swap_12 X P Y] at hyp; exact hyp) : LeanBridges.Geometry.Triangle P X Y) hC4 s22_26 s22_20)
     -- 22.28. substitute
     have s22_28 : dist P Q * dist P' R' = dist P R * dist P' Q' := by
       have c1 : dist P Y = dist P' R' := congrArg (fun t : ℝ => t) s16

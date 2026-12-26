@@ -54,7 +54,7 @@ theorem sqrt_of_odd_power_of_three (k : ℤ) (hH1 : 0 < k) (hH2 : True ∧ ¬ (2
   have s4 : 0 ≤ m := by linarith only [s3]
   -- 5. mun:nat0-as-int n := m, from 4
   have s5 : 0 ≤ m := by
-    have hI : 0 ≤ m := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := m))).mpr ⟨⟨_, rfl⟩, s4⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
+    have hI : 0 ≤ m := by (have hyp := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := m))).mpr ⟨⟨_, rfl⟩, s4⟩); simp only [Int.cast_id, exists_eq_right] at hyp; exact hyp)
     exact hI
   -- 6. mun:power-nat a := 3, from 5
   have s6 : (0 : ℤ) < 3 ^ m.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_nat (a := (3 : ℤ)) (by norm_num) (m := m) s5)
@@ -67,7 +67,7 @@ theorem sqrt_of_odd_power_of_three (k : ℤ) (hH1 : 0 < k) (hH2 : True ∧ ¬ (2
   -- 10. calculation
   have r52_1 : 0 ≤ m + m := add_nonneg (s5) (s5)
   have s10 : (3 ^ k.toNat : ℤ) = 3 ^ m.toNat * 3 ^ m.toNat * 3 := by
-    calc (3 ^ k.toNat : ℤ) = 3 ^ (m + m + 1).toNat := by (have h := congrArg (fun t : ℤ => ((3 ^ t.toNat) : ℤ)) s8; push_cast at h ⊢; exact_mod_cast h)
+    calc (3 ^ k.toNat : ℤ) = 3 ^ (m + m + 1).toNat := by (have hyp := congrArg (fun t : ℤ => ((3 ^ t.toNat) : ℤ)) s8; push_cast at hyp ⊢; exact_mod_cast hyp)
       _ = 3 ^ (m + m).toNat * 3 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (3 : ℤ)) (m := m + m) r52_1)
       _ = 3 ^ m.toNat * 3 ^ m.toNat * 3 := congrArg (fun t : ℤ => t * 3) s9
   -- 11. def:sqrt x := 3

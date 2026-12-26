@@ -92,7 +92,7 @@ lemma odd_vertices {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E :
   -- 4. def:subset, from 3
   have s4 : {x ∈ V | True ∧ ¬ (2 : ℤ) ∣ ({a ∈ E | x ∈ G a}.ncard : ℤ)} ⊆ ({v (0 : ℤ), v n} : Set α) := ((Parley.Items.Stdlib.Sets.def_subset (X := {x ∈ V | True ∧ ¬ (2 : ℤ) ∣ ({a ∈ E | x ∈ G a}.ncard : ℤ)}) (Y := ({v (0 : ℤ), v n} : Set α)))).mpr s3
   -- 5. mun:card-subset, from 4
-  have s5 : ({x ∈ V | True ∧ ¬ (2 : ℤ) ∣ ({a ∈ E | x ∈ G a}.ncard : ℤ)}.ncard : ℤ) ≤ (({v (0 : ℤ), v n} : Set α).ncard : ℤ) := by (have h := (Parley.Items.Stdlib.Counting.mun_card_subset (A := {x ∈ V | True ∧ ¬ (2 : ℤ) ∣ ({a ∈ E | x ∈ G a}.ncard : ℤ)}) (B := ({v (0 : ℤ), v n} : Set α)) s4); simp only [← Set.Finite.cast_ncard_eq (((Set.toFinite _).subset s4 : ({x ∈ V | True ∧ ¬ (2 : ℤ) ∣ ({a ∈ E | x ∈ G a}.ncard : ℤ)} : Set α).Finite)), ← Set.Finite.cast_ncard_eq ((Set.toFinite _ : (({v (0 : ℤ), v n} : Set α) : Set α).Finite))] at h ⊢; exact_mod_cast h)
+  have s5 : ({x ∈ V | True ∧ ¬ (2 : ℤ) ∣ ({a ∈ E | x ∈ G a}.ncard : ℤ)}.ncard : ℤ) ≤ (({v (0 : ℤ), v n} : Set α).ncard : ℤ) := by (have hyp := (Parley.Items.Stdlib.Counting.mun_card_subset (A := {x ∈ V | True ∧ ¬ (2 : ℤ) ∣ ({a ∈ E | x ∈ G a}.ncard : ℤ)}) (B := ({v (0 : ℤ), v n} : Set α)) s4); simp only [← Set.Finite.cast_ncard_eq (((Set.toFinite _).subset s4 : ({x ∈ V | True ∧ ¬ (2 : ℤ) ∣ ({a ∈ E | x ∈ G a}.ncard : ℤ)} : Set α).Finite)), ← Set.Finite.cast_ncard_eq ((Set.toFinite _ : (({v (0 : ℤ), v n} : Set α) : Set α).Finite))] at hyp ⊢; exact_mod_cast hyp)
   -- 6. mun:card-pair u := v(0), w := v(n)
   have s6 : (({v (0 : ℤ), v n} : Set α).ncard : ℤ) ≤ 2 := by exact (Parley.Items.Stdlib.Counting.mun_card_pair (u := v (0 : ℤ)) (w := v n))
   -- 7. mun:pair-finite
@@ -103,6 +103,6 @@ lemma odd_vertices {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E :
   have r332_1 : 0 ≤ ({x ∈ V | True ∧ ¬ (2 : ℤ) ∣ ({a ∈ E | x ∈ G a}.ncard : ℤ)}.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := {x ∈ V | True ∧ ¬ (2 : ℤ) ∣ ({a ∈ E | x ∈ G a}.ncard : ℤ)}) s8)
   have r332_2 : 0 ≤ (({v (0 : ℤ), v n} : Set α).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := ({v (0 : ℤ), v n} : Set α)) s7)
   have s9 : ({x ∈ V | True ∧ ¬ (2 : ℤ) ∣ ({a ∈ E | x ∈ G a}.ncard : ℤ)}.ncard : ℤ) ≤ 2 := by exact le_trans s5 s6
-  show {x ∈ V | ∃ m : ℕ, {a ∈ E | x ∈ G a}.encard = (m : ℕ∞) ∧ (True ∧ ¬ (2 : ℤ) ∣ (m : ℤ))}.encard ≤ ((2 : ℕ) : ℕ∞); simp (disch := exact Set.Finite.subset (LeanBridges.Sets.finite_of_covered_by_range _ _ _ s2c) (Set.sep_subset _ _)) only [LeanBridges.Counting.some_count_iff]; ((have h := s9; simp only [← Set.Finite.cast_ncard_eq ((s8 : ({x ∈ V | True ∧ ¬ (2 : ℤ) ∣ ({a ∈ E | x ∈ G a}.ncard : ℤ)} : Set α).Finite))] at h ⊢; exact_mod_cast h))
+  show {x ∈ V | ∃ m : ℕ, {a ∈ E | x ∈ G a}.encard = (m : ℕ∞) ∧ (True ∧ ¬ (2 : ℤ) ∣ (m : ℤ))}.encard ≤ ((2 : ℕ) : ℕ∞); simp (disch := exact Set.Finite.subset (LeanBridges.Sets.finite_of_covered_by_range _ _ _ s2c) (Set.sep_subset _ _)) only [LeanBridges.Counting.some_count_iff]; ((have hyp := s9; simp only [← Set.Finite.cast_ncard_eq ((s8 : ({x ∈ V | True ∧ ¬ (2 : ℤ) ∣ ({a ∈ E | x ∈ G a}.ncard : ℤ)} : Set α).Finite))] at hyp ⊢; exact_mod_cast hyp))
 
 end Parley.Proofs.Wiedijk.Konigsberg.OddVertices

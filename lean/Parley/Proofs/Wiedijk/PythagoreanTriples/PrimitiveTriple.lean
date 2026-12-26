@@ -71,7 +71,7 @@ lemma primitive_triple (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ)
     -- 6.5. thm:divides-gcd d := 2, from 5, 6.4
     have s6_5 : (2 : ℤ) ∣ (Int.gcd a b : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.thm_divides_gcd (d := (2 : ℤ)) (a := a) (b := b) s5 s6_4)
     -- 6.6. substitute gcd(a, b) = 1 (H5) into line 6.5
-    have s6_6 : (2 : ℤ) ∣ (1 : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => (2 : ℤ) ∣ t)) hH5 s6_5; revert h; norm_num)
+    have s6_6 : (2 : ℤ) ∣ (1 : ℤ) := by (have hyp := Eq.subst (motive := (fun t : ℤ => (2 : ℤ) ∣ t)) hH5 s6_5; revert hyp; norm_num)
     exact absurd s6_6 (by norm_num)
   -- 7. obtain q: mun:odd-form n := b, from 6
   obtain ⟨q, s7⟩ := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := b))).mp s6
@@ -190,7 +190,7 @@ lemma primitive_triple (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ)
   -- 43. substitute
   have s43 : (Int.gcd s t : ℤ) ∣ (1 : ℤ) := by
     have c1 : (Int.gcd b c : ℤ) = 1 := by exact (Parley.Proofs.Wiedijk.PythagoreanTriples.LegHypotenuseCoprime.leg_hypotenuse_coprime (a := a) hH1 (b := b) hH2 (c := c) hH3 hH4 hH5)
-    have row1 : (Int.gcd s t : ℤ) ∣ (1 : ℤ) := by (have h := Eq.subst (motive := (fun u : ℤ => (Int.gcd s t : ℤ) ∣ u)) c1 s42; push_cast at h ⊢; exact_mod_cast h)
+    have row1 : (Int.gcd s t : ℤ) ∣ (1 : ℤ) := by (have hyp := Eq.subst (motive := (fun u : ℤ => (Int.gcd s t : ℤ) ∣ u)) c1 s42; push_cast at hyp ⊢; exact_mod_cast hyp)
     exact row1
   -- 44. mun:divides-one d := gcd(s, t), from 37, 43
   have s44 : (Int.gcd s t : ℤ) = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_one (d := (Int.gcd s t : ℤ)) s37a s43)
@@ -273,7 +273,7 @@ lemma primitive_triple (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ)
   -- 64. thm:divides-gcd d := gcd(m, n), a := s, b := t, from 61, 63
   have s64 : (Int.gcd m n : ℤ) ∣ (Int.gcd s t : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.thm_divides_gcd (d := (Int.gcd m n : ℤ)) (a := s) (b := t) s61 s63)
   -- 65. substitute gcd(s, t) = 1 (line 44) into line 64
-  have s65 : (Int.gcd m n : ℤ) ∣ (1 : ℤ) := by (have h := Eq.subst (motive := (fun u : ℤ => (Int.gcd m n : ℤ) ∣ u)) s44 s64; push_cast at h ⊢; exact_mod_cast h)
+  have s65 : (Int.gcd m n : ℤ) ∣ (1 : ℤ) := by (have hyp := Eq.subst (motive := (fun u : ℤ => (Int.gcd m n : ℤ) ∣ u)) s44 s64; push_cast at hyp ⊢; exact_mod_cast hyp)
   -- 66. mun:divides-one d := gcd(m, n), from 59, 65
   have s66 : (Int.gcd m n : ℤ) = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_one (d := (Int.gcd m n : ℤ)) s59a s65)
   -- 67. contradiction

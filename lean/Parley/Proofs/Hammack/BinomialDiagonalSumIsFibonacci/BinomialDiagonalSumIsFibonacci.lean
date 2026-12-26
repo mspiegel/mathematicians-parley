@@ -58,7 +58,7 @@ theorem binomial_diagonal_sum_is_fibonacci (n : ℤ) (hH1 : 0 ≤ n) (F : ℤ �
     induction j, h_j using LeanBridges.Functions.le_induction with
     | base =>
       -- 2.1. D1
-      have s2_1 : G 0 = 1 := by have h := hD1.2.1; ring_nf at h ⊢; linarith
+      have s2_1 : G 0 = 1 := by have hyp := hD1.2.1; ring_nf at hyp ⊢; linarith
       -- 2.2. calculation
       have s2_2 : S 0 = G 0 := by
         calc S 0 = (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((LeanBridges.Counting.choose (0 - k) k : ℤ) : ℤ)) := by simp (disch := omega) only [hD2]
@@ -79,7 +79,7 @@ theorem binomial_diagonal_sum_is_fibonacci (n : ℤ) (hH1 : 0 ≤ n) (F : ℤ �
       have s2_6 : (1 - 1 : ℤ) = 0 := by norm_num
       -- 2.7. calculation
       have s2_7 : (LeanBridges.Counting.choose (1 - 1 : ℤ) (1 : ℤ) : ℤ) = 0 := by
-        calc (LeanBridges.Counting.choose (1 - 1 : ℤ) (1 : ℤ) : ℤ) = (LeanBridges.Counting.choose (0 : ℤ) (1 : ℤ) : ℤ) := by (have h := congrArg (fun t : ℤ => (LeanBridges.Counting.choose t (1 : ℤ) : ℤ)) s2_6; revert h; norm_num)
+        calc (LeanBridges.Counting.choose (1 - 1 : ℤ) (1 : ℤ) : ℤ) = (LeanBridges.Counting.choose (0 : ℤ) (1 : ℤ) : ℤ) := by (have hyp := congrArg (fun t : ℤ => (LeanBridges.Counting.choose t (1 : ℤ) : ℤ)) s2_6; revert hyp; norm_num)
           _ = 0 := by exact (Parley.Items.Stdlib.Counting.def_C_3 (n := (0 : ℤ)) (by norm_num) (k := (1 : ℤ))) (by norm_num)
       -- 2.8. calculation
       have s2_8 : (∑ k ∈ Finset.Icc (0 : ℤ) (1 : ℤ), ((LeanBridges.Counting.choose (1 - k) k : ℤ) : ℤ)) = 1 := by
@@ -88,11 +88,11 @@ theorem binomial_diagonal_sum_is_fibonacci (n : ℤ) (hH1 : 0 ≤ n) (F : ℤ �
               simpa only [zero_add, Int.cast_zero, Int.cast_one] using hI
           _ = (LeanBridges.Counting.choose (1 : ℤ) (0 : ℤ) : ℤ) + (LeanBridges.Counting.choose (1 - 1 : ℤ) (1 : ℤ) : ℤ) := congrArg (fun t : ℤ => t + (LeanBridges.Counting.choose (1 - 1 : ℤ) (1 : ℤ) : ℤ)) s2_4
           _ = 1 + (LeanBridges.Counting.choose (1 - 1 : ℤ) (1 : ℤ) : ℤ) := congrArg (fun t : ℤ => t + (LeanBridges.Counting.choose (1 - 1 : ℤ) (1 : ℤ) : ℤ)) s2_5
-          _ = 1 := by (have h := congrArg (fun t : ℤ => 1 + t) s2_7; revert h; norm_num)
+          _ = 1 := by (have hyp := congrArg (fun t : ℤ => 1 + t) s2_7; revert hyp; norm_num)
       -- 2.9. D1
-      have s2_9 : G (0 + 1) = F 0 + G 0 := by have h := hD1.2.2.2 (0 : ℤ) (by norm_num); ring_nf at h ⊢; linarith
+      have s2_9 : G (0 + 1) = F 0 + G 0 := by have hyp := hD1.2.2.2 (0 : ℤ) (by norm_num); ring_nf at hyp ⊢; linarith
       -- 2.10. D1
-      have s2_10 : F 0 = 0 := by have h := hD1.1; ring_nf at h ⊢; linarith
+      have s2_10 : F 0 = 0 := by have hyp := hD1.1; ring_nf at hyp ⊢; linarith
       -- 2.11. calculation
       have s2_11 : S 1 = G 1 := by
         calc S 1 = (∑ k ∈ Finset.Icc (0 : ℤ) (1 : ℤ), ((LeanBridges.Counting.choose (1 - k) k : ℤ) : ℤ)) := by simp (disch := omega) only [hD2]
@@ -119,9 +119,9 @@ theorem binomial_diagonal_sum_is_fibonacci (n : ℤ) (hH1 : 0 ≤ n) (F : ℤ �
       -- 2.16. instantiate i := j in line 1
       have s2_16 : 0 ≤ F j ∧ 0 ≤ G j := by exact (s1 j hK)
       -- 2.17. D1
-      have s2_17 : G (j + 1 + 1) = F (j + 1) + G (j + 1) := by have h := hD1.2.2.2 (j + 1) (add_nonneg (hK) (by norm_num)); ring_nf at h ⊢; linarith
+      have s2_17 : G (j + 1 + 1) = F (j + 1) + G (j + 1) := by have hyp := hD1.2.2.2 (j + 1) (add_nonneg (hK) (by norm_num)); ring_nf at hyp ⊢; linarith
       -- 2.18. D1
-      have s2_18 : F (j + 1) = G j := by have h := hD1.2.2.1 j hK; ring_nf at h ⊢; linarith
+      have s2_18 : F (j + 1) = G j := by have hyp := hD1.2.2.1 j hK; ring_nf at hyp ⊢; linarith
       -- 2.19. calculation
       have r126_1 : 0 ≤ G (j + 1) := by exact s2_15.2
       have r126_2 : 0 ≤ G j := by exact s2_16.2
@@ -141,7 +141,7 @@ theorem binomial_diagonal_sum_is_fibonacci (n : ℤ) (hH1 : 0 ≤ n) (F : ℤ �
   -- 4. calculation
   have s4 : S n = G n := s3.1
   -- 5. D1
-  have s5 : F (n + 1) = G n := by have h := hD1.2.2.1 n hH1; ring_nf at h ⊢; linarith
+  have s5 : F (n + 1) = G n := by have hyp := hD1.2.2.1 n hH1; ring_nf at hyp ⊢; linarith
   -- 6. calculation
   calc (∑ k ∈ Finset.Icc (0 : ℤ) n, ((LeanBridges.Counting.choose (n - k) k : ℤ) : ℤ)) = S n := by simp (disch := omega) only [hD2]
     _ = G n := s4

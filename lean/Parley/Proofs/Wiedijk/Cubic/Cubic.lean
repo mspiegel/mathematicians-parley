@@ -54,7 +54,7 @@ theorem cubic (a : ℂ) (b : ℂ) (c : ℂ) (d : ℂ) (x : ℂ) (hH6 : a ≠ 0) 
     linear_combination hr3
   -- 4. algebra, from 1, 2, 3
   have s4 : (Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) ^ 2 = -3 := by
-    have s3_w : (Real.sqrt (3 : ℝ) : ℂ) ^ 2 = 3 := by have h := congrArg (fun x : ℝ => (x : ℂ)) s3; push_cast at h ⊢; linear_combination h
+    have s3_w : (Real.sqrt (3 : ℝ) : ℂ) ^ 2 = 3 := by have hyp := congrArg (fun x : ℝ => (x : ℂ)) s3; push_cast at hyp ⊢; linear_combination hyp
     linear_combination ((Real.sqrt (3 : ℝ) : ℂ) ^ 2) * s2 + (-1) * s3_w
   set ω₁ : ℂ := (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 with hD1
   set ω₂ : ℂ := (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 with hD2

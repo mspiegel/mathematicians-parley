@@ -65,7 +65,7 @@ theorem derivative_sin_at_zero (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = Real.
     have s4 : (0 : ℝ) ∈ (Set.univ : Set ℝ) ∧ (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (0 - δ) (0 + δ) : Set ℝ) \ ({(0 : ℝ)} : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - 0) ∧ abs (x - 0) < δ → abs (k x - k 0) < ε))) := by exact (Parley.Stdlib.Derivatives.DifferentiableContinuous.differentiable_continuous (D := (Set.univ : Set ℝ)) s1 (f := k) (Set.mapsTo_univ _ _) (c := (0 : ℝ)) (L := (0 : ℝ)) s3)
     -- 5. thm:continuous-at-epsilon D := ℝ, f := k, c := 0, from 1, 4
     have s5 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - 0) < δ → abs (k x - k 0) < ε)) := by
-      have hI : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - 0) < δ → abs (k x - k 0) < ε)) := by (have h := ((Parley.Stdlib.Continuity.ContinuousAtEpsilon.continuous_at_epsilon (D := (Set.univ : Set ℝ)) s1 (f := k) (Set.mapsTo_univ _ _) (c := (0 : ℝ)) s4)); simp only [Set.mem_univ, true_implies] at h; exact h)
+      have hI : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - 0) < δ → abs (k x - k 0) < ε)) := by (have hyp := ((Parley.Stdlib.Continuity.ContinuousAtEpsilon.continuous_at_epsilon (D := (Set.univ : Set ℝ)) s1 (f := k) (Set.mapsTo_univ _ _) (c := (0 : ℝ)) s4)); simp only [Set.mem_univ, true_implies] at hyp; exact hyp)
       exact hI
     -- 6. instantiate ε := ε in line 5, from A1
     have s6 : ∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - 0) < δ → abs (k x - k 0) < ε) := by exact (s5 ε hA1)
@@ -105,7 +105,7 @@ theorem derivative_sin_at_zero (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = Real.
       have s14_2 : Real.cos x < Real.sin x / x ∧ Real.sin x / x < 1 := ⟨by exact ((Parley.Stdlib.Trigonometry.SinOverAngle.sin_over_angle (x := x) ⟨by simpa only [sub_zero] using hA2.1, s14_1b⟩)).1, by exact ((Parley.Stdlib.Trigonometry.SinOverAngle.sin_over_angle (x := x) ⟨by simpa only [sub_zero] using hA2.1, s14_1b⟩)).2⟩
       -- 14.3. mun:abs-positive, from A2
       have s14_3 : x ≠ 0 := by
-        have hI : x ≠ 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (x : ℂ)))).mpr (by (have h := hA2.1; simp only [sub_zero] at h ⊢; exact_mod_cast h)))
+        have hI : x ≠ 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (x : ℂ)))).mpr (by (have hyp := hA2.1; simp only [sub_zero] at hyp ⊢; exact_mod_cast hyp)))
         exact hI
       -- 14.4. instantiate x := x in line 7, from 14.1
       have s14_4 : abs (k x - k 0) < ε := by exact (s7b x (by simpa only [sub_zero] using s14_1a))
@@ -136,8 +136,8 @@ theorem derivative_sin_at_zero (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = Real.
       have r438_1 : x ≠ 0 := by exact s14_3
       have c1 : Real.sin x = f x := congrArg (fun t : ℝ => t) s14_12.symm
       have row1 : abs (f x / x - 1) < ε := Eq.subst (motive := (fun t : ℝ => abs (t / x - 1) < ε)) c1 s14_11
-      have c2 : f x = f x - f 0 := by (have h := (congrArg (fun t : ℝ => f x - t) s12).symm; push_cast [sub_zero] at h ⊢; exact_mod_cast h)
-      have row2 : abs ((f x - f 0) / (x - 0) - 1) < ε := by (have h := Eq.subst (motive := (fun t : ℝ => abs (t / x - 1) < ε)) c2 row1; push_cast [sub_zero] at h ⊢; exact_mod_cast h)
+      have c2 : f x = f x - f 0 := by (have hyp := (congrArg (fun t : ℝ => f x - t) s12).symm; push_cast [sub_zero] at hyp ⊢; exact_mod_cast hyp)
+      have row2 : abs ((f x - f 0) / (x - 0) - 1) < ε := by (have hyp := Eq.subst (motive := (fun t : ℝ => abs (t / x - 1) < ε)) c2 row1; push_cast [sub_zero] at hyp ⊢; exact_mod_cast hyp)
       exact row2
     -- 15. exhibit, from 9, 11, 14
     exact ⟨m, ⟨⟨s9, s11⟩, s14⟩⟩

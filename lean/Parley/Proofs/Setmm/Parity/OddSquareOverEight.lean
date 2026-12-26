@@ -33,9 +33,9 @@ theorem odd_square_over_eight (N : ℤ) :
   -- 1. calculation
   have s1 : ((M : ℚ) ^ 2 - 1) / 8 = (N : ℚ) * ((N : ℚ) + 1) / 2 := by
     calc ((M : ℚ) ^ 2 - 1) / 8 = ((2 * (N : ℚ) + 1) ^ 2 - 1) / 8 := by
-          have e_w : (M : ℚ) = 2 * (N : ℚ) + 1 := by have h := congrArg (fun x : ℤ => (x : ℚ)) hD1; push_cast at h; linear_combination h
+          have e_w : (M : ℚ) = 2 * (N : ℚ) + 1 := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) hD1; push_cast at hyp; linear_combination hyp
           exact congrArg (fun t : ℚ => (t ^ 2 - 1) / 8) e_w
       _ = (N : ℚ) * ((N : ℚ) + 1) / 2 := by ring1
-  (have h := s1; rw [hD1] at h; push_cast at h ⊢; exact h)
+  (have hyp := s1; rw [hD1] at hyp; push_cast at hyp ⊢; exact hyp)
 
 end Parley.Proofs.Setmm.Parity.OddSquareOverEight

@@ -12,6 +12,7 @@
 //! (`CheckedTheorem::cleared`). With no line cited the claim is an
 //! identity: `ring1`'s, or `field`'s where it divides.
 
+use crate::lean::names::HELD;
 use std::{iter, slice};
 
 use indexmap::IndexMap;
@@ -441,7 +442,7 @@ fn unequal(
     };
     let given = Cited {
         node: supposed.clone(),
-        proof: t::hyp("h"),
+        proof: t::hyp(HELD),
         says: None,
     };
     let made = Making::Sum {
@@ -477,7 +478,7 @@ fn unequal(
             ty: None,
         };
         Proof::By(Tactic::Seq(vec![
-            Tactic::Intro(vec!["h".to_string()]),
+            Tactic::Intro(vec![HELD.to_string()]),
             Tactic::Exact(refuted),
         ]))
     })

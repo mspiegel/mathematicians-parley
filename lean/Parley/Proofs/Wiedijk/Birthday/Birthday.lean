@@ -54,7 +54,7 @@ theorem birthday :
   set S : Set (ℤ → ℤ) := LeanBridges.Functions.functions_from (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ) (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ) with hD1
   have hD1_finite : S.Finite := by rw [hD1]; exact LeanBridges.Functions.functions_from_finite (Set.finite_Icc _ _) (Set.finite_Icc _ _)
   set T : Set (ℤ → ℤ) := {f ∈ S | Set.MapsTo f (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ) (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ) ∧ Set.InjOn f (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ)} with hD2
-  have hD2_finite : T.Finite := by rw [hD2]; exact (hD1_finite).subset (fun _ h => h.1)
+  have hD2_finite : T.Finite := by rw [hD2]; exact (hD1_finite).subset (fun _ hyp => hyp.1)
   -- 1. mun:range-finite a := 1, b := 23
   have s1 : (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).Finite := by exact (Parley.Items.Stdlib.Sums.mun_range_finite (a := (1 : ℤ)) (b := (23 : ℤ)))
   -- 2. mun:range-finite a := 1, b := 365
@@ -70,15 +70,15 @@ theorem birthday :
   have s6 : (S.ncard : ℤ) = 365 ^ 23 := by
     have c1 : ((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) = 365 := by
       have e_nat : (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard = 365 := by exact_mod_cast s4
-      have e_w : ((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) = 365 := by have h := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at h ⊢; linear_combination h
+      have e_w : ((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) = 365 := by have hyp := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at hyp ⊢; linear_combination hyp
       exact congrArg (fun t : ℤ => t) e_w
     have row1 : (S.ncard : ℤ) = 365 ^ (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard := by
       have e_nat : (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard = 365 := by exact_mod_cast c1
-      have e_w : ((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) = 365 := by have h := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at h ⊢; linear_combination h
+      have e_w : ((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) = 365 := by have hyp := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at hyp ⊢; linear_combination hyp
       exact Eq.subst (motive := (fun t : ℤ => (S.ncard : ℤ) = t ^ (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard)) e_w s5
     have c2 : ((Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard : ℤ) = 23 := by
       have e_nat : (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard = 23 := by exact_mod_cast s3
-      have e_w : ((Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard : ℤ) = 23 := by have h := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at h ⊢; linear_combination h
+      have e_w : ((Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard : ℤ) = 23 := by have hyp := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at hyp ⊢; linear_combination hyp
       exact congrArg (fun t : ℤ => t) e_w
     have row2 : (S.ncard : ℤ) = 365 ^ 23 := by
       have e_nat : (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard = 23 := by exact_mod_cast c2
@@ -94,21 +94,21 @@ theorem birthday :
   have s10 : (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) (22 : ℤ), (365 - k : ℤ)) := by
     have c1 : ((Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard : ℤ) = 23 := by
       have e_nat : (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard = 23 := by exact_mod_cast s3
-      have e_w : ((Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard : ℤ) = 23 := by have h := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at h ⊢; linear_combination h
+      have e_w : ((Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard : ℤ) = 23 := by have hyp := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at hyp ⊢; linear_combination hyp
       exact congrArg (fun t : ℤ => t) e_w
     have row1 : (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) (23 - 1 : ℤ), (((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) - k : ℤ)) := by
       have e_nat : (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard = 23 := by exact_mod_cast c1
-      have e_w : ((Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard : ℤ) = 23 := by have h := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at h ⊢; linear_combination h
-      (have h := Eq.subst (motive := (fun t : ℤ => (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) (t - 1), (((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) - k : ℤ)))) e_w s9; push_cast at h ⊢; exact_mod_cast h)
+      have e_w : ((Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard : ℤ) = 23 := by have hyp := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at hyp ⊢; linear_combination hyp
+      (have hyp := Eq.subst (motive := (fun t : ℤ => (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) (t - 1), (((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) - k : ℤ)))) e_w s9; push_cast at hyp ⊢; exact_mod_cast hyp)
     have c2 : (23 - 1 : ℤ) = 22 := by norm_num
-    have row2 : (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) (22 : ℤ), (((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) - k : ℤ)) := by (have h := Eq.subst (motive := (fun t : ℤ => (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) t, (((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) - k : ℤ)))) c2 row1; push_cast at h ⊢; exact_mod_cast h)
+    have row2 : (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) (22 : ℤ), (((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) - k : ℤ)) := by (have hyp := Eq.subst (motive := (fun t : ℤ => (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) t, (((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) - k : ℤ)))) c2 row1; push_cast at hyp ⊢; exact_mod_cast hyp)
     have c3 : ((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) = 365 := by
       have e_nat : (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard = 365 := by exact_mod_cast s4
-      have e_w : ((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) = 365 := by have h := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at h ⊢; linear_combination h
+      have e_w : ((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) = 365 := by have hyp := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at hyp ⊢; linear_combination hyp
       exact congrArg (fun t : ℤ => t) e_w
     have row3 : (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) (22 : ℤ), (365 - k : ℤ)) := by
       have e_nat : (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard = 365 := by exact_mod_cast c3
-      have e_w : ((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) = 365 := by have h := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at h ⊢; linear_combination h
+      have e_w : ((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) = 365 := by have hyp := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at hyp ⊢; linear_combination hyp
       exact Eq.subst (motive := (fun t : ℤ => (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) (22 : ℤ), (t - k : ℤ)))) e_w row2
     exact row3
   -- 11. arithmetic
@@ -117,10 +117,10 @@ theorem birthday :
   have r58_1 : 0 < (S.ncard : ℤ) := lt_of_lt_of_eq (by norm_num) (s6).symm
   calc (T.ncard : ℚ) / (S.ncard : ℚ) = (T.ncard : ℚ) / 365 ^ 23 := by
         have e_nat : S.ncard = 365 ^ 23 := by exact_mod_cast s6
-        have e_w : (S.ncard : ℚ) = 365 ^ 23 := by have h := congrArg (fun x : ℕ => (x : ℚ)) e_nat; push_cast at h ⊢; linear_combination h
+        have e_w : (S.ncard : ℚ) = 365 ^ 23 := by have hyp := congrArg (fun x : ℕ => (x : ℚ)) e_nat; push_cast at hyp ⊢; linear_combination hyp
         exact congrArg (fun t : ℚ => (T.ncard : ℚ) / t) e_w
     _ = (∏ k ∈ Finset.Icc (0 : ℤ) (22 : ℤ), (365 - (k : ℚ) : ℚ)) / 365 ^ 23 := by
-        have e_w : (T.ncard : ℚ) = (∏ k ∈ Finset.Icc (0 : ℤ) (22 : ℤ), (365 - (k : ℚ) : ℚ)) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s10; push_cast at h ⊢; linear_combination h
+        have e_w : (T.ncard : ℚ) = (∏ k ∈ Finset.Icc (0 : ℤ) (22 : ℤ), (365 - (k : ℚ) : ℚ)) := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s10; push_cast at hyp ⊢; linear_combination hyp
         exact congrArg (fun t : ℚ => t / 365 ^ 23) e_w
     _ < 1 / 2 := s11
 

@@ -40,7 +40,7 @@ theorem rational_as_irrational_product (r : ℚ) (hH2 : r ≠ 0) :
   -- 1. thm:sqrt2-irrational
   have s1 : True ∧ ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (2 : ℝ)) := by exact Parley.Proofs.Wiedijk.Sqrt2Irrational.Sqrt2Irrational.sqrt2_irrational
   -- 2. algebra, from H2
-  have s2 : r / 2 ≠ 0 := by intro h; exact hH2 (by linear_combination ((4) / (((2 : ℚ)))) * h)
+  have s2 : r / 2 ≠ 0 := by intro hyp; exact hH2 (by linear_combination ((4) / (((2 : ℚ)))) * hyp)
   -- 3. thm:irrational-product A := √2, B := r/2, from 1
   have r18_1 : r / 2 ≠ 0 := by exact s2
   have s3 : True ∧ ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (2 : ℝ) * ((r : ℝ) / 2)) := by exact_mod_cast (Parley.Proofs.Setmm.RationalClosure.IrrationalProduct.irrational_product (A := Real.sqrt (2 : ℝ)) (B := r / 2) r18_1 s1)

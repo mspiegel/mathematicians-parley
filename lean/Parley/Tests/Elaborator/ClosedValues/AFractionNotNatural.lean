@@ -25,6 +25,6 @@ namespace Parley.Tests.Elaborator.ClosedValues.AFractionNotNatural
 theorem a_fraction_not_natural :
     ¬ (∃ m : ℤ, 0 < m ∧ (m : ℚ) = 1 / 76) := by
   -- 1. arithmetic
-  rintro ⟨m, _, h⟩; field_simp at h; norm_cast at h; omega
+  rintro ⟨m, _, hyp⟩; field_simp at hyp; norm_cast at hyp; omega
 
 end Parley.Tests.Elaborator.ClosedValues.AFractionNotNatural

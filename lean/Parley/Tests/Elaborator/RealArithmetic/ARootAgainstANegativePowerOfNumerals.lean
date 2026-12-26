@@ -41,8 +41,8 @@ theorem a_root_against_a_negative_power_of_numerals :
   -- 1. real arithmetic
   have hv1 : 3 ^ (-1 : ℤ) = (1 / 3 : ℝ) := by rw [zpow_neg, zpow_one]; exact inv_eq_of_mul_eq_one_left (show (1 / 3 : ℝ) * 3 = 1 by ring1)
   have hr2 : Real.sqrt (2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
-  intro h
-  have h0 : (-(17 / 9 : ℝ) : ℝ) = 0 := (show (-(17 / 9 : ℝ) : ℝ) = 0 by linear_combination (-Real.sqrt (2 : ℝ) - (1 / 3 : ℝ)) * h + (-Real.sqrt (2 : ℝ) - (1 / 3 : ℝ)) * hv1 + hr2)
+  intro hyp
+  have h0 : (-(17 / 9 : ℝ) : ℝ) = 0 := (show (-(17 / 9 : ℝ) : ℝ) = 0 by linear_combination (-Real.sqrt (2 : ℝ) - (1 / 3 : ℝ)) * hyp + (-Real.sqrt (2 : ℝ) - (1 / 3 : ℝ)) * hv1 + hr2)
   norm_num at h0
 
 end Parley.Tests.Elaborator.RealArithmetic.ARootAgainstANegativePowerOfNumerals

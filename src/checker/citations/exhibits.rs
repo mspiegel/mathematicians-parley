@@ -812,14 +812,19 @@ pub fn instantiations(
 ) -> IndexMap<usize, Instantiated> {
     let mut out = IndexMap::new();
     for step in &thm.steps {
-        let rows = chain_reasons(&step.just, &thm.path, known.rows_met())
-            .into_iter()
-            .chain(step.requires.iter().cloned())
-            .filter_map(|req| {
-                let by = req.by.as_ref().ok()?;
-                Some(reason_as_step(step, &req, by))
-            });
-        for at in iter::once(step.clone()).chain(rows) {
+        let as_step = |req: &Requires| {
+            let by = req.by.as_ref().ok()?;
+            Some(reason_as_step(step, req, by))
+        };
+        // A row's reason rests on the step's requires lines, as the step does
+        // (`Step::requires_under`).
+        let rows = chain_reasons(&step.just, &thm.path, known.rows_met());
+        let rows = rows.iter().filter_map(as_step).map(|row| Step {
+            requires: step.requires.clone(),
+            ..row
+        });
+        let requires = step.requires.iter().filter_map(as_step);
+        for at in iter::once(step.clone()).chain(rows).chain(requires) {
             let Some(read) = instance_reading(&at, library, known) else {
                 continue;
             };

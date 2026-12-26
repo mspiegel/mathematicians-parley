@@ -183,8 +183,8 @@ lemma sine_of_an_odd_multiple (x : ℝ) (m : ℤ) (hH2 : 0 ≤ m) :
     have r834_1 : 0 ≤ m - j := by exact s15_2
     have r834_2 : 0 ≤ N - (2 * j + 1) := by exact s15_3
     have s15_7 : Real.cos x ^ (N - (2 * j + 1)) = g ^ (m - j) := by
-      calc Real.cos x ^ (N - (2 * j + 1)) = Real.cos x ^ (2 * (m - j)) := by (have h := congrArg (fun t : ℤ => Real.cos x ^ t) s15_6; push_cast at h ⊢; exact_mod_cast h)
-        _ = (Real.cos x ^ 2) ^ (m - j) := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_of_power (a := Real.cos x) (m := (2 : ℤ)) (by norm_num) (n := m - j) r834_1); simp only [parley_zpow_toNat (n := 2 * (m - j)) (h := mul_nonneg (by norm_num) (r834_1)), parley_zpow_toNat (n := m - j) (h := r834_1), Int.reduceToNat] at h ⊢; exact_mod_cast h)
+      calc Real.cos x ^ (N - (2 * j + 1)) = Real.cos x ^ (2 * (m - j)) := by (have hyp := congrArg (fun t : ℤ => Real.cos x ^ t) s15_6; push_cast at hyp ⊢; exact_mod_cast hyp)
+        _ = (Real.cos x ^ 2) ^ (m - j) := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_power_of_power (a := Real.cos x) (m := (2 : ℤ)) (by norm_num) (n := m - j) r834_1); simp only [parley_zpow_toNat (n := 2 * (m - j)) (h := mul_nonneg (by norm_num) (r834_1)), parley_zpow_toNat (n := m - j) (h := r834_1), Int.reduceToNat] at hyp ⊢; exact_mod_cast hyp)
         _ = g ^ (m - j) := by simp (disch := omega) only [hD3]
     -- 15.8. D5, from 15.1
     have r842_1 : 0 ≤ N - (2 * j + 1) := by exact s15_3
@@ -196,7 +196,7 @@ lemma sine_of_an_odd_multiple (x : ℝ) (m : ℤ) (hH2 : 0 ≤ m) :
     have r846_4 : j ∈ Finset.Icc (0 : ℤ) m := by exact hK10
     calc f (2 * j + 1) = (LeanBridges.Counting.choose N (2 * j + 1) : ℂ) * (Real.cos x : ℂ) ^ (N - (2 * j + 1)) * v ^ (2 * j + 1).toNat := s15_8
       _ = (LeanBridges.Counting.choose N (2 * j + 1) : ℂ) * (g : ℂ) ^ (m - j) * v ^ (2 * j + 1).toNat := by
-          have e_w : (Real.cos x : ℂ) ^ (N - (2 * j + 1)) = (g : ℂ) ^ (m - j) := by have h := congrArg (fun x : ℝ => (x : ℂ)) s15_7; push_cast at h ⊢; linear_combination h
+          have e_w : (Real.cos x : ℂ) ^ (N - (2 * j + 1)) = (g : ℂ) ^ (m - j) := by have hyp := congrArg (fun x : ℝ => (x : ℂ)) s15_7; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun t : ℂ => (LeanBridges.Counting.choose N (2 * j + 1) : ℂ) * t * v ^ (2 * j + 1).toNat) e_w
       _ = (LeanBridges.Counting.choose N (2 * j + 1) : ℂ) * (g : ℂ) ^ (m - j) * ((q : ℂ) ^ j.toNat * v) := congrArg (fun t : ℂ => (LeanBridges.Counting.choose N (2 * j + 1) : ℂ) * (g : ℂ) ^ (m - j) * t) s15_5
       _ = v * ((LeanBridges.Counting.choose N (2 * j + 1) : ℂ) * (g : ℂ) ^ (m - j) * (q : ℂ) ^ j.toNat) := by
@@ -253,8 +253,8 @@ lemma sine_of_an_odd_multiple (x : ℝ) (m : ℤ) (hH2 : 0 ≤ m) :
       _ = (∑ j ∈ Finset.Icc (0 : ℤ) m, ((u j : ℂ) : ℂ)) + Complex.I * (Real.sin x : ℂ) * (∑ j ∈ Finset.Icc (0 : ℤ) m, ((w j : ℂ) : ℂ)) := by simp (disch := omega) only [hD4]
       _ = (∑ j ∈ Finset.Icc (0 : ℤ) m, ((u j : ℂ) : ℂ)) + Complex.I * ((Real.sin x : ℂ) * (∑ j ∈ Finset.Icc (0 : ℤ) m, ((w j : ℂ) : ℂ))) := by ring1
   -- 28. lem:equal-imaginary-parts a := cos(N·x), b := sin(N·x), c := Σ(j = 0 to m) u(j), d := sin(x)·(Σ(j = 0 to m) w(j)), from 27
-  have s28 : Real.sin ((N : ℝ) * x) = Real.sin x * (∑ j ∈ Finset.Icc (0 : ℤ) m, (w j : ℝ)) := by exact (Parley.Proofs.Wiedijk.Basel.EqualImaginaryParts.equal_imaginary_parts (a := Real.cos ((N : ℝ) * x)) (b := Real.sin ((N : ℝ) * x)) (c := ∑ j ∈ Finset.Icc (0 : ℤ) m, (u j : ℝ)) (d := Real.sin x * (∑ j ∈ Finset.Icc (0 : ℤ) m, (w j : ℝ))) (by (have h := s27; push_cast at h ⊢; exact h)))
+  have s28 : Real.sin ((N : ℝ) * x) = Real.sin x * (∑ j ∈ Finset.Icc (0 : ℤ) m, (w j : ℝ)) := by exact (Parley.Proofs.Wiedijk.Basel.EqualImaginaryParts.equal_imaginary_parts (a := Real.cos ((N : ℝ) * x)) (b := Real.sin ((N : ℝ) * x)) (c := ∑ j ∈ Finset.Icc (0 : ℤ) m, (u j : ℝ)) (d := Real.sin x * (∑ j ∈ Finset.Icc (0 : ℤ) m, (w j : ℝ))) (by (have hyp := s27; push_cast at hyp ⊢; exact hyp)))
   -- 29. restate D1, D2, D3, D7, 28
-  (have h := s28; simp only [hD1, hD2, hD3, hD7] at h ⊢; push_cast at h ⊢; exact h)
+  (have hyp := s28; simp only [hD1, hD2, hD3, hD7] at hyp ⊢; push_cast at hyp ⊢; exact hyp)
 
 end Parley.Proofs.Wiedijk.Basel.SineOfAnOddMultiple

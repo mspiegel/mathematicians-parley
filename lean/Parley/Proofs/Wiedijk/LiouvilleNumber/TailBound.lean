@@ -83,7 +83,7 @@ lemma tail_bound (n : ℤ) (hH1 : 0 < n) :
       -- 3.3. mun:nat-plus-nat0 a := n, b := j
       have s3_3 : 0 < n + j := by exact (Parley.Items.Stdlib.Numbers.mun_nat_plus_nat0 (a := n) hH1 (b := j) hK)
       -- 3.4. mun:power-positive a := 2, m := (n + j + 1)!
-      have s3_4 : (2 ^ LeanBridges.Counting.factorial (n + j + 1) : ℤ) > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (2 : ℚ)) (m := (LeanBridges.Counting.factorial (n + j + 1) : ℤ)) (by norm_num)); simp only [parley_zpow_toNat (n := (LeanBridges.Counting.factorial (n + j + 1) : ℤ)) (h := Nat.cast_nonneg _), zpow_natCast] at h ⊢; exact_mod_cast h)
+      have s3_4 : (2 ^ LeanBridges.Counting.factorial (n + j + 1) : ℤ) > 0 := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (2 : ℚ)) (m := (LeanBridges.Counting.factorial (n + j + 1) : ℤ)) (by norm_num)); simp only [parley_zpow_toNat (n := (LeanBridges.Counting.factorial (n + j + 1) : ℤ)) (h := Nat.cast_nonneg _), zpow_natCast] at hyp ⊢; exact_mod_cast hyp)
       -- 3.5. algebra
       have s3_5 : n + j + 1 = n + (j + 1) := by ring1
       -- 3.6. substitute n + j + 1 = n + (j + 1) (line 3.5)
@@ -103,7 +103,7 @@ lemma tail_bound (n : ℤ) (hH1 : 0 < n) :
       -- 3.11. mun:power-exponent-le a := 2, m := A + j, n := (n + j + 1)!, from 3.10
       have s3_11 : (2 ^ (A + j).toNat : ℤ) ≤ 2 ^ LeanBridges.Counting.factorial (n + j + 1) := by exact (Parley.Items.Stdlib.Numbers.mun_power_exponent_le (a := (2 : ℤ)) (m := A + j) (add_nonneg (le_of_lt hD1_pos) (hK)) (n := (LeanBridges.Counting.factorial (n + j + 1) : ℤ)) (Nat.cast_nonneg _) (by norm_num) s3_10)
       -- 3.12. mun:power-positive a := 2, m := A + j
-      have s3_12 : (2 ^ (A + j).toNat : ℤ) > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (2 : ℚ)) (m := A + j) (by norm_num)); simp only [parley_zpow_toNat (n := A + j) (h := add_nonneg (le_of_lt hD1_pos) (hK))] at h ⊢; exact_mod_cast h)
+      have s3_12 : (2 ^ (A + j).toNat : ℤ) > 0 := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (2 : ℚ)) (m := A + j) (by norm_num)); simp only [parley_zpow_toNat (n := A + j) (h := add_nonneg (le_of_lt hD1_pos) (hK))] at hyp ⊢; exact_mod_cast hyp)
       -- 3.13. mun:reciprocal-order x := 2ᴬ⁺ʲ, y := 2^((n + j + 1)!), from 3.4, 3.11, 3.12
       have s3_13 : (1 / 2 ^ LeanBridges.Counting.factorial (n + j + 1) : ℚ) ≤ 1 / 2 ^ (A + j).toNat := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (2 ^ (A + j).toNat : ℚ)) (by exact_mod_cast s3_12) (y := (2 ^ LeanBridges.Counting.factorial (n + j + 1) : ℚ)) (by exact_mod_cast s3_4))).mp (by exact_mod_cast s3_11)
       -- 3.14. algebra
@@ -111,13 +111,13 @@ lemma tail_bound (n : ℤ) (hH1 : 0 < n) :
       -- 3.15. calculation
       have s3_15 : (2 ^ (A + j).toNat * 2 : ℤ) = 2 ^ (A + (j + 1)).toNat := by
         calc (2 ^ (A + j).toNat * 2 : ℤ) = 2 ^ (A + j + 1).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (2 : ℤ)) (m := A + j) (add_nonneg (le_of_lt hD1_pos) (hK))).symm
-          _ = 2 ^ (A + (j + 1)).toNat := by (have h := congrArg (fun t : ℤ => ((2 ^ t.toNat) : ℤ)) s3_14; push_cast at h ⊢; exact_mod_cast h)
+          _ = 2 ^ (A + (j + 1)).toNat := by (have hyp := congrArg (fun t : ℤ => ((2 ^ t.toNat) : ℤ)) s3_14; push_cast at hyp ⊢; exact_mod_cast hyp)
       -- 3.16. algebra
       have s3_16 : (2 / (2 ^ (A + j).toNat * 2) : ℚ) = 1 / 2 ^ (A + j).toNat := by have hz1 : (2 ^ (A + j).toNat : ℚ) ≠ 0 := (by positivity); field
       -- 3.17. substitute 2ᴬ⁺ʲ·2 = 2ᴬ⁺⁽ʲ⁺¹⁾ (line 3.15) into line 3.16
       have s3_17 : (2 / 2 ^ (A + (j + 1)).toNat : ℚ) = 1 / 2 ^ (A + j).toNat := by
-        have e_w : (2 ^ (A + j).toNat * 2 : ℚ) = 2 ^ (A + (j + 1)).toNat := by have h := congrArg (fun x : ℤ => (x : ℚ)) s3_15; push_cast at h ⊢; linear_combination h
-        (have h := Eq.subst (motive := (fun t : ℚ => 2 / t = 1 / 2 ^ (A + j).toNat)) e_w s3_16; push_cast at h ⊢; exact_mod_cast h)
+        have e_w : (2 ^ (A + j).toNat * 2 : ℚ) = 2 ^ (A + (j + 1)).toNat := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s3_15; push_cast at hyp ⊢; linear_combination hyp
+        (have hyp := Eq.subst (motive := (fun t : ℚ => 2 / t = 1 / 2 ^ (A + j).toNat)) e_w s3_16; push_cast at hyp ⊢; exact_mod_cast hyp)
       -- 3.18. inequalities, from IH, 3.13
       have s3_18 : (∑ k ∈ Finset.Icc (1 : ℤ) (n + j), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) - (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 / 2 ^ LeanBridges.Counting.factorial (n + j + 1) ≤ 2 / 2 ^ A.toNat - 2 / 2 ^ (A + j).toNat + 1 / 2 ^ (A + j).toNat := by linarith only [hIH, s3_13, div_eq_mul_one_div (2 : ℚ) (2 ^ (A + j).toNat)]
       -- 3.19. calculation
@@ -125,6 +125,6 @@ lemma tail_bound (n : ℤ) (hH1 : 0 < n) :
         _ ≤ 2 / 2 ^ A.toNat - 2 / 2 ^ (A + j).toNat + 1 / 2 ^ (A + j).toNat := s3_18
         _ = 2 / 2 ^ A.toNat - 2 / 2 ^ (A + (j + 1)).toNat := by have hz1 : (2 ^ A.toNat : ℚ) ≠ 0 := (by positivity); have hz2 : (2 ^ (A + j).toNat : ℚ) ≠ 0 := (by positivity); have hz3 : (2 ^ (A + (j + 1)).toNat : ℚ) ≠ 0 := (by positivity); linear_combination (norm := (field)) s3_17
   -- 4. substitute A = (n + 1)! (D1) into line 3
-  (have h := Eq.subst (motive := (fun t : ℤ => ∀ j : ℤ, 0 ≤ j → (∑ k ∈ Finset.Icc (1 : ℤ) (n + j), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) - (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ 2 / 2 ^ t.toNat - 2 / 2 ^ (t + j).toNat)) hD1 s3; push_cast [Int.toNat_natCast] at h ⊢; exact_mod_cast h)
+  (have hyp := Eq.subst (motive := (fun t : ℤ => ∀ j : ℤ, 0 ≤ j → (∑ k ∈ Finset.Icc (1 : ℤ) (n + j), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) - (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ 2 / 2 ^ t.toNat - 2 / 2 ^ (t + j).toNat)) hD1 s3; push_cast [Int.toNat_natCast] at hyp ⊢; exact_mod_cast hyp)
 
 end Parley.Proofs.Wiedijk.LiouvilleNumber.TailBound

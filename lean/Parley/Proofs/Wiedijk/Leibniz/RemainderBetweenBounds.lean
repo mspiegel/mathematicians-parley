@@ -106,12 +106,12 @@ lemma remainder_between_bounds (m : ℤ) (hH1 : 0 ≤ m) (F : ℝ → ℝ) (hH3 
   have s10 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) ∧ (∀ c : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - c) < δ → abs (p x - p c) < ε))) := by
     simp only [hD2] at ⊢
     push_cast at ⊢
-    (have h := (by simpa only [Set.mem_univ, forall_const, gt_iff_lt] using (Parley.Stdlib.Continuity.ContinuousPower.continuous_power (D := (Set.univ : Set ℝ)) s2 (n := m) hH1)); push_cast at h; exact h)
+    (have hyp := (by simpa only [Set.mem_univ, forall_const, gt_iff_lt] using (Parley.Stdlib.Continuity.ContinuousPower.continuous_power (D := (Set.univ : Set ℝ)) s2 (n := m) hH1)); push_cast at hyp; exact hyp)
   -- 11. thm:continuous-constant D := ℝ, C := 0, from D3, 2
   have s11 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) ∧ (∀ c : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - c) < δ → abs (z x - z c) < ε))) := by
     simp only [hD3] at ⊢
     push_cast at ⊢
-    (have h := (by simpa only [Set.mem_univ, forall_const, gt_iff_lt] using (Parley.Stdlib.Continuity.ContinuousConstant.continuous_constant (D := (Set.univ : Set ℝ)) s2 (C := (0 : ℝ)))); push_cast at h; exact h)
+    (have hyp := (by simpa only [Set.mem_univ, forall_const, gt_iff_lt] using (Parley.Stdlib.Continuity.ContinuousConstant.continuous_constant (D := (Set.univ : Set ℝ)) s2 (C := (0 : ℝ)))); push_cast at hyp; exact hyp)
   -- 12. D3
   have s12 : ∀ x : ℝ, z x = 0 := by simp (disch := omega) only [hD3, implies_true]
   -- 13. membership, from D3
@@ -143,7 +143,7 @@ lemma remainder_between_bounds (m : ℤ) (hH1 : 0 ≤ m) (F : ℝ → ℝ) (hH3 
     have s21_1 : (Set.Ioo (x - 1) (x + 1) : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_real (a := x - 1) (b := x + 1))
     -- 21.2. thm:derivative-power D := ℝ, h := w, n := q, c := x, r := 1, from 2, 16, 21.1
     have r574_1 : 0 ≤ q - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := q) hD4_pos)
-    have s21_2 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((w a - w x) / (a - x) - (q : ℝ) * x ^ (q - 1)) < ε)) := by (have h := (Parley.Stdlib.Derivatives.DerivativePower.derivative_power (D := (Set.univ : Set ℝ)) s2 (h := w) (Set.mapsTo_univ _ _) (n := q) hD4_pos (c := x) (r := (1 : ℝ)) (by norm_num) s21_1 (by simpa only [Set.mem_univ, forall_const] using s16)); simp only [parley_zpow_toNat (n := q - 1) (h := r574_1)] at h ⊢; exact_mod_cast h)
+    have s21_2 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((w a - w x) / (a - x) - (q : ℝ) * x ^ (q - 1)) < ε)) := by (have hyp := (Parley.Stdlib.Derivatives.DerivativePower.derivative_power (D := (Set.univ : Set ℝ)) s2 (h := w) (Set.mapsTo_univ _ _) (n := q) hD4_pos (c := x) (r := (1 : ℝ)) (by norm_num) s21_1 (by simpa only [Set.mem_univ, forall_const] using s16)); simp only [parley_zpow_toNat (n := q - 1) (h := r574_1)] at hyp ⊢; exact_mod_cast hyp)
     -- 21.3. mun:derivative-combination D := ℝ, f := w, g := z, h := P, c := x, p := 1/q, q := 0, from 2, 17, 19, 20, 21.2
     have r578_1 : 0 ≤ q - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := q) hD4_pos)
     have s21_3 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((P a - P x) / (a - x) - (1 / (q : ℝ) * ((q : ℝ) * x ^ (q - 1)) - 0 * z x)) < ε)) := by exact (Parley.Stdlib.Derivatives.DerivativeCombination.derivative_combination (D := (Set.univ : Set ℝ)) s2 (f := w) (Set.mapsTo_univ _ _) (g := z) (Set.mapsTo_univ _ _) (h := P) (Set.mapsTo_univ _ _) (c := x) (Set.mem_univ _) (p := 1 / (q : ℝ)) (q := (0 : ℝ)) (L := (q : ℝ) * x ^ (q - 1)) (M := z x) (by simpa only [Set.mem_univ, forall_const] using s17) s21_2 (s20 x))
@@ -154,7 +154,7 @@ lemma remainder_between_bounds (m : ℤ) (hH1 : 0 ≤ m) (F : ℝ → ℝ) (hH3 
     -- 21.5. calculation
     have r586_1 : 0 ≤ q - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := q) hD4_pos)
     have s21_5 : 1 / (q : ℝ) * ((q : ℝ) * x ^ (q - 1)) - 0 * z x = p x := by
-      calc 1 / (q : ℝ) * ((q : ℝ) * x ^ (q - 1)) - 0 * z x = 1 / (q : ℝ) * ((q : ℝ) * x ^ m.toNat) - 0 * z x := by (have h := congrArg (fun t : ℤ => 1 / (q : ℝ) * ((q : ℝ) * x ^ t) - 0 * z x) s21_4; simp only [parley_zpow_toNat (n := q - 1) (h := r586_1), parley_zpow_toNat (n := m) (h := hH1)] at h ⊢; exact_mod_cast h)
+      calc 1 / (q : ℝ) * ((q : ℝ) * x ^ (q - 1)) - 0 * z x = 1 / (q : ℝ) * ((q : ℝ) * x ^ m.toNat) - 0 * z x := by (have hyp := congrArg (fun t : ℤ => 1 / (q : ℝ) * ((q : ℝ) * x ^ t) - 0 * z x) s21_4; simp only [parley_zpow_toNat (n := q - 1) (h := r586_1), parley_zpow_toNat (n := m) (h := hH1)] at hyp ⊢; exact_mod_cast hyp)
         _ = x ^ m.toNat := by have hz1 : (q : ℝ) ≠ 0 := (by positivity); field
         _ = p x := by simp (disch := omega) only [hD2]
     -- 21.6. substitute 1/q·(q·x^(q − 1)) − 0·z(x) = p(x) (line 21.5) into line 21.3
@@ -214,15 +214,15 @@ lemma remainder_between_bounds (m : ℤ) (hH1 : 0 ≤ m) (F : ℝ → ℝ) (hH3 
   -- 29. mun:zero-power n := q
   have s29 : (0 ^ q.toNat : ℤ) = 0 := by exact (Parley.Items.Stdlib.Numbers.mun_zero_power (n := q) hD4_pos)
   -- 30. mun:one-power m := q
-  have s30 : (1 ^ q.toNat : ℤ) = 1 := by (have h := (Parley.Items.Stdlib.Numbers.mun_one_power (m := q)); simp only [parley_zpow_toNat (n := q) (h := le_of_lt hD4_pos)] at h ⊢; exact_mod_cast h)
+  have s30 : (1 ^ q.toNat : ℤ) = 1 := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_one_power (m := q)); simp only [parley_zpow_toNat (n := q) (h := le_of_lt hD4_pos)] at hyp ⊢; exact_mod_cast hyp)
   -- 31. calculation
   have s31 : P 1 - P 0 = 1 / ((m : ℝ) + 1) := by
     calc P 1 - P 0 = 1 / (q : ℝ) * 1 ^ q.toNat - 0 * 0 - (1 / (q : ℝ) * 0 ^ q.toNat - 0 * 0) := by simp only [hD3, hD5, hD6] at ⊢
       _ = 1 / (q : ℝ) * 1 - 0 * 0 - (1 / (q : ℝ) * 0 ^ q.toNat - 0 * 0) := by
-          have e_w : (1 ^ q.toNat : ℝ) = 1 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s30; push_cast at h ⊢; linear_combination h
+          have e_w : (1 ^ q.toNat : ℝ) = 1 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s30; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun t : ℝ => 1 / (q : ℝ) * t - 0 * 0 - (1 / (q : ℝ) * 0 ^ q.toNat - 0 * 0)) e_w
       _ = 1 / (q : ℝ) * 1 - 0 * 0 - (1 / (q : ℝ) * 0 - 0 * 0) := by
-          have e_w : (0 ^ q.toNat : ℝ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s29; push_cast at h ⊢; linear_combination h
+          have e_w : (0 ^ q.toNat : ℝ) = 0 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s29; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun t : ℝ => 1 / (q : ℝ) * 1 - 0 * 0 - (1 / (q : ℝ) * t - 0 * 0)) e_w
       _ = 1 / ((m : ℝ) + 1) := by
           simp only [hD4] at s29 s30 ⊢

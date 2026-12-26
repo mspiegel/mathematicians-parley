@@ -102,7 +102,7 @@ theorem lhopital (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b : Set �
         have hI : ξ ≠ c := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.Ioo a b : Set ℝ)) (a := c) (u := ξ))).mp s10_5_3a).2)
         exact hI⟩
       -- 10.5.6. algebra, from 10.5.5
-      have s10_5_6 : ξ - c ≠ 0 := by intro h; exact s10_5_5.2 (by linear_combination h)
+      have s10_5_6 : ξ - c ≠ 0 := by intro hyp; exact s10_5_5.2 (by linear_combination hyp)
       -- 10.5.7. mun:abs-positive x := ξ − c, from 10.5.6
       have s10_5_7 : 0 < abs (ξ - c) := by
         have hI : abs (ξ - c) > 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (ξ : ℂ) - (c : ℂ)))).mp (by exact_mod_cast s10_5_6))

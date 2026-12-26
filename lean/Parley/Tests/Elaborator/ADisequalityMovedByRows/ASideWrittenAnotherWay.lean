@@ -22,6 +22,6 @@ namespace Parley.Tests.Elaborator.ADisequalityMovedByRows.ASideWrittenAnotherWay
 theorem a_side_written_another_way (d : ℝ) (x : ℝ) (hH3 : (d + x) * (d + x) ≠ 0) :
     d * d + 2 * d * x + x * x ≠ 0 := by
   -- 1. inequalities
-  exact fun h => hH3 (by linarith only [h])
+  exact fun hyp => hH3 (by linarith only [hyp])
 
 end Parley.Tests.Elaborator.ADisequalityMovedByRows.ASideWrittenAnotherWay

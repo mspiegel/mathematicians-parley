@@ -84,7 +84,7 @@ lemma all_coefficients_zero :
     -- 4. mun:function-into, from 3
     -- 5. mun:sum-first n := n + 1
     have s5 : (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) = (a 0 : ℝ) * Real.exp (0 : ℝ) + (∑ k ∈ Finset.Icc (0 + 1 : ℤ) (n + 1), ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) := by
-      have hI : (∑ b ∈ Finset.Icc (0 : ℤ) (n + 1), ((a b : ℝ) * Real.exp (b : ℝ) : ℝ)) = (a 0 : ℝ) * Real.exp (0 : ℝ) + (∑ b ∈ Finset.Icc (0 + 1 : ℤ) (n + 1), ((a b : ℝ) * Real.exp (b : ℝ) : ℝ)) := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_first (t := (fun k : ℤ => (a k : ℝ) * Real.exp (k : ℝ))) (n := n + 1) (add_nonneg (hK) (by norm_num)))); push_cast at h ⊢; exact h)
+      have hI : (∑ b ∈ Finset.Icc (0 : ℤ) (n + 1), ((a b : ℝ) * Real.exp (b : ℝ) : ℝ)) = (a 0 : ℝ) * Real.exp (0 : ℝ) + (∑ b ∈ Finset.Icc (0 + 1 : ℤ) (n + 1), ((a b : ℝ) * Real.exp (b : ℝ) : ℝ)) := by (have hyp := ((Parley.Items.Stdlib.Sums.mun_sum_first (t := (fun k : ℤ => (a k : ℝ) * Real.exp (k : ℝ))) (n := n + 1) (add_nonneg (hK) (by norm_num)))); push_cast at hyp ⊢; exact hyp)
       exact hI
     -- 6. algebra
     have s6 : ∀ k : ℤ, k ∈ Finset.Icc (0 + 1) (n + 1) → (a (k - 1 + 1) : ℝ) * Real.exp ((k : ℝ) - 1 + 1) = (a k : ℝ) * Real.exp (k : ℝ) := by
@@ -98,7 +98,7 @@ lemma all_coefficients_zero :
       intro k hK5
       have hK5_bounds := Finset.mem_Icc.mp hK5
       -- 9.1. mun:exp-sum a := k, b := 1
-      have s9_1 : Real.exp ((k : ℝ) + 1) = Real.exp (k : ℝ) * Real.exp (1 : ℝ) := by (have h := (Parley.Items.Stdlib.Logarithms.mun_exp_sum (a := (k : ℂ)) (b := (1 : ℂ))); simp only [← Complex.ofReal_exp, ← Complex.ofReal_mul, ← Complex.ofReal_add, ← Complex.ofReal_intCast, ← Complex.ofReal_one] at h; exact_mod_cast h)
+      have s9_1 : Real.exp ((k : ℝ) + 1) = Real.exp (k : ℝ) * Real.exp (1 : ℝ) := by (have hyp := (Parley.Items.Stdlib.Logarithms.mun_exp_sum (a := (k : ℂ)) (b := (1 : ℂ))); simp only [← Complex.ofReal_exp, ← Complex.ofReal_mul, ← Complex.ofReal_add, ← Complex.ofReal_intCast, ← Complex.ofReal_one] at hyp; exact_mod_cast hyp)
       -- 9.2. calculation
       calc Real.exp (1 : ℝ) * ((b k : ℝ) * Real.exp (k : ℝ)) = Real.exp (1 : ℝ) * ((a (k + 1) : ℝ) * Real.exp (k : ℝ)) := by simp (disch := omega) only [hD3]
         _ = (a (k + 1) : ℝ) * (Real.exp (k : ℝ) * Real.exp (1 : ℝ)) := by ring1
@@ -108,12 +108,12 @@ lemma all_coefficients_zero :
       calc Real.exp (1 : ℝ) * (∑ k ∈ Finset.Icc (0 : ℤ) n, ((b k : ℝ) * Real.exp (k : ℝ) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (Real.exp (1 : ℝ) * ((b k : ℝ) * Real.exp (k : ℝ)) : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_scaled (t := (fun k : ℤ => (b k : ℝ) * Real.exp (k : ℝ))) (a := (0 : ℤ)) (b := n) (c := Real.exp (1 : ℝ)))
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a (k + 1) : ℝ) * Real.exp ((k : ℝ) + 1) : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => Real.exp (1 : ℝ) * ((b k : ℝ) * Real.exp (k : ℝ)))) (u := (fun k : ℤ => (a (k + 1) : ℝ) * Real.exp ((k : ℝ) + 1))) (a := (0 : ℤ)) (b := n) s9)
         _ = (∑ k ∈ Finset.Icc (0 + 1 : ℤ) (n + 1), ((a (k - 1 + 1) : ℝ) * Real.exp ((k : ℝ) - 1 + 1) : ℝ)) := by
-            have hI : (∑ c ∈ Finset.Icc (0 : ℤ) n, ((a (c + 1) : ℝ) * Real.exp ((c : ℝ) + 1) : ℝ)) = (∑ d ∈ Finset.Icc (0 + 1 : ℤ) (n + 1), ((a (d - 1 + 1) : ℝ) * Real.exp ((d : ℝ) - 1 + 1) : ℝ)) := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_shift (t := (fun k : ℤ => (a (k + 1) : ℝ) * Real.exp ((k : ℝ) + 1))) (a := (0 : ℤ)) (b := n) (c := (1 : ℤ)))); push_cast at h ⊢; exact h)
+            have hI : (∑ c ∈ Finset.Icc (0 : ℤ) n, ((a (c + 1) : ℝ) * Real.exp ((c : ℝ) + 1) : ℝ)) = (∑ d ∈ Finset.Icc (0 + 1 : ℤ) (n + 1), ((a (d - 1 + 1) : ℝ) * Real.exp ((d : ℝ) - 1 + 1) : ℝ)) := by (have hyp := ((Parley.Items.Stdlib.Sums.mun_sum_shift (t := (fun k : ℤ => (a (k + 1) : ℝ) * Real.exp ((k : ℝ) + 1))) (a := (0 : ℤ)) (b := n) (c := (1 : ℤ)))); push_cast at hyp ⊢; exact hyp)
             exact hI
         _ = (∑ k ∈ Finset.Icc (0 + 1 : ℤ) (n + 1), ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => (a (k - 1 + 1) : ℝ) * Real.exp ((k : ℝ) - 1 + 1))) (u := (fun k : ℤ => (a k : ℝ) * Real.exp (k : ℝ))) (a := (0 + 1 : ℤ)) (b := n + 1) s6)
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) := by
             refine (show (∑ k ∈ Finset.Icc (0 + 1 : ℤ) (n + 1), ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) ↔ (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) by simp only [zero_add]).mpr ?_
-            have s2_w : (a 0 : ℝ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s2; push_cast at h ⊢; linear_combination h
+            have s2_w : (a 0 : ℝ) = 0 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s2; push_cast at hyp ⊢; linear_combination hyp
             linear_combination (norm := ring_nf) (-Real.exp (0 : ℝ)) * s2_w + (-1) * s5
         _ = 0 := hA2
     -- 11. mun:zero-product x := exp(1), y := Σ(k = 0 to n) b(k)·exp(k), from 4, 10
@@ -131,7 +131,7 @@ lemma all_coefficients_zero :
     have hK6_bounds := Finset.mem_Icc.mp hK6
     -- 16.1. def:nat0 n := k
     have s16_1 : 0 < k ∨ k = 0 := by
-      have hI : 0 < k ∨ k = 0 := by (have h := (((Parley.Items.Stdlib.Numbers.def_nat0 (n := k))).mp ⟨k, le_trans (by norm_num) (Finset.mem_Icc.mp hK6).1, rfl⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
+      have hI : 0 < k ∨ k = 0 := by (have hyp := (((Parley.Items.Stdlib.Numbers.def_nat0 (n := k))).mp ⟨k, le_trans (by norm_num) (Finset.mem_Icc.mp hK6).1, rfl⟩); simp only [Int.cast_id, exists_eq_right] at hyp; exact hyp)
       exact hI
     -- 16.2. cases, from 16.1
     rcases s16_1 with hC1 | hC2

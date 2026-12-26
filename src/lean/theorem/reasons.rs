@@ -1,5 +1,6 @@
 //! Proof methods: a step's reason: defines, methods, closing.
 
+use crate::lean::names::HELD;
 use std::iter;
 use std::slice;
 
@@ -763,6 +764,11 @@ impl<'a> Proof<'a> {
                         if let (Some(met), false, false) =
                             (met, unfold.is_empty(), by_cases)
                         {
+                            if unfold.iter().any(|d| self.folded_since(d)) {
+                                if let Some(rfl) = self.sides_by_computing(node) {
+                                    return Route::Built(rfl);
+                                }
+                            }
                             let cast = match self.writer.formula(node) {
                                 Route::Built(claim) => match &claim.kind {
                                     super::super::doc::TermKind::Infix {
@@ -1430,13 +1436,13 @@ impl<'a> Proof<'a> {
                 doc::Source::Core,
                 vec![
                     Printed::constant(projection, doc::Source::Core, LeanType::Prop),
-                    t::hyp("h"),
+                    t::hyp(HELD),
                 ],
                 LeanType::Prop,
             );
             doc::Proof::Term(Printed::of(
                 TermKind::Lambda {
-                    letters: vec!["h".to_string()],
+                    letters: vec![HELD.to_string()],
                     body: Box::new(applied_to(apart, equal_there)),
                 },
                 LeanType::Prop,
@@ -1543,7 +1549,7 @@ impl<'a> Proof<'a> {
                 // A function the header lets, rewritten by its equation at
                 // each argument the record found (`header_functions_applied`),
                 // under a sum term by term.
-                let headers = match self.header_functions_applied(just) {
+                let headers = match self.header_functions_applied(just, &[]) {
                     Route::Built(h) => h,
                     Route::Declined(d) => return Route::Declined(d),
                 };
@@ -1826,9 +1832,9 @@ impl<'a> Proof<'a> {
     /// An `inspection` claim, by the case the checker found decides it
     /// (`CheckedTheorem::inspected`):
     /// - an "or" of what a term is, read against a cited range, `r ∈ {0, …,
-    ///   2}`: the range's bounds, `simp only [Finset.mem_Icc] at h; omega`;
+    ///   2}`: the range's bounds, `simp only [Finset.mem_Icc] at hyp; omega`;
     ///   against a set listed in full: its members' equations, `simp only
-    ///   [Set.mem_insert_iff, Set.mem_singleton_iff] at h; tauto`;
+    ///   [Set.mem_insert_iff, Set.mem_singleton_iff] at hyp; tauto`;
     /// - nothing in ∅: `Set.notMem_empty _`;
     /// - a membership of a set listed in full, or its denial, and the size
     ///   of one: `simp`, with the cited equations that give a set or a
@@ -2992,7 +2998,7 @@ impl<'a> Proof<'a> {
                     &proof,
                     vec![
                         t::simp_only(false, None, laws, Some(t::at_h(true))),
-                        t::exact_mod_cast(t::hyp("h")),
+                        t::exact_mod_cast(t::hyp(HELD)),
                     ],
                 )))));
             }
@@ -3111,6 +3117,34 @@ impl<'a> Proof<'a> {
             Some(says) => Route::Built(says.clone()),
             None => self.writer.formula(&line.node),
         }
+    }
+
+    /// Whether the equation `define` of a define has the name of a define
+    /// standing below it in its value: Lean's `set J := {x ∈ …}` puts
+    /// J for that set wherever it stands, in `hD1 : S = |{x ∈ …}|` too, and
+    /// `hD1` then gives |J| for the S whose value the page writes out.
+    pub(super) fn folded_since(&self, define: &str) -> bool {
+        let values = self.set_values();
+        let read = |t: &Printed| forms::bound_renamed(bare_term(t)).untyped();
+        let from = values.values().skip_while(|v| v.equation != define);
+        let mut from = from.map(|v| &v.value);
+        let Some(value) = from.next() else {
+            return false;
+        };
+        let parts: Vec<Printed> = value.walk().into_iter().map(read).collect();
+        from.any(|later| parts.contains(&read(later)))
+    }
+
+    /// `rfl`, where the two sides of the equation `node` are one term once
+    /// each `set` letter is its value; None of any other claim.
+    fn sides_by_computing(&self, node: &Node) -> Option<doc::Proof> {
+        let claim = self.writer.formula(node).built()?;
+        let TermKind::Infix { op, lhs, rhs } = &bare_term(&claim).kind else {
+            return None;
+        };
+        let one =
+            op.symbol == "=" && forms::one_term_once_set(lhs, rhs, &self.set_values());
+        one.then(|| doc::Proof::Term(t::hyp("rfl")))
     }
 
     /// The letters the proof so far names by `set`, with their values.
@@ -3714,7 +3748,7 @@ impl<'a> Proof<'a> {
             };
             // A line Lean states in a narrower type than the define's
             // condition is the condition stated in the define's type: cast
-            // up, `(by exact_mod_cast h : …)`, or, a fact of numerals alone,
+            // up, `(by exact_mod_cast hyp : …)`, or, a fact of numerals alone,
             // `¬ (1/2 : ℚ) < 1/2` beside a define over ℝ, which holds no cast
             // to move, worked out there, `(by norm_num : ¬ (1/2 : ℝ) < 1/2)`.
             // Only numbers are cast, and not a condition of things, t ∉ C.

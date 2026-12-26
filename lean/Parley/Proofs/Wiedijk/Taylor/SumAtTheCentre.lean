@@ -62,7 +62,7 @@ theorem sum_at_the_centre (a : ℤ → ℝ) :
     calc (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), (a k * 0 ^ k.toNat : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (a k * 0 ^ k.toNat : ℝ)) + a (n + 1) * 0 ^ (n + 1).toNat := by exact (Parley.Items.Stdlib.Sums.mun_sum_last (t := (fun k : ℤ => a k * 0 ^ k.toNat)) (n := n) hK1)
       _ = a 0 + a (n + 1) * 0 ^ (n + 1).toNat := congrArg (fun t : ℝ => t + a (n + 1) * 0 ^ (n + 1).toNat) hIH
       _ = a 0 + a (n + 1) * 0 := by
-          have e_w : (0 ^ (n + 1).toNat : ℝ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s1_3; push_cast at h ⊢; linear_combination h
+          have e_w : (0 ^ (n + 1).toNat : ℝ) = 0 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s1_3; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun t : ℝ => a 0 + a (n + 1) * t) e_w
       _ = a 0 := by ring1
 

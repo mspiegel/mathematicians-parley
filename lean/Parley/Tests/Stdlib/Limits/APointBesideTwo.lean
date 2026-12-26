@@ -32,9 +32,9 @@ theorem a_point_beside_two :
     ((0 : ℚ) < abs (2 + 1 / 2 - 2) ∧ (abs (2 + 1 / 2 - 2) : ℚ) < 1) := by
   -- 1. mun:punctured-interval-point a := 2, m := 1
   exact ⟨by
-    have hI : (0 : ℚ) < abs (2 + 1 / 2 - 2) := by (have h := (((Parley.Stdlib.Limits.PuncturedIntervalPoint.punctured_interval_point (a := (2 : ℝ)) (m := (1 : ℝ)) (by norm_num))).1); rify; exact_mod_cast h)
+    have hI : (0 : ℚ) < abs (2 + 1 / 2 - 2) := by (have hyp := (((Parley.Stdlib.Limits.PuncturedIntervalPoint.punctured_interval_point (a := (2 : ℝ)) (m := (1 : ℝ)) (by norm_num))).1); rify; exact_mod_cast hyp)
     exact hI, by
-    have hI : (abs (2 + 1 / 2 - 2) : ℚ) < 1 := by (have h := (((Parley.Stdlib.Limits.PuncturedIntervalPoint.punctured_interval_point (a := (2 : ℝ)) (m := (1 : ℝ)) (by norm_num))).2); rify; exact_mod_cast h)
+    have hI : (abs (2 + 1 / 2 - 2) : ℚ) < 1 := by (have hyp := (((Parley.Stdlib.Limits.PuncturedIntervalPoint.punctured_interval_point (a := (2 : ℝ)) (m := (1 : ℝ)) (by norm_num))).2); rify; exact_mod_cast hyp)
     exact hI⟩
 
 end Parley.Tests.Stdlib.Limits.APointBesideTwo

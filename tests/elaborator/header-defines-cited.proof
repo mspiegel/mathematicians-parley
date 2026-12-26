@@ -1,0 +1,148 @@
+import mundane theorem    stdlib/counting/card-nat0
+import mundane theorem    stdlib/sets/set-builder-subset
+import mundane theorem    stdlib/counting/card-subset
+
+theorem a-part-cut-by-a-function
+  note        The set D2 names is given by the function D1 names, and what
+              cites the theorem is met with both written out.
+  let X ⊆ ℤ                                                           (H1)
+  let v(x) = 5·x, for x ∈ X                                           (D1)
+         reads five times the number
+  let L = {z ∈ X : v(z) < 0}                                          (D2)
+         reads those that make it negative
+  then |L| ≤ |X|
+
+1.  L ⊆ X
+    mun:set-builder-subset, from D2
+
+2.  |L| ≤ |X|
+    mun:card-subset, from 1
+
+theorem a-part-cut-by-a-function-cited
+  let Y ⊆ ℤ                                                           (H1)
+  then there is M ⊆ Y with |M| ≤ |Y|
+
+let w(y) = 5·y, for y ∈ Y                                             (D1)
+    reads five times the number
+
+let M = {z ∈ Y : w(z) < 0}                                            (D2)
+    reads those that make it negative
+
+1.  M ⊆ Y
+    mun:set-builder-subset, from D2
+
+2.  |M| ≤ |Y|
+    thm:a-part-cut-by-a-function, from D1, D2, H1
+
+3.  There is M ⊆ Y with |M| ≤ |Y|.
+    exhibit, from 1, 2
+
+theorem a-part-cut-by-a-function-on-pairs
+  note        v is applied at a point z, whose coordinates nothing names, so
+              the set says of z what the map v is says of it.
+  let P ⊆ ℤ × ℤ                                                       (H1)
+  let v(x, y) = 5·x − 3·y, for (x, y) ∈ ℤ × ℤ                         (D1)
+         reads the height of a point above a line
+  let L = {z ∈ P : v(z) < 0}                                          (D2)
+         reads the points below the line
+  then |L| ≤ |P|
+
+1.  L ⊆ P
+    mun:set-builder-subset, from D2
+
+2.  |L| ≤ |P|
+    mun:card-subset, from 1
+
+theorem a-part-cut-by-a-function-on-pairs-cited
+  let Q ⊆ ℤ × ℤ                                                       (H1)
+  then there is M ⊆ Q with |M| ≤ |Q|
+
+let w(y, x) = 5·y − 3·x, for (y, x) ∈ ℤ × ℤ                           (D1)
+    reads the height of a point above a line
+
+let M = {z ∈ Q : w(z) < 0}                                            (D2)
+    reads the points below the line
+
+1.  M ⊆ Q
+    mun:set-builder-subset, from D2
+
+2.  |M| ≤ |Q|
+    thm:a-part-cut-by-a-function-on-pairs, from D1, D2, H1
+
+3.  There is M ⊆ Q with |M| ≤ |Q|.
+    exhibit, from 1, 2
+
+theorem a-function-by-cases
+  let X ⊆ ℤ                                                           (H1)
+  let g(x) = 0 − x    if x < 0
+             x        otherwise,  for x ∈ X                           (D1)
+         reads the size of x
+  then for all x ∈ X, if x < 0 then g(x) = 0 − x
+
+1.  For all x ∈ X, if x < 0 then g(x) = 0 − x.
+    proof
+    let x ∈ X                                                         (K1)
+    assume x < 0                                                      (A1)
+
+    1.1.  g(x) = 0 − x
+          D1, from A1, K1
+
+theorem a-function-by-cases-cited
+  let Y ⊆ ℤ                                                           (H1)
+  let g(y) = 0 − y    if y < 0
+             y        otherwise,  for y ∈ Y                           (D1)
+         reads the size of y
+  then for all y ∈ Y, if y < 0 then g(y) = 0 − y
+
+1.  For all y ∈ Y, if y < 0 then g(y) = 0 − y.
+    thm:a-function-by-cases, from D1, H1
+
+theorem a-part-cited-from-a-header
+  note        The citing header lets the function and the set itself, and the
+              cited theorem is given that function by its name.
+  let Y ⊆ ℤ                                                           (H1)
+  let w(y) = 5·y, for y ∈ Y                                           (D1)
+         reads five times the number
+  let M = {z ∈ Y : w(z) < 0}                                          (D2)
+         reads those that make it negative
+  then |M| ≤ |Y|
+
+1.  |M| ≤ |Y|
+    thm:a-part-cut-by-a-function, from D1, D2, H1
+
+theorem a-part-on-pairs-cited-from-a-header
+  let Q ⊆ ℤ × ℤ                                                       (H1)
+  let w(y, x) = 5·y − 3·x, for (y, x) ∈ ℤ × ℤ                         (D1)
+         reads the height of a point above a line
+  let M = {z ∈ Q : w(z) < 0}                                          (D2)
+         reads the points below the line
+  then |M| ≤ |Q|
+
+1.  |M| ≤ |Q|
+    thm:a-part-cut-by-a-function-on-pairs, from D1, D2, H1
+
+theorem a-power-of-a-count
+  let X ⊆ ℤ                                                           (H1)
+  assume X is finite                                                  (H2)
+  let N = |X|                                                         (D1)
+         reads how many members X has
+  then (−1)^N + (−1)^N = 2·(−1)^N
+
+1.  N ∈ ℕ₀
+    mun:card-nat0, from D1, H2
+
+2.  (−1)^N + (−1)^N = 2·(−1)^N
+    algebra, from 1
+
+theorem a-power-of-a-count-cited
+  note        The two headers let the size under different names. In Lean the
+              power's exponent is the size itself in the one and the letter,
+              taken to ℕ, in the other.
+  let Y ⊆ ℤ                                                           (H1)
+  assume Y is finite                                                  (H2)
+  let M = |Y|                                                         (D1)
+         reads how many members Y has
+  then (−1)^M + (−1)^M = 2·(−1)^M
+
+1.  (−1)^M + (−1)^M = 2·(−1)^M
+    thm:a-power-of-a-count, from D1, H1, H2

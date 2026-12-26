@@ -47,7 +47,7 @@ namespace Parley.Proofs.Wiedijk.Lagrange.Lagrange
 theorem lagrange {G : Type*} [Group G] (hH1 : (Set.univ : Set G).Finite) (H : Subgroup G) :
     (∃ m : ℕ, (H : Set G).encard = (m : ℕ∞) ∧ (m : ℤ) ∣ ((Set.univ : Set G).ncard : ℤ)) := by
   set K : Set (Set G) := {X ∈ 𝒫 (Set.univ : Set G) | ∃ g ∈ (Set.univ : Set G), X = (g * ·) '' (H : Set G)} with hD1
-  have hD1_finite : K.Finite := by rw [hD1]; exact ((hH1).powerset).subset (fun _ h => h.1)
+  have hD1_finite : K.Finite := by rw [hD1]; exact ((hH1).powerset).subset (fun _ hyp => hyp.1)
   -- 1. mun:subgroup-within, from H2
   have s1 : (H : Set G) ⊆ (Set.univ : Set G) := by exact (Parley.Items.Stdlib.Groups.mun_subgroup_within (G := G) (H := H))
   -- 2. mun:finite-part, from H1, 1
@@ -103,10 +103,10 @@ theorem lagrange {G : Type*} [Group G] (hH1 : (Set.univ : Set G).Finite) (H : Su
     obtain ⟨_, a, s9_1a, s9_1b⟩ := ((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun X : Set G => ∃ g ∈ (Set.univ : Set G), X = (g * ·) '' (H : Set G))) (X := (Set.univ : Set G)) (u := Y))).mp hK5
     -- 9.2. calculation
     calc (Y.ncard : ℤ) = (((a * ·) '' (H : Set G)).ncard : ℤ) := congrArg (fun t : Set G => (t.ncard : ℤ)) s9_1b
-      _ = ((H : Set G).ncard : ℤ) := by (have h := (Parley.Proofs.Wiedijk.Lagrange.CosetSize.coset_size (G := G) hH1 (H := H) (g := a) (Set.mem_univ _)); simp only [← Set.Finite.cast_ncard_eq (((s2).image _ : ((a * ·) '' (H : Set G) : Set G).Finite)), ← Set.Finite.cast_ncard_eq ((s2 : ((H : Set G) : Set G).Finite))] at h ⊢; exact_mod_cast h)
+      _ = ((H : Set G).ncard : ℤ) := by (have hyp := (Parley.Proofs.Wiedijk.Lagrange.CosetSize.coset_size (G := G) hH1 (H := H) (g := a) (Set.mem_univ _)); simp only [← Set.Finite.cast_ncard_eq (((s2).image _ : ((a * ·) '' (H : Set G) : Set G).Finite)), ← Set.Finite.cast_ncard_eq ((s2 : ((H : Set G) : Set G).Finite))] at hyp ⊢; exact_mod_cast hyp)
   -- 10. mun:partition-count A := G, m := |H|, from H1, 7, 8, 9
   have r357_1 : 0 ≤ ((H : Set G).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := (H : Set G)) s2)
-  have s10 : ((Set.univ : Set G).ncard : ℤ) = (K.ncard : ℤ) * ((H : Set G).ncard : ℤ) := by (have h := (Parley.Items.Stdlib.Counting.mun_partition_count (A := (Set.univ : Set G)) (K := K) (m := ((H : Set G).ncard : ℤ)) r357_1 hH1 s7 s8 (fun Y h_mem => by simp only [← Set.Finite.cast_ncard_eq ((((hH1)).subset (h_mem).1 : (Y : Set G).Finite)), Int.toNat_natCast]; exact_mod_cast s9 Y h_mem)); simp only [← Set.Finite.cast_ncard_eq ((hH1 : ((Set.univ : Set G) : Set G).Finite)), ← Set.Finite.cast_ncard_eq ((hD1_finite : (K : Set (Set G)).Finite)), ← Set.Finite.cast_ncard_eq ((s2 : ((H : Set G) : Set G).Finite))] at h ⊢; exact_mod_cast h)
+  have s10 : ((Set.univ : Set G).ncard : ℤ) = (K.ncard : ℤ) * ((H : Set G).ncard : ℤ) := by (have hyp := (Parley.Items.Stdlib.Counting.mun_partition_count (A := (Set.univ : Set G)) (K := K) (m := ((H : Set G).ncard : ℤ)) r357_1 hH1 s7 s8 (fun Y h_mem => by simp only [← Set.Finite.cast_ncard_eq ((((hH1)).subset (h_mem).1 : (Y : Set G).Finite)), Int.toNat_natCast]; exact_mod_cast s9 Y h_mem)); simp only [← Set.Finite.cast_ncard_eq ((hH1 : ((Set.univ : Set G) : Set G).Finite)), ← Set.Finite.cast_ncard_eq ((hD1_finite : (K : Set (Set G)).Finite)), ← Set.Finite.cast_ncard_eq ((s2 : ((H : Set G) : Set G).Finite))] at hyp ⊢; exact_mod_cast hyp)
   -- 11. mun:parts-finite A := G, from H1, 3
   have s11 : K.Finite := by exact (Parley.Items.Stdlib.Counting.mun_parts_finite (A := (Set.univ : Set G)) (K := K) hH1 s3)
   -- 12. algebra, from 10

@@ -46,7 +46,7 @@ theorem gcd_integer_natural (a : ℤ) (b : ℤ) (hH2 : 0 < b) :
       -- 5.1. calculation
       have s5_1 : (Int.gcd a b : ℤ) = b := by
         calc (Int.gcd a b : ℤ) = (Int.gcd (a % b) b : ℤ) := s1.symm
-          _ = (Int.gcd (0 : ℤ) b : ℤ) := by (have h := congrArg (fun t : ℤ => (Int.gcd t b : ℤ)) hC1; push_cast at h ⊢; exact_mod_cast h)
+          _ = (Int.gcd (0 : ℤ) b : ℤ) := by (have hyp := congrArg (fun t : ℤ => (Int.gcd t b : ℤ)) hC1; push_cast at hyp ⊢; exact_mod_cast hyp)
           _ = (Int.gcd b (0 : ℤ) : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_gcd_commutes (a := (0 : ℤ)) (b := b))
           _ = b := by exact (Parley.Items.Stdlib.Divisibility.mun_gcd_zero (n := b) (le_of_lt hH2))
       -- 5.2. mun:divides-self n := b

@@ -59,7 +59,7 @@ theorem altitude_mean_proportional (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (hH5 
   -- 3. mun:right-angle-triangle P := A, Q := D, R := C, from H5, H8, H9, 1
   have s3 : LeanBridges.Geometry.Triangle A D C := by exact (Parley.Items.Stdlib.Geometry.mun_right_angle_triangle (P := A) (Q := D) (R := C) s1a hH8 hH9 hH5.2.2.1)
   -- 4. thm:pythagoras B := C, C := D, from H9, 3
-  have s4 : dist A C ^ 2 = dist A D ^ 2 + dist C D ^ 2 := by exact (Parley.Proofs.Wiedijk.Pythagoras.Pythagoras.pythagoras (A := A) (B := C) (C := D) (by (have h := s3; rw [LeanBridges.Geometry.triangle_swap_23 A D C] at h; exact h) : LeanBridges.Geometry.Triangle A C D) hH9)
+  have s4 : dist A C ^ 2 = dist A D ^ 2 + dist C D ^ 2 := by exact (Parley.Proofs.Wiedijk.Pythagoras.Pythagoras.pythagoras (A := A) (B := C) (C := D) (by (have hyp := s3; rw [LeanBridges.Geometry.triangle_swap_23 A D C] at hyp; exact hyp) : LeanBridges.Geometry.Triangle A C D) hH9)
   -- 5. axi:supplementary-angles B := D, C := B, D := C, from H5, H7, H8
   have s5 : EuclideanGeometry.angle A D C + EuclideanGeometry.angle C D B = (180 : ℝ) * Real.pi / 180 := by exact (Parley.Items.Stdlib.Geometry.axi_supplementary_angles (A := A) (B := D) (C := B) (D := C) hH7 hH8 (Ne.symm hH5.2.2.1) (Ne.symm hH5.2.1))
   -- 6. algebra, from H9, 5
@@ -67,7 +67,7 @@ theorem altitude_mean_proportional (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (hH5 
   -- 7. mun:right-angle-triangle P := C, Q := D, R := B, from H5, H8, 1, 6
   have s7 : LeanBridges.Geometry.Triangle C D B := by exact (Parley.Items.Stdlib.Geometry.mun_right_angle_triangle (P := C) (Q := D) (R := B) hH8 s1b s6 (Ne.symm hH5.2.1))
   -- 8. thm:pythagoras A := C, C := D, from 6, 7
-  have s8 : dist C B ^ 2 = dist C D ^ 2 + dist B D ^ 2 := by exact (Parley.Proofs.Wiedijk.Pythagoras.Pythagoras.pythagoras (A := C) (B := B) (C := D) (by (have h := s7; rw [LeanBridges.Geometry.triangle_swap_23 C D B] at h; exact h) : LeanBridges.Geometry.Triangle C B D) s6)
+  have s8 : dist C B ^ 2 = dist C D ^ 2 + dist B D ^ 2 := by exact (Parley.Proofs.Wiedijk.Pythagoras.Pythagoras.pythagoras (A := C) (B := B) (C := D) (by (have hyp := s7; rw [LeanBridges.Geometry.triangle_swap_23 C D B] at hyp; exact hyp) : LeanBridges.Geometry.Triangle C B D) s6)
   -- 9. mun:segment-addition P := A, Q := B, S := D, from H7
   have s9 : dist A D + dist D B = dist A B := by exact (Parley.Items.Stdlib.Geometry.mun_segment_addition (P := A) (Q := B) (S := D) hH7)
   -- 10. calculation

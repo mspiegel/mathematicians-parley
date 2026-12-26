@@ -117,9 +117,9 @@ lemma few_with_a_large_prime (x : ℤ) (hH1 : 0 < x) (K : ℤ) (hH2 : 0 < K) (A 
       intro m hK3
       -- 3.8.1. def:set-builder u := m, from D2, K3
       have s3_8_1 : m ∈ Finset.Icc (1 : ℤ) x ∧ (∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + (j + 1)) ∧ (Nat.Prime p.toNat ∧ p ∣ m)) := ⟨by
-        have hI : m ∈ Finset.Icc (1 : ℤ) x := by (have h := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun m : ℤ => ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + (j + 1)) ∧ (Nat.Prime p.toNat ∧ p ∣ m))) (X := (Set.Icc (1 : ℤ) x : Set ℤ)) (u := m))).mp (by (have h := hK3; rw [hD2 (j + 1) (add_nonneg (hK2) (by norm_num))] at h; exact h))).1); simp only [Finset.mem_Icc]; exact h)
+        have hI : m ∈ Finset.Icc (1 : ℤ) x := by (have hyp := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun m : ℤ => ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + (j + 1)) ∧ (Nat.Prime p.toNat ∧ p ∣ m))) (X := (Set.Icc (1 : ℤ) x : Set ℤ)) (u := m))).mp (by (have hyp := hK3; rw [hD2 (j + 1) (add_nonneg (hK2) (by norm_num))] at hyp; exact hyp))).1); simp only [Finset.mem_Icc]; exact hyp)
         exact hI, by
-        have hI : ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + (j + 1)) ∧ (Nat.Prime p.toNat ∧ p ∣ m) := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun m : ℤ => ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + (j + 1)) ∧ (Nat.Prime p.toNat ∧ p ∣ m))) (X := (Set.Icc (1 : ℤ) x : Set ℤ)) (u := m))).mp (by (have h := hK3; rw [hD2 (j + 1) (add_nonneg (hK2) (by norm_num))] at h; exact h))).2)
+        have hI : ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + (j + 1)) ∧ (Nat.Prime p.toNat ∧ p ∣ m) := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun m : ℤ => ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + (j + 1)) ∧ (Nat.Prime p.toNat ∧ p ∣ m))) (X := (Set.Icc (1 : ℤ) x : Set ℤ)) (u := m))).mp (by (have hyp := hK3; rw [hD2 (j + 1) (add_nonneg (hK2) (by norm_num))] at hyp; exact hyp))).2)
         exact hI⟩
       -- 3.8.2. def:range, from 3.8.1
       have s3_8_2 : 0 < m ∧ m ≤ x := ⟨by exact (((Parley.Items.Stdlib.Sums.def_range (k := m) (n := x))).mp s3_8_1.1).1, by exact (((Parley.Items.Stdlib.Sums.def_range (k := m) (n := x))).mp s3_8_1.1).2⟩
@@ -203,29 +203,29 @@ lemma few_with_a_large_prime (x : ℤ) (hH1 : 0 < x) (K : ℤ) (hH2 : 0 < K) (A 
         have r618_1 : 0 < K + j + 1 := by exact s3_7
         have s3_15_5 : ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | K + j + 1 ∣ m}.ncard : ℝ) ≤ (x : ℝ) / ((K : ℝ) + (j : ℝ) + 1) := by
           calc ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | K + j + 1 ∣ m}.ncard : ℝ) = (⌊(x : ℝ) / ((K : ℝ) + (j : ℝ) + 1)⌋ : ℝ) := by
-                have hI : ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | K + j + 1 ∣ m}.ncard : ℝ) = (⌊(x : ℝ) / ((K : ℝ) + (j : ℝ) + 1)⌋ : ℝ) := by (have h := ((Parley.Stdlib.Divisibility.CountOfMultiples.count_of_multiples (x := x) (le_of_lt hH1) (d := K + j + 1) r618_1)); push_cast at h ⊢; exact_mod_cast h)
+                have hI : ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | K + j + 1 ∣ m}.ncard : ℝ) = (⌊(x : ℝ) / ((K : ℝ) + (j : ℝ) + 1)⌋ : ℝ) := by (have hyp := ((Parley.Stdlib.Divisibility.CountOfMultiples.count_of_multiples (x := x) (le_of_lt hH1) (d := K + j + 1) r618_1)); push_cast at hyp ⊢; exact_mod_cast hyp)
                 exact hI
             _ ≤ (x : ℝ) / ((K : ℝ) + (j : ℝ) + 1) := by exact (Parley.Items.Stdlib.Numbers.mun_floor_below (x := (x : ℝ) / ((K : ℝ) + (j : ℝ) + 1)))
         -- 3.15.6. inequalities, from IH, 3.15.5
         have r624_3 : 0 < K + j := by exact s3_5
         have r624_4 : 0 ≤ ((A j).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := A j) s3_11)
         have r624_5 : 0 ≤ ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | K + j + 1 ∣ m}.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | K + j + 1 ∣ m}) s3_15_4)
-        have s3_15_6 : ((A j).ncard : ℝ) + ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | K + j + 1 ∣ m}.ncard : ℝ) ≤ (x : ℝ) * ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ))) + (x : ℝ) / ((K : ℝ) + (j : ℝ) + 1) := by linarith only [(show ((A j).ncard : ℝ) ≤ (x : ℝ) * ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ))) by have h := (Rat.cast_le (K := ℝ)).mpr hIH; simp only [LeanBridges.Sums.rat_cast_finsum, Rat.cast_add, Rat.cast_sub, Rat.cast_mul, Rat.cast_div, Rat.cast_one, Rat.cast_intCast, Rat.cast_natCast] at h; exact h), s3_15_5]
+        have s3_15_6 : ((A j).ncard : ℝ) + ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | K + j + 1 ∣ m}.ncard : ℝ) ≤ (x : ℝ) * ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ))) + (x : ℝ) / ((K : ℝ) + (j : ℝ) + 1) := by linarith only [(show ((A j).ncard : ℝ) ≤ (x : ℝ) * ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ))) by have hyp := (Rat.cast_le (K := ℝ)).mpr hIH; simp only [LeanBridges.Sums.rat_cast_finsum, Rat.cast_add, Rat.cast_sub, Rat.cast_mul, Rat.cast_div, Rat.cast_one, Rat.cast_intCast, Rat.cast_natCast] at hyp; exact hyp), s3_15_5]
         -- 3.15.7. lem:next-is-prime n := K + j, from C3, 3.5
         have s3_15_7 : (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j + 1) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) = (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) + 1 / ((K : ℚ) + (j : ℚ) + 1) := by
-          have hI : (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j + 1) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) = (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) + 1 / ((K : ℚ) + (j : ℚ) + 1) := by (have h := ((Parley.Proofs.Wiedijk.PrimeReciprocals.NextIsPrime.next_is_prime (n := K + j) s3_5 hC3)); push_cast at h ⊢; exact h)
+          have hI : (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j + 1) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) = (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) + 1 / ((K : ℚ) + (j : ℚ) + 1) := by (have hyp := ((Parley.Proofs.Wiedijk.PrimeReciprocals.NextIsPrime.next_is_prime (n := K + j) s3_5 hC3)); push_cast at hyp ⊢; exact hyp)
           exact hI
         -- 3.15.8. calculation
         have r635_3 : 0 < K + j := by exact s3_5
-        have h := by
-          calc ((A (j + 1)).ncard : ℝ) ≤ ((A j ∪ {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | K + j + 1 ∣ m}).ncard : ℝ) := by (have h := (Parley.Items.Stdlib.Counting.mun_card_subset (A := A (j + 1)) (B := A j ∪ {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | K + j + 1 ∣ m}) s3_15_2); simp only [← Set.Finite.cast_ncard_eq ((((s3_11).union (s3_15_4)).subset s3_15_2 : (A (j + 1) : Set ℤ).Finite)), ← Set.Finite.cast_ncard_eq (((s3_11).union (s3_15_4) : (A j ∪ {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | K + j + 1 ∣ m} : Set ℤ).Finite))] at h ⊢; exact_mod_cast h)
+        have hyp := by
+          calc ((A (j + 1)).ncard : ℝ) ≤ ((A j ∪ {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | K + j + 1 ∣ m}).ncard : ℝ) := by (have hyp := (Parley.Items.Stdlib.Counting.mun_card_subset (A := A (j + 1)) (B := A j ∪ {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | K + j + 1 ∣ m}) s3_15_2); simp only [← Set.Finite.cast_ncard_eq ((((s3_11).union (s3_15_4)).subset s3_15_2 : (A (j + 1) : Set ℤ).Finite)), ← Set.Finite.cast_ncard_eq (((s3_11).union (s3_15_4) : (A j ∪ {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | K + j + 1 ∣ m} : Set ℤ).Finite))] at hyp ⊢; exact_mod_cast hyp)
             _ ≤ ((A j).ncard : ℝ) + ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | K + j + 1 ∣ m}.ncard : ℝ) := by exact_mod_cast (Parley.Proofs.Setmm.SizeOfUnion.SizeOfUnion.size_of_union (A := A j) (B := {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | K + j + 1 ∣ m}) s3_11 s3_15_4)
             _ ≤ (x : ℝ) * ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ))) + (x : ℝ) / ((K : ℝ) + (j : ℝ) + 1) := s3_15_6
             _ = (x : ℝ) * ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) + 1 / ((K : ℝ) + (j : ℝ) + 1) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ))) := by have hz1 : (K : ℝ) + (j : ℝ) + 1 ≠ 0 := (by exact_mod_cast (add_pos (r635_3) (by norm_num)).ne'); field
             _ = (x : ℝ) * ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j + 1) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ))) := by
-                have e_w : (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) + 1 / ((K : ℝ) + (j : ℝ) + 1) = (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j + 1) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) := by have h := congrArg (fun x : ℚ => (x : ℝ)) s3_15_7.symm; push_cast at h ⊢; linear_combination h
+                have e_w : (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) + 1 / ((K : ℝ) + (j : ℝ) + 1) = (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j + 1) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) := by have hyp := congrArg (fun x : ℚ => (x : ℝ)) s3_15_7.symm; push_cast at hyp ⊢; linear_combination hyp
                 exact congrArg (fun t : ℝ => (x : ℝ) * (t - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)))) e_w
-        exact_mod_cast h
+        exact_mod_cast hyp
       · skip
         -- 3.15.9. proof
         have s3_15_9 : ∀ m ∈ A (j + 1), m ∈ A j := by
@@ -248,7 +248,7 @@ lemma few_with_a_large_prime (x : ℤ) (hH1 : 0 < x) (K : ℤ) (hH2 : 0 < K) (A 
         have s3_15_11 : (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j + 1) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) = (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) := by exact (Parley.Proofs.Wiedijk.PrimeReciprocals.NextIsNotPrime.next_is_not_prime (n := K + j) s3_5 hC6)
         -- 3.15.12. calculation
         have r678_1 : 0 < K + j := by exact s3_5
-        calc ((A (j + 1)).ncard : ℚ) ≤ ((A j).ncard : ℚ) := by (have h := (Parley.Items.Stdlib.Counting.mun_card_subset (A := A (j + 1)) (B := A j) s3_15_10); simp only [← Set.Finite.cast_ncard_eq (((s3_11).subset s3_15_10 : (A (j + 1) : Set ℤ).Finite)), ← Set.Finite.cast_ncard_eq ((s3_11 : (A j : Set ℤ).Finite))] at h ⊢; exact_mod_cast h)
+        calc ((A (j + 1)).ncard : ℚ) ≤ ((A j).ncard : ℚ) := by (have hyp := (Parley.Items.Stdlib.Counting.mun_card_subset (A := A (j + 1)) (B := A j) s3_15_10); simp only [← Set.Finite.cast_ncard_eq (((s3_11).subset s3_15_10 : (A (j + 1) : Set ℤ).Finite)), ← Set.Finite.cast_ncard_eq ((s3_11 : (A j : Set ℤ).Finite))] at hyp ⊢; exact_mod_cast hyp)
           _ ≤ (x : ℚ) * ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ))) := hIH
           _ = (x : ℚ) * ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j + 1) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ))) := congrArg (fun t : ℚ => (x : ℚ) * (t - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)))) s3_15_11.symm
     -- 3.16. calculation
