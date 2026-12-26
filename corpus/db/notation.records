@@ -2148,6 +2148,18 @@ notation congruent-mod
               it abbreviates are one formula and every lemma about the one is
               about the other.
 
+notation legendre-symbol
+  pattern     (_ | _)
+  sort        number, number → number
+  reads       the Legendre symbol of, over
+  metamath-syntax co with clgs
+  metamath-builds _1 _2 clgs co
+  lean-builds ℤ, ℤ → ℤ: jacobiSym _1 _2.toNat
+  note        (a | p) says whether a is a square modulo the prime p: 1 where
+              it is and −1 where it is not, for p not dividing a. A book sets
+              a over p in brackets, which on one line would be the quotient
+              (a/p). Needs no assoc and no level: a token sits at each edge.
+
 notation sum
   pattern     Σ(_ = _ to _) _
   sort        number, number, number, number → number

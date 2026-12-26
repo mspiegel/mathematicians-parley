@@ -595,6 +595,11 @@ library function C applied to n and k, and a theorem that calls a point or a
 set C means its own C, since the library's sort for a name applies only where
 the theorem introduces no name of that letter.
 
+`(a | p)` is the Legendre symbol of a over p. A book often sets it as a over p
+in brackets, which on one line would be `(a/p)`, a divided by p. Its brackets
+belong to it, and so the bar inside them is not read as one of `|x|` or `|S|`:
+`|(a | n)|·|x|` is a product of two absolute values.
+
 A pattern with holes at both edges that yields what those holes take can nest
 in itself, and its declared `assoc` says which way: `left` chains from the
 left, as `a − b − c` is (a − b) − c, and `right` nests in its own last hole,

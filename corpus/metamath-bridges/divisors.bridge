@@ -26,6 +26,12 @@
 # For D ∈ ℕ, |D| is D (`absid`), one remainder is a remainder (`reurex`),
 # the two "there is" are turned round (`rexcom`) and the three parts put in
 # the page's order (`3anrot`), for `thm:stdlib/divisibility/division-algorithm`.
+#
+# The Legendre symbol of a number the odd prime P does not divide is 1
+# exactly when the number is a square modulo P: `lgsqr`, whose right side
+# also says that P does not divide it, for
+# `def:stdlib/divisibility/legendre-symbol`. It is 1 or −1, having absolute
+# value 1 by `lgsabs1`, for `mun:stdlib/divisibility/legendre-symbol-sign`.
 
 $( Divisors: the sum of the divisors of a number, and of a prime's powers,
    a sum of some divisors, and a prime by its divisors. $)
@@ -35,6 +41,8 @@ $d k p N $.
 $d k P $.
 $d k Y $.
 $d k ph $.
+$d x A $.
+$d x P $.
 $d q r N $.
 $d q r D $.
 
@@ -193,3 +201,67 @@ lemma gdivalg
   26 rexbidv 25 |- ( ( N e. NN /\ D e. NN ) -> ( E. q e. ZZ E. r e. ZZ ( 0 <_ r /\ r < ( abs ` D ) /\ N = ( ( q x. D ) + r ) ) <-> E. q e. ZZ E. r e. ZZ ( N = ( ( q x. D ) + r ) /\ 0 <_ r /\ r < D ) ) )
   27 mpbid 13 26 |- ( ( N e. NN /\ D e. NN ) -> E. q e. ZZ E. r e. ZZ ( N = ( ( q x. D ) + r ) /\ 0 <_ r /\ r < D ) )
 
+
+# ( ( ( P e. Prime /\ P =/= 2 ) /\ ( A e. ZZ /\ -. P || A ) ) ->
+#   ( ( A /L P ) = 1 <-> E. x e. ZZ P || ( ( x ^ 2 ) - A ) ) )
+lemma glgsone
+  |- ( ( ( P e. Prime /\ P =/= 2 ) /\ ( A e. ZZ /\ -. P || A ) ) -> ( ( A /L P ) = 1 <-> E. x e. ZZ
+      P || ( ( x ^ 2 ) - A ) ) )
+  1 simprl |- ( ( ( P e. Prime /\ P =/= 2 ) /\ ( A e. ZZ /\ -. P || A ) ) -> A e. ZZ )
+  2 eldifsn |- ( P e. ( Prime \ { 2 } ) <-> ( P e. Prime /\ P =/= 2 ) )
+  3 biimpri 2 |- ( ( P e. Prime /\ P =/= 2 ) -> P e. ( Prime \ { 2 } ) )
+  4 adantr 3 |- ( ( ( P e. Prime /\ P =/= 2 ) /\ ( A e. ZZ /\ -. P || A ) ) -> P e. ( Prime \ { 2 }
+      ) )
+  5 lgsqr |- ( ( A e. ZZ /\ P e. ( Prime \ { 2 } ) ) -> ( ( A /L P ) = 1 <-> ( -. P || A /\ E. x e.
+      ZZ P || ( ( x ^ 2 ) - A ) ) ) )
+  6 syl2anc 1 4 5 |- ( ( ( P e. Prime /\ P =/= 2 ) /\ ( A e. ZZ /\ -. P || A ) ) -> ( ( A /L P ) = 1
+      <-> ( -. P || A /\ E. x e. ZZ P || ( ( x ^ 2 ) - A ) ) ) )
+  7 simprr |- ( ( ( P e. Prime /\ P =/= 2 ) /\ ( A e. ZZ /\ -. P || A ) ) -> -. P || A )
+  8 biantrurd 7 |- ( ( ( P e. Prime /\ P =/= 2 ) /\ ( A e. ZZ /\ -. P || A ) ) -> ( E. x e. ZZ P ||
+      ( ( x ^ 2 ) - A ) <-> ( -. P || A /\ E. x e. ZZ P || ( ( x ^ 2 ) - A ) ) ) )
+  9 bitr4d 6 8 |- ( ( ( P e. Prime /\ P =/= 2 ) /\ ( A e. ZZ /\ -. P || A ) ) -> ( ( A /L P ) = 1
+      <-> E. x e. ZZ P || ( ( x ^ 2 ) - A ) ) )
+
+# ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) ->
+#   ( ( A /L P ) = 1 \/ ( A /L P ) = -u 1 ) )
+lemma glgssign
+  |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> ( ( A /L P ) = 1 \/ ( A /L P ) = -u 1 ) )
+  1 simp1 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> P e. Prime )
+  2 simp2 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> A e. ZZ )
+  3 simp3 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> -. P || A )
+  4 coprm |- ( ( P e. Prime /\ A e. ZZ ) -> ( -. P || A <-> ( P gcd A ) = 1 ) )
+  5 3adant3 4 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> ( -. P || A <-> ( P gcd A ) = 1 ) )
+  6 mpbid 3 5 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> ( P gcd A ) = 1 )
+  7 prmz |- ( P e. Prime -> P e. ZZ )
+  8 syl 1 7 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> P e. ZZ )
+  9 gcdcomd 2 8 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> ( A gcd P ) = ( P gcd A ) )
+  10 eqtrd 9 6 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> ( A gcd P ) = 1 )
+  11 lgsabs1 |- ( ( A e. ZZ /\ P e. ZZ ) -> ( ( abs ` ( A /L P ) ) = 1 <-> ( A gcd P ) = 1 ) )
+  12 syl2anc 2 8 11 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> ( ( abs ` ( A /L P ) ) = 1 <->
+      ( A gcd P ) = 1 ) )
+  13 mpbird 10 12 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> ( abs ` ( A /L P ) ) = 1 )
+  14 lgscl |- ( ( A e. ZZ /\ P e. ZZ ) -> ( A /L P ) e. ZZ )
+  15 syl2anc 2 8 14 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> ( A /L P ) e. ZZ )
+  16 zred 15 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> ( A /L P ) e. RR )
+  17 absord 16 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> ( ( abs ` ( A /L P ) ) = ( A /L P )
+      \/ ( abs ` ( A /L P ) ) = -u ( A /L P ) ) )
+  18 eqeq1d 13 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> ( ( abs ` ( A /L P ) ) = ( A /L P )
+      <-> 1 = ( A /L P ) ) )
+  19 eqeq1d 13 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> ( ( abs ` ( A /L P ) ) = -u ( A /L P
+      ) <-> 1 = -u ( A /L P ) ) )
+  20 orbi12d 18 19 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> ( ( ( abs ` ( A /L P ) ) = ( A
+      /L P ) \/ ( abs ` ( A /L P ) ) = -u ( A /L P ) ) <-> ( 1 = ( A /L P ) \/ 1 = -u ( A /L P ) )
+      ) )
+  21 mpbid 17 20 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> ( 1 = ( A /L P ) \/ 1 = -u ( A /L
+      P ) ) )
+  22 eqcom |- ( 1 = ( A /L P ) <-> ( A /L P ) = 1 )
+  23 a1i 22 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> ( 1 = ( A /L P ) <-> ( A /L P ) = 1 ) )
+  24 1cnd |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> 1 e. CC )
+  25 zcnd 15 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> ( A /L P ) e. CC )
+  26 negcon2 |- ( ( 1 e. CC /\ ( A /L P ) e. CC ) -> ( 1 = -u ( A /L P ) <-> ( A /L P ) = -u 1 ) )
+  27 syl2anc 24 25 26 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> ( 1 = -u ( A /L P ) <-> ( A
+      /L P ) = -u 1 ) )
+  28 orbi12d 23 27 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> ( ( 1 = ( A /L P ) \/ 1 = -u ( A
+      /L P ) ) <-> ( ( A /L P ) = 1 \/ ( A /L P ) = -u 1 ) ) )
+  29 mpbid 21 28 |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> ( ( A /L P ) = 1 \/ ( A /L P ) =
+      -u 1 ) )

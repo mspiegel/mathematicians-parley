@@ -2363,6 +2363,9 @@ public import Parley.Tests.Notations.Graphs.AWalkOfOneEdge
 public import Parley.Tests.Notations.Groups.TheIdentityIsItsOwnInverse
 public import Parley.Tests.Notations.Groups.TheInverseOfAProduct
 public import Parley.Tests.Notations.Groups.ASubgroupTest
+public import Parley.Tests.Notations.LegendreSymbol.ASquareHasSymbolOne
+public import Parley.Tests.Notations.LegendreSymbol.NoSquareHasSymbolMinusOne
+public import Parley.Tests.Notations.LegendreSymbol.TheSymbolBesideOtherBars
 public import Parley.Tests.Notations.Matrices.AnEntryOfAMatrix
 public import Parley.Tests.Notations.Matrices.AnEntryIsANumber
 public import Parley.Tests.Notations.Matrices.AnEntryInASum

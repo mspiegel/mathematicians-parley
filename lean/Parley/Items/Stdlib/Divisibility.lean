@@ -112,6 +112,7 @@ public import Mathlib.Logic.Embedding.Basic
 public import Mathlib.NumberTheory.ArithmeticFunction.Defs
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import Mathlib.NumberTheory.Divisors
+public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 public import Mathlib.Order.Basic
 public import Mathlib.Order.Defs.Lattice
 public import Mathlib.Order.Defs.LinearOrder
@@ -135,6 +136,7 @@ public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.GCD
 public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.NormNum.IsCoprime
+public import Mathlib.Tactic.NormNum.LegendreSymbol
 public import Mathlib.Tactic.NormNum.ModEq
 public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
@@ -393,6 +395,18 @@ theorem mun_two_prime :
 theorem mun_prime_coprime (p : ℤ) (h1 : 0 < p) (h2 : Nat.Prime p.toNat) (a : ℤ) (h4 : ¬ p ∣ a) :
     (Int.gcd p a : ℤ) = 1 :=
   LeanBridges.Divisibility.prime_coprime p h1 h2 a h4
+
+theorem def_legendre_symbol (p : ℤ) (h1 : 0 < p) (h2 : Nat.Prime p.toNat) (h3 : p ≠ 2) (a : ℤ) (h5 : ¬ p ∣ a) :
+    jacobiSym a p.toNat = 1 ↔ (∃ b : ℤ, b ^ 2 ≡ a [ZMOD p]) :=
+  LeanBridges.Divisibility.legendre_symbol p h1 h2 h3 a h5
+
+theorem mun_legendre_symbol_sign (p : ℤ) (h1 : 0 < p) (h2 : Nat.Prime p.toNat) (a : ℤ) (h4 : ¬ p ∣ a) :
+    jacobiSym a p.toNat = 1 ∨ jacobiSym a p.toNat = -1 :=
+  LeanBridges.Divisibility.legendre_symbol_sign p h1 h2 a h4
+
+theorem mun_legendre_symbol_integer (a : ℤ) (n : ℤ) :
+    True :=
+  trivial
 
 theorem def_sigma (n : ℤ) (h1 : 0 < n) :
     (ArithmeticFunction.sigma 1 n.toNat : ℤ) = (∑ᶠ d ∈ {d : ℤ | 0 < d ∧ d ∣ n}, (d : ℤ)) :=
