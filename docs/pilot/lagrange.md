@@ -1,6 +1,6 @@
 # Pilot: Lagrange's theorem
 
-Theorem 15 of `SELECTION.md`, set.mm's `lagsubg`, Metamath 100 #71:
+set.mm's `lagsubg`, Metamath 100 #71:
 
   in a finite group, the number of elements of a subgroup divides the
   number of elements of the group.

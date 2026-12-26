@@ -134,8 +134,11 @@ Read the one that governs a change before making it.
   refuses. Before changing what a method decides.
 - `docs/READERS.md`: who the text is for, dull facts and mundane steps.
   Before deciding whether something is named or mundane.
-- `docs/SELECTION.md` and `docs/pilot/`: which theorems come next and how
-  each pilot was done. Before starting a theorem.
+- `docs/pilot/`: how each pilot was done. Before starting a theorem. What a
+  proof brings that no proof yet writes is tested first: each new notation,
+  each library item it needs and each new shape of a method gets a short
+  proof in `tests/stdlib/` or `tests/elaborator/`, which builds and verifies
+  before the theorem's own proof is begun.
 - `docs/GEOMETRY.md`, `docs/LINTER.md`: the geometry encoding and the linter.
 - `docs/RUST_STYLE_GUIDE.md`: how Rust code is laid out and written.
   Before writing or changing Rust code.

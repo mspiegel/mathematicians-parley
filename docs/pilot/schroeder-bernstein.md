@@ -1,6 +1,6 @@
 # Pilot: the Schröder–Bernstein theorem
 
-Theorem 14 of `SELECTION.md`, set.mm's `sbth`, Metamath 100 #25:
+set.mm's `sbth`, Metamath 100 #25:
 
   if A goes one-to-one into B and B goes one-to-one into A, then there is a
   bijection from A to B.

@@ -1,7 +1,7 @@
 # Pilot: divisibility by 3
 
 Eleventh pilot, the first of the five chosen for what the first ten did not
-exercise (`SELECTION.md`, "The next five"). Number 85 on Wiedijk's list,
+exercise. Number 85 on Wiedijk's list,
 `3dvds` in set.mm (122 essential steps). Its purpose is congruence, and a
 sum whose terms a function gives.
 

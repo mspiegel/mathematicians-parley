@@ -1,6 +1,6 @@
 # Pilot: the ballot problem
 
-Theorem 40 of `SELECTION.md`, Wiedijk #30, set.mm's `ballotth` (a mathbox
+Wiedijk #30, set.mm's `ballotth` (a mathbox
 theorem whose definitions are hypotheses, so it is not cited):
 
   if A gets m votes and B gets n < m, and the votes are counted in an order

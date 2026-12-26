@@ -1,6 +1,6 @@
 # Pilot: Pythagorean triples
 
-Theorem 28 of `SELECTION.md`, set.mm's `pythagtrip`, Wiedijk #23:
+set.mm's `pythagtrip`, Wiedijk #23:
 
   a² + b² = c² exactly when there are k, m, n ∈ ℕ with c = k(m² + n²) and
   a, b being k(m² − n²) and 2kmn, in one order or the other.

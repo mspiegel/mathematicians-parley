@@ -1,6 +1,6 @@
 # Pilot: the fundamental theorem of calculus
 
-Theorem 30 of `SELECTION.md`, set.mm's `ftc1` and `ftc2`, Wiedijk #15. Let f
+set.mm's `ftc1` and `ftc2`, Wiedijk #15. Let f
 be continuous on [a, b].
 
 - Part 1: ∫(a to x) f(t) dt exists for every x ∈ [a, b], is continuous in x

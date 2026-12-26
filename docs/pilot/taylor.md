@@ -1,6 +1,6 @@
 # Pilot: Taylor's theorem
 
-Theorem 52 of `SELECTION.md`, Wiedijk #35:
+Wiedijk #35:
 
   if f has n + 1 derivatives on an open interval containing c and x, then
   f(x) is its Taylor polynomial of degree n at c plus

@@ -1,6 +1,6 @@
 # Pilot: Wilson's theorem
 
-Theorem 44 of `SELECTION.md`, Wiedijk #51:
+Wiedijk #51:
 
   if p is prime then (p − 1)! ≡ −1 (mod p).
 

@@ -1,6 +1,6 @@
 # Pilot: derangements
 
-Theorem 55 of `SELECTION.md`, Wiedijk #88:
+Wiedijk #88:
 
   the permutations of a set of n things that leave none in its place number
   n!·Σ(k = 0 to n) (−1)ᵏ/k!, and that count over n! tends to 1/e.

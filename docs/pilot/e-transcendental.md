@@ -1,6 +1,6 @@
 # Pilot: e is transcendental
 
-Theorem 56 of `SELECTION.md`, Wiedijk #67:
+Wiedijk #67:
 
   e is a root of no polynomial with integer coefficients, other than 0.
 

@@ -1,6 +1,6 @@
 # Pilot: the birthday problem
 
-Theorem 31 of `SELECTION.md`, set.mm's `birthday`, Wiedijk #93:
+set.mm's `birthday`, Wiedijk #93:
 
   of the functions from 23 people to 365 days, fewer than half are
   one-to-one: among 23 people, the chance that no two share a birthday is

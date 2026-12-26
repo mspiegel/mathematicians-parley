@@ -1,6 +1,6 @@
 # Pilot: Ceva's theorem
 
-Theorem 46 of `SELECTION.md`, set.mm's `cevath`, Metamath 100 #61:
+set.mm's `cevath`, Metamath 100 #61:
 
   if lines from the vertices A, B, C of a triangle through a point O meet
   the opposite sides at D, E, F, then |AF|·|BD|·|CE| = |FB|·|DC|·|EA|.

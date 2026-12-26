@@ -1,6 +1,6 @@
 # Pilot: L'Hôpital's rule
 
-Theorem 48 of `SELECTION.md`, set.mm's `lhop`, Metamath 100 #64:
+set.mm's `lhop`, Metamath 100 #64:
 
   if f and g are differentiable on (a, b) ∖ {c}, both tend to 0 at c, g′ is
   nonzero there, and f′/g′ tends to L at c, then f/g tends to L at c.

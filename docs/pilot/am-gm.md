@@ -1,6 +1,6 @@
 # Pilot: the arithmetic and geometric means
 
-Theorem 43 of `SELECTION.md`, Wiedijk #38:
+Wiedijk #38:
 
   if n numbers are none of them negative, their geometric mean is at most
   their arithmetic mean.

@@ -1,6 +1,6 @@
 # Pilot: the angle sum of a triangle
 
-Theorem 21 of `SELECTION.md`, set.mm's `ang180`, Wiedijk #27:
+set.mm's `ang180`, Wiedijk #27:
 
   the angles of a triangle add up to 180°.
 

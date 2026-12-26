@@ -1,6 +1,6 @@
 # Pilot: the law of cosines
 
-Theorem 47 of `SELECTION.md`, set.mm's `lawcos`, Metamath 100 #94:
+set.mm's `lawcos`, Metamath 100 #94:
 
   in a triangle PQR, |RP|² = |PQ|² + |QR|² − 2·|PQ|·|QR|·cos∠PQR.
 

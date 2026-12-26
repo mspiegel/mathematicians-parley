@@ -1,7 +1,7 @@
 # Pilot: Liouville's approximation theorem
 
-Theorem 50 of `SELECTION.md`, set.mm's `aaliou`, the first half of
-Metamath 100 #18 (the second half is theorem 51, `liouville-number`):
+set.mm's `aaliou`, the first half of
+Metamath 100 #18 (the second half is `liouville-number`):
 
   if α is a real root of a polynomial F with integer coefficients and
   degree N, there is c > 0 such that for all p ∈ ℤ and q ∈ ℕ,
