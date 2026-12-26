@@ -1247,18 +1247,14 @@ impl<'a> Proof<'a> {
                     .map(|n| super::super::doc::forms::substituted(&body, letter, &n));
                 let shown =
                     || self.exponents_whole_in(&[claim, &rec.start, was, now], &[]);
-                let met = said.zip(claimed.as_ref()).and_then(|(said, claimed)| {
-                    self.powers_of_witness(&put_in, &said, claimed, shown)
-                });
-                return match met {
-                    Some(proof) => Route::Built(haves_then(
-                        haves,
-                        doc::Proof::By(Tactic::Exact(proof)),
-                    )),
-                    None => Route::no(
+                let (Some(said), Some(claimed)) = (said, claimed.as_ref()) else {
+                    return Route::no(
                         "a substitution into an exponent of a whole number's line",
-                    ),
+                    );
                 };
+                return self.powers_of_witness(&put_in, &said, claimed, shown).map(
+                    |proof| haves_then(haves, doc::Proof::By(Tactic::Exact(proof))),
+                );
             }
             let w = match inner.number_fixed(now, whole) {
                 Route::Built(w) => w,

@@ -2923,22 +2923,22 @@ pub(super) fn claims_function_on(req: &Requires, known: &Known) -> bool {
         .is_some_and(|claim| claim.notation() == FUNCTION_ON)
 }
 
-/// Why a requires line `f is a function on A`, from a define it names, is
-/// not given by it: a define gives a function on the one domain it writes,
+/// Why `f is a function on A`, said by a requires line or a step from the
+/// defines `named`, is not given by one of them: a define gives a function on the one domain it writes,
 /// as a map of one argument, which the build proves it on (`define_on`), so
-/// f is to be such a function of a define the line names and A that domain.
-/// None where it is, and for a line claiming anything else.
+/// f is to be such a function of a define named and A that domain. None
+/// where it is, and for a claim of anything else.
 pub(super) fn function_on_unshown(
     thm: &Theorem,
-    req: &Requires,
+    fact: &page::Written,
+    named: &[String],
     known: &Known,
     scopes: &[FileScope],
 ) -> Option<String> {
-    let claim = known.whole_as_written(&req.fact)?;
+    let claim = known.whole_as_written(fact)?;
     let (FUNCTION_ON, [function, on]) = (claim.notation(), claim.children()) else {
         return None;
     };
-    let named = req.lines();
     let defines = proof::in_scope(thm, scopes);
     let given = defined_functions(&defines).into_iter().find_map(|f| {
         let label = f.label.clone()?;
@@ -3354,6 +3354,25 @@ pub fn check_define_domains(
     }
     let needs = |asked: &Applied| known.print(&asked.says);
     for step in &thm.steps {
+        let by_define = step.just.defined.is_some() && step.just.cited_item().is_none();
+        let unshown = match by_define {
+            true => {
+                let mut named = step.just.refs.clone();
+                named.extend(step.just.defined.clone());
+                function_on_unshown(thm, &step.claim, &named, known, scopes)
+            }
+            false => None,
+        };
+        if let Some(why) = unshown {
+            report.say(
+                &thm.path,
+                step.just.line,
+                format!(
+                    "{} claims a function on another domain than its define gives: {why}",
+                    step.called()
+                ),
+            );
+        }
         for (asked, domain) in indices_outside(step, &functions, known, library) {
             report.say(
                 &thm.path,

@@ -11,6 +11,7 @@ use crate::matching;
 use crate::methods::membership::Range;
 use crate::methods::{matrix_membership, membership};
 use crate::sorts::introduction::Entries;
+use crate::sorts::{cited_defines, file_definitions, statement_definitions};
 
 /// A theorem stated over a sequence it defines by recursion speaks of that
 /// sequence, and a step citing it speaks of its own sequence of the name,
@@ -48,6 +49,23 @@ pub fn check_recursions_cited(
             else {
                 continue;
             };
+            let theirs = FunctionsNamed {
+                defines: statement_definitions(other, known.env, sorts),
+                trees: library.stated_as_written(&read.item),
+            }
+            .alone(known);
+            if !theirs.is_empty() {
+                let ours = FunctionsNamed::said(step, line, &read.item, known);
+                let ours = ours.alone(known);
+                if let Some(why) = domain_differs(&ours, &theirs, &read.binding, known)
+                {
+                    report.say(
+                        &thm.path,
+                        line,
+                        format!("{} cites {named}, {why}", step.called()),
+                    );
+                }
+            }
             for (theirs_line, theirs) in other.stated_recursions() {
                 let theirs_at = (theirs_line, &theirs);
                 if let Some(why) = recursion_differs(
@@ -71,6 +89,119 @@ pub fn check_recursions_cited(
             }
         }
     }
+}
+
+/// The sentences a citation compares on one of its two sides, and what the
+/// names in them stand for.
+struct FunctionsNamed {
+    trees: Vec<Node>,
+    defines: matching::Definitions,
+}
+
+/// A function of one argument a sentence names alone, `f is a function on
+/// D`, by its rule and the domain its define gives it on, each written out.
+struct NamedAlone {
+    name: String,
+    rule: Node,
+    domain: Node,
+}
+
+impl FunctionsNamed {
+    /// What the citation of `item` on `line` says, the step's own or a
+    /// requires line's: its claim and the lines it names, with the defines
+    /// it names.
+    fn said(step: &Step, line: usize, item: &str, known: &Known) -> FunctionsNamed {
+        let req = step.requires.iter().find(|r| r.line == line);
+        let (claim, refs) = match req {
+            Some(req) => (&req.fact, req.lines()),
+            None => (&step.claim, &step.just.refs[..]),
+        };
+        let mut trees: Vec<Node> = known.whole_as_written(claim).into_iter().collect();
+        let scope = known.scope(step);
+        for stated in refs.iter().filter_map(|r| scope.get(r)) {
+            trees.extend(known.says(stated).iter().map(|s| s.written.clone()));
+        }
+        FunctionsNamed {
+            trees,
+            defines: (*known.citing_item(refs, Some(item))).clone(),
+        }
+    }
+
+    /// Each function of one argument the sentences name alone. One only
+    /// applied, f(x), is not among them: its rule at x is what the citation
+    /// compares, and x is asked to be in its domain apart
+    /// (`check_define_domains`).
+    fn alone(&self, known: &Known) -> Vec<NamedAlone> {
+        let binders = &known.ctx.binders;
+        let mut names = BTreeSet::new();
+        for tree in &self.trees {
+            names_alone(tree, &mut names);
+        }
+        names
+            .into_iter()
+            .filter_map(|name| {
+                let Some(matching::Defined::Rule(rule)) = self.defines.get(&name)
+                else {
+                    return None;
+                };
+                let ([arg], false) = (rule.read.as_slice(), rule.is_map_of_two())
+                else {
+                    return None;
+                };
+                let value = Node::property(&arg.name.text(), rule.body.clone());
+                Some(NamedAlone {
+                    rule: expand(&value, &self.defines, binders),
+                    domain: expand(&arg.domain, &self.defines, binders),
+                    name,
+                })
+            })
+            .collect()
+    }
+}
+
+/// Each name in `node` that is not what an application applies.
+fn names_alone(node: &Node, out: &mut BTreeSet<String>) {
+    if node.is_name() {
+        out.insert(node.text().to_string());
+    }
+    let applied = usize::from(matching::applies(node) && node.children()[0].is_name());
+    for child in &node.children()[applied..] {
+        names_alone(child, out);
+    }
+}
+
+/// How a function `ours` names alone differs in its domain from the one of
+/// the theorem, `theirs`, that it is read as. The two are compared by their
+/// rules, and a rule standing alone does not say where it is given: f(x) =
+/// 2·x on ℤ is a function on ℤ, and g(x) = 2·x on {1, 2} is not. None where
+/// each function has one of the theorem's of its rule and domain, `binding`
+/// put in, or none of its rule.
+fn domain_differs(
+    ours: &[NamedAlone],
+    theirs: &[NamedAlone],
+    binding: &Binding,
+    known: &Known,
+) -> Option<String> {
+    let at = |t: &Node| substitute_apart(t, binding, known.ctx);
+    ours.iter().find_map(|g| {
+        let same_rule: Vec<&NamedAlone> = theirs
+            .iter()
+            .filter(|f| known.alike(&at(&f.rule), &g.rule))
+            .collect();
+        let f = same_rule.first()?;
+        let meets = same_rule
+            .iter()
+            .any(|f| known.alike(&at(&f.domain), &g.domain));
+        (!meets).then(|| {
+            format!(
+                "which is stated of {} on {}, and {} here is on {}",
+                f.name,
+                known.print(&at(&f.domain)),
+                g.name,
+                known.print(&g.domain)
+            )
+        })
+    })
 }
 
 /// The define by recursion of `thm` that gives the first of the sequences
@@ -164,7 +295,30 @@ pub(super) fn recursion_differs(
             "{label} here takes other arguments or gives other rules than the theorem's define"
         ));
     }
-    let g = known.env.g;
+    if let Some(name) = theirs.names.iter().find(|n| {
+        binding
+            .get(&Symbol::of(n))
+            .is_some_and(|put| !put.is_name() || put.text().as_str() != n.as_str())
+    }) {
+        return Some(format!(
+            "the citation puts {} for {name}, which the theorem's define gives",
+            known.print(&binding[&Symbol::of(name)])
+        ));
+    }
+    let env = known.env;
+    let g = env.g;
+    // What the names in the rules stand for in each theorem: two rules
+    // spelt alike are one where these are.
+    let their_defines = statement_definitions(other, env, sorts);
+    let mut our_defines = file_definitions(thm, env);
+    let labels: Vec<String> = thm.defines.iter().map(|d| d.label.clone()).collect();
+    our_defines.extend(cited_defines(thm, env, &known.sorts, &labels));
+    let their_meaning = |t: &Node, put: &Binding| {
+        let out = expand(t, &their_defines, &known.ctx.binders);
+        standard(&substitute_apart(&out, put, known.ctx), known.ctx)
+    };
+    let our_meaning =
+        |t: &Node| standard(&expand(t, &our_defines, &known.ctx.binders), known.ctx);
     let mut theirs_local = sorts.clone();
     let mut ours_local = known.sorts.clone();
     let mut put = binding.clone();
@@ -178,6 +332,30 @@ pub(super) fn recursion_differs(
             .cloned()
             .unwrap_or_default();
         put.insert(Symbol::of(&a.letter), Node::name(sort, &b.letter));
+    }
+    for (a, b) in theirs.arguments.iter().zip(&ours.arguments) {
+        let domain = |d: &str, thm: &Theorem, line: usize, sorts: &Sorts| {
+            Written::new(d, &thm.path, line)
+                .formula()
+                .and_then(|s| s.read(g, sorts))
+        };
+        // A domain that does not read is `check_recursions`'s to report.
+        let (Ok(a_tree), Ok(b_tree)) = (
+            domain(&a.domain, other, theirs_line, sorts),
+            domain(&b.domain, thm, define.line, &known.sorts),
+        ) else {
+            continue;
+        };
+        let (theirs, ours) = (their_meaning(&a_tree, binding), our_meaning(&b_tree));
+        if !theirs.spelt_alike(&ours) {
+            return Some(format!(
+                "there {} is in {}, and in {label} here {} is in {}",
+                a.letter,
+                known.print(&theirs),
+                b.letter,
+                known.print(&ours)
+            ));
+        }
     }
     for (a, b) in theirs.rules.iter().zip(&ours.rules) {
         // Their head with each letter ours at its place.
@@ -213,6 +391,7 @@ pub(super) fn recursion_differs(
         ) else {
             continue;
         };
+        let meant = (their_meaning(&a_tree, &put), our_meaning(&b_tree));
         let a_tree = substitute_apart(&a_tree, &put, known.ctx);
         // The rules as written, not as alike: a function by recursion is
         // the term its rules build, and F(k) + 1 + 0 builds another term
@@ -224,6 +403,14 @@ pub(super) fn recursion_differs(
                 b.head_written(),
                 known.print(&a_tree),
                 str::trim(b.rule.text())
+            ));
+        }
+        if !meant.0.spelt_alike(&meant.1) {
+            return Some(format!(
+                "there {} is {}, and {label} here makes it {}",
+                b.head_written(),
+                known.print(&meant.0),
+                known.print(&meant.1)
             ));
         }
     }

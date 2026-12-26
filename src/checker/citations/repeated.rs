@@ -241,7 +241,9 @@ pub fn check_from_lines(
                     && claims_function_on(req, known);
             if !read_off(&[]) {
                 if define_gives_function_on {
-                    if let Some(why) = function_on_unshown(thm, req, known, scopes) {
+                    if let Some(why) =
+                        function_on_unshown(thm, &req.fact, req.lines(), known, scopes)
+                    {
                         report.say(
                             &thm.path,
                             req.line,

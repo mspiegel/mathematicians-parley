@@ -463,6 +463,20 @@ impl<'a> Library<'a> {
         self.proved.get(name).map(|k| k.sorts.as_ref())
     }
 
+    /// What a theorem this corpus proves, of that full name, supposes and
+    /// concludes, a tree for each sentence, with its defines' names kept.
+    pub fn stated_as_written(&self, name: &str) -> Vec<Node> {
+        let Some(k) = self.proved.get(name) else {
+            return Vec::new();
+        };
+        let facts = self.facts(&self.proved_hypotheses(k), &k.sorts);
+        let conclusion =
+            Written::new(&k.thm.conclusion, &k.thm.path, k.thm.conclusion_line);
+        let mut out: Vec<Node> = facts.into_iter().map(|w| w.tree).collect();
+        out.extend(self.trees(&[conclusion], &k.sorts));
+        out
+    }
+
     /// The groups of the item of that full name, or None where no item has
     /// it.
     pub fn groups(&self, name: &str) -> Option<Arc<Vec<Group>>> {
@@ -986,11 +1000,14 @@ impl<'a> Library<'a> {
         let facts: Vec<Want> = read_facts
             .into_iter()
             .map(|w| Want {
-                tree: expand(&w.tree, &own),
+                tree: expand(&w.tree, &own, &self.ctx.binders),
                 ..w
             })
             .collect();
-        let gives: Vec<Node> = read_gives.iter().map(|t| expand(t, &own)).collect();
+        let gives: Vec<Node> = read_gives
+            .iter()
+            .map(|t| expand(t, &own, &self.ctx.binders))
+            .collect();
         let functions = applied_functions(
             gives.iter().chain(facts.iter().map(|w| &w.tree)),
             &lines,

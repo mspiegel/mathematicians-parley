@@ -491,7 +491,7 @@ pub(super) fn unfolded_parts(
     let defined = known.citing_item(sought.refs, Some(item));
     let fact = |fact: Node, at: &Binding| {
         let fact = substitute_apart(&fact, at, &library.ctx);
-        let read = expand(&fact, &defined);
+        let read = expand(&fact, &defined, &library.ctx.binders);
         let supplied = supplied_at(
             step,
             sought.refs,

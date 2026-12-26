@@ -159,7 +159,7 @@ pub fn said_once(
     // The walk reads each term in its standard spelling, k² as k^2.
     let unfolds = parts.unfolds.clone();
     let read = |n: &Node| match &unfolds {
-        Some(u) => standard(&expand(n, &u.defines), &library.ctx),
+        Some(u) => standard(&expand(n, &u.defines, &library.ctx.binders), &library.ctx),
         None => standard(n, &library.ctx),
     };
     let mut view = Parts {

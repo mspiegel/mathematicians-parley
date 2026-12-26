@@ -712,7 +712,11 @@ fn finite_defines<'r>(thm: &Theorem, record: &'r CheckedTheorem) -> Vec<Named<'r
 /// it. A term that names a define of the header is
 /// there as well with the define written out, as the statement is read
 /// (`statement_definitions`), `(a + b + c)/2·(…)` beside `s·(…)`.
-fn page_bounds(record: &CheckedTheorem, requires: &SaidBounds) -> SaidBounds {
+fn page_bounds(
+    record: &CheckedTheorem,
+    requires: &SaidBounds,
+    ctx: &Context,
+) -> SaidBounds {
     let mut out = SaidBounds {
         terms: Vec::new(),
         over_ranges: record.statement_bounds.over_ranges.clone(),
@@ -724,7 +728,8 @@ fn page_bounds(record: &CheckedTheorem, requires: &SaidBounds) -> SaidBounds {
         .chain(record.bounds.iter().flat_map(|said| said.terms.iter()))
         .chain(requires.terms.iter());
     for b in all {
-        let written_out = matching::expand(&b.term, &record.statement_definitions);
+        let written_out =
+            matching::expand(&b.term, &record.statement_definitions, &ctx.binders);
         let mut ways = vec![b.clone()];
         if written_out.shape() != b.term.shape() {
             let mut out_b = b.clone();
@@ -2046,7 +2051,7 @@ fn theorem_record(
         statement_part_bounds_of(thm, &record, &c.library.ctx);
     let requires_said =
         bounds::said_by(&requires_lines(thm, &c.known[i]), &header, &c.library.ctx);
-    record.page_bounds = page_bounds(&record, &requires_said);
+    record.page_bounds = page_bounds(&record, &requires_said, &c.library.ctx);
     record
 }
 

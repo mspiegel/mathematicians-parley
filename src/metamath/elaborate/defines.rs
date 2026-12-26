@@ -1094,6 +1094,9 @@ impl<'a> Elaborator<'a> {
         if let Some(proof) = self.held(held, &wanted, scope)? {
             return Ok(Built(proof));
         }
+        if let Some(proof) = self.in_part_held(at, domain, scope, held)? {
+            return Ok(Built(proof));
+        }
         if domain.alone().and_then(System::of_label).is_some() {
             if let Some(proof) = self.index_in_system(&self.to_term(&wanted), scope)? {
                 return Ok(Built(proof));
@@ -1105,6 +1108,47 @@ impl<'a> Elaborator<'a> {
         // No entry here: a hypothesis whose argument only a step's line puts
         // in the domain is read with the name at that step, not before.
         Ok(self.no("the record places no {} here", &[&wanted]))
+    }
+
+    /// ( scope -> at ∈ domain ) where the scope holds `at` in a set it holds
+    /// to be a part of the domain, x ∈ Y under "for all Y ⊆ X" and the
+    /// product over Y (`sseldd`). None where it holds no such set.
+    fn in_part_held(
+        &mut self,
+        at: &Rpn,
+        domain: &Rpn,
+        scope: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<Proof>> {
+        for said in held.keys() {
+            let node = self.to_term(&said);
+            let part = match (node.label(), node.children()) {
+                (Some("wss" | "wcel"), [part, _]) => self.rpn(part),
+                _ => continue,
+            };
+            let member = t!(at, &part, "wcel");
+            if !held.keys().contains(&member) {
+                continue;
+            }
+            let Some(proof) = self.held(held, &said, scope)? else {
+                continue;
+            };
+            let Some(subset) = self.subset_said(&said, &proof, scope) else {
+                continue;
+            };
+            if subset.whole != *domain {
+                continue;
+            }
+            let Some(member) = self.held(held, &member, scope)? else {
+                continue;
+            };
+            return Ok(Some(self.b.ap(
+                "sseldd",
+                &binds! {"ph" => scope, "A" => &part, "B" => domain, "C" => at},
+                &[&subset.inside, &member],
+            )));
+        }
+        Ok(None)
     }
 
     /// A step citing a define: the name, applied or not, is its value, and

@@ -186,7 +186,7 @@ pub fn written_out(
     let graph = graph_letters(&thm.hypotheses, &thm.path);
     let domains = theorem_domains(thm, rec);
     let out_apart = |n: &Node, apart: &BTreeSet<String>| {
-        let n = matching::expand(n, &rules);
+        let n = matching::expand(n, &rules, &checked.grammar.binders());
         let writing = Writing {
             phrases: &phrases,
             grammar: &checked.grammar,

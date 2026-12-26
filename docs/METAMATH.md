@@ -212,6 +212,9 @@ about letters, look here:
   letter nothing holds and renamed back. A sum's or a "for all"'s member is
   brought into scope while its body is changed, as T(k) is T's rule only for
   k in T's domain.
+- **A statement's binder is kept apart from the defines written out under
+  it**, by the rule the checker uses (`matching::binder_apart`). With `let M =
+  k + 1`, "there is k ∈ ℤ with k = M" is stated of a letter a with a = k + 1.
 
 `tests/elaborator/bound-names.proof` holds a proof of most of these shapes,
 and `proofs/wiedijk/schroeder-bernstein.proof` is the proof of the rest.
@@ -234,6 +237,11 @@ holds the define's own equation. A function of two arguments is set.mm's
 `cmpo`, and each argument beyond two adds a map inside it. A function on
 pairs is the same `cmpo`, a function on `( X X. Y )`, applied to the pair by
 `cfv` and not by `co`; `df-ov` makes the two one value.
+
+**A function asked on a part of its domain is a map on the part.** Where a
+citation gives a theorem's f : M → ℤ a function g : X → ℤ of the page, M ⊆ X,
+Lean's g serves as it is, but set.mm's function has one domain. The build
+gives f the map sending x ∈ M to g(x).
 
 A define's body has to be a thing, a number, a set or a map, since there is
 otherwise nothing for the name to be equal to. One whose body is a statement,

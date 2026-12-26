@@ -1086,8 +1086,13 @@ impl<'a> Proof<'a> {
     /// statement is read with: Lean's `set`, of the least type holding the
     /// term it names, its equation named by the name.
     pub(super) fn define_outside(&mut self, name: &str, body: &Node) -> Route<()> {
-        // A set it names, B = {1, 2}: the set, of the type its members give.
-        if let Some(members) = self.writer.members_of(body) {
+        // A set it names, B = {1, 2} or {1, …, 9}: the set, of the type its
+        // members give.
+        let members = match body.notation() {
+            NUMBER_SYSTEMS => None,
+            _ => self.writer.set_members(body),
+        };
+        if let Some(members) = members {
             let value = match self.writer.set_term(body) {
                 Route::Built(v) => v,
                 Route::Declined(d) => return Route::Declined(d),
@@ -2038,16 +2043,16 @@ impl<'a> Proof<'a> {
     /// `wanted` writes for that term with natural powers, `x ^ (p -
     /// 1).toNat`: `parley_witness_at proof _ (by simp only
     /// [parley_zpow_toNat (n := p - 1) (h := q)]; norm_cast)`, each exponent
-    /// at least 0 by its proof in `whole`. None where the line says nothing
-    /// so, an exponent is not among `whole`, or what is said of that number
-    /// is not the claim.
+    /// at least 0 by its proof in `whole`. Declined where the line says
+    /// nothing so, an exponent is not among `whole`, or what is said of that
+    /// number is not the claim.
     pub(super) fn powers_of_witness(
         &self,
         proof: &Printed,
         says: &Printed,
         wanted: &Printed,
         whole: impl FnOnce() -> Vec<NonNegative>,
-    ) -> Option<Printed> {
+    ) -> Route<Printed> {
         let TermKind::Quantified {
             quant: Quant::Exists,
             letter,
@@ -2057,9 +2062,11 @@ impl<'a> Proof<'a> {
             ..
         } = &bare_term(says).kind
         else {
-            return None;
+            return Route::no("a line that says nothing of a whole number a term is");
         };
-        let term = witness_equation(guard, letter)?;
+        let Some(term) = witness_equation(guard, letter) else {
+            return Route::no("a whole number the line equates with no term");
+        };
         let zpow = forms::integer_exponents(&term);
         let whole: Vec<NonNegative> = whole()
             .into_iter()
@@ -2072,12 +2079,14 @@ impl<'a> Proof<'a> {
             || !forms::integer_exponents(&natural).is_empty()
             || !super::super::casts::norm_cast_moves_all(&natural)
         {
-            return None;
+            return Route::no(
+                "a power whose exponent the record does not say is whole",
+            );
         }
         let number = super::super::casts::norm_cast_form(&natural);
         let said = forms::substituted(body, letter, &number);
         if !forms::alike(&said, wanted) {
-            return None;
+            return Route::no("a whole number the claim says something else of");
         }
         let lemma = match ty {
             Num::Nat => "parley_witness_at_nat",
@@ -2095,7 +2104,7 @@ impl<'a> Proof<'a> {
             ),
             t::call("norm_cast", vec![]),
         ])));
-        Some(Printed {
+        Route::Built(Printed {
             kind: TermKind::App {
                 head: Box::new(t::bridge_lemma(lemma, BridgeModule::PowerTactics)),
                 args: [proof.clone(), super::terms::elided_term(), shows]

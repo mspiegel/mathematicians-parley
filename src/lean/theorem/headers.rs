@@ -1208,7 +1208,8 @@ fn header_entrywise(
     ])
 }
 
-/// A rule of a recursion as the checker read it; None where it read none.
+/// The rule of a define, or one of a recursion, as the checker read it; None
+/// where it read none.
 pub(super) fn rule_tree(
     rule: &RuleText,
     d: &DefineLine,

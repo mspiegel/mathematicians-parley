@@ -3618,7 +3618,8 @@ impl<'a> Proof<'a> {
             // An item that says something of the whole number an integer
             // power is, for a claim that says it of the natural power.
             let whole = || self.exponents_shown_whole(cited, sentence, node);
-            if let Some(met) = self.powers_of_witness(&term, says, claim, whole) {
+            if let Route::Built(met) = self.powers_of_witness(&term, says, claim, whole)
+            {
                 return Route::Built(doc::Proof::Term(met));
             }
         }

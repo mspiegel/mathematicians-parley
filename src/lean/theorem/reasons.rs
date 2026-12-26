@@ -765,7 +765,8 @@ impl<'a> Proof<'a> {
                             (met, unfold.is_empty(), by_cases)
                         {
                             if unfold.iter().any(|d| self.folded_since(d)) {
-                                if let Some(rfl) = self.sides_by_computing(node) {
+                                if let Route::Built(rfl) = self.sides_by_computing(node)
+                                {
                                     return Route::Built(rfl);
                                 }
                             }
@@ -2303,7 +2304,7 @@ impl<'a> Proof<'a> {
             .writer
             .member_kind(&body)
             .map(|m| m.letter())
-            .or_else(|| self.writer.members_of(&body).map(LetterType::Set));
+            .or_else(|| self.writer.set_members(&body).map(LetterType::Set));
         if let Some(ty) = set_like.filter(|_| def.kind.is_none()) {
             let value = match self.writer.set_term(&body) {
                 Route::Built(v) => v,
@@ -3136,15 +3137,21 @@ impl<'a> Proof<'a> {
     }
 
     /// `rfl`, where the two sides of the equation `node` are one term once
-    /// each `set` letter is its value; None of any other claim.
-    fn sides_by_computing(&self, node: &Node) -> Option<doc::Proof> {
-        let claim = self.writer.formula(node).built()?;
+    /// each `set` letter is its value; any other claim is declined.
+    fn sides_by_computing(&self, node: &Node) -> Route<doc::Proof> {
+        let claim = match self.writer.formula(node) {
+            Route::Built(c) => c,
+            Route::Declined(d) => return Route::Declined(d),
+        };
         let TermKind::Infix { op, lhs, rhs } = &bare_term(&claim).kind else {
-            return None;
+            return Route::no("a claim that is no equation, closed by computing");
         };
         let one =
             op.symbol == "=" && forms::one_term_once_set(lhs, rhs, &self.set_values());
-        one.then(|| doc::Proof::Term(t::hyp("rfl")))
+        match one {
+            true => Route::Built(doc::Proof::Term(t::hyp("rfl"))),
+            false => Route::no("two sides that are not one term by computing"),
+        }
     }
 
     /// The letters the proof so far names by `set`, with their values.

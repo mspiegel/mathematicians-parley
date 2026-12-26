@@ -895,11 +895,11 @@ pub(super) fn maps_asked(step: &Step, known: &Known, library: &Library) -> MapsA
     // A claim saying again what lines already say asked its maps' domains
     // where those lines were written (`says_again`).
     if let Some(claim) = claimed.as_ref().filter(|_| !says_again(step)) {
-        let node = expand(claim, &with_maps(&cited, known));
+        let node = expand(claim, &with_maps(&cited, known), &known.ctx.binders);
         maps_applied(&node, &mut Vec::new(), library, &mut asked);
     }
     for node in &cited_lines {
-        let node = expand(node, &cited);
+        let node = expand(node, &cited, &known.ctx.binders);
         maps_applied(&node, &mut Vec::new(), library, &mut asked);
     }
     MapsAsked { member, asked }

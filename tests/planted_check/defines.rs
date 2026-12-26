@@ -23,6 +23,145 @@ const INTEGRAL_FILE: &str = "tests/elaborator/integral.proof";
 /// The theorems whose header lets a function, cited.
 const HEADER_DEFINES_FILE: &str = "tests/elaborator/header-defines-cited.proof";
 
+// Each cites a theorem whose header defines something for a claim about
+// something else (`matching::expand`, `check_recursions_cited`).
+const CHAIN: &str = r#"theorem chain
+  let b = 1                                                           (D1)
+         reads number 1
+  let c = b + 1                                                       (D2)
+         reads number 2
+  let d = c + 1                                                       (D3)
+         reads number 3
+  let f = d + 1                                                       (D4)
+         reads number 4
+  let g = f + 1                                                       (D5)
+         reads number 5
+  let m = g + 1                                                       (D6)
+         reads number 6
+  let n = m + 1                                                       (D7)
+         reads number 7
+  let p = n + 1                                                       (D8)
+         reads number 8
+  let q = p + 1                                                       (D9)
+         reads number 9
+  then q = 9
+
+1.  q = 9
+    calculation
+      q = p + 1    D9
+        = n + 1 + 1    substitute D8
+        = m + 1 + 1 + 1    substitute D7
+        = g + 1 + 1 + 1 + 1    substitute D6
+        = f + 1 + 1 + 1 + 1 + 1    substitute D5
+        = d + 1 + 1 + 1 + 1 + 1 + 1    substitute D4
+        = c + 1 + 1 + 1 + 1 + 1 + 1 + 1    substitute D3
+        = b + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1    substitute D2
+        = 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1    substitute D1
+        = 9    arithmetic
+
+theorem chain-wrong
+  then 5 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 = 9
+
+1.  5 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 = 9
+    thm:chain
+"#;
+
+const STEPS: &str = r#"theorem by-fives
+  let c = 5                                                           (D1)
+         reads a step
+  let a(0) = c,  a(k + 1) = a(k) + c,  for k ∈ ℕ₀                     (D2)
+         reads a sequence
+  then a(1) = 10
+
+1.  a(0) = c
+    D2
+
+2.  a(0 + 1) = a(0) + c
+    D2
+
+3.  a(1) = 10
+    calculation
+      a(1) = a(0 + 1)     arithmetic
+           = a(0) + c     2
+           = c + c        substitute line 1
+           = 5 + 5        D1
+           = 10           arithmetic
+
+theorem by-sevens
+  let c = 7                                                           (D1)
+         reads a step
+  let a(0) = c,  a(k + 1) = a(k) + c,  for k ∈ ℕ₀                     (D2)
+         reads a sequence
+  then a(1) = 10
+
+1.  a(1) = 10
+    thm:by-fives
+
+"#;
+
+const CAUGHT: &str = r#"theorem next-one
+  let k ∈ ℤ                                                           (H1)
+  let M = k + 1                                                       (D1)
+         reads the next
+  then there is k ∈ ℤ with k = M
+
+1.  k + 1 = M
+    D1
+
+2.  There is k ∈ ℤ with k = M.
+    exhibit, from 1
+
+theorem next-one-wrong
+  let j ∈ ℤ                                                           (H1)
+  then there is n ∈ ℤ with n = n + 1
+
+1.  There is n ∈ ℤ with n = n + 1.
+    thm:next-one k := j
+"#;
+
+const NARROWER: &str = r#"theorem on-integers
+  let f(x) = 2·x, for x ∈ ℤ                                           (D1)
+         reads twice x
+  then f is a function on ℤ
+
+1.  f is a function on ℤ
+    D1
+
+theorem on-two
+  let g(x) = 2·x, for x ∈ {1, 2}                                      (D1)
+         reads twice x
+  then g is a function on ℤ
+
+1.  g is a function on ℤ
+    thm:on-integers, from D1
+"#;
+
+const NARROWER_PAIRS: &str = r#"theorem on-pairs
+  let f(x, y) = 2·x, for (x, y) ∈ ℤ × ℤ                               (D1)
+         reads twice x
+  then f is a function on ℤ × ℤ
+
+1.  f is a function on ℤ × ℤ
+    D1
+
+theorem on-two
+  let g(x, y) = 2·x, for (x, y) ∈ {1, 2} × ℤ                          (D1)
+         reads twice x
+  then g is a function on ℤ × ℤ
+
+1.  g is a function on ℤ × ℤ
+    thm:on-pairs, from D1
+"#;
+
+const WIDER: &str = r#"theorem on-two
+  let g(x) = 2·x, for x ∈ {1, 2}                                      (D1)
+         reads twice x
+  then g is a function on ℤ
+
+1.  g is a function on ℤ
+    D1
+"#;
+
 pub(super) fn cases() -> Vec<Case> {
     vec![
         // A phrase binding a letter writes the letter once more, as the
@@ -651,6 +790,36 @@ pub(super) fn cases() -> Vec<Case> {
             "cite a theorem of a set a file's define cuts for any set",
             vec![edit("proofs/zz/file-define.proof", None, FILE_DEFINE.to_string())],
             "claims something that thm:cut-by-a-file-define does not conclude",
+        ),
+        case(
+            "cite a theorem whose header defines nine names, each from the one before, for another first name",
+            vec![edit("proofs/zz/chain.proof", None, CHAIN.to_string())],
+            "step 1 claims something that thm:chain does not conclude",
+        ),
+        case(
+            "cite a theorem of a recursion for one whose step is another number under the same name",
+            vec![edit("proofs/zz/steps.proof", None, STEPS.to_string())],
+            "there a(0) is 5, and D2 here makes it 7",
+        ),
+        case(
+            "cite a theorem whose there-is binds the letter its define names as if they were one",
+            vec![edit("proofs/zz/caught.proof", None, CAUGHT.to_string())],
+            "step 1 claims something that thm:next-one does not conclude",
+        ),
+        case(
+            "cite a theorem of a function for the same rule on a smaller domain",
+            vec![edit("proofs/zz/narrower.proof", None, NARROWER.to_string())],
+            "which is stated of f on ℤ, and g here is on {1, 2}",
+        ),
+        case(
+            "cite a theorem of a function on pairs for the same rule on a smaller domain",
+            vec![edit("proofs/zz/narrower-pairs.proof", None, NARROWER_PAIRS.to_string())],
+            "step 1 claims something that thm:on-pairs does not conclude",
+        ),
+        case(
+            "claim a function on a larger domain than the define cited gives",
+            vec![edit("proofs/zz/wider.proof", None, WIDER.to_string())],
+            "step 1 claims a function on another domain than its define gives: D1 gives g on {1, 2}",
         ),
         // A function on pairs (`SYNTAX.md`): its set a product, its two
         // coordinates named once each, and each value in its own set.

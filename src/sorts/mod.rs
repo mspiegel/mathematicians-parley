@@ -494,8 +494,12 @@ fn written_definition(
     outer.phrases = Some(Arc::new(infer::phrases_at(src, d.line, env)));
     let local = define_sorts(said, &outer, env.g, &d.path, d.line)?;
     let body = d.rule(&said.body).formula()?.read(env.g, &local)?;
-    let params = params_read(d, said, &local, &outer, env)?;
-    let body = expand(&body, &inner);
+    let mut params = params_read(d, said, &local, &outer, env)?;
+    for p in &mut params {
+        p.domain = expand(&p.domain, &inner, &env.g.binders());
+    }
+    let binders = env.g.binders();
+    let body = expand(&body, &inner, &binders);
     Ok(Some(if said.params.is_empty() {
         Defined::Term(body)
     } else {

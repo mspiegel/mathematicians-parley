@@ -1458,16 +1458,10 @@ impl<'a> Proof<'a> {
         if def.params.is_empty() {
             return None;
         }
-        let body_text = def.body.text();
-        let body = self
-            .rec
-            .page
-            .entries()
-            .find(|(key, _)| key.line == d.line && key.text == body_text)
-            .map(|(_, node)| node)?;
+        let body = rule_tree(&def.body, d, self.rec)?;
         Some(CitedDefine {
             name: Node::name(Sort::none(), &def.name),
-            value: body.clone(),
+            value: body,
             proof: hyp.to_string(),
             params: def.params.iter().map(|p| p.name.clone()).collect(),
             on_pairs: def.pairs.is_some(),
@@ -1486,13 +1480,7 @@ impl<'a> Proof<'a> {
         if def.params.len() != args.len() {
             return None;
         }
-        let body_text = def.body.text();
-        let body = self
-            .rec
-            .page
-            .entries()
-            .find(|(key, _)| key.line == d.line && key.text == body_text)
-            .map(|(_, node)| node)?;
+        let body = rule_tree(&def.body, d, self.rec)?;
         let application = self.rec.page.entries().find_map(|(_, node)| {
             node.walk().into_iter().find(|n| {
                 matches!(n.notation(), APPLICATION | APPLICATION_TO_SEVERAL)
@@ -1517,7 +1505,7 @@ impl<'a> Proof<'a> {
             .map(|(p, a)| (Symbol::of(&p.name), (*a).clone()))
             .collect();
         let rule =
-            matching::substitute_apart_by(body, &put, &self.sources.grammar.binders());
+            matching::substitute_apart_by(&body, &put, &self.sources.grammar.binders());
         Some(page::made(
             self.writer.grammar,
             EQUALS,

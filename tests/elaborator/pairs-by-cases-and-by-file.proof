@@ -1,0 +1,22 @@
+define v(x, y) := 5·x − 3·y, for (x, y) ∈ ℤ × ℤ                       (D1)
+       reads the height of a point above a line
+
+theorem a-file-function-on-pairs
+  then v(2, 1) = 7
+
+1.  v(2, 1) = 7
+    calculation
+      v(2, 1) = 5·2 − 3·1      D1
+              = 7              arithmetic
+
+theorem a-function-on-pairs-by-cases
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let g(x, y) = x        if x < y
+                y        otherwise,  for (x, y) ∈ ℤ × ℤ               (D2)
+         reads the smaller coordinate
+  assume a < b                                                        (H3)
+  then g(a, b) = a
+
+1.  g(a, b) = a
+    D2, from H3

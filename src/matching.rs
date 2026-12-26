@@ -4501,6 +4501,26 @@ pub enum Defined {
     Rule(Rule),
 }
 
+impl Defined {
+    /// The letters free in what the name stands for: a rule's arguments are
+    /// its own, and its domains may name others.
+    pub fn free_names(
+        &self,
+        binders: &FxIndexMap<NotationId, Binds>,
+    ) -> BTreeSet<String> {
+        match self {
+            Defined::Term(t) => free_names(t, binders),
+            Defined::Rule(rule) => {
+                let mut out = free_names(&rule.body, binders);
+                out.retain(|n| !rule.params.iter().any(|p| p.name == *n));
+                let domains = rule.read.iter().map(|p| &p.domain);
+                out.extend(domains.flat_map(|d| free_names(d, binders)));
+                out
+            }
+        }
+    }
+}
+
 pub type Definitions = IndexMap<String, Defined>;
 
 /// The tree with every defined name replaced by the term it names.
@@ -4508,67 +4528,187 @@ pub type Definitions = IndexMap<String, Defined>;
 /// A define abbreviates and asserts nothing, so the two are one formula when
 /// two formulas are compared: a step claiming `𝒫X = U ∪ T` and a theorem
 /// concluding the same thing with the sets written out say the same thing. A
-/// define may be written in terms of an earlier one, so this repeats, and
-/// the depth is bounded because nothing stops a file naming something after
-/// itself.
+/// define may be written in terms of an earlier one, so this repeats, however
+/// long the chain; a name met again inside its own value, which nothing stops
+/// a file writing, is left as it stands.
 ///
 /// A defined function is read where it is applied: S(k + 1) is the rule with
 /// k + 1 for its parameter. Standing alone it is the rule itself, a property
 /// with the parameter as its hole, which is what an item's function letter
 /// is bound to where the item applies it under a binder. So `f : S → S` and
 /// every f(r) lying in S are about one thing, however each is written.
-pub fn expand(node: &Node, definitions: &Definitions) -> Node {
-    expand_to(node, definitions, 8)
-}
-
-fn expand_to(node: &Node, definitions: &Definitions, depth: i32) -> Node {
-    if definitions.is_empty() || depth <= 0 {
+///
+/// A letter a binder holds is kept apart from what is written under it. With
+/// `let M = k + 1`, "there is k ∈ ℤ with k = M" is "there is a ∈ ℤ with a =
+/// k + 1", since the k of M is another letter.
+pub fn expand(
+    node: &Node,
+    definitions: &Definitions,
+    binders: &FxIndexMap<NotationId, Binds>,
+) -> Node {
+    if definitions.is_empty() {
         return node.clone();
     }
-    if node.is_name() {
-        match definitions.get(node.text().as_str()) {
+    let writing = WritingOut {
+        definitions,
+        binders,
+    };
+    writing.out(node, &mut Vec::new())
+}
+
+/// `node`, where it is a binder, with each letter it holds that is free in
+/// what `definitions` write out under it spelt with another letter, as `expand`
+/// keeps the two apart; any other node as it stands. A backend that writes a
+/// define out as it reads down a tree takes each binder through this first.
+pub fn binder_apart(
+    node: &Node,
+    definitions: &Definitions,
+    binders: &FxIndexMap<NotationId, Binds>,
+) -> Node {
+    let writing = WritingOut {
+        definitions,
+        binders,
+    };
+    writing.held_apart(node, &[])
+}
+
+/// What `expand` writes out, and the binding notations it keeps apart from.
+struct WritingOut<'a> {
+    definitions: &'a Definitions,
+    binders: &'a FxIndexMap<NotationId, Binds>,
+}
+
+impl WritingOut<'_> {
+    /// `node` written out, inside the values of the names in `within`.
+    fn out(&self, node: &Node, within: &mut Vec<Symbol>) -> Node {
+        if node.is_name() {
+            return self.name_out(node, within);
+        }
+        if applies(node) && node.children().len() >= 2 && node.children()[0].is_name() {
+            let name = node.children()[0].text();
+            if let Some(Defined::Rule(rule)) = self.definition(&name, within) {
+                let values: Vec<Node> = node.children()[1..]
+                    .iter()
+                    .map(|c| self.out(c, within))
+                    .collect();
+                if let Some(at) = rule.at(&values) {
+                    return self.value_out(&at, name, within);
+                }
+            }
+        }
+        if node.children().is_empty() {
+            return node.clone();
+        }
+        let node = self.held_apart(node, within);
+        node.with_children(
+            node.children()
+                .iter()
+                .map(|c| self.out(c, within))
+                .collect(),
+        )
+    }
+
+    /// The name `node` written out where it stands alone.
+    fn name_out(&self, node: &Node, within: &mut Vec<Symbol>) -> Node {
+        let name = node.text();
+        match self.definition(&name, within) {
             // A function of one argument standing alone is its rule, a
             // property with the argument as its hole. One of two has no such
             // reading, and its name stands as written, unless it is a matrix
             // or a function on pairs, which is its map of two arguments
             // (`Rule::map_of_two`).
             Some(Defined::Rule(rule)) if rule.is_map_of_two() => {
-                if let Some(map) = rule.map_of_two() {
-                    return expand_to(&map, definitions, depth - 1);
+                match rule.map_of_two() {
+                    Some(map) => self.value_out(&map, name, within),
+                    None => node.clone(),
                 }
             }
             Some(Defined::Rule(rule)) if rule.params.len() == 1 => {
-                return Node::property(
-                    &rule.params[0].name,
-                    expand_to(&rule.body, definitions, depth - 1),
-                );
+                let property = Node::property(&rule.params[0].name, rule.body.clone());
+                self.value_out(&property, name, within)
             }
-            Some(Defined::Term(t)) => return expand_to(t, definitions, depth - 1),
-            _ => {}
+            Some(Defined::Term(t)) => self.value_out(t, name, within),
+            _ => node.clone(),
         }
     }
-    if applies(node) && node.children().len() >= 2 && node.children()[0].is_name() {
-        if let Some(Defined::Rule(rule)) =
-            definitions.get(node.children()[0].text().as_str())
-        {
-            let values: Vec<Node> = node.children()[1..]
-                .iter()
-                .map(|c| expand_to(c, definitions, depth))
-                .collect();
-            if let Some(at) = rule.at(&values) {
-                return expand_to(&at, definitions, depth - 1);
-            }
+
+    /// `value`, which `name` stands for, written out.
+    fn value_out(&self, value: &Node, name: Symbol, within: &mut Vec<Symbol>) -> Node {
+        within.push(name);
+        let out = self.out(value, within);
+        within.pop();
+        out
+    }
+
+    /// What `name` stands for; None inside its own value.
+    fn definition(&self, name: &Symbol, within: &[Symbol]) -> Option<&Defined> {
+        match within.contains(name) {
+            true => None,
+            false => self.definitions.get(name.as_str()),
         }
     }
-    if node.children().is_empty() {
-        return node.clone();
-    }
-    node.with_children(
-        node.children()
+
+    /// `node`, where it is a binder, with each letter it holds that is free
+    /// in what will be written under it, or is itself a defined name, spelt
+    /// with another letter; any other node as it stands.
+    fn held_apart(&self, node: &Node, within: &[Symbol]) -> Node {
+        let held: Vec<Symbol> =
+            match (node.notation(), self.binders.get(&node.notation())) {
+                (PROPERTY_OF, _) => vec![node.text()],
+                (_, Some(binds)) => binds
+                    .held_of(node)
+                    .into_iter()
+                    .map(|at| &node.children()[at])
+                    .filter(|letter| letter.is_name())
+                    .map(|letter| letter.text())
+                    .collect(),
+                (_, None) => return node.clone(),
+            };
+        let coming = self.coming_in(node, within);
+        let clash: BTreeSet<String> = held
             .iter()
-            .map(|c| expand_to(c, definitions, depth))
-            .collect(),
-    )
+            .filter(|l| {
+                coming.contains(l.as_str()) || self.definitions.contains_key(l.as_str())
+            })
+            .map(|l| l.to_string())
+            .collect();
+        if clash.is_empty() {
+            return node.clone();
+        }
+        let mut used = coming;
+        used.extend(self.definitions.keys().cloned());
+        let (PROPERTY_OF, [body]) = (node.notation(), node.children()) else {
+            return bound_apart(node, &clash, &used, self.binders);
+        };
+        used.extend(body.names());
+        let letter = fresh_letters()
+            .into_iter()
+            .find(|c| !used.contains(c))
+            .unwrap_or_default();
+        let put =
+            Binding::from_iter([(node.text(), Node::name(Sort::default(), &letter))]);
+        Node::property(&letter, substitute_apart_by(body, &put, self.binders))
+    }
+
+    /// The letters free in the values that writing `node` out puts in it,
+    /// those of the values' own defined names among them.
+    fn coming_in(&self, node: &Node, within: &[Symbol]) -> BTreeSet<String> {
+        let mut out = BTreeSet::new();
+        let mut reached: BTreeSet<String> = BTreeSet::new();
+        let mut next: Vec<String> = node.names().into_iter().collect();
+        while let Some(name) = next.pop() {
+            let Some(defined) = self.definition(&Symbol::of(&name), within) else {
+                continue;
+            };
+            if !reached.insert(name) {
+                continue;
+            }
+            let free = defined.free_names(self.binders);
+            next.extend(free.iter().cloned());
+            out.extend(free);
+        }
+        out
+    }
 }
 
 /// Letters a binder is renamed to, where a value put under it would be
