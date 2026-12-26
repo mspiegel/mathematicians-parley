@@ -1,5 +1,5 @@
 //! What the checker records of the "for all" lines a step reads at a
-//! block's letter (`docs/CHECKER.md`, `read_at`), as the Lean writer reads
+//! block's letter (`CheckedTheorem::read_at`), as the Lean writer reads
 //! it.
 
 use std::path::Path;

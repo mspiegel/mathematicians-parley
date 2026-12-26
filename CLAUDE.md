@@ -118,17 +118,20 @@ Read the one that governs a change before making it.
   Before writing or changing a proof, a notation, or an import.
 - `docs/DATABASE.md`: records, kinds and the mundane mark.
   Before adding or changing a library record.
-- `docs/ELABORATION.md`: what every backend takes from the checker, and
-  the rules every proof it writes is held to (side conditions, facts left
+- `docs/ELABORATION.md`: what is common to both backends: how a build runs,
+  and the rules every proof it writes is held to (side conditions, facts left
   unwritten, R1–R3). Before changing what a backend reads from the record.
 - `docs/METAMATH.md`: what the Metamath elaborator does, renaming of bound
   letters included. Before changing the elaborator, or proposing a lemma
   or rule to close a gap it may already close.
 - `docs/LEAN.md`: what the Lean writer does. Before changing the writer, a
   template or a bridge in `corpus/lean-bridges/`.
-- `docs/CHECKER.md`: what the checker records for each theorem, and which
-  backend reads each fact. Before adding a fact a backend needs (decision 20).
-- `docs/METHODS.md`: what each method expands to.
+- `docs/CHECKER.md`: how to decide whether a fact belongs in the checker's
+  record, and which facts only one backend reads and why. Each field is
+  described in `src/checker/record.rs`. Before adding a fact a backend needs
+  (decision 20).
+- `docs/METHODS.md`: what each method accepts, from which facts, and what it
+  refuses. Before changing what a method decides.
 - `docs/READERS.md`: who the text is for, dull facts and mundane steps.
   Before deciding whether something is named or mundane.
 - `docs/SELECTION.md` and `docs/pilot/`: which theorems come next and how

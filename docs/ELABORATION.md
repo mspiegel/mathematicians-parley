@@ -21,15 +21,12 @@ built because of it; everything else is built; and the build exits 1. The
 old file of anything not built is removed, so that what is on disk is what
 the run made. The files of one wave, none of which reads another, are made
 side by side on `PARLEY_THREADS` threads, and the memory limit and the
-largest peak are each file's own, counted on its thread. What the checker decides of a
-proof's shape, the block each step stands in and where each define is in
-scope, the build is handed rather than working out again
-(`checker::record::CheckedTheorem`). A
-theorem is named in full, by its proof file and its own name:
-`proofs/wiedijk/sqrt2-irrational/odd-square`. `parley gate` checks what was built, and
-its second stage builds everything afresh in memory and compares it with the
-files in the tree, so an elaborator broken while the built files are left
-alone fails the gate. `parley evaluate metamath [<name> …]` runs the verifier
+largest peak are each file's own, counted on its thread. A theorem is named in
+full, by its proof file and its own name:
+`proofs/wiedijk/sqrt2-irrational/odd-square`. `parley gate` checks what was
+built, and builds everything afresh in memory to compare it with the files in
+the tree, so an elaborator broken while the built files are left alone fails
+the gate. `parley evaluate metamath [<name> …]` runs the verifier
 alone, over every Metamath file in the tree, or the named theorems' and those
 they include, in one run. It reads the files as they are and writes nothing.
 `parley evaluate lean [<name> …]` asks Lean the same (`LEAN.md`).
@@ -120,81 +117,25 @@ rule gives and decides nothing of its own.
 
 ## What a backend takes from the checker
 
-The checker records, for each step, the page facts it settled
-(`docs/CHECKER.md`). Each backend reads those it needs (`CHECKER.md` says
-which) and does not find them again:
+For each step the checker records the page facts it settled, and a backend
+reads those it needs and does not find them again. `CHECKER.md` says what the
+record is and how to decide whether a fact belongs in it, and each field is
+described in `src/checker/record.rs`.
 
-- an `instantiate` step's "for all": the sentence, the part of one, or the
-  reading at a block's letter (`instantiated`);
-- the place in a line a calculation link reads (`link_places`), a chain's
-  pair included;
-- for an exhibit, the line supplying each fact its "there is" asks
-  (`Exhibit::shown`);
-- for an obtain, which part of the body each part of each sentence is
-  (`obtained_parts`);
-- for an obtain from a line, where on it the "there is" stands
-  (`obtained_from`);
-- of a definition read backwards, how its right side was shown and at which
-  witnesses (`unfolding`, `Unfolded::Witness`), and how the line it is
-  unfolded from met it (`firsts_meetings`);
-- for a cited record, the lemma the record pairs with each concluded
-  sentence, applied at the record's reading of that sentence in the item's
-  letters and carried to the claim as the record says the two face and meet
-  (`concluded`, `facings`, `meetings`); and the line supplying each
-  hypothesis, with how it met and over which set (`Cited::supplied`,
-  `Supplied::meeting`, `narrowed`);
-- for a cited corpus theorem, its letters (`Cited::written`, then `binding`),
-  the line supplying each hypothesis (`supplied`), and for each part of the
-  claim, the sentence or part of one that gives it, which way it is read and
-  how the two meet (`concluded`, `meetings`); for an obtain from one, the
-  sentence it obtains from (`obtained`);
-- how a calculation link meets the line it cites (`link_meetings`) and which
-  way it faces it (`link_facings`), read with the chain's direction: a chain
-  going down is built going up (`Chain::falls`);
-- of a step citing a define, which side has the define at its head
-  (`define_sides`), which way a link, step or chain link faces the define's
-  equation (`define_facings`), and, for a define by cases or by recursion,
-  whether each condition passed holds or fails (`define_cases`), where a
-  `substitute` step takes its equation from a define by cases as well;
-- of a `substitute` step, which way the equation faces the line it is taken
-  from (`line_facing`) or the define (`define_facing`), what it is put into
-  (`start`, `into`), which way round it is put (`put.turned`), how
-  what it makes meets the claim, with each tree's rewrites, an identity
-  element dropped or a fact in its other form among them (`meeting`); of
-  one with rows, where the first row
-  stands and how the last meets the claim (`substitute_ends`);
-- of an `instantiate` step, each condition taken off and each value's
-  domain membership, by the line that supplies it
-  (`Instantiated::conditions`, `guards`), and how the instance meets the
-  claim (`meeting`);
-- of a `transitivity` step, the chain as the checker read it: each link's
-  facing, the joints, the ends and whether it goes down (`links`);
-- of a `join` or `restate`, where each part of the claim stands, which runs
-  a line states whole and each part as written (`joined`, `joined_wholes`,
-  `joined_claim`, `restated`);
-- of a requires line reasoned from lines, how the lines give it
-  (`restated`);
-- of a plain `inequalities` step, or a requires line it checks, which
-  written parts of the cited lines its combination adds, takes both ways
-  or restates (`orders`), the rest being left out of its proof;
-- of a cited "for all", the block letter it is read at (`read_at`).
+One rule governs what a backend may do with a define. Two claims are carried
+one to the other with a define read at its argument only where the record
+says the checker read it, and only in the claim it says:
 
-Two claims are carried one to the other with a define read at its argument
-only where the record says the checker read it, and only in the claim it
-says (`Reads`):
-
-- a meeting's read-outs, each in the tree it names (`Meeting::unfolded`);
-  a line is the second tree wherever the record places a term in a line;
-- each define the step cites, wherever it stands, for a step by a define
-  or a link citing one (`define_links`);
-- the defines the statement writes out, in the hypothesis that names them
-  (`statement_definitions`);
-- inside a reason with `defines_read`, those defines, in the claim that
-  names them, the caller having written the other out.
+- where a line meets what cites it, the defines the meeting read out, each in
+  the tree it names;
+- at a step by a define, or a link citing one, each define the step cites,
+  wherever it stands;
+- in the hypothesis that names them, the defines the statement writes out;
+- inside a calculating reason, the defines it was read with.
 
 A map the page writes is read at its rule wherever it is applied. An
-argument's membership is proved from the entry for the function applied
-(`Applies`), never from another function's entry for the same argument.
+argument's membership is proved from the entry for the function applied, and
+never from another function's entry for the same argument.
 
 ## ℝ inside ℂ: one law, each backend in its own way
 
@@ -262,149 +203,74 @@ Lean after each theorem is written (`src/lean/theorem/rests.rs`).
 
 - **R1 — a step rests only on what it names**: the lines it cites, its own
   requires lines, the requires lines of each let it reads, the sorts in
-  scope and the memberships the page says once; a block also on its own steps, what it assumes, and what a `join`
-  closing it names.
+  scope and the memberships the page says once; a block also on its own
+  steps, what it assumes, and what a `join` closing it names.
 - **R2 — a requires line rests only on its reason**: the lines its reason
   cites, and the step's requires lines written above it
   (`Step::requires_above`).
-- **R3 — everything a step names does work.** One part holds of every step,
-  whatever its reason, and the checker judges it: a requires line says what
-  the step's other lines do not (`check_repeated`). What the step has without
-  the line is the lines it cites, the requires lines above it, the lines below
-  it whose reason is a bare `from`, and what each of those implies (`READERS.md`,
-  what a membership says); a line below with any other reason may rest on
-  this one, as `2^p − 1 ∈ ℕ: mun:prime-nat` rests on `2^p − 1 ∈ ℤ` above it.
-  So `requires A ∈ ℂ: membership` under `requires A ∈ ℝ` is refused, and so is
-  `requires f(c) ∈ ℂ: from 14` on a step citing line 14, which says f(c) ∈ ℝ;
-  a letter's or a numeral's membership is not written at all (`said_once`). What
-  only the step's own citations give is not in hand on a requires line below,
-  which sees its own reason and the lines above it (R2), so a line saying it
-  is refused only where no line below needs it: none cites a record asking it
-  (`citing::asked`), and none has a method asking it of the terms it names
-  (`built_on`). The other part the checker asks of every line a reason
-  names and of every requires line, whatever the reason
-  (`work::check_work`): each is taken away in turn and the step checked
-  again as a theorem of that one step, and one whose absence leaves nothing
-  newly wrong does no work. Three lines are not asked: one saying a defined
-  function's argument is in its domain (`domains_asked`), the one line a
-  reason cannot be written without (`Justification::needs_from`), and one
-  that shows the reader an exhibit's value (`shows_value`). What a step
-  needs is by what it does:
-  - the checker, on a step citing an item: the item's statement says what is
-    needed. A requires line citing an item is checked as a step citing it
-    is, from the lines it cites and the requires lines above it, with the
-    same facts read from them.
-    A "there is" given by an instance needs the instance in the domain, so a
-    witness's membership is at work. So does the membership of a name a
-    summand is built from and its sum does not bind, where the item reads a
-    function hypothesis, `let t : {a, …, b} → ℝ`, as that summand
-    (`family_asks`): the hypothesis says every term is real, the page does
-    not write that, and the elaborator builds it from those memberships as
-    it builds a compound's from its atoms'. Where the value holds no name a
-    membership could be asked of — 1/T(k), with T a defined function — the
-    hypothesis is said whole, as a requires line "for all k ∈ ℕ, 1/T(k) ∈
-    ℝ", and that line is at work when its body, with defined names written
-    out, is the value read at the name it binds. An `obtain` citing an item is read the
-    same way, except that what it claims is the body of the item's "there
-    is", so in place of the conclusion the checker asks that the item give
-    one from what the step names: `mun:stdlib/divisibility/odd-form` gives one only from a line saying
-    n is odd.
-  - the checker, on a step that exhibits, instantiates or unfolds a define:
-    what the step puts somewhere is shown to belong there, by a line it
-    cites or requires, as an item's hypothesis is, a numeral's facts and a
-    built-up term's included (`READERS.md`, dull facts).
-    `exhibit` claims "there is d ∈ ℤ with d > 1, …", and its lines say
-    each part of the body at one value, the value's domain among them:
-    sqrt2-irrational's 2.16 writes `requires 2 > 1`, and 2 ∈ ℤ, a numeral's,
-    is said once (`check_exhibited`). An equation whose sides are one term at the value
-    is said by nothing and needs nothing, as `settle` proves a term equal to
-    itself without a line: Lagrange's 11.2 exhibits a = g for gH = aH.
-    `instantiate v := t in line L` asks t in what v ranges over (`SYNTAX.md`),
-    as intermediate-value's 16.4 writes `requires −f(c) ∈ ℝ` for ε := −f(c)
-    (`check_instantiated`). A step citing a define with parameters, itself
-    or on a calculation line, asks each argument in its domain, as
-    mean-value's 16 cites line 1, a ∈ [a, b], for F(a), where a numeral or
-    a letter in a number system the domain holds is said once; a recursion's
-    domain is its step's index, so a(k + 1) asks k ∈ ℕ₀ and a(0) asks
-    nothing (`check_define_domains`, `step_index`). An argument holding a
-    sum's index is not asked: it is a term of the sum, whose values are a
-    family's, as a summand's are. The letter of a claim said of every member
-    is asked like any argument, and the claim's binder says where it lies.
-    Each says which fact is missing, printed from the tree the check built
-    (`Grammar::print`): "step 2.16 exhibits d := 2, so it needs 2 > 1, and
-    nothing it cites or requires says it". The printer writes each node by
-    its notation's plain pattern and brackets a child at a pattern's edge by
-    the parser's own precedence, and `tests/print.rs` reads every formula
-    the corpus claims or requires, prints it and reads it again.
-  - both, where both answer one question: what a line implies besides
-    itself. Both read one set of tables
-    in `rules`: what a membership in a number system says (`WITHIN`,
-    `IMPLIED`). A part of a set and a member of its power set, and a point
-    on a line and a member of the line, are not implied: each pair is one
-    formula, read in its standard form (One formula in several spellings).
-    Metamath crosses between the two where a meeting notes the rewrite, by
-    the row's lemma: `gsspw` with the set proved a set, `glineel` and the
-    others with the point proved a complex number. Lean writes the two
-    alike.
-    A line saying a letter is in a range says it is in the range's system
-    as well (`SYNTAX.md`): ℤ, and ℕ for a range from 1 and ℕ₀ for one
-    from 0, as a letter introduced in a range is an integer said once
-    there (`RANGE_WITHIN`, read by the checker's `introduction` and the
-    elaborator's `range_system`); and so is a sum's index, a whole number
-    as the sum runs over its range, as a family's values are read
-    (`in_family`).
-  - both, where both ask one search: what a record a requires line cites
-    asks of it, and what a record an obtain cites says there is. Both ask
-    `src/citing/` (`asked`, `obtained`), and both have the page's trees from
-    one front end (`GRAMMAR.md`, "One front end"), so what can differ is
-    what each hands it: which lines a citation names, and which defines are
-    written out, only those the citation cites (`SYNTAX.md`). The build takes
-    the checker's answer (`CheckedTheorem::cited`, `cited_requires`).
-    A definition that unfolds is not asked: the elaborator reaches the
-    existence an obtain of one claims from the claim itself. Page trees are
-    compared in one standard order (`matching::standard`), as the
-    elaborator's terms are: a spelling whose metamath-builds is another's with the
-    holes exchanged is read as that one, so `x > 0` is `0 < x`, taken from
-    the notation's `metamath-builds` line and not named in the code. A spelling
-    that, holding another in one hole, is a third's metamath-builds is read as the
-    third, where the third binds a letter: `∏(k ∈ {a, …, b}) t` is
-    `∏(k = a to b) t`, and `Σ(k ∈ {a, …, b}) t` is `Σ(k = a to b) t`, so an
-    item stated either way is cited at either. A divisibility of a
-    difference is a congruence in the kernel too, and `|P − Q|` a distance,
-    but the page says each as its own claim, and they are compared as
-    written. Only comparing
-    reads it so; a tree prints as the page wrote it. An equation, or its
-    denial, is searched either way round (`either_way`), since which way a
-    pattern is read is decided by what is matched after it.
-    `tests/invariance.rs` rewrites the proofs in ways that keep what they
-    say — operators unspaced, an order or an
-    equation turned round — and asks that both tools still accept them, and
-    that Lean does (`LEAN.md`).
+- **R3 — everything a step names does work.** The checker judges it, in two
+  parts:
+  - **A requires line says what the step's other lines do not.** What the
+    step has without the line is the lines it cites, the requires lines above
+    it, the lines below it whose reason is a bare `from`, and what each of
+    those implies (`READERS.md`, what a membership says). So `requires A ∈ ℂ:
+    membership` under `requires A ∈ ℝ` is refused, and a letter's or a
+    numeral's membership is not written at all. A line below with any other
+    reason may rest on this one, as `2^p − 1 ∈ ℕ: mun:prime-nat` rests on
+    `2^p − 1 ∈ ℤ` above it. A requires line below does not see the step's own
+    citations (R2), so a line saying only what those give is refused only
+    where no line below needs it.
+  - **Each line a reason names, and each requires line, is needed.** Each is
+    taken away in turn and the step checked again as a theorem of that one
+    step. One whose absence leaves nothing newly wrong does no work. Three
+    lines are not asked: one saying a defined function's argument is in its
+    domain, the one line a reason cannot be written without, and one that
+    shows the reader an exhibit's value.
 
-What a line is *used for* is known too, though nothing reports it: a numbered
-line whose every use is by requires lines, or by the hypotheses of items
-other steps cite, is a dull fact by `READERS.md`'s definition and is written
-as requires lines at each use. The corpus keeps only the kind `READERS.md`
-names as the exception, a fact said of every member whose reason needs facts
-at the member.
+### What a step needs
+
+A line does work where the step needs what it says, and what a step needs is
+set by what it does:
+
+- **A step citing an item** needs what the item's statement asks. An `obtain`
+  needs the item to give a "there is" from what the step names. Where an item
+  takes a sum's terms as a function, `let t : {a, …, b} → ℝ`, the hypothesis
+  says every term is real, which the page does not write. What it needs is
+  then the memberships the term is built from, or, where the term holds no
+  name to ask one of, 1/T(k) with T a defined function, the hypothesis said
+  whole: "for all k ∈ ℕ, 1/T(k) ∈ ℝ".
+- **A step that exhibits, instantiates or unfolds a define** needs each thing
+  it puts somewhere shown to belong there. An `exhibit` of "there is d ∈ ℤ
+  with d > 1" at d := 2 needs 2 > 1 written, while 2 ∈ ℤ is said once. An
+  equation whose sides are one term at the value needs nothing. An
+  `instantiate v := t` needs t in what v ranges over. A define needs each
+  argument in its domain, and a recursion its step's index: a(k + 1) needs
+  k ∈ ℕ₀, and a(0) nothing. An argument holding a sum's index is not asked,
+  since it is a term of the sum.
+
+What a line implies besides what it says is one set of tables both tools
+read, in `src/rules.rs`. A line putting a letter in a range puts it in the
+range's number system too: ℤ, and ℕ for a range from 1 and ℕ₀ for one from 0.
+
+Terms are compared in the standard order above, and an equation or its denial
+either way round. A divisibility of a difference is a congruence in the
+kernel too, and `|P − Q|` a distance, but the page says each as its own
+claim, and they are compared as written. `tests/invariance.rs` rewrites the
+proofs in ways that keep what they say, and asks that the checker and both
+backends still accept them.
+
+A numbered line whose every use is by requires lines, or by the hypotheses of
+items other steps cite, is a dull fact by `READERS.md`'s definition and is
+written as requires lines at each use. Nothing reports one. The corpus keeps
+only the kind `READERS.md` names as the exception, a fact said of every
+member whose reason needs facts at the member.
 
 ## Lines taken away
 
-The checker asks of a requires line whether its step needs it, checking the
-step as a theorem of that one step (`work::check_work`). The gate's last
-stage asks the same of the whole theorem: it takes each requires line of
-each proof away in turn and checks the theorem it sits in again, read from
-the edited file against the corpus read once. A line the checker does not
-complain of is reported. What the page needs is the checker's to say: a
-line the checker does without and the build does not is a fault in the
-build, and is fixed there.
+What the page needs is the checker's to say. A line the checker does without
+and the build does not is a fault in the build, and is fixed there.
 
-Two lines of one step can stand in for each other, each surplus alone and
-not both. Where a theorem has several surplus lines, each after the first is
-asked again with those already found surplus taken away too, and reported
-only if it can go with them.
-
-A line needed only by a surplus line is needed while that line is there, so
-it is reported once the surplus line is gone, in the next run.
-
-The stage runs in ten seconds over eight workers, and reads no set.mm.
+Two lines of one step can stand in for each other, each needless while the
+other is there and one of them needed. So where a step does without several
+lines one at a time, the checker also takes them all away at once, and where
+that fails it says that they say one thing twice and one is enough.

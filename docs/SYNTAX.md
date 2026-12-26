@@ -1093,7 +1093,7 @@ is enough.
 The numbers here are the integers, the rationals, the reals and the complex
 numbers; ℕ and ℕ₀ are sets of integers. The same holds of a map a define
 names, `let f = (x ∈ ℝ ↦ F(x))`. The checker reads every line of the page and
-records what each says of a define's numbers (`CHECKER.md`, `define_values`),
+records what each says of a define's numbers (`CheckedTheorem::define_values`),
 so the define is written as a textbook writes it, and each fact is said where
 the proof needs it.
 
@@ -2090,8 +2090,7 @@ are not hidden steps:
   "A and B" are one claim, so a line written either way gives `or-right` the
   B that is "A and B". Supplying the conjunction as well as the sentences asks
   nothing of a method, since an extra true fact never changes whether a step
-  elaborates (`METHODS.md`). Thirty lines in the corpus claim more
-  than one sentence, and 67 steps cite one; Bezout's line 1 claims five and is
+  elaborates (`METHODS.md`). Bezout's line 1 claims five sentences and is
   cited seven times, each time for a different part. The alternative, that a
   line names one formula and so supplies only the conjunction, was rejected:
   every method would need to take a conjunction apart before doing its own
