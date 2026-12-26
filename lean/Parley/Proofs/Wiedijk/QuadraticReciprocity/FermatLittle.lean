@@ -37,20 +37,20 @@ public import Parley.Proofs.Wiedijk.Euler.Euler
 
 public section
 
-namespace Parley.Proofs.Wiedijk.QuadraticReciprocity.PrimePowerOne
+namespace Parley.Proofs.Wiedijk.QuadraticReciprocity.FermatLittle
 
-lemma prime_power_one (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (a : ℤ) (hH4 : ¬ p ∣ a) :
+lemma fermat_little (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (a : ℤ) (hH4 : ¬ p ∣ a) :
     (∃ m : ℤ, (m : ℚ) = (a : ℚ) ^ (p - 1) ∧ m ≡ (1 : ℤ) [ZMOD p]) := by
   -- 1. calculation
   have s1 : (Int.gcd a p : ℤ) = 1 := by
     calc (Int.gcd a p : ℤ) = (Int.gcd p a : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_gcd_commutes (a := a) (b := p))
       _ = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_prime_coprime (p := p) hH1 hH2 (a := a) hH4)
   -- 2. thm:euler n := p, from 1
-  have r395_1 : 0 < (Nat.totient p.toNat : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_phi_natural (n := p) hH1)
+  have r152_1 : 0 < (Nat.totient p.toNat : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_phi_natural (n := p) hH1)
   have s2 : a ^ Nat.totient p.toNat ≡ (1 : ℤ) [ZMOD p] := by exact (Parley.Proofs.Wiedijk.Euler.Euler.euler (n := p) hH1 (a := a) s1)
   -- 3. substitute
-  have r399_1 : 0 ≤ p - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := p) hH1)
-  have whole1 : ((a : ℚ) : ℚ) ^ (p - 1).toNat = (a : ℚ) ^ (p - 1) := by rw [← zpow_natCast, Int.toNat_of_nonneg r399_1]
+  have r156_1 : 0 ≤ p - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := p) hH1)
+  have whole1 : ((a : ℚ) : ℚ) ^ (p - 1).toNat = (a : ℚ) ^ (p - 1) := by rw [← zpow_natCast, Int.toNat_of_nonneg r156_1]
   refine ⟨(a ^ (p - 1).toNat), by (push_cast; simp only [whole1]), ?_⟩
   exact (by
     have c1 : (Nat.totient p.toNat : ℤ) = p - 1 := by exact (Parley.Items.Stdlib.Divisibility.thm_phi_prime (p := p) hH1 hH2)
@@ -59,4 +59,4 @@ lemma prime_power_one (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (a : ℤ
       (have hyp := Eq.subst (motive := (fun t : ℕ => a ^ t ≡ (1 : ℤ) [ZMOD p])) e_nat s2; push_cast at hyp ⊢; exact_mod_cast hyp)
     exact row1)
 
-end Parley.Proofs.Wiedijk.QuadraticReciprocity.PrimePowerOne
+end Parley.Proofs.Wiedijk.QuadraticReciprocity.FermatLittle

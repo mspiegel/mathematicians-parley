@@ -23,13 +23,13 @@ import mundane theorem    stdlib/numbers/pos-int-nat
 import mundane theorem    stdlib/numbers/le-cases
 import mundane theorem    stdlib/numbers/exponent-step
 import mundane theorem    stdlib/numbers/nat-minus-one
+import mundane theorem    stdlib/numbers/one-power
 import mundane theorem    stdlib/reasoning/disjunctive-syllogism-left
 import mundane theorem    stdlib/counting/factorial-product
 import mundane theorem    stdlib/counting/finite-part
 import mundane theorem    stdlib/sums/product-split
 import mundane theorem    stdlib/sums/product-reindex
 import mundane theorem    stdlib/sums/product-of-products
-import mundane theorem    stdlib/sums/product-of-ones
 import mundane theorem    stdlib/sums/product-integer
 import mundane theorem    stdlib/sums/product-extended-set
 import mundane theorem    stdlib/sums/product-first
@@ -49,20 +49,27 @@ import mundane theorem    stdlib/functions/function-into
 import definition         stdlib/functions/one-to-one
 import definition         stdlib/functions/onto
 import definition         stdlib/functions/one-to-one-onto
+import definition         stdlib/functions/bijection
+import mundane theorem    stdlib/counting/card-disjoint-union
+import mundane theorem    stdlib/counting/card-equal
+import mundane theorem    stdlib/counting/card-nat0
+import mundane theorem    stdlib/sums/product-constant
 
-lemma paired-product
+theorem paired-product-power
   note        The members of X pair off, each x with f(x). Of each pair one
               member is the smaller, and f takes the smaller members onto
-              the larger, so the product over X is the product over the
-              smaller members x of x·f(x), each of which is 1 modulo n.
+              the larger. So X has twice as many members as there are
+              smaller ones, and the product over X is the product over the
+              smaller members x of x·f(x), each of which is a modulo n.
   let X ⊆ ℤ                                                           (H1)
   assume X is finite                                                  (H2)
   let n ∈ ℕ                                                           (H3)
-  let f : X → X                                                       (H4)
-  assume for all x ∈ X, f(f(x)) = x                                   (H5)
-  assume for all x ∈ X, f(x) ≠ x                                      (H6)
-  assume for all x ∈ X, x·f(x) ≡ 1 (mod n)                            (H7)
-  then ∏(x ∈ X) x ≡ 1 (mod n)
+  let a ∈ ℤ                                                           (H4)
+  let f : X → X                                                       (H5)
+  assume for all x ∈ X, f(f(x)) = x                                   (H6)
+  assume for all x ∈ X, f(x) ≠ x                                      (H7)
+  assume for all x ∈ X, x·f(x) ≡ a (mod n)                            (H8)
+  then there is m ∈ ℕ₀ with |X| = 2·m and ∏(x ∈ X) x ≡ a^m (mod n)
 
 let L = {x ∈ X : x < f(x)}                                            (D1)
        reads the members of X below their partners
@@ -100,13 +107,13 @@ let U = {x ∈ X : not x < f(x)}                                        (D2)
           def:set-builder u := x, from D1, K1
 
     8.2.  f(f(x)) = x
-          instantiate x := x in H5, from 8.1
+          instantiate x := x in H6, from 8.1
 
     8.3.  x ∈ ℤ
           mun:in-subset, from H1, 8.1
 
     8.4.  f(x) ∈ ℤ
-          mun:in-subset, from H1, H4, 8.1
+          mun:in-subset, from H1, H5, 8.1
 
     8.5.  f(f(x)) ∈ ℤ
           membership, from 8.2, 8.3
@@ -127,7 +134,7 @@ let U = {x ∈ X : not x < f(x)}                                        (D2)
           inequalities, from 8.4, 8.5, 8.7
 
     8.9.  f(x) ∈ U
-          def:set-builder u := f(x), from D2, H4, 8.1, 8.8
+          def:set-builder u := f(x), from D2, H5, 8.1, 8.8
 
 let g(x) = f(x), for x ∈ L                                            (D3)
        reads f on the members below their partners
@@ -163,9 +170,9 @@ let g(x) = f(x), for x ∈ L                                            (D3)
 
     10.6. s = t
           calculation
-            s = f(f(s))       instantiate x := s in H5, from 10.1
+            s = f(f(s))       instantiate x := s in H6, from 10.1
               = f(f(t))       substitute line 10.5
-              = t             instantiate x := t in H5, from 10.2
+              = t             instantiate x := t in H6, from 10.2
 
 11. g : L → U is one-to-one
     def:one-to-one, from 9, 10
@@ -179,15 +186,15 @@ let g(x) = f(x), for x ∈ L                                            (D3)
           def:set-builder, from D2, K5
 
     12.2. f(f(u)) = u
-          instantiate x := u in H5, from 12.1
+          instantiate x := u in H6, from 12.1
 
     12.3. f(u) ≠ u
-          instantiate x := u in H6, from 12.1
+          instantiate x := u in H7, from 12.1
 
     12.4. f(u) < u
           inequalities, from 12.1, 12.3
           requires u ∈ ℤ: mun:in-subset, from H1, 12.1
-          requires f(u) ∈ ℤ: mun:in-subset, from H1, H4, 12.1
+          requires f(u) ∈ ℤ: mun:in-subset, from H1, H5, 12.1
 
     12.5. f(u) < f(f(u))
           calculation
@@ -195,7 +202,7 @@ let g(x) = f(x), for x ∈ L                                            (D3)
                  = f(f(u))    12.2
 
     12.6. f(u) ∈ L
-          def:set-builder u := f(u), from D1, H4, 12.1, 12.5
+          def:set-builder u := f(u), from D1, H5, 12.1, 12.5
 
     12.7. g(f(u)) = f(f(u))
           D3, from 12.6
@@ -222,15 +229,15 @@ let g(x) = f(x), for x ∈ L                                            (D3)
     mun:int-real m := f(x)
     requires f(x) ∈ ℤ: mun:in-subset, from D3, 7, 9
 
-17. For all x ∈ L, x·f(x) ≡ 1 (mod n).
+17. For all x ∈ L, x·f(x) ≡ a (mod n).
     proof
     let x ∈ L                                                         (K6)
 
     17.1. x ∈ X
           mun:in-subset, from K6, 3
 
-    17.2. x·f(x) ≡ 1 (mod n)
-          instantiate x := x in H7, from 17.1
+    17.2. x·f(x) ≡ a (mod n)
+          instantiate x := x in H8, from 17.1
 
 18. For all x ∈ L, x·f(x) ∈ ℤ.
     proof
@@ -245,23 +252,50 @@ let g(x) = f(x), for x ∈ L                                            (D3)
     18.3. x·f(x) ∈ ℤ
           membership, from 18.1, 18.2
 
-19. ∏(x ∈ L) x·f(x) ≡ ∏(x ∈ L) 1 (mod n)
+19. |L| ∈ ℕ₀
+    mun:card-nat0, from 5
+
+20. ∏(x ∈ L) x·f(x) ≡ ∏(x ∈ L) a (mod n)
     thm:product-congruent-termwise, from 5, 17, 18
 
-20. ∏(x ∈ L) x·f(x) ≡ 1 (mod n)
+21. ∏(x ∈ L) x·f(x) ≡ a^|L| (mod n)
     substitute
-      ∏(x ∈ L) x·f(x) ≡ ∏(x ∈ L) 1 (mod n)      19
-      ∏(x ∈ L) x·f(x) ≡ 1 (mod n)               mun:product-of-ones, from 5
+      ∏(x ∈ L) x·f(x) ≡ ∏(x ∈ L) a (mod n)      20
+      ∏(x ∈ L) x·f(x) ≡ a^|L| (mod n)           mun:product-constant, from 5
+    requires |L| ∈ ℕ₀: from 19
 
-21. ∏(x ∈ X) x = ∏(x ∈ L) x·f(x)
+22. ∏(x ∈ X) x = ∏(x ∈ L) x·f(x)
     calculation
       ∏(x ∈ X) x = (∏(x ∈ L) x)·∏(x ∈ U) x         mun:product-split, from H1, H2, 1, 2
                  = (∏(x ∈ L) x)·∏(x ∈ L) f(x)      substitute line 15
                  = ∏(x ∈ L) x·f(x)                 mun:product-of-products, from 5, 6
     requires for all x ∈ L, f(x) ∈ ℝ: from 16
 
-22. ∏(x ∈ X) x ≡ 1 (mod n)
-    substitute ∏(x ∈ X) x = ∏(x ∈ L) x·f(x) (line 21) into line 20
+23. ∏(x ∈ X) x ≡ a^|L| (mod n)
+    substitute ∏(x ∈ X) x = ∏(x ∈ L) x·f(x) (line 22) into line 21
+    requires |L| ∈ ℕ₀: from 19
+
+24. There is a bijection from L to U.
+    def:bijection, from 14
+
+25. |L| = |U|
+    mun:card-equal, from 5, 24
+
+26. |U| = |L|
+    restate 25
+
+27. |L ∪ U| = |L| + |L|
+    mun:card-disjoint-union X := L, Y := U, m := |L|, n := |L|, from 2, 19, 26
+
+28. |X| = 2·|L|
+    calculation
+      |X| = |L ∪ U|          substitute line 1
+          = |L| + |L|        27
+          = 2·|L|            algebra
+    requires |L| ∈ ℕ₀: from 19
+
+29. there is m ∈ ℕ₀ with |X| = 2·m and ∏(x ∈ X) x ≡ a^m (mod n)
+    exhibit, from 19, 23, 28
 
 lemma coprime-below-prime
   note        A prime shares a factor with a number below it only by
@@ -624,58 +658,64 @@ theorem wilson
     5.18. {2, …, p − 2} ⊆ ℤ
           mun:range-in-integers
 
-    5.19. ∏(a ∈ {2, …, p − 2}) a ≡ 1 (mod p)
-          lem:paired-product, from 5.7, 5.14, 5.15, 5.17, 5.18
+    5.19. m ∈ ℕ₀. |{2, …, p − 2}| = 2·m. ∏(a ∈ {2, …, p − 2}) a ≡ 1^m (mod p).
+          obtain m: thm:paired-product-power a := 1, from 5.7, 5.14, 5.15, 5.17, 5.18
           requires f : {2, …, p − 2} → {2, …, p − 2}: from 5.16
 
-    5.20. p − 1 ∈ ℕ₀
+    5.20. 1^m = 1
+          mun:one-power
+
+    5.21. ∏(a ∈ {2, …, p − 2}) a ≡ 1 (mod p)
+          substitute 1^m = 1 (line 5.20) into line 5.19
+
+    5.22. p − 1 ∈ ℕ₀
           mun:nat-minus-one n := p
 
-    5.21. (p − 1)! = ∏(k = 1 to p − 1) k
-          mun:factorial-product n := p − 1, from 5.20
+    5.23. (p − 1)! = ∏(k = 1 to p − 1) k
+          mun:factorial-product n := p − 1, from 5.22
 
-    5.22. ∏(k = 1 to p − 2 + 1) k = (∏(k = 1 to p − 2) k)·(p − 2 + 1)
+    5.24. ∏(k = 1 to p − 2 + 1) k = (∏(k = 1 to p − 2) k)·(p − 2 + 1)
           mun:product-extended-set a := 1, n := p − 2
           requires p − 2 ≥ 1: inequalities, from 5.2
 
-    5.23. ∏(k = 1 to p − 1) k = (∏(k = 1 to p − 2) k)·(p − 1)
+    5.25. ∏(k = 1 to p − 1) k = (∏(k = 1 to p − 2) k)·(p − 1)
           substitute
-            ∏(k = 1 to p − 2 + 1) k = (∏(k = 1 to p − 2) k)·(p − 2 + 1)      5.22
+            ∏(k = 1 to p − 2 + 1) k = (∏(k = 1 to p − 2) k)·(p − 2 + 1)      5.24
             ∏(k = 1 to p − 1) k = (∏(k = 1 to p − 2) k)·(p − 1)              algebra
 
-    5.24. ∏(k = 1 to p − 2) k = 1·∏(k = 1 + 1 to p − 2) k
+    5.26. ∏(k = 1 to p − 2) k = 1·∏(k = 1 + 1 to p − 2) k
           mun:product-first a := 1, b := p − 2
           requires 1 ≤ p − 2: inequalities, from 5.2
 
-    5.25. ∏(k = 2 to p − 2) k ∈ ℤ
+    5.27. ∏(k = 2 to p − 2) k ∈ ℤ
           mun:product-integer, from 5.17, 5.18
 
-    5.26. ∏(k = 1 to p − 2) k = ∏(k = 2 to p − 2) k
-          substitute 1 + 1 = 2 (arithmetic) into line 5.24
-          requires ∏(k = 2 to p − 2) k ∈ ℤ: from 5.25
+    5.28. ∏(k = 1 to p − 2) k = ∏(k = 2 to p − 2) k
+          substitute 1 + 1 = 2 (arithmetic) into line 5.26
+          requires ∏(k = 2 to p − 2) k ∈ ℤ: from 5.27
 
-    5.27. (∏(k = 1 to p − 2) k)·(p − 1) = (∏(k = 2 to p − 2) k)·(p − 1)
-          substitute ∏(k = 1 to p − 2) k = ∏(k = 2 to p − 2) k (line 5.26)
+    5.29. (∏(k = 1 to p − 2) k)·(p − 1) = (∏(k = 2 to p − 2) k)·(p − 1)
+          substitute ∏(k = 1 to p − 2) k = ∏(k = 2 to p − 2) k (line 5.28)
 
-    5.28. (∏(k = 2 to p − 2) k)·(p − 1) ≡ p − 1 (mod p)
-          thm:congruent-times b := 1, c := p − 1, from 5.19, 5.25
+    5.30. (∏(k = 2 to p − 2) k)·(p − 1) ≡ p − 1 (mod p)
+          thm:congruent-times b := 1, c := p − 1, from 5.21, 5.27
 
-    5.29. (p − 1)! ≡ −1 (mod p)
+    5.31. (p − 1)! ≡ −1 (mod p)
           calculation
-            (p − 1)! = ∏(k = 1 to p − 1) k                    5.21
-                     = (∏(k = 1 to p − 2) k)·(p − 1)          5.23
-                     = (∏(k = 2 to p − 2) k)·(p − 1)          5.27
-                     ≡ p − 1 (mod p)                          5.28
+            (p − 1)! = ∏(k = 1 to p − 1) k                    5.23
+                     = (∏(k = 1 to p − 2) k)·(p − 1)          5.25
+                     = (∏(k = 2 to p − 2) k)·(p − 1)          5.29
+                     ≡ p − 1 (mod p)                          5.30
                      ≡ −1 (mod p)                             mun:minus-one-congruent n := p
-          requires (∏(k = 2 to p − 2) k)·(p − 1) ∈ ℤ: membership, from 5.25
+          requires (∏(k = 2 to p − 2) k)·(p − 1) ∈ ℤ: membership, from 5.27
 
     case
     note for p = 2 the claim is worked out
     assume 2 = p                                                      (C2)
 
-    5.30. (2 − 1)! ≡ −1 (mod 2)
+    5.32. (2 − 1)! ≡ −1 (mod 2)
           arithmetic
 
-    5.31. (p − 1)! ≡ −1 (mod p)
-          substitute 2 = p (C2) into line 5.30
+    5.33. (p − 1)! ≡ −1 (mod p)
+          substitute 2 = p (C2) into line 5.32
           requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p

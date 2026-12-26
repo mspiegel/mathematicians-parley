@@ -50,8 +50,8 @@ lemma matched_parts {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B 
     intro t hK3
     intro hA1
     -- 3.1. calculation
-    have r1706_1 : s ∈ Y := by exact hK2
-    have r1706_2 : t ∈ Y := by exact hK3
+    have r1445_1 : s ∈ Y := by exact hK2
+    have r1445_2 : t ∈ Y := by exact hK3
     have s3_1 : f s = f t := by
       calc f s = g s := by simp (disch := omega) only [hD1]
         _ = g t := hA1

@@ -44,7 +44,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.QuadraticReciprocity.NearestMultipleOneToOne
 
-theorem nearest_multiple_one_to_one (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 < h) (hH3 : n = 2 * h + 1) (a : ℤ) (hH5 : (Int.gcd a n : ℤ) = 1) (g : ℤ → ℤ) (hD1 : ∀ x : ℤ, x ∈ Finset.Icc (1 : ℤ) h → g x = @ite _ (n < 2 * (a * x % n)) (Classical.propDecidable (n < 2 * (a * x % n))) (n - a * x % n) (a * x % n)) :
+theorem nearest_multiple_one_to_one (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 < h) (hH3 : n = 2 * h + 1) (a : ℤ) (hH5 : (Int.gcd a n : ℤ) = 1) (g : ℤ → ℤ) (hD1 : ∀ x : ℤ, x ∈ Finset.Icc (1 : ℤ) h → g x = @ite _ (2 * (a * x % n) > n) (Classical.propDecidable (2 * (a * x % n) > n)) (n - a * x % n) (a * x % n)) :
     (Set.MapsTo g (Set.Icc (1 : ℤ) h : Set ℤ) (Set.Icc (1 : ℤ) h : Set ℤ) ∧ Set.InjOn g (Set.Icc (1 : ℤ) h : Set ℤ)) := by
   -- 1. inequalities, from H2
   have s1 : h < 2 * h + 1 := by linarith only [hH2]
@@ -60,8 +60,8 @@ theorem nearest_multiple_one_to_one (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 <
         _ < n := s2
     -- 3.2. lem:multiple-has-remainder, from H5, 3.1
     have s3_2 : a * x % n > 0 := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.MultipleHasRemainder.multiple_has_remainder (n := n) hH1 (a := a) hH5 (x := x) (lt_of_lt_of_le (by norm_num) (Finset.mem_Icc.mp hK1).1) s3_1)
-    -- 3.3. axi:excluded-middle P := n < 2·((a·x) mod n)
-    have s3_3 : n < 2 * (a * x % n) ∨ ¬ n < 2 * (a * x % n) := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := n < 2 * (a * x % n)))
+    -- 3.3. axi:excluded-middle P := 2·((a·x) mod n) > n
+    have s3_3 : 2 * (a * x % n) > n ∨ ¬ 2 * (a * x % n) > n := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := 2 * (a * x % n) > n))
     -- 3.4. cases, from 3.3
     rcases s3_3 with hC1 | hC2
     · skip
@@ -72,8 +72,8 @@ theorem nearest_multiple_one_to_one (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 <
       -- 3.4.3. substitute n = 2·h + 1 (H3) into line 3.4.2
       have s3_4_3 : 2 * (n - a * x % n) < 2 * h + 1 := Eq.subst (motive := (fun t : ℤ => 2 * (n - a * x % n) < t)) hH3 s3_4_2
       -- 3.4.4. lem:at-most-half m := n − (a·x) mod n
-      have r1049_1 : 2 * (n - a * x % n) ≤ 2 * h + 1 := by linarith only [s3_4_3]
-      have s3_4_4 : n - a * x % n ≤ h := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.AtMostHalf.at_most_half (h := h) (m := n - a * x % n) r1049_1)
+      have r807_1 : 2 * (n - a * x % n) ≤ 2 * h + 1 := by linarith only [s3_4_3]
+      have s3_4_4 : n - a * x % n ≤ h := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.AtMostHalf.at_most_half (h := h) (m := n - a * x % n) r807_1)
       -- 3.4.5. mun:mod-less
       have s3_4_5 : a * x % n < n := by exact (Parley.Items.Stdlib.Divisibility.mun_mod_less (a := a * x) (b := n) hH1)
       -- 3.4.6. mun:integer-step m := (a·x) mod n, from 3.4.5
@@ -102,58 +102,48 @@ theorem nearest_multiple_one_to_one (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 <
       -- 3.4.16. substitute g(x) = (a·x) mod n (line 3.4.10) into line 3.4.15
       exact Eq.subst (motive := (fun t : ℤ => t ∈ Finset.Icc (1 : ℤ) h)) s3_4_10.symm s3_4_15
   -- 4. lem:multiple-up-to-sign, from D1
-  have s4a : ∀ x : ℤ, x ∈ Finset.Icc 1 h → n < 2 * (a * x % n) → a * x ≡ -1 * g x [ZMOD n] := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.MultipleUpToSign.multiple_up_to_sign (n := n) hH1 (h := h) hH2 (a := a) (g := g) hD1).1
-  have s4b : ∀ x : ℤ, x ∈ Finset.Icc 1 h → ¬ n < 2 * (a * x % n) → a * x ≡ g x [ZMOD n] := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.MultipleUpToSign.multiple_up_to_sign (n := n) hH1 (h := h) hH2 (a := a) (g := g) hD1).2
+  have s4a : ∀ x : ℤ, x ∈ Finset.Icc 1 h → 2 * (a * x % n) > n → a * x ≡ -1 * g x [ZMOD n] := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.MultipleUpToSign.multiple_up_to_sign (n := n) hH1 (h := h) hH2 (a := a) (g := g) hD1).1
+  have s4b : ∀ x : ℤ, x ∈ Finset.Icc 1 h → ¬ 2 * (a * x % n) > n → a * x ≡ g x [ZMOD n] := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.MultipleUpToSign.multiple_up_to_sign (n := n) hH1 (h := h) hH2 (a := a) (g := g) hD1).2
   -- 5. proof
-  have s5 : ∀ s : ℤ, s ∈ Finset.Icc 1 h → (∀ t : ℤ, t ∈ Finset.Icc 1 h → g s = g t → s = t) := by
-    intro s hK2
+  have s5 : ∀ x : ℤ, x ∈ Finset.Icc 1 h → a * x ≡ g x [ZMOD n] ∨ a * x ≡ -1 * g x [ZMOD n] := by
+    intro x hK2
     have hK2_bounds := Finset.mem_Icc.mp hK2
-    intro t hK3
+    -- 5.1. axi:excluded-middle P := 2·((a·x) mod n) > n
+    have s5_1 : 2 * (a * x % n) > n ∨ ¬ 2 * (a * x % n) > n := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := 2 * (a * x % n) > n))
+    -- 5.2. cases, from 5.1
+    rcases s5_1 with hC1 | hC2
+    · skip
+      -- 5.2.1. instantiate x := x in line 4, from C1, K2
+      have s5_2_1 : a * x ≡ -1 * g x [ZMOD n] := by exact (s4a x hK2 hC1)
+      -- 5.2.2. mun:or-right, from 5.2.1
+      exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := a * x ≡ g x [ZMOD n]) (Q := a * x ≡ -1 * g x [ZMOD n]) s5_2_1)
+    · skip
+      -- 5.2.3. instantiate x := x in line 4, from C2, K2
+      have s5_2_3 : a * x ≡ g x [ZMOD n] := by exact (s4b x hK2 hC2)
+      -- 5.2.4. mun:or-left, from 5.2.3
+      exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := a * x ≡ g x [ZMOD n]) (Q := a * x ≡ -1 * g x [ZMOD n]) s5_2_3)
+  -- 6. proof
+  have s6 : ∀ s : ℤ, s ∈ Finset.Icc 1 h → (∀ t : ℤ, t ∈ Finset.Icc 1 h → g s = g t → s = t) := by
+    intro s hK3
     have hK3_bounds := Finset.mem_Icc.mp hK3
+    intro t hK4
+    have hK4_bounds := Finset.mem_Icc.mp hK4
     intro hA1
-    -- 5.1. instantiate x := t in line 3, from K3
-    have s5_1 : g t ∈ Finset.Icc (1 : ℤ) h := by exact (s3 t hK3)
-    -- 5.2. axi:excluded-middle P := n < 2·((a·s) mod n)
-    have s5_2 : n < 2 * (a * s % n) ∨ ¬ n < 2 * (a * s % n) := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := n < 2 * (a * s % n)))
-    -- 5.3. axi:excluded-middle P := n < 2·((a·t) mod n)
-    have s5_3 : n < 2 * (a * t % n) ∨ ¬ n < 2 * (a * t % n) := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := n < 2 * (a * t % n)))
-    -- 5.4. cases, from 5.3
-    have s5_4 : a * t ≡ g t [ZMOD n] ∨ a * t ≡ -1 * g t [ZMOD n] := by
-      rcases s5_3 with hC1 | hC2
-      · skip
-        -- 5.4.1. instantiate x := t in line 4, from C1, K3
-        have s5_4_1 : a * t ≡ -1 * g t [ZMOD n] := by exact (s4a t hK3 hC1)
-        -- 5.4.2. mun:or-right, from 5.4.1
-        exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := a * t ≡ g t [ZMOD n]) (Q := a * t ≡ -1 * g t [ZMOD n]) s5_4_1)
-      · skip
-        -- 5.4.3. instantiate x := t in line 4, from C2, K3
-        have s5_4_3 : a * t ≡ g t [ZMOD n] := by exact (s4b t hK3 hC2)
-        -- 5.4.4. mun:or-left, from 5.4.3
-        exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := a * t ≡ g t [ZMOD n]) (Q := a * t ≡ -1 * g t [ZMOD n]) s5_4_3)
-    -- 5.5. cases, from 5.2
-    have s5_5 : a * s ≡ g t [ZMOD n] ∨ a * s ≡ -1 * g t [ZMOD n] := by
-      rcases s5_2 with hC3 | hC4
-      · skip
-        -- 5.5.1. instantiate x := s in line 4, from C3, K2
-        have s5_5_1 : a * s ≡ -1 * g s [ZMOD n] := by exact (s4a s hK2 hC3)
-        -- 5.5.2. substitute g(s) = g(t) (A1) into line 5.5.1
-        have s5_5_2 : a * s ≡ -1 * g t [ZMOD n] := Eq.subst (motive := (fun u : ℤ => a * s ≡ -1 * u [ZMOD n])) hA1 s5_5_1
-        -- 5.5.3. mun:or-right, from 5.5.2
-        exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := a * s ≡ g t [ZMOD n]) (Q := a * s ≡ -1 * g t [ZMOD n]) s5_5_2)
-      · skip
-        -- 5.5.4. instantiate x := s in line 4, from C4, K2
-        have s5_5_4 : a * s ≡ g s [ZMOD n] := by exact (s4b s hK2 hC4)
-        -- 5.5.5. substitute g(s) = g(t) (A1) into line 5.5.4
-        have s5_5_5 : a * s ≡ g t [ZMOD n] := Eq.subst (motive := (fun u : ℤ => a * s ≡ u [ZMOD n])) hA1 s5_5_4
-        -- 5.5.6. mun:or-left, from 5.5.5
-        exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := a * s ≡ g t [ZMOD n]) (Q := a * s ≡ -1 * g t [ZMOD n]) s5_5_5)
-    -- 5.6. lem:same-up-to-sign d := g(t), from 5.1, 5.4, 5.5
-    have s5_6 : a * s ≡ a * t [ZMOD n] ∨ a * s ≡ -(a * t) [ZMOD n] := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.SameUpToSign.same_up_to_sign (n := n) hH1 (u := a * s) (v := a * t) (d := g t) s5_5 s5_4)
-    -- 5.7. lem:multiples-differ-up-to-sign x := s, y := t, from H3, H5, K2, K3, 5.6
-    exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.MultiplesDifferUpToSign.multiples_differ_up_to_sign (n := n) hH1 (h := h) hH2 hH3 (a := a) hH5 (x := s) hK2 (y := t) hK3 s5_6)
-  -- 6. mun:function-into, from 3
-  have s6 : Set.MapsTo g (Set.Icc (1 : ℤ) h : Set ℤ) (Set.Icc (1 : ℤ) h : Set ℤ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := g) (X := (Set.Icc (1 : ℤ) h : Set ℤ)) (Y := (Set.Icc (1 : ℤ) h : Set ℤ)) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s3))
-  -- 7. def:one-to-one, from 5, 6
-  exact ((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.Icc (1 : ℤ) h : Set ℤ)) (Y := (Set.Icc (1 : ℤ) h : Set ℤ)) (f := g) s6)).mpr ⟨s6, by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5⟩
+    -- 6.1. instantiate x := t in line 3, from K4
+    have s6_1 : g t ∈ Finset.Icc (1 : ℤ) h := by exact (s3 t hK4)
+    -- 6.2. instantiate x := t in line 5, from K4
+    have s6_2 : a * t ≡ g t [ZMOD n] ∨ a * t ≡ -1 * g t [ZMOD n] := by exact (s5 t hK4)
+    -- 6.3. instantiate x := s in line 5, from K3
+    have s6_3 : a * s ≡ g s [ZMOD n] ∨ a * s ≡ -1 * g s [ZMOD n] := by exact (s5 s hK3)
+    -- 6.4. substitute g(s) = g(t) (A1) into line 6.3
+    have s6_4 : a * s ≡ g t [ZMOD n] ∨ a * s ≡ -1 * g t [ZMOD n] := Eq.subst (motive := (fun u : ℤ => a * s ≡ u [ZMOD n] ∨ a * s ≡ -1 * u [ZMOD n])) hA1 s6_3
+    -- 6.5. lem:same-up-to-sign d := g(t), from 6.1, 6.2, 6.4
+    have s6_5 : a * s ≡ a * t [ZMOD n] ∨ a * s ≡ -(a * t) [ZMOD n] := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.SameUpToSign.same_up_to_sign (n := n) hH1 (u := a * s) (v := a * t) (d := g t) s6_4 s6_2)
+    -- 6.6. lem:multiples-differ-up-to-sign x := s, y := t, from H3, H5, K3, K4, 6.5
+    exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.MultiplesDifferUpToSign.multiples_differ_up_to_sign (n := n) hH1 (h := h) hH2 hH3 (a := a) hH5 (x := s) hK3 (y := t) hK4 s6_5)
+  -- 7. mun:function-into, from 3
+  have s7 : Set.MapsTo g (Set.Icc (1 : ℤ) h : Set ℤ) (Set.Icc (1 : ℤ) h : Set ℤ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := g) (X := (Set.Icc (1 : ℤ) h : Set ℤ)) (Y := (Set.Icc (1 : ℤ) h : Set ℤ)) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s3))
+  -- 8. def:one-to-one, from 6, 7
+  exact ((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.Icc (1 : ℤ) h : Set ℤ)) (Y := (Set.Icc (1 : ℤ) h : Set ℤ)) (f := g) s7)).mpr ⟨s7, by simpa only [Finset.mem_Icc, Set.mem_Icc] using s6⟩
 
 end Parley.Proofs.Wiedijk.QuadraticReciprocity.NearestMultipleOneToOne

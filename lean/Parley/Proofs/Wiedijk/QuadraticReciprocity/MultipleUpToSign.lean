@@ -32,10 +32,10 @@ public section
 
 namespace Parley.Proofs.Wiedijk.QuadraticReciprocity.MultipleUpToSign
 
-lemma multiple_up_to_sign (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 < h) (a : ℤ) (g : ℤ → ℤ) (hD1 : ∀ x : ℤ, x ∈ Finset.Icc (1 : ℤ) h → g x = @ite _ (n < 2 * (a * x % n)) (Classical.propDecidable (n < 2 * (a * x % n))) (n - a * x % n) (a * x % n)) :
-    (∀ x : ℤ, x ∈ Finset.Icc 1 h → n < 2 * (a * x % n) → a * x ≡ -1 * g x [ZMOD n]) ∧ (∀ x : ℤ, x ∈ Finset.Icc 1 h → ¬ n < 2 * (a * x % n) → a * x ≡ g x [ZMOD n]) := by
+lemma multiple_up_to_sign (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 < h) (a : ℤ) (g : ℤ → ℤ) (hD1 : ∀ x : ℤ, x ∈ Finset.Icc (1 : ℤ) h → g x = @ite _ (2 * (a * x % n) > n) (Classical.propDecidable (2 * (a * x % n) > n)) (n - a * x % n) (a * x % n)) :
+    (∀ x : ℤ, x ∈ Finset.Icc 1 h → 2 * (a * x % n) > n → a * x ≡ -1 * g x [ZMOD n]) ∧ (∀ x : ℤ, x ∈ Finset.Icc 1 h → ¬ 2 * (a * x % n) > n → a * x ≡ g x [ZMOD n]) := by
   -- 1. proof
-  have s1 : ∀ x : ℤ, x ∈ Finset.Icc 1 h → n < 2 * (a * x % n) → a * x ≡ -1 * g x [ZMOD n] := by
+  have s1 : ∀ x : ℤ, x ∈ Finset.Icc 1 h → 2 * (a * x % n) > n → a * x ≡ -1 * g x [ZMOD n] := by
     intro x hK1
     have hK1_bounds := Finset.mem_Icc.mp hK1
     intro hA1
@@ -59,7 +59,7 @@ lemma multiple_up_to_sign (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 < h) (a : �
     -- 1.8. substitute g(x) = n − (a·x) mod n (line 1.1) into line 1.7
     exact Eq.subst (motive := (fun t : ℤ => a * x ≡ -1 * t [ZMOD n])) s1_1.symm s1_7
   -- 2. proof
-  have s2 : ∀ x : ℤ, x ∈ Finset.Icc 1 h → ¬ n < 2 * (a * x % n) → a * x ≡ g x [ZMOD n] := by
+  have s2 : ∀ x : ℤ, x ∈ Finset.Icc 1 h → ¬ 2 * (a * x % n) > n → a * x ≡ g x [ZMOD n] := by
     intro x hK2
     have hK2_bounds := Finset.mem_Icc.mp hK2
     intro hA2
@@ -70,8 +70,8 @@ lemma multiple_up_to_sign (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 < h) (a : �
     -- 2.3. substitute g(x) = (a·x) mod n (line 2.1) into line 2.2
     exact Eq.subst (motive := (fun t : ℤ => a * x ≡ t [ZMOD n])) s2_1.symm s2_2
   -- 3. join 1, 2
-  have s3a : ∀ x : ℤ, x ∈ Finset.Icc 1 h → n < 2 * (a * x % n) → a * x ≡ -1 * g x [ZMOD n] := s1
-  have s3b : ∀ x : ℤ, x ∈ Finset.Icc 1 h → ¬ n < 2 * (a * x % n) → a * x ≡ g x [ZMOD n] := s2
+  have s3a : ∀ x : ℤ, x ∈ Finset.Icc 1 h → 2 * (a * x % n) > n → a * x ≡ -1 * g x [ZMOD n] := s1
+  have s3b : ∀ x : ℤ, x ∈ Finset.Icc 1 h → ¬ 2 * (a * x % n) > n → a * x ≡ g x [ZMOD n] := s2
   exact ⟨s3a, s3b⟩
 
 end Parley.Proofs.Wiedijk.QuadraticReciprocity.MultipleUpToSign

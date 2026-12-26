@@ -58,7 +58,9 @@ v(x, y) = q·x − p·y, which is 0 on the line through (0, 0) and (p, q):
 ```
 
 This is p = 19 and q = 13, so h = 9 and k = 6. A has 3 points, B has 3, and C
-and D have 24 each: 54 = 3 + 3 + 2·24.
+and D have 24 each: 54 = 3 + 3 + 2·24. In the file D is L ∖ A and C is U ∖ B,
+where L is the points above the line and U the others. The file's C is
+another set, the A of the rectangle with its sides exchanged.
 
 1. A point of A is the only one in its column, and x is the column of one
    exactly where q·x leaves a remainder above p/2. So A has S points.
@@ -72,6 +74,10 @@ and D have 24 each: 54 = 3 + 3 + 2·24.
 q = 2k + 1, (p | q)·(q | p) = (−1)^(h·k).
 
 *Proof.* Gauss's lemma twice, and the law for odd numbers. ∎
+
+h·k is odd only where p and q both leave 3 on dividing by 4. That is the form
+at the top of this note, and it is read off the theorem, not proved on the
+page.
 
 ---
 
@@ -103,17 +109,17 @@ q = 2k + 1, (p | q)·(q | p) = (−1)^(h·k).
    of any v and g on a finite set. Said of the coordinates, every step asked
    for the domain of v and of g.
 
-## Gaps met and not closed
+## Gaps met and closed
 
-Each was met on the way, and the page was written another way.
+Each stopped a build on the way. Each now has a test in `tests/elaborator/`.
 
-- The Lean writer does not write a theorem whose header names a range, `let X
-  = {1, …, h}`, and defines a function on X: "notation integer-range has no
-  lean-builds field". The headers write {1, …, h} out.
-- The Metamath build does not cite `product-congruent-termwise` over a part M
-  of the domain of a function g : X → ℤ, with a line saying g(x) ∈ ℤ for all
-  x ∈ M: "what the checker recorded as supplying g : M → ℤ does not give it".
-  `matched-parts` lets a function on the part (item 4).
-- The Metamath build does not prove "for all Y ⊆ X, ∏(x ∈ Y) a·x ∈ ℤ" by
-  `product-integer-terms`: it reads the item's f as a map where the checker
-  read it as the claim's.
+- A header that names a range, `let X = {1, …, h}`, had no Lean form
+  (`a-range-named-in-a-header`).
+- Metamath did not cite a theorem about a function on M for a g : X → ℤ of
+  the page, M a part of X (`a-function-on-part-of-its-domain`). It now takes
+  the map sending x ∈ M to g(x), and `signed-multiples` cites
+  `product-congruent-termwise` for g itself.
+- Metamath did not cite a theorem about a function by cases whose condition is
+  written with > (`a-condition-written-greater`), as g's here is.
+- Metamath did not prove "for all Y ⊆ X, ∏(x ∈ Y) a·x ∈ ℤ" from a rule on X
+  (`a-product-over-each-part`).

@@ -55,15 +55,15 @@ lemma remainder_gives_point (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (h :
   -- 8. substitute q·x − p·(s + 1) = (q·x) mod p − p (line 4) into line 7
   have s8 : -p < 2 * (q * x - p * (s + 1)) := Eq.subst (motive := (fun t : ℤ => -p < 2 * t)) s4.symm s7
   -- 9. mun:product-positive, from H2
-  have r1837_1 : x > 0 := by linarith only [(Finset.mem_Icc.mp hH7).1]
-  have s9 : 0 < q * x := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := q) (y := x) hH2 r1837_1)
+  have r1578_1 : x > 0 := by linarith only [(Finset.mem_Icc.mp hH7).1]
+  have s9 : 0 < q * x := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := q) (y := x) hH2 r1578_1)
   -- 10. inequalities
   have s10 : q * x < p * (s + 1) := by linarith only [s6]
   -- 11. transitivity, from 9, 10
   have s11 : 0 < p * (s + 1) := by exact lt_trans s9 s10
   -- 12. mun:factor-positive, from 11
-  have r1849_1 : p ≥ 0 := by linarith only [hH1]
-  have s12 : 0 < s + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_factor_positive (a := p) (b := s + 1) r1849_1 s11)
+  have r1590_1 : p ≥ 0 := by linarith only [hH1]
+  have s12 : 0 < s + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_factor_positive (a := p) (b := s + 1) r1590_1 s11)
   -- 13. mun:integer-step, from 12
   have s13 : 0 + 1 ≤ s + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_integer_step (m := (0 : ℤ)) (n := s + 1) s12)
   -- 14. inequalities

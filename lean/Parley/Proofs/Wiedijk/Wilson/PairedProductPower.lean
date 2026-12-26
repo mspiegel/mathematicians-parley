@@ -38,13 +38,13 @@ public import Parley.Items.Stdlib.Numbers
 public import Parley.Items.Stdlib.Sets
 public import Parley.Items.Stdlib.Sums
 
-/-! Written from proofs/wiedijk/quadratic-reciprocity.proof by parley build lean. -/
+/-! Written from proofs/wiedijk/wilson.proof by parley build lean. -/
 
 public section
 
-namespace Parley.Proofs.Wiedijk.QuadraticReciprocity.PairedProductTo
+namespace Parley.Proofs.Wiedijk.Wilson.PairedProductPower
 
-theorem paired_product_to (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (hH2 : X.Finite) (n : ℤ) (hH3 : 0 < n) (a : ℤ) (f : ℤ → ℤ) (hH5 : Set.MapsTo f X X) (hH6 : ∀ x ∈ X, f (f x) = x) (hH7 : ∀ x ∈ X, f x ≠ x) (hH8 : ∀ x ∈ X, x * f x ≡ a [ZMOD n]) :
+theorem paired_product_power (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (hH2 : X.Finite) (n : ℤ) (hH3 : 0 < n) (a : ℤ) (f : ℤ → ℤ) (hH5 : Set.MapsTo f X X) (hH6 : ∀ x ∈ X, f (f x) = x) (hH7 : ∀ x ∈ X, f x ≠ x) (hH8 : ∀ x ∈ X, x * f x ≡ a [ZMOD n]) :
     (∃ m : ℤ, 0 ≤ m ∧ ((X.ncard : ℤ) = 2 * m ∧ (∏ᶠ x ∈ X, (x : ℤ)) ≡ a ^ m.toNat [ZMOD n])) := by
   set L : Set ℤ := {x ∈ X | x < f x} with hD1
   have hD1_finite : L.Finite := by rw [hD1]; exact (hH2).subset (fun _ hyp => hyp.1)
@@ -137,7 +137,7 @@ theorem paired_product_to (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (hH2 
     -- 12.7. D3, from 12.6
     have s12_7 : g (f u) = f (f u) := by simp (disch := omega) only [hD3]
     -- 12.8. calculation
-    have r250_1 : f u ∈ L := by exact s12_6
+    have r210_1 : f u ∈ L := by exact s12_6
     have s12_8 : u = g (f u) := by
       calc u = f (f u) := s12_2.symm
         _ = g (f u) := s12_7.symm
@@ -172,7 +172,7 @@ theorem paired_product_to (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (hH2 
   -- 20. thm:product-congruent-termwise, from 5, 17, 18
   have s20 : (∏ᶠ x ∈ L, (x * f x : ℤ)) ≡ (∏ᶠ x ∈ L, (a : ℤ)) [ZMOD n] := by exact (Parley.Items.Stdlib.Divisibility.thm_product_congruent_termwise (t := (fun x : ℤ => x * f x)) (u := (fun x : ℤ => a)) (X := L) s5 (n := n) hH3 s17)
   -- 21. substitute
-  have r301_1 : 0 ≤ (L.ncard : ℤ) := by exact s19
+  have r261_1 : 0 ≤ (L.ncard : ℤ) := by exact s19
   have s21 : (∏ᶠ x ∈ L, (x * f x : ℤ)) ≡ a ^ L.ncard [ZMOD n] := by
     have c1 : (∏ᶠ x ∈ L, (a : ℤ)) = a ^ L.ncard := by exact (Parley.Items.Stdlib.Sums.mun_product_constant (X := L) s5 (c := a))
     have row1 : (∏ᶠ x ∈ L, (x * f x : ℤ)) ≡ a ^ L.ncard [ZMOD n] := Eq.subst (motive := (fun t : ℤ => (∏ᶠ x ∈ L, (x * f x : ℤ)) ≡ t [ZMOD n])) c1 s20
@@ -187,7 +187,7 @@ theorem paired_product_to (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (hH2 
           have hI : (∏ᶠ a ∈ L, (a * f a : ℤ)) = (∏ᶠ a ∈ L, (a : ℤ)) * (∏ᶠ a ∈ L, (f a : ℤ)) := by exact ((Parley.Items.Stdlib.Sums.mun_product_of_products (t := (fun x : ℤ => x)) (u := f) (X := L) s5))
           exact hI.symm
   -- 23. substitute ∏(x ∈ X) x = ∏(x ∈ L) x·f(x) (line 22) into line 21
-  have r314_1 : 0 ≤ (L.ncard : ℤ) := by exact s19
+  have r274_1 : 0 ≤ (L.ncard : ℤ) := by exact s19
   have s23 : (∏ᶠ x ∈ X, (x : ℤ)) ≡ a ^ L.ncard [ZMOD n] := Eq.subst (motive := (fun t : ℤ => t ≡ a ^ L.ncard [ZMOD n])) s22.symm s21
   -- 24. def:bijection, from 14
   have s24 : ∃ g : ℤ → ℤ, Set.BijOn g L U := by exact (Parley.Items.Stdlib.Functions.def_bijection (X := L) (Y := U) (f := g) s14)
@@ -198,7 +198,7 @@ theorem paired_product_to (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (hH2 
   -- 27. mun:card-disjoint-union X := L, Y := U, m := |L|, n := |L|, from 2, 19, 26
   have s27 : ((L ∪ U).ncard : ℤ) = (L.ncard : ℤ) + (L.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_disjoint_union (X := L) (Y := U) (m := (L.ncard : ℤ)) s19 (n := (L.ncard : ℤ)) s19 (by rw [Int.toNat_natCast, Set.Finite.cast_ncard_eq ((hD1_finite : (L : Set ℤ).Finite))]) (by (have hyp := congrArg Int.toNat (s26); rw [Int.toNat_natCast] at hyp; rw [← Set.Finite.cast_ncard_eq ((hD2_finite : (U : Set ℤ).Finite)), hyp])) s2)
   -- 28. calculation
-  have r330_1 : 0 ≤ (L.ncard : ℤ) := by exact s19
+  have r290_1 : 0 ≤ (L.ncard : ℤ) := by exact s19
   have s28 : (X.ncard : ℤ) = 2 * (L.ncard : ℤ) := by
     calc (X.ncard : ℤ) = ((L ∪ U).ncard : ℤ) := congrArg (fun t : Set ℤ => (t.ncard : ℤ)) s1
       _ = (L.ncard : ℤ) + (L.ncard : ℤ) := s27
@@ -206,4 +206,4 @@ theorem paired_product_to (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (hH2 
   -- 29. exhibit, from 19, 23, 28
   exact ⟨(L.ncard : ℤ), s19, ⟨s28, by exact_mod_cast s23⟩⟩
 
-end Parley.Proofs.Wiedijk.QuadraticReciprocity.PairedProductTo
+end Parley.Proofs.Wiedijk.Wilson.PairedProductPower

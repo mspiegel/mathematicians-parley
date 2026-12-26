@@ -1095,9 +1095,8 @@ public import Parley.Proofs.Wiedijk.PythagoreanTriples.TripleScaled
 public import Parley.Proofs.Wiedijk.PythagoreanTriples.TripleFromParameters
 public import Parley.Proofs.Wiedijk.PythagoreanTriples.TripleParameters
 public import Parley.Proofs.Wiedijk.PythagoreanTriples.PythagoreanTriples
-public import Parley.Proofs.Wiedijk.QuadraticReciprocity.PairedProductTo
 public import Parley.Proofs.Wiedijk.QuadraticReciprocity.CongruentPower
-public import Parley.Proofs.Wiedijk.QuadraticReciprocity.PrimePowerOne
+public import Parley.Proofs.Wiedijk.QuadraticReciprocity.FermatLittle
 public import Parley.Proofs.Wiedijk.QuadraticReciprocity.EulerCriterionSquare
 public import Parley.Proofs.Wiedijk.QuadraticReciprocity.EulerCriterionNotSquare
 public import Parley.Proofs.Wiedijk.QuadraticReciprocity.MultipleHasRemainder
@@ -1170,7 +1169,7 @@ public import Parley.Proofs.Wiedijk.Taylor.Taylor
 public import Parley.Proofs.Wiedijk.TriangleInequality.AbsBounds
 public import Parley.Proofs.Wiedijk.TriangleInequality.TriangleInequality
 public import Parley.Proofs.Wiedijk.TriangularReciprocals.TriangularReciprocals
-public import Parley.Proofs.Wiedijk.Wilson.PairedProduct
+public import Parley.Proofs.Wiedijk.Wilson.PairedProductPower
 public import Parley.Proofs.Wiedijk.Wilson.CoprimeBelowPrime
 public import Parley.Proofs.Wiedijk.Wilson.Wilson
 public import Parley.Tests.Docs.Forbid.CongruentBySides
@@ -3032,6 +3031,7 @@ public import Parley.Tests.Stdlib.Sums.ARealSumDifference
 public import Parley.Tests.Stdlib.Sums.ARealProductExtended
 public import Parley.Tests.Stdlib.Sums.ARealProductEmptyRange
 public import Parley.Tests.Stdlib.Sums.ARealSumAddOne
+public import Parley.Tests.Stdlib.Sums.AProductOfOnes
 public import Parley.Tests.Stdlib.Taylor.TheSecondDerivativeOfTheDerivative
 public import Parley.Tests.Stdlib.Taylor.TheTaylorPolynomialOfDegreeThreeDifferentiated
 public import Parley.Tests.Stdlib.Trigonometry.CosComplex

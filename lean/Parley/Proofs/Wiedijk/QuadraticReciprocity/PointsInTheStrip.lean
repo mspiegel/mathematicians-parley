@@ -94,17 +94,17 @@ theorem points_in_the_strip (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (h :
     -- 9.4. D1, from 9.3
     have s9_4 : v (x, y) = q * x - p * y := by simp (disch := omega) only [hD1 _ s9_3a _ s9_3b]
     -- 9.5. calculation
-    have r2034_1 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact s9_1
+    have r1776_1 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact s9_1
     have s9_5 : v z = q * x - p * y := by
       calc v z = v (x, y) := congrArg (fun t : ℤ × ℤ => v t) s9_3c
         _ = q * x - p * y := s9_4
     -- 9.6. def:set-builder, from D3, K2
-    have r2040_1 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact s9_1
+    have r1782_1 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact s9_1
     have s9_6 : -p < 2 * v z := by
       have hI : -p < 2 * v z := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun z : ℤ × ℤ => -p < 2 * v z)) (X := L) (u := z))).mp hK2).2)
       exact hI
     -- 9.7. def:set-builder, from D2, 9.2
-    have r2044_1 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact s9_1
+    have r1786_1 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact s9_1
     have s9_7 : v z < 0 := by
       have hI : v z < 0 := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun z : ℤ × ℤ => v z < 0)) (X := (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ)) (u := z))).mp s9_2).2)
       exact hI
@@ -126,12 +126,12 @@ theorem points_in_the_strip (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (h :
     -- 10.4. def:set-builder, from D4, 10.2, 10.3
     have s10_4 : x ∈ K := ((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun x : ℤ => p < 2 * (q * x % p))) (X := (Set.Icc (1 : ℤ) h : Set ℤ)) (u := x))).mpr ⟨by simpa only [Finset.mem_Icc, Set.mem_Icc] using s10_2a, s10_3⟩
     -- 10.5. calculation
-    have r2073_1 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := A) (Y := (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ)) (u := z) s6 hK3)
+    have r1815_1 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := A) (Y := (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ)) (u := z) s6 hK3)
     have s10_5 : c z = x := by
       calc c z = c (x, y) := congrArg (fun t : ℤ × ℤ => c t) s10_2c
         _ = x := by simp (disch := omega) only [hD5]
     -- 10.6. substitute c(z) = x (line 10.5) into line 10.4
-    have r2079_1 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := A) (Y := (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ)) (u := z) s6 hK3)
+    have r1821_1 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := A) (Y := (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ)) (u := z) s6 hK3)
     exact Eq.subst (motive := (fun t : ℤ => t ∈ K)) s10_5.symm s10_4
   -- 11. proof
   have s11 : ∀ s ∈ A, ∀ t ∈ A, c s = c t → s = t := by
@@ -147,8 +147,8 @@ theorem points_in_the_strip (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (h :
     -- 11.4. obtain a, b from line 11.3
     obtain ⟨a, s11_4a, b, s11_4b, ⟨⟨s11_4c, s11_4d⟩, s11_4e⟩⟩ := s11_3
     -- 11.5. calculation
-    have r2101_1 : s ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := A) (Y := (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ)) (u := s) s6 hK4)
-    have r2101_2 : t ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := A) (Y := (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ)) (u := t) s6 hK5)
+    have r1843_1 : s ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := A) (Y := (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ)) (u := s) s6 hK4)
+    have r1843_2 : t ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := A) (Y := (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ)) (u := t) s6 hK5)
     have s11_5 : x = a := by
       calc x = c (x, y) := by simp (disch := omega) only [hD5]
         _ = c s := congrArg (fun u : ℤ × ℤ => c u) s11_2c.symm
@@ -167,8 +167,8 @@ theorem points_in_the_strip (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (h :
         _ = q * a + p - (q * a - p * b + p) := congrArg (fun u : ℤ => q * a + p - u) s11_7
         _ = b * p := by ring1
     -- 11.9. mun:multiply-cancel, from 11.8
-    have r2125_1 : p ≠ 0 := hH1.ne'
-    have s11_9 : y = b := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_cancel (a := y) (b := b) (c := p) s11_8 r2125_1)
+    have r1867_1 : p ≠ 0 := hH1.ne'
+    have s11_9 : y = b := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_cancel (a := y) (b := b) (c := p) s11_8 r1867_1)
     -- 11.10. mun:pair-parts-equal, from 11.5, 11.9
     have s11_10 : ((x, y) : ℤ × ℤ) = (a, b) := ((Parley.Items.Stdlib.Sets.mun_pair_parts_equal (a := x) (b := y) (c := a) (d := b))).mpr ⟨s11_5, s11_9⟩
     -- 11.11. calculation
@@ -193,10 +193,10 @@ theorem points_in_the_strip (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (h :
     -- 12.5. D1, from 12.1, 12.4
     have s12_5 : v (x, y) = q * x - p * y := by simp (disch := omega) only [hD1 _ s12_1 _ s12_4a]
     -- 12.6. substitute v(x, y) = q·x − p·y (line 12.5) into line 12.4
-    have r2157_1 : x ∈ Finset.Icc (1 : ℤ) h := by exact s12_1
+    have r1899_1 : x ∈ Finset.Icc (1 : ℤ) h := by exact s12_1
     have s12_6 : v (x, y) < 0 := Eq.subst (motive := (fun t : ℤ => t < 0)) s12_5.symm s12_4c
     -- 12.7. substitute v(x, y) = q·x − p·y (line 12.5) into line 12.4
-    have r2161_1 : x ∈ Finset.Icc (1 : ℤ) h := by exact s12_1
+    have r1903_1 : x ∈ Finset.Icc (1 : ℤ) h := by exact s12_1
     have s12_7 : -p < 2 * v (x, y) := Eq.subst (motive := (fun t : ℤ => -p < 2 * t)) s12_5.symm s12_4b
     -- 12.8. mun:pair-in-product, from 12.1, 12.4
     have s12_8 : (x, y) ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := ((Parley.Items.Stdlib.Sets.mun_pair_in_product (X := (Set.Icc (1 : ℤ) h : Set ℤ)) (Y := (Set.Icc (1 : ℤ) k : Set ℤ)) (a := x) (b := y))).mpr ⟨by simpa only [Finset.mem_Icc, Set.mem_Icc] using s12_1, by simpa only [Finset.mem_Icc, Set.mem_Icc] using s12_4a⟩

@@ -64,8 +64,8 @@ theorem the_half_turn (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (h : ℤ) 
     -- 1.4. mun:pair-in-product, from 1.2, 1.3
     have s1_4 : (h + 1 - x, k + 1 - y) ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := ((Parley.Items.Stdlib.Sets.mun_pair_in_product (X := (Set.Icc (1 : ℤ) h : Set ℤ)) (Y := (Set.Icc (1 : ℤ) k : Set ℤ)) (a := h + 1 - x) (b := k + 1 - y))).mpr ⟨by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2, by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_3⟩
     -- 1.5. substitute g(x, y) = (h + 1 − x, k + 1 − y) (D6) into line 1.4
-    have r2478_1 : x ∈ Finset.Icc (1 : ℤ) h := by exact s1_1a
-    have r2478_2 : y ∈ Finset.Icc (1 : ℤ) k := by exact s1_1b
+    have r2222_1 : x ∈ Finset.Icc (1 : ℤ) h := by exact s1_1a
+    have r2222_2 : y ∈ Finset.Icc (1 : ℤ) k := by exact s1_1b
     have s1_5 : g (x, y) ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := Eq.subst (motive := (fun t : ℤ × ℤ => t ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ))) (show g (x, y) = (h + 1 - x, k + 1 - y) by simp only [hD6]).symm s1_4
     -- 1.6. substitute z = (x, y) (line 1.1) into line 1.5
     exact Eq.subst (motive := (fun t : ℤ × ℤ => g t ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ))) s1_1c.symm s1_5
@@ -84,75 +84,79 @@ theorem the_half_turn (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (h : ℤ) 
   -- 4. mun:function-into, from 3
   have s4 : Set.MapsTo v ((Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ)) (Set.univ : Set ℤ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := v) (X := (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ)) (Y := (Set.univ : Set ℤ)) (by intro x _; exact Set.mem_univ _))
   -- 5. proof
-  have s5 : ∀ z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ), 2 * v (g z) = q - p - 2 * v z := by
+  have s5 : ∀ z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ), ∃ x : ℤ, x ∈ Finset.Icc 1 h ∧ (∃ y : ℤ, y ∈ Finset.Icc 1 k ∧ (z = (x, y) ∧ g z = (h + 1 - x, k + 1 - y))) := by
     intro z hK3
     -- 5.1. obtain x, y: thm:product-set-members, from K3
     obtain ⟨x, s5_1a_obtained, y, s5_1b_obtained, s5_1c⟩ := ((Parley.Items.Stdlib.Sets.thm_product_set_members (X := (Set.Icc (1 : ℤ) h : Set ℤ)) (Y := (Set.Icc (1 : ℤ) k : Set ℤ)) (z := z))).mp hK3
     have s5_1a : x ∈ Finset.Icc (1 : ℤ) h := Finset.mem_Icc.mpr s5_1a_obtained
     have s5_1b : y ∈ Finset.Icc (1 : ℤ) k := Finset.mem_Icc.mpr s5_1b_obtained
-    -- 5.2. lem:turned-into-range, from 5.1
-    have s5_2 : h + 1 - x ∈ Finset.Icc (1 : ℤ) h := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.TurnedIntoRange.turned_into_range (h := h) hH3 (x := x) s5_1a)
-    -- 5.3. lem:turned-into-range, from 5.1
-    have s5_3 : k + 1 - y ∈ Finset.Icc (1 : ℤ) k := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.TurnedIntoRange.turned_into_range (h := k) hH4 (x := y) s5_1b)
-    -- 5.4. calculation
-    have r2520_1 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact hK3
-    have s5_4 : g z = (h + 1 - x, k + 1 - y) := by
+    -- 5.2. calculation
+    have r2258_1 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact hK3
+    have s5_2 : g z = (h + 1 - x, k + 1 - y) := by
       calc g z = g (x, y) := congrArg (fun t : ℤ × ℤ => g t) s5_1c
         _ = (h + 1 - x, k + 1 - y) := by simp (disch := omega) only [hD6]
-    -- 5.5. D1, from 5.2, 5.3
-    have s5_5 : v (h + 1 - x, k + 1 - y) = q * (h + 1 - x) - p * (k + 1 - y) := by simp (disch := omega) only [hD1 _ s5_2 _ s5_3]
-    -- 5.6. D1, from 5.1
-    have s5_6 : v (x, y) = q * x - p * y := by simp (disch := omega) only [hD1 _ s5_1a _ s5_1b]
-    -- 5.7. calculation
-    have r2532_1 : g z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (s1 z hK3)
-    have r2532_2 : h + 1 - x ∈ Finset.Icc (1 : ℤ) h := by exact s5_2
-    have r2532_3 : k + 1 - y ∈ Finset.Icc (1 : ℤ) k := by exact s5_3
-    have s5_7 : v (g z) = q * (h + 1 - x) - p * (k + 1 - y) := by
-      calc v (g z) = v (h + 1 - x, k + 1 - y) := congrArg (fun t : ℤ × ℤ => v t) s5_4
-        _ = q * (h + 1 - x) - p * (k + 1 - y) := s5_5
-    -- 5.8. calculation
-    have s5_8 : v z = q * x - p * y := by
-      calc v z = v (x, y) := congrArg (fun t : ℤ × ℤ => v t) s5_1c
-        _ = q * x - p * y := s5_6
-    -- 5.9. algebra
-    have s5_9 : 2 * (q * (h + 1 - x) - p * (k + 1 - y)) = q * (2 * h + 1) - p * (2 * k + 1) + q - p - 2 * (q * x - p * y) := by ring1
-    -- 5.10. calculation
-    have r2548_1 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact hK3
-    have r2548_3 : g z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (s1 z hK3)
-    calc 2 * v (g z) = 2 * (q * (h + 1 - x) - p * (k + 1 - y)) := congrArg (fun t : ℤ => 2 * t) s5_7
-      _ = q * (2 * h + 1) - p * (2 * k + 1) + q - p - 2 * (q * x - p * y) := s5_9
+    -- 5.3. exhibit, from 5.1, 5.2
+    exact ⟨x, s5_1a, y, s5_1b, ⟨s5_1c, s5_2⟩⟩
+  -- 6. proof
+  have s6 : ∀ z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ), 2 * v (g z) = q - p - 2 * v z := by
+    intro z hK4
+    -- 6.1. instantiate z := z in line 5, from K4
+    have s6_1 : ∃ x : ℤ, x ∈ Finset.Icc 1 h ∧ (∃ y : ℤ, y ∈ Finset.Icc 1 k ∧ (z = (x, y) ∧ g z = (h + 1 - x, k + 1 - y))) := by exact (s5 z hK4)
+    -- 6.2. obtain x, y from line 6.1
+    obtain ⟨x, s6_2a, y, s6_2b, ⟨s6_2c, s6_2d⟩⟩ := s6_1
+    -- 6.3. lem:turned-into-range, from 6.2
+    have s6_3 : h + 1 - x ∈ Finset.Icc (1 : ℤ) h := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.TurnedIntoRange.turned_into_range (h := h) hH3 (x := x) s6_2a)
+    -- 6.4. lem:turned-into-range, from 6.2
+    have s6_4 : k + 1 - y ∈ Finset.Icc (1 : ℤ) k := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.TurnedIntoRange.turned_into_range (h := k) hH4 (x := y) s6_2b)
+    -- 6.5. D1, from 6.3, 6.4
+    have s6_5 : v (h + 1 - x, k + 1 - y) = q * (h + 1 - x) - p * (k + 1 - y) := by simp (disch := omega) only [hD1 _ s6_3 _ s6_4]
+    -- 6.6. D1, from 6.2
+    have s6_6 : v (x, y) = q * x - p * y := by simp (disch := omega) only [hD1 _ s6_2a _ s6_2b]
+    -- 6.7. calculation
+    have r2289_1 : g z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (s1 z hK4)
+    have r2289_2 : h + 1 - x ∈ Finset.Icc (1 : ℤ) h := by exact s6_3
+    have r2289_3 : k + 1 - y ∈ Finset.Icc (1 : ℤ) k := by exact s6_4
+    have s6_7 : v (g z) = q * (h + 1 - x) - p * (k + 1 - y) := by
+      calc v (g z) = v (h + 1 - x, k + 1 - y) := congrArg (fun t : ℤ × ℤ => v t) s6_2d
+        _ = q * (h + 1 - x) - p * (k + 1 - y) := s6_5
+    -- 6.8. calculation
+    have s6_8 : v z = q * x - p * y := by
+      calc v z = v (x, y) := congrArg (fun t : ℤ × ℤ => v t) s6_2c
+        _ = q * x - p * y := s6_6
+    -- 6.9. algebra
+    have s6_9 : 2 * (q * (h + 1 - x) - p * (k + 1 - y)) = q * (2 * h + 1) - p * (2 * k + 1) + q - p - 2 * (q * x - p * y) := by ring1
+    -- 6.10. calculation
+    have r2305_1 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact hK4
+    have r2305_3 : g z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (s1 z hK4)
+    calc 2 * v (g z) = 2 * (q * (h + 1 - x) - p * (k + 1 - y)) := congrArg (fun t : ℤ => 2 * t) s6_7
+      _ = q * (2 * h + 1) - p * (2 * k + 1) + q - p - 2 * (q * x - p * y) := s6_9
       _ = q * p - p * (2 * k + 1) + q - p - 2 * (q * x - p * y) := congrArg (fun t : ℤ => q * t - p * (2 * k + 1) + q - p - 2 * (q * x - p * y)) hH5.symm
       _ = q * p - p * q + q - p - 2 * (q * x - p * y) := congrArg (fun t : ℤ => q * p - p * t + q - p - 2 * (q * x - p * y)) hH6.symm
-      _ = q * p - p * q + q - p - 2 * v z := congrArg (fun t : ℤ => q * p - p * q + q - p - 2 * t) s5_8.symm
+      _ = q * p - p * q + q - p - 2 * v z := congrArg (fun t : ℤ => q * p - p * q + q - p - 2 * t) s6_8.symm
       _ = q - p - 2 * v z := by ring1
-  -- 6. proof
-  have s6 : ∀ z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ), g (g z) = z := by
-    intro z hK4
-    -- 6.1. obtain x, y: thm:product-set-members, from K4
-    obtain ⟨x, s6_1a_obtained, y, s6_1b_obtained, s6_1c⟩ := ((Parley.Items.Stdlib.Sets.thm_product_set_members (X := (Set.Icc (1 : ℤ) h : Set ℤ)) (Y := (Set.Icc (1 : ℤ) k : Set ℤ)) (z := z))).mp hK4
-    have s6_1a : x ∈ Finset.Icc (1 : ℤ) h := Finset.mem_Icc.mpr s6_1a_obtained
-    have s6_1b : y ∈ Finset.Icc (1 : ℤ) k := Finset.mem_Icc.mpr s6_1b_obtained
-    -- 6.2. lem:turned-into-range, from 6.1
-    have s6_2 : h + 1 - x ∈ Finset.Icc (1 : ℤ) h := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.TurnedIntoRange.turned_into_range (h := h) hH3 (x := x) s6_1a)
-    -- 6.3. lem:turned-into-range, from 6.1
-    have s6_3 : k + 1 - y ∈ Finset.Icc (1 : ℤ) k := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.TurnedIntoRange.turned_into_range (h := k) hH4 (x := y) s6_1b)
-    -- 6.4. calculation
-    have r2573_1 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact hK4
-    have s6_4 : g z = (h + 1 - x, k + 1 - y) := by
-      calc g z = g (x, y) := congrArg (fun t : ℤ × ℤ => g t) s6_1c
-        _ = (h + 1 - x, k + 1 - y) := by simp (disch := omega) only [hD6]
-    -- 6.5. calculation
-    have r2579_1 : g z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (s1 z hK4)
-    have r2579_2 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact hK4
-    have r2579_3 : h + 1 - x ∈ Finset.Icc (1 : ℤ) h := by exact s6_2
-    have r2579_4 : k + 1 - y ∈ Finset.Icc (1 : ℤ) k := by exact s6_3
-    calc g (g z) = g (h + 1 - x, k + 1 - y) := congrArg (fun t : ℤ × ℤ => g t) s6_4
+  -- 7. proof
+  have s7 : ∀ z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ), g (g z) = z := by
+    intro z hK5
+    -- 7.1. instantiate z := z in line 5, from K5
+    have s7_1 : ∃ x : ℤ, x ∈ Finset.Icc 1 h ∧ (∃ y : ℤ, y ∈ Finset.Icc 1 k ∧ (z = (x, y) ∧ g z = (h + 1 - x, k + 1 - y))) := by exact (s5 z hK5)
+    -- 7.2. obtain x, y from line 7.1
+    obtain ⟨x, s7_2a, y, s7_2b, ⟨s7_2c, s7_2d⟩⟩ := s7_1
+    -- 7.3. lem:turned-into-range, from 7.2
+    have s7_3 : h + 1 - x ∈ Finset.Icc (1 : ℤ) h := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.TurnedIntoRange.turned_into_range (h := h) hH3 (x := x) s7_2a)
+    -- 7.4. lem:turned-into-range, from 7.2
+    have s7_4 : k + 1 - y ∈ Finset.Icc (1 : ℤ) k := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.TurnedIntoRange.turned_into_range (h := k) hH4 (x := y) s7_2b)
+    -- 7.5. calculation
+    have r2333_1 : g z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (s1 z hK5)
+    have r2333_2 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact hK5
+    have r2333_3 : h + 1 - x ∈ Finset.Icc (1 : ℤ) h := by exact s7_3
+    have r2333_4 : k + 1 - y ∈ Finset.Icc (1 : ℤ) k := by exact s7_4
+    calc g (g z) = g (h + 1 - x, k + 1 - y) := congrArg (fun t : ℤ × ℤ => g t) s7_2d
       _ = (h + 1 - (h + 1 - x), k + 1 - (k + 1 - y)) := by simp (disch := omega) only [hD6]
       _ = (x, y) := Prod.ext (show h + 1 - (h + 1 - x) = x by ring1) (show k + 1 - (k + 1 - y) = y by ring1)
-      _ = z := s6_1c.symm
-  -- 7. lem:size-of-the-rectangle
-  have s7 : ((Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ)).Finite := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.SizeOfTheRectangle.size_of_the_rectangle (h := h) hH3 (k := k) hH4).1
-  -- 8. lem:matched-by-a-turn, from D2, D3, D4, D5, 2, 4, 5, 6, 7
-  exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.MatchedByATurn.matched_by_a_turn (R := (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ)) s7 (v := v) (Set.mapsTo_univ _ _) (g := g) s2 (p := p) hH1 (q := q) hH2 s5 s6)
+      _ = z := s7_2c.symm
+  -- 8. lem:size-of-the-rectangle
+  have s8 : ((Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ)).Finite := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.SizeOfTheRectangle.size_of_the_rectangle (h := h) hH3 (k := k) hH4).1
+  -- 9. lem:matched-by-a-turn, from D2, D3, D4, D5, 2, 4, 6, 7, 8
+  exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.MatchedByATurn.matched_by_a_turn (R := (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ)) s8 (v := v) (Set.mapsTo_univ _ _) (g := g) s2 (p := p) hH1 (q := q) hH2 s6 s7)
 
 end Parley.Proofs.Wiedijk.QuadraticReciprocity.TheHalfTurn

@@ -149,11 +149,11 @@ lemma matched_by_a_turn {α : Type*} [Nonempty α] (R : Set α) (hH2 : R.Finite)
     -- 4.17. def:difference, from 4.15, 4.16
     exact ((Parley.Items.Stdlib.Sets.def_difference (Y := L) (Z := A) (u := g z))).mpr ⟨s4_15, s4_16⟩
   -- 5. mun:subset-transitive, from 1
-  have r2366_1 : L \ A ⊆ L := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := L) (Y := A))
-  have s5 : L \ A ⊆ R := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := L \ A) (Y := L) (Z := R) r2366_1 s1)
+  have r2108_1 : L \ A ⊆ L := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := L) (Y := A))
+  have s5 : L \ A ⊆ R := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := L \ A) (Y := L) (Z := R) r2108_1 s1)
   -- 6. mun:subset-transitive, from 2
-  have r2370_1 : U \ B ⊆ U := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := U) (Y := B))
-  have s6 : U \ B ⊆ R := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := U \ B) (Y := U) (Z := R) r2370_1 s2)
+  have r2112_1 : U \ B ⊆ U := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := U) (Y := B))
+  have s6 : U \ B ⊆ R := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := U \ B) (Y := U) (Z := R) r2112_1 s2)
   -- 7. proof
   have s7 : ∀ s ∈ L \ A, ∀ t ∈ L \ A, g s = g t → s = t := by
     intro s hK3

@@ -43,7 +43,6 @@ public import Mathlib.Tactic.Set
 public import Mathlib.Tactic.SetNotationForOrder
 public import Parley.Items.Stdlib.Counting
 public import Parley.Items.Stdlib.Divisibility
-public import Parley.Items.Stdlib.Functions
 public import Parley.Items.Stdlib.Sets
 public import Parley.Items.Stdlib.Sums
 public import Parley.Proofs.Hammack.CongruentProducts.CongruentProducts
@@ -64,7 +63,7 @@ theorem signed_multiples (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 < h) (hH3 : 
   have hD2_finite : K.Finite := by rw [hD2]; exact (Set.finite_Icc _ _).subset (fun _ hyp => hyp.1)
   set M : Set ℤ := {x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | ¬ 2 * (a * x % n) > n} with hD3
   have hD3_finite : M.Finite := by rw [hD3]; exact (Set.finite_Icc _ _).subset (fun _ hyp => hyp.1)
-  set g : ℤ → ℤ := fun x : ℤ => @ite _ (n < 2 * (a * x % n)) (Classical.propDecidable (n < 2 * (a * x % n))) (n - a * x % n) (a * x % n) with hD4
+  set g : ℤ → ℤ := fun x : ℤ => @ite _ (2 * (a * x % n) > n) (Classical.propDecidable (2 * (a * x % n) > n)) (n - a * x % n) (a * x % n) with hD4
   -- 1. mun:range-finite
   have s1 : (Set.Icc (1 : ℤ) h : Set ℤ).Finite := by exact (Parley.Items.Stdlib.Sums.mun_range_finite (a := (1 : ℤ)) (b := h))
   -- 2. mun:range-in-integers
@@ -82,7 +81,7 @@ theorem signed_multiples (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 < h) (hH3 : 
   -- 8. mun:set-builder-split-disjoint, from D2, D3
   have s8 : K ∩ M = ∅ := by exact (Parley.Items.Stdlib.Sets.mun_set_builder_split_disjoint (P := (fun x : ℤ => n < 2 * (a * x % n))) (X := (Set.Icc (1 : ℤ) h : Set ℤ)))
   -- 9. thm:nearest-multiple-one-to-one, from D4, H3, H5
-  have s9 : Set.MapsTo g (Set.Icc (1 : ℤ) h : Set ℤ) (Set.Icc (1 : ℤ) h : Set ℤ) ∧ Set.InjOn g (Set.Icc (1 : ℤ) h : Set ℤ) := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.NearestMultipleOneToOne.nearest_multiple_one_to_one (n := n) hH1 (h := h) hH2 hH3 (a := a) hH5 (g := (fun x : ℤ => @ite _ (n < 2 * (a * x % n)) (Classical.propDecidable (n < 2 * (a * x % n))) (n - a * x % n) (a * x % n))) (fun _ _ => rfl))
+  have s9 : Set.MapsTo g (Set.Icc (1 : ℤ) h : Set ℤ) (Set.Icc (1 : ℤ) h : Set ℤ) ∧ Set.InjOn g (Set.Icc (1 : ℤ) h : Set ℤ) := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.NearestMultipleOneToOne.nearest_multiple_one_to_one (n := n) hH1 (h := h) hH2 hH3 (a := a) hH5 (g := (fun x : ℤ => @ite _ (2 * (a * x % n) > n) (Classical.propDecidable (2 * (a * x % n) > n)) (n - a * x % n) (a * x % n))) (fun _ _ => rfl))
   -- 10. thm:product-reorder, from 1, 2, 9
   have s10 : (∏ x ∈ Finset.Icc (1 : ℤ) h, (g x : ℤ)) = (∏ x ∈ Finset.Icc (1 : ℤ) h, (x : ℤ)) := by
     have hI : (∏ x ∈ Finset.Icc (1 : ℤ) h, (g x : ℤ)) = (∏ x ∈ Finset.Icc (1 : ℤ) h, (x : ℤ)) := by (have hyp := ((Parley.Items.Stdlib.Sums.thm_product_reorder (X := (Set.Icc (1 : ℤ) h : Set ℤ)) (f := g) s2 s1 s9)); simp only [LeanBridges.Sums.finprod_Icc] at hyp; exact hyp)
@@ -90,8 +89,8 @@ theorem signed_multiples (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 < h) (hH3 : 
   -- 11. proof
   -- what this block shows, Lean's types give
   -- 12. lem:multiple-up-to-sign, from D4
-  have s12a : ∀ x : ℤ, x ∈ Finset.Icc 1 h → n < 2 * (a * x % n) → a * x ≡ -1 * g x [ZMOD n] := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.MultipleUpToSign.multiple_up_to_sign (n := n) hH1 (h := h) hH2 (a := a) (g := (fun x : ℤ => @ite _ (n < 2 * (a * x % n)) (Classical.propDecidable (n < 2 * (a * x % n))) (n - a * x % n) (a * x % n))) (fun _ _ => rfl)).1
-  have s12b : ∀ x : ℤ, x ∈ Finset.Icc 1 h → ¬ n < 2 * (a * x % n) → a * x ≡ g x [ZMOD n] := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.MultipleUpToSign.multiple_up_to_sign (n := n) hH1 (h := h) hH2 (a := a) (g := (fun x : ℤ => @ite _ (n < 2 * (a * x % n)) (Classical.propDecidable (n < 2 * (a * x % n))) (n - a * x % n) (a * x % n))) (fun _ _ => rfl)).2
+  have s12a : ∀ x : ℤ, x ∈ Finset.Icc 1 h → 2 * (a * x % n) > n → a * x ≡ -1 * g x [ZMOD n] := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.MultipleUpToSign.multiple_up_to_sign (n := n) hH1 (h := h) hH2 (a := a) (g := (fun x : ℤ => @ite _ (2 * (a * x % n) > n) (Classical.propDecidable (2 * (a * x % n) > n)) (n - a * x % n) (a * x % n))) (fun _ _ => rfl)).1
+  have s12b : ∀ x : ℤ, x ∈ Finset.Icc 1 h → ¬ 2 * (a * x % n) > n → a * x ≡ g x [ZMOD n] := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.MultipleUpToSign.multiple_up_to_sign (n := n) hH1 (h := h) hH2 (a := a) (g := (fun x : ℤ => @ite _ (2 * (a * x % n) > n) (Classical.propDecidable (2 * (a * x % n) > n)) (n - a * x % n) (a * x % n))) (fun _ _ => rfl)).2
   -- 13. mun:subset-transitive, from 2, 3
   have s13 : K ⊆ (Set.univ : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := K) (Y := (Set.Icc (1 : ℤ) h : Set ℤ)) (Z := (Set.univ : Set ℤ)) s3 s2)
   -- 14. mun:subset-transitive, from 2, 4
@@ -147,13 +146,12 @@ theorem signed_multiples (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 < h) (hH3 : 
       exact hI
     -- 19.2. instantiate x := x in line 11, from 19.1
     -- 19.3. membership, from 19.2
-    have r1330_1 : x ∈ Finset.Icc (1 : ℤ) h := by exact s19_1
+    have r1070_1 : x ∈ Finset.Icc (1 : ℤ) h := by exact s19_1
     exact trivial
   -- 20. thm:product-congruent-termwise, from 5, 13, 15, 19
   have s20 : (∏ᶠ x ∈ K, (a * x : ℤ)) ≡ (∏ᶠ x ∈ K, (-1 * g x : ℤ)) [ZMOD n] := by exact (Parley.Items.Stdlib.Divisibility.thm_product_congruent_termwise (t := (fun x : ℤ => a * x)) (u := (fun x : ℤ => -1 * g x)) (X := K) s5 (n := n) hH1 s15)
-  -- 21. thm:product-congruent-termwise u := (the map sending x ∈ M to g(x)), from 6, 14, 16
-  have r1337_1 : Set.MapsTo (fun x : ℤ => g x) M (Set.univ : Set ℤ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := (fun x : ℤ => g x)) (X := M) (Y := (Set.univ : Set ℤ)) (by intro x _; exact Set.mem_univ _))
-  have s21 : (∏ᶠ x ∈ M, (a * x : ℤ)) ≡ (∏ᶠ x ∈ M, (g x : ℤ)) [ZMOD n] := by exact (Parley.Items.Stdlib.Divisibility.thm_product_congruent_termwise (t := (fun x : ℤ => a * x)) (u := (fun x : ℤ => g x)) (X := M) s6 (n := n) hH1 s16)
+  -- 21. thm:product-congruent-termwise, from 6, 14, 16, 18
+  have s21 : (∏ᶠ x ∈ M, (a * x : ℤ)) ≡ (∏ᶠ x ∈ M, (g x : ℤ)) [ZMOD n] := by exact (Parley.Items.Stdlib.Divisibility.thm_product_congruent_termwise (t := (fun x : ℤ => a * x)) (u := g) (X := M) s6 (n := n) hH1 s16)
   -- 22. D1, from D2
   have s22 : N = (K.ncard : ℤ) := rfl
   -- 23. mun:card-nat0, from 5
@@ -183,7 +181,7 @@ theorem signed_multiples (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 < h) (hH3 : 
   -- 34. mun:range-size
   have s34 : ((Set.Icc (1 : ℤ) h : Set ℤ).ncard : ℤ) = h := by exact (Parley.Items.Stdlib.Counting.mun_range_size (n := h) (le_of_lt hH2))
   -- 35. calculation
-  have r1384_1 : 0 ≤ ((Set.Icc (1 : ℤ) h : Set ℤ).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := (Set.Icc (1 : ℤ) h : Set ℤ)) s1)
+  have r1123_1 : 0 ≤ ((Set.Icc (1 : ℤ) h : Set ℤ).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := (Set.Icc (1 : ℤ) h : Set ℤ)) s1)
   have s35 : (∏ᶠ x ∈ K, (a * x : ℤ)) * (∏ᶠ x ∈ M, (a * x : ℤ)) = a ^ h.toNat * (∏ x ∈ Finset.Icc (1 : ℤ) h, (x : ℤ)) := by
     calc (∏ᶠ x ∈ K, (a * x : ℤ)) * (∏ᶠ x ∈ M, (a * x : ℤ)) = (∏ x ∈ Finset.Icc (1 : ℤ) h, (a * x : ℤ)) := by
           have hI : (∏ b ∈ Finset.Icc (1 : ℤ) h, (a * b : ℤ)) = (∏ᶠ b ∈ K, (a * b : ℤ)) * (∏ᶠ b ∈ M, (a * b : ℤ)) := by (have hyp := ((Parley.Items.Stdlib.Sums.mun_product_split (t := (fun x : ℤ => a * x)) (X := (Set.Icc (1 : ℤ) h : Set ℤ)) (Y := K) (Z := M) s1 s7 s8)); simp only [LeanBridges.Sums.finprod_Icc] at hyp; exact hyp)
@@ -201,7 +199,7 @@ theorem signed_multiples (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 < h) (hH3 : 
           exact hI.symm
       _ = (∏ x ∈ Finset.Icc (1 : ℤ) h, (x : ℤ)) := s10
   -- 37. substitute
-  have r1396_1 : 0 ≤ N := by exact s24
+  have r1135_1 : 0 ≤ N := by exact s24
   have s37 : a ^ h.toNat * (∏ x ∈ Finset.Icc (1 : ℤ) h, (x : ℤ)) ≡ (-1) ^ N.toNat * (∏ x ∈ Finset.Icc (1 : ℤ) h, (x : ℤ)) [ZMOD n] := by
     have c1 : (∏ᶠ x ∈ K, (a * x : ℤ)) * (∏ᶠ x ∈ M, (a * x : ℤ)) = a ^ h.toNat * (∏ x ∈ Finset.Icc (1 : ℤ) h, (x : ℤ)) := congrArg (fun t : ℤ => t) s35
     have row1 : a ^ h.toNat * (∏ x ∈ Finset.Icc (1 : ℤ) h, (x : ℤ)) ≡ (-1) ^ N.toNat * (∏ᶠ x ∈ K, (g x : ℤ)) * (∏ᶠ x ∈ M, (g x : ℤ)) [ZMOD n] := Eq.subst (motive := (fun t : ℤ => t ≡ (-1) ^ N.toNat * (∏ᶠ x ∈ K, (g x : ℤ)) * (∏ᶠ x ∈ M, (g x : ℤ)) [ZMOD n])) c1 s33

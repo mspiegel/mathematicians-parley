@@ -809,7 +809,7 @@ not in this table is mundane; every axiom and definition is named.
 | bernoulli-difference, sum-telescopes-up | `theorem` | "B(n, x + 1) − B(n, x) = n·x^(n − 1)", "the sum telescopes", sum-of-powers steps 1.1 and 2 |
 | absorption | `theorem` | "by the absorption identity", ballot-recurrence step 22 |
 | bernoulli-inequality | `theorem` | "by Bernoulli's inequality", am-gm-power step 1.2.14.3 |
-| phi-prime, product-congruent-termwise, prime-divides-product | `theorem` | "φ(p) = p − 1 for a prime p", "multiply the congruences factor by factor", "by Euclid's lemma", wilson step 5.7.2, paired-product step 19, wilson step 5.14.1.4 |
+| phi-prime, product-congruent-termwise, prime-divides-product | `theorem` | "φ(p) = p − 1 for a prime p", "multiply the congruences factor by factor", "by Euclid's lemma", wilson step 5.7.2, paired-product-power step 20, wilson step 5.14.1.4 |
 | heron | `theorem` | "by Heron's formula", heron-formula step 1; `proofs/wiedijk/heron.proof` proves it as its own theorem |
 | chord-midpoint-right-angle, intersecting-chords | `theorem` | "the line from the centre to the midpoint of a chord is perpendicular to it", "by the intersecting chords theorem", chord-bisector step 4, chords-through-circle step 1; `proofs/wiedijk/chords.proof` proves intersecting-chords as its own theorem |
 | perpendicular-foot | `theorem` | "drop the perpendicular from P to line QR", law-of-cosines step 1 |

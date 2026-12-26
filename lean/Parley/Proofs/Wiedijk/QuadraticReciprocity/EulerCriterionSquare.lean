@@ -33,7 +33,7 @@ public import Mathlib.Tactic.Ring
 public import Parley.Items.Stdlib.Divisibility
 public import Parley.Items.Stdlib.Numbers
 public import Parley.Proofs.Wiedijk.QuadraticReciprocity.CongruentPower
-public import Parley.Proofs.Wiedijk.QuadraticReciprocity.PrimePowerOne
+public import Parley.Proofs.Wiedijk.QuadraticReciprocity.FermatLittle
 
 /-! Written from proofs/wiedijk/quadratic-reciprocity.proof by parley build lean. -/
 
@@ -53,9 +53,9 @@ theorem euler_criterion_square (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat)
     -- 2.2. mun:congruent-divides, from 1, 2.1
     have s2_2 : p ∣ a := by exact ((Parley.Items.Stdlib.Divisibility.mun_congruent_divides (m := p) (a := b ^ 2) (b := a) s1)).mp s2_1
     exact hH6 s2_2
-  -- 3. lem:prime-power-one, from H2, 2
-  have r431_1 : 0 ≤ p - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := p) hH1)
-  have s3 : ∃ m : ℤ, (m : ℚ) = (b : ℚ) ^ (p - 1) ∧ m ≡ (1 : ℤ) [ZMOD p] := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.PrimePowerOne.prime_power_one (p := p) hH1 hH2 (a := b) s2)
+  -- 3. lem:fermat-little, from H2, 2
+  have r188_1 : 0 ≤ p - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := p) hH1)
+  have s3 : ∃ m : ℤ, (m : ℚ) = (b : ℚ) ^ (p - 1) ∧ m ≡ (1 : ℤ) [ZMOD p] := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.FermatLittle.fermat_little (p := p) hH1 hH2 (a := b) s2)
   -- 4. algebra, from H4
   have s4 : p - 1 = 2 * h := by linear_combination hH4
   -- 5. substitute p − 1 = 2·h (line 4) into line 3

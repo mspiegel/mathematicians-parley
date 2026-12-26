@@ -2,9 +2,9 @@ import theorem            proofs/hammack/congruent-products/congruent-products
 import theorem            proofs/wiedijk/divisibility-by-three/congruent-times
 import theorem            proofs/wiedijk/euler/euler
 import lemma              proofs/wiedijk/wilson/coprime-below-prime
+import theorem            proofs/wiedijk/wilson/paired-product-power
 import theorem            proofs/wiedijk/wilson/wilson
 import mundane theorem    stdlib/counting/card-difference
-import mundane theorem    stdlib/counting/card-disjoint-union
 import mundane theorem    stdlib/counting/card-equal
 import mundane theorem    stdlib/counting/card-finite
 import mundane theorem    stdlib/counting/card-nat0
@@ -52,7 +52,6 @@ import definition         stdlib/functions/onto
 import mundane theorem    stdlib/numbers/exponent-step
 import mundane theorem    stdlib/numbers/exponent-sum
 import mundane theorem    stdlib/numbers/factor-positive
-import mundane theorem    stdlib/numbers/int-real
 import mundane theorem    stdlib/numbers/integer-step
 import mundane theorem    stdlib/numbers/less-scaled
 import mundane theorem    stdlib/numbers/minus-one-even-power
@@ -86,7 +85,6 @@ import mundane theorem    stdlib/sums/product-constant
 import mundane theorem    stdlib/sums/product-integer
 import mundane theorem    stdlib/sums/product-integer-terms
 import mundane theorem    stdlib/sums/product-of-products
-import mundane theorem    stdlib/sums/product-reindex
 import theorem            stdlib/sums/product-reorder
 import mundane theorem    stdlib/sums/product-split
 import definition         stdlib/sums/range-between
@@ -94,248 +92,6 @@ import mundane theorem    stdlib/sums/range-finite
 import mundane theorem    stdlib/sums/range-from-bounds
 import mundane theorem    stdlib/sums/range-in-integers
 import mundane theorem    stdlib/sums/range-inside
-
-theorem paired-product-to
-  note        The members of X pair off, each x with f(x). Of each pair one
-              member is the smaller, and f takes the smaller members onto
-              the larger. So X has twice as many members as there are
-              smaller ones, and the product over X is the product over the
-              smaller members x of x·f(x), each of which is a modulo n.
-  let X ⊆ ℤ                                                           (H1)
-  assume X is finite                                                  (H2)
-  let n ∈ ℕ                                                           (H3)
-  let a ∈ ℤ                                                           (H4)
-  let f : X → X                                                       (H5)
-  assume for all x ∈ X, f(f(x)) = x                                   (H6)
-  assume for all x ∈ X, f(x) ≠ x                                      (H7)
-  assume for all x ∈ X, x·f(x) ≡ a (mod n)                            (H8)
-  then there is m ∈ ℕ₀ with |X| = 2·m and ∏(x ∈ X) x ≡ a^m (mod n)
-
-let L = {x ∈ X : x < f(x)}                                            (D1)
-       reads the members of X below their partners
-
-let U = {x ∈ X : not x < f(x)}                                        (D2)
-       reads the members of X above their partners
-
-1.  X = L ∪ U
-    mun:set-builder-split, from D1, D2
-
-2.  L ∩ U = ∅
-    mun:set-builder-split-disjoint, from D1, D2
-
-3.  L ⊆ X
-    mun:set-builder-subset, from D1
-
-4.  U ⊆ X
-    mun:set-builder-subset, from D2
-
-5.  L is finite
-    mun:finite-part, from H2, 3
-
-6.  L ⊆ ℤ
-    mun:subset-transitive, from H1, 3
-
-7.  U ⊆ ℤ
-    mun:subset-transitive, from H1, 4
-
-8.  For all x ∈ L, f(x) ∈ U.
-    proof
-    note f(x) is above its partner x
-    let x ∈ L                                                         (K1)
-
-    8.1.  x ∈ X. x < f(x).
-          def:set-builder u := x, from D1, K1
-
-    8.2.  f(f(x)) = x
-          instantiate x := x in H6, from 8.1
-
-    8.3.  x ∈ ℤ
-          mun:in-subset, from H1, 8.1
-
-    8.4.  f(x) ∈ ℤ
-          mun:in-subset, from H1, H5, 8.1
-
-    8.5.  f(f(x)) ∈ ℤ
-          membership, from 8.2, 8.3
-
-    8.6.  f(f(x)) < f(x)
-          calculation
-            f(f(x)) = x         8.2
-                    < f(x)      8.1
-
-    8.7.  f(f(x)) ≤ f(x)
-          inequalities
-            f(f(x)) < f(x)      8.6
-            f(f(x)) ≤ f(x)      weakening
-          requires f(x) ∈ ℤ: from 8.4
-          requires f(f(x)) ∈ ℤ: from 8.5
-
-    8.8.  not f(x) < f(f(x))
-          inequalities, from 8.4, 8.5, 8.7
-
-    8.9.  f(x) ∈ U
-          def:set-builder u := f(x), from D2, H5, 8.1, 8.8
-
-let g(x) = f(x), for x ∈ L                                            (D3)
-       reads f on the members below their partners
-
-9.  g : L → U
-    mun:function-into, from D3, 8
-    requires g is a function on L: from D3
-
-10. For all s, t ∈ L, if g(s) = g(t) then s = t.
-    proof
-    note f undoes itself, so it takes no two members to one
-    let s ∈ L                                                         (K2)
-    let t ∈ L                                                         (K3)
-    assume g(s) = g(t)                                                (K4)
-
-    10.1. s ∈ X
-          mun:in-subset, from K2, 3
-
-    10.2. t ∈ X
-          mun:in-subset, from K3, 3
-
-    10.3. g(s) = f(s)
-          D3, from K2
-
-    10.4. g(t) = f(t)
-          D3, from K3
-
-    10.5. f(s) = f(t)
-          calculation
-            f(s) = g(s)       10.3
-                 = g(t)       K4
-                 = f(t)       10.4
-
-    10.6. s = t
-          calculation
-            s = f(f(s))       instantiate x := s in H6, from 10.1
-              = f(f(t))       substitute line 10.5
-              = t             instantiate x := t in H6, from 10.2
-
-11. g : L → U is one-to-one
-    def:one-to-one, from 9, 10
-
-12. For all u ∈ U, there is x ∈ L with u = g(x).
-    proof
-    note the partner of u is below it, and g takes it back to u
-    let u ∈ U                                                         (K5)
-
-    12.1. u ∈ X. not u < f(u).
-          def:set-builder, from D2, K5
-
-    12.2. f(f(u)) = u
-          instantiate x := u in H6, from 12.1
-
-    12.3. f(u) ≠ u
-          instantiate x := u in H7, from 12.1
-
-    12.4. f(u) < u
-          inequalities, from 12.1, 12.3
-          requires u ∈ ℤ: mun:in-subset, from H1, 12.1
-          requires f(u) ∈ ℤ: mun:in-subset, from H1, H5, 12.1
-
-    12.5. f(u) < f(f(u))
-          calculation
-            f(u) < u          12.4
-                 = f(f(u))    12.2
-
-    12.6. f(u) ∈ L
-          def:set-builder u := f(u), from D1, H5, 12.1, 12.5
-
-    12.7. g(f(u)) = f(f(u))
-          D3, from 12.6
-
-    12.8. u = g(f(u))
-          calculation
-            u = f(f(u))       12.2
-              = g(f(u))       12.7
-          requires f(u) ∈ L: from 12.6
-
-    12.9. there is x ∈ L with u = g(x)
-          exhibit, from 12.6, 12.8
-
-13. g : L → U is onto
-    def:onto, from 9, 12
-
-14. g : L → U is one-to-one and onto
-    def:one-to-one-onto, from 11, 13
-
-15. ∏(x ∈ U) x = ∏(x ∈ L) f(x)
-    mun:product-reindex, from D3, 5, 7, 14
-
-16. For all x ∈ L, f(x) ∈ ℝ.
-    mun:int-real m := f(x)
-    requires f(x) ∈ ℤ: mun:in-subset, from D3, 7, 9
-
-17. For all x ∈ L, x·f(x) ≡ a (mod n).
-    proof
-    let x ∈ L                                                         (K6)
-
-    17.1. x ∈ X
-          mun:in-subset, from K6, 3
-
-    17.2. x·f(x) ≡ a (mod n)
-          instantiate x := x in H8, from 17.1
-
-18. For all x ∈ L, x·f(x) ∈ ℤ.
-    proof
-    let x ∈ L                                                         (K7)
-
-    18.1. x ∈ ℤ
-          mun:in-subset, from K7, 6
-
-    18.2. f(x) ∈ ℤ
-          mun:in-subset, from D3, K7, 7, 9
-
-    18.3. x·f(x) ∈ ℤ
-          membership, from 18.1, 18.2
-
-19. |L| ∈ ℕ₀
-    mun:card-nat0, from 5
-
-20. ∏(x ∈ L) x·f(x) ≡ ∏(x ∈ L) a (mod n)
-    thm:product-congruent-termwise, from 5, 17, 18
-
-21. ∏(x ∈ L) x·f(x) ≡ a^|L| (mod n)
-    substitute
-      ∏(x ∈ L) x·f(x) ≡ ∏(x ∈ L) a (mod n)      20
-      ∏(x ∈ L) x·f(x) ≡ a^|L| (mod n)           mun:product-constant, from 5
-    requires |L| ∈ ℕ₀: from 19
-
-22. ∏(x ∈ X) x = ∏(x ∈ L) x·f(x)
-    calculation
-      ∏(x ∈ X) x = (∏(x ∈ L) x)·∏(x ∈ U) x         mun:product-split, from H1, H2, 1, 2
-                 = (∏(x ∈ L) x)·∏(x ∈ L) f(x)      substitute line 15
-                 = ∏(x ∈ L) x·f(x)                 mun:product-of-products, from 5, 6
-    requires for all x ∈ L, f(x) ∈ ℝ: from 16
-
-23. ∏(x ∈ X) x ≡ a^|L| (mod n)
-    substitute ∏(x ∈ X) x = ∏(x ∈ L) x·f(x) (line 22) into line 21
-    requires |L| ∈ ℕ₀: from 19
-
-24. There is a bijection from L to U.
-    def:bijection, from 14
-
-25. |L| = |U|
-    mun:card-equal, from 5, 24
-
-26. |U| = |L|
-    restate 25
-
-27. |L ∪ U| = |L| + |L|
-    mun:card-disjoint-union X := L, Y := U, m := |L|, n := |L|, from 2, 19, 26
-
-28. |X| = 2·|L|
-    calculation
-      |X| = |L ∪ U|          substitute line 1
-          = |L| + |L|        27
-          = 2·|L|            algebra
-    requires |L| ∈ ℕ₀: from 19
-
-29. there is m ∈ ℕ₀ with |X| = 2·m and ∏(x ∈ X) x ≡ a^m (mod n)
-    exhibit, from 19, 23, 28
 
 lemma congruent-power
   note        A congruence may be raised to a power: each further factor
@@ -379,8 +135,9 @@ lemma congruent-power
 2.  aᵏ ≡ bᵏ (mod n)
     instantiate m := k in line 1
 
-lemma prime-power-one
-  note        Euler's theorem for a prime p, where φ(p) = p − 1.
+lemma fermat-little
+  note        Fermat's little theorem: Euler's theorem for a prime p, where
+              φ(p) = p − 1.
   let p ∈ ℕ                                                           (H1)
   assume p is prime                                                   (H2)
   let a ∈ ℤ                                                           (H3)
@@ -429,7 +186,7 @@ theorem euler-criterion-square
           mun:congruent-divides, from 1, 2.1, contradicting H6
 
 3.  bᵖ⁻¹ ≡ 1 (mod p)
-    lem:prime-power-one, from H2, 2
+    lem:fermat-little, from H2, 2
     requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p
 
 4.  p − 1 = 2·h
@@ -533,7 +290,7 @@ let f(x) = (a·xᵖ⁻²) mod p, for x ∈ {1, …, p − 1}                    
     let x ∈ {1, …, p − 1}                                             (K4)
 
     10.1. xᵖ⁻¹ ≡ 1 (mod p)
-          lem:prime-power-one, from H2, 7
+          lem:fermat-little, from H2, 7
 
     10.2. xᵖ⁻²⁺¹ = xᵖ⁻²·x
           mun:exponent-step m := p − 2, from 4
@@ -678,7 +435,7 @@ let f(x) = (a·xᵖ⁻²) mod p, for x ∈ {1, …, p − 1}                    
     mun:range-in-integers
 
 17. m ∈ ℕ₀. |{1, …, p − 1}| = 2·m. ∏(x ∈ {1, …, p − 1}) x ≡ a^m (mod p).
-    obtain m: thm:paired-product-to, from 10, 12, 13, 14, 15, 16
+    obtain m: thm:paired-product-power, from 10, 12, 13, 14, 15, 16
 
 18. |{1, …, p − 1}| = p − 1
     mun:range-size n := p − 1, from 5
@@ -941,15 +698,15 @@ lemma multiple-up-to-sign
   let n ∈ ℕ                                                           (H1)
   let h ∈ ℕ                                                           (H2)
   let a ∈ ℤ                                                           (H3)
-  let g(x) = n − (a·x) mod n    if n < 2·((a·x) mod n)
+  let g(x) = n − (a·x) mod n    if 2·((a·x) mod n) > n
              (a·x) mod n        otherwise,  for x ∈ {1, …, h}         (D1)
          reads how far a·x is from the nearest multiple of n
-  then for all x ∈ {1, …, h}, if n < 2·((a·x) mod n) then a·x ≡ (−1)·g(x) (mod n). For all x ∈ {1, …, h}, if not n < 2·((a·x) mod n) then a·x ≡ g(x) (mod n).
+  then for all x ∈ {1, …, h}, if 2·((a·x) mod n) > n then a·x ≡ (−1)·g(x) (mod n). For all x ∈ {1, …, h}, if not 2·((a·x) mod n) > n then a·x ≡ g(x) (mod n).
 
-1.  For all x ∈ {1, …, h}, if n < 2·((a·x) mod n) then a·x ≡ (−1)·g(x) (mod n).
+1.  For all x ∈ {1, …, h}, if 2·((a·x) mod n) > n then a·x ≡ (−1)·g(x) (mod n).
     proof
     let x ∈ {1, …, h}                                                 (K1)
-    assume n < 2·((a·x) mod n)                                        (A1)
+    assume 2·((a·x) mod n) > n                                        (A1)
 
     1.1.  g(x) = n − (a·x) mod n
           D1, from A1, K1
@@ -977,10 +734,10 @@ lemma multiple-up-to-sign
     1.8.  a·x ≡ (−1)·g(x) (mod n)
           substitute g(x) = n − (a·x) mod n (line 1.1) into line 1.7
 
-2.  For all x ∈ {1, …, h}, if not n < 2·((a·x) mod n) then a·x ≡ g(x) (mod n).
+2.  For all x ∈ {1, …, h}, if not 2·((a·x) mod n) > n then a·x ≡ g(x) (mod n).
     proof
     let x ∈ {1, …, h}                                                 (K2)
-    assume not n < 2·((a·x) mod n)                                    (A2)
+    assume not 2·((a·x) mod n) > n                                    (A2)
 
     2.1.  g(x) = (a·x) mod n
           D1, from A2, K2
@@ -991,7 +748,7 @@ lemma multiple-up-to-sign
     2.3.  a·x ≡ g(x) (mod n)
           substitute g(x) = (a·x) mod n (line 2.1) into line 2.2
 
-3.  For all x ∈ {1, …, h}, if n < 2·((a·x) mod n) then a·x ≡ (−1)·g(x) (mod n). For all x ∈ {1, …, h}, if not n < 2·((a·x) mod n) then a·x ≡ g(x) (mod n).
+3.  For all x ∈ {1, …, h}, if 2·((a·x) mod n) > n then a·x ≡ (−1)·g(x) (mod n). For all x ∈ {1, …, h}, if not 2·((a·x) mod n) > n then a·x ≡ g(x) (mod n).
     join 1, 2
 
 theorem nearest-multiple-one-to-one
@@ -1002,7 +759,7 @@ theorem nearest-multiple-one-to-one
   assume n = 2·h + 1                                                  (H3)
   let a ∈ ℤ                                                           (H4)
   assume gcd(a, n) = 1                                                (H5)
-  let g(x) = n − (a·x) mod n    if n < 2·((a·x) mod n)
+  let g(x) = n − (a·x) mod n    if 2·((a·x) mod n) > n
              (a·x) mod n        otherwise,  for x ∈ {1, …, h}         (D1)
          reads how far a·x is from the nearest multiple of n
   then g : {1, …, h} → {1, …, h} is one-to-one
@@ -1026,21 +783,22 @@ theorem nearest-multiple-one-to-one
     3.2.  (a·x) mod n > 0
           lem:multiple-has-remainder, from H5, 3.1
 
-    3.3.  n < 2·((a·x) mod n) or not n < 2·((a·x) mod n)
-          axi:excluded-middle P := n < 2·((a·x) mod n)
+    3.3.  2·((a·x) mod n) > n or not 2·((a·x) mod n) > n
+          axi:excluded-middle P := 2·((a·x) mod n) > n
 
     3.4.  g(x) ∈ {1, …, h}
           cases, from 3.3
 
           case
-          assume n < 2·((a·x) mod n)                                  (C1)
+          assume 2·((a·x) mod n) > n                                  (C1)
 
           3.4.1.  g(x) = n − (a·x) mod n
                   D1, from C1, K1
 
           3.4.2.  2·(n − (a·x) mod n) < n
                   inequalities
-                    n < 2·((a·x) mod n)              C1
+                    2·((a·x) mod n) > n              C1
+                    n < 2·((a·x) mod n)              restate
                     2·(n − (a·x) mod n) < n          adding n − 2·((a·x) mod n)
 
           3.4.3.  2·(n − (a·x) mod n) < 2·h + 1
@@ -1068,7 +826,7 @@ theorem nearest-multiple-one-to-one
                   substitute g(x) = n − (a·x) mod n (line 3.4.1) into line 3.4.8
 
           case
-          assume not n < 2·((a·x) mod n)                              (C2)
+          assume not 2·((a·x) mod n) > n                              (C2)
 
           3.4.10. g(x) = (a·x) mod n
                   D1, from C2, K1
@@ -1093,86 +851,68 @@ theorem nearest-multiple-one-to-one
           3.4.16. g(x) ∈ {1, …, h}
                   substitute g(x) = (a·x) mod n (line 3.4.10) into line 3.4.15
 
-4.  For all x ∈ {1, …, h}, if n < 2·((a·x) mod n) then a·x ≡ (−1)·g(x) (mod n). For all x ∈ {1, …, h}, if not n < 2·((a·x) mod n) then a·x ≡ g(x) (mod n).
+4.  For all x ∈ {1, …, h}, if 2·((a·x) mod n) > n then a·x ≡ (−1)·g(x) (mod n). For all x ∈ {1, …, h}, if not 2·((a·x) mod n) > n then a·x ≡ g(x) (mod n).
     lem:multiple-up-to-sign, from D1
 
-5.  For all s, t ∈ {1, …, h}, if g(s) = g(t) then s = t.
+5.  For all x ∈ {1, …, h}, a·x ≡ g(x) (mod n) or a·x ≡ (−1)·g(x) (mod n).
     proof
-    let s ∈ {1, …, h}                                                 (K2)
-    let t ∈ {1, …, h}                                                 (K3)
+    let x ∈ {1, …, h}                                                 (K2)
+
+    5.1.  2·((a·x) mod n) > n or not 2·((a·x) mod n) > n
+          axi:excluded-middle P := 2·((a·x) mod n) > n
+
+    5.2.  a·x ≡ g(x) (mod n) or a·x ≡ (−1)·g(x) (mod n)
+          cases, from 5.1
+
+          case
+          assume 2·((a·x) mod n) > n                                  (C1)
+
+          5.2.1.  a·x ≡ (−1)·g(x) (mod n)
+                  instantiate x := x in line 4, from C1, K2
+
+          5.2.2.  a·x ≡ g(x) (mod n) or a·x ≡ (−1)·g(x) (mod n)
+                  mun:or-right, from 5.2.1
+
+          case
+          assume not 2·((a·x) mod n) > n                              (C2)
+
+          5.2.3.  a·x ≡ g(x) (mod n)
+                  instantiate x := x in line 4, from C2, K2
+
+          5.2.4.  a·x ≡ g(x) (mod n) or a·x ≡ (−1)·g(x) (mod n)
+                  mun:or-left, from 5.2.3
+
+6.  For all s, t ∈ {1, …, h}, if g(s) = g(t) then s = t.
+    proof
+    let s ∈ {1, …, h}                                                 (K3)
+    let t ∈ {1, …, h}                                                 (K4)
     assume g(s) = g(t)                                                (A1)
 
-    5.1.  g(t) ∈ {1, …, h}
-          instantiate x := t in line 3, from K3
+    6.1.  g(t) ∈ {1, …, h}
+          instantiate x := t in line 3, from K4
 
-    5.2.  n < 2·((a·s) mod n) or not n < 2·((a·s) mod n)
-          axi:excluded-middle P := n < 2·((a·s) mod n)
+    6.2.  a·t ≡ g(t) (mod n) or a·t ≡ (−1)·g(t) (mod n)
+          instantiate x := t in line 5, from K4
 
-    5.3.  n < 2·((a·t) mod n) or not n < 2·((a·t) mod n)
-          axi:excluded-middle P := n < 2·((a·t) mod n)
+    6.3.  a·s ≡ g(s) (mod n) or a·s ≡ (−1)·g(s) (mod n)
+          instantiate x := s in line 5, from K3
 
-    5.4.  a·t ≡ g(t) (mod n) or a·t ≡ (−1)·g(t) (mod n)
-          cases, from 5.3
+    6.4.  a·s ≡ g(t) (mod n) or a·s ≡ (−1)·g(t) (mod n)
+          substitute g(s) = g(t) (A1) into line 6.3
+          requires g(t) ∈ ℤ: from 6.1
 
-          case
-          assume n < 2·((a·t) mod n)                                  (C1)
+    6.5.  a·s ≡ a·t (mod n) or a·s ≡ −(a·t) (mod n)
+          lem:same-up-to-sign d := g(t), from 6.1, 6.2, 6.4
 
-          5.4.1.  a·t ≡ (−1)·g(t) (mod n)
-                  instantiate x := t in line 4, from C1, K3
+    6.6.  s = t
+          lem:multiples-differ-up-to-sign x := s, y := t, from H3, H5, K3, K4, 6.5
 
-          5.4.2.  a·t ≡ g(t) (mod n) or a·t ≡ (−1)·g(t) (mod n)
-                  mun:or-right, from 5.4.1
-
-          case
-          assume not n < 2·((a·t) mod n)                              (C2)
-
-          5.4.3.  a·t ≡ g(t) (mod n)
-                  instantiate x := t in line 4, from C2, K3
-
-          5.4.4.  a·t ≡ g(t) (mod n) or a·t ≡ (−1)·g(t) (mod n)
-                  mun:or-left, from 5.4.3
-
-    5.5.  a·s ≡ g(t) (mod n) or a·s ≡ (−1)·g(t) (mod n)
-          cases, from 5.2
-
-          case
-          assume n < 2·((a·s) mod n)                                  (C3)
-
-          5.5.1.  a·s ≡ (−1)·g(s) (mod n)
-                  instantiate x := s in line 4, from C3, K2
-
-          5.5.2.  a·s ≡ (−1)·g(t) (mod n)
-                  substitute g(s) = g(t) (A1) into line 5.5.1
-                  requires g(t) ∈ ℤ: from 5.1
-
-          5.5.3.  a·s ≡ g(t) (mod n) or a·s ≡ (−1)·g(t) (mod n)
-                  mun:or-right, from 5.5.2
-
-          case
-          assume not n < 2·((a·s) mod n)                              (C4)
-
-          5.5.4.  a·s ≡ g(s) (mod n)
-                  instantiate x := s in line 4, from C4, K2
-
-          5.5.5.  a·s ≡ g(t) (mod n)
-                  substitute g(s) = g(t) (A1) into line 5.5.4
-                  requires g(t) ∈ ℤ: from 5.1
-
-          5.5.6.  a·s ≡ g(t) (mod n) or a·s ≡ (−1)·g(t) (mod n)
-                  mun:or-left, from 5.5.5
-
-    5.6.  a·s ≡ a·t (mod n) or a·s ≡ −(a·t) (mod n)
-          lem:same-up-to-sign d := g(t), from 5.1, 5.4, 5.5
-
-    5.7.  s = t
-          lem:multiples-differ-up-to-sign x := s, y := t, from H3, H5, K2, K3, 5.6
-
-6.  g : {1, …, h} → {1, …, h}
+7.  g : {1, …, h} → {1, …, h}
     mun:function-into, from 3
     requires g is a function on {1, …, h}: from D1
 
-7.  g : {1, …, h} → {1, …, h} is one-to-one
-    def:one-to-one, from 5, 6
+8.  g : {1, …, h} → {1, …, h} is one-to-one
+    def:one-to-one, from 6, 7
 
 lemma product-of-multiples
   note        Each member of X brings one factor a.
@@ -1227,7 +967,7 @@ let K = {x ∈ {1, …, h} : 2·((a·x) mod n) > n}                         (D2)
 let M = {x ∈ {1, …, h} : not 2·((a·x) mod n) > n}                     (D3)
        reads the x for which a·x leaves a remainder below n/2
 
-let g(x) = n − (a·x) mod n    if n < 2·((a·x) mod n)
+let g(x) = n − (a·x) mod n    if 2·((a·x) mod n) > n
            (a·x) mod n        otherwise,  for x ∈ {1, …, h}           (D4)
        reads how far a·x is from the nearest multiple of n
 
@@ -1268,7 +1008,7 @@ let g(x) = n − (a·x) mod n    if n < 2·((a·x) mod n)
     11.1. g(x) ∈ ℤ
           mun:in-subset, from K1, 2, 9
 
-12. For all x ∈ {1, …, h}, if n < 2·((a·x) mod n) then a·x ≡ (−1)·g(x) (mod n). For all x ∈ {1, …, h}, if not n < 2·((a·x) mod n) then a·x ≡ g(x) (mod n).
+12. For all x ∈ {1, …, h}, if 2·((a·x) mod n) > n then a·x ≡ (−1)·g(x) (mod n). For all x ∈ {1, …, h}, if not 2·((a·x) mod n) > n then a·x ≡ g(x) (mod n).
     lem:multiple-up-to-sign, from D4
 
 13. K ⊆ ℤ
@@ -1335,8 +1075,7 @@ let g(x) = n − (a·x) mod n    if n < 2·((a·x) mod n)
     thm:product-congruent-termwise, from 5, 13, 15, 19
 
 21. ∏(x ∈ M) a·x ≡ ∏(x ∈ M) g(x) (mod n)
-    thm:product-congruent-termwise u := (the map sending x ∈ M to g(x)), from 6, 14, 16
-    requires (the map sending x ∈ M to g(x)) : M → ℤ: mun:function-into, from 18
+    thm:product-congruent-termwise, from 6, 14, 16, 18
 
 22. N = |K|
     D1, from D2
@@ -1792,7 +1531,9 @@ lemma point-gives-remainder
 
 lemma remainder-gives-point
   note        The multiple of p next above q·x is p·y for a height y inside
-              the rectangle, and q·x is less than p/2 below it.
+              the rectangle, and q·x is less than p/2 below it. The height
+              is at most k because 2·p·y < 2·q·x + p ≤ 2·q·h + p < q·p + p,
+              which is 2·p·(k + 1).
   let p ∈ ℕ                                                           (H1)
   let q ∈ ℕ                                                           (H2)
   let h ∈ ℕ                                                           (H3)
@@ -1954,7 +1695,8 @@ lemma size-of-the-rectangle
 
 theorem points-in-the-strip
   note        The points of the rectangle with v between −p/2 and 0 lie in a
-              strip below the diagonal. Such a point (x, y) is the only one
+              strip just above the diagonal, the line through (0, 0) and
+              (p, q). Such a point (x, y) is the only one
               in its column, and its column x is one where q·x leaves a
               remainder above p/2 on dividing by p. Every such column has
               one.
@@ -1965,11 +1707,11 @@ theorem points-in-the-strip
   assume p = 2·h + 1                                                  (H5)
   assume q = 2·k + 1                                                  (H6)
   let v(x, y) = q·x − p·y, for (x, y) ∈ {1, …, h} × {1, …, k}         (D1)
-         reads how far the point lies from the diagonal
+         reads q·x − p·y, which is 0 on the diagonal and negative above it
   let L = {z ∈ {1, …, h} × {1, …, k} : v(z) < 0}                      (D2)
-         reads the points on one side of the diagonal
+         reads the points above the diagonal
   let A = {z ∈ L : −p < 2·v(z)}                                       (D3)
-         reads those of them less than p/2 away
+         reads those of them where v is above −p/2
   let K = {x ∈ {1, …, h} : 2·((q·x) mod p) > p}                       (D4)
          reads the columns whose remainder is above p/2
   then |A| = |K|
@@ -2181,9 +1923,9 @@ let c(x, y) = x, for (x, y) ∈ {1, …, h} × {1, …, k}                   (D5
     lem:matched-parts, from 2, 6, 7, 8, 10, 11, 12
 
 lemma matched-by-a-turn
-  note        g is undone by itself and takes 2·v to q − p less it. So the
-              points with 2·v at most −p go to those with 2·v at least q,
-              and back.
+  note        g undoes itself and takes 2·v to q − p − 2·v. So it matches the
+              points with 2·v at most −p with those with 2·v at least q, and
+              there are as many of one as of the other.
   let R be a set                                                      (H1)
   assume R is finite                                                  (H2)
   let v : R → ℤ                                                       (H3)
@@ -2437,7 +2179,9 @@ lemma turned-into-range
 
 theorem the-half-turn
   note        Turning the rectangle half a turn about its middle takes a
-              point to one where 2·v is q − p less what it was.
+              point to one where 2·v is q − p less what it was. So as many
+              points lie beyond the strip above the diagonal as beyond the
+              strip below it.
   let p ∈ ℕ                                                           (H1)
   let q ∈ ℕ                                                           (H2)
   let h ∈ ℕ                                                           (H3)
@@ -2445,15 +2189,15 @@ theorem the-half-turn
   assume p = 2·h + 1                                                  (H5)
   assume q = 2·k + 1                                                  (H6)
   let v(x, y) = q·x − p·y, for (x, y) ∈ {1, …, h} × {1, …, k}         (D1)
-         reads how far the point lies from the diagonal
+         reads q·x − p·y, which is 0 on the diagonal and negative above it
   let L = {z ∈ {1, …, h} × {1, …, k} : v(z) < 0}                      (D2)
-         reads the points on one side of the diagonal
+         reads the points above the diagonal
   let A = {z ∈ L : −p < 2·v(z)}                                       (D3)
-         reads those of them less than p/2 away
+         reads those of them where v is above −p/2
   let U = ({1, …, h} × {1, …, k}) ∖ L                                 (D4)
-         reads the other points
+         reads the points on or below the diagonal
   let B = {z ∈ U : 2·v(z) < q}                                        (D5)
-         reads those of them less than q/2 away
+         reads those of them where v is below q/2
   then |L ∖ A| = |U ∖ B|
 
 let g(x, y) = (h + 1 − x, k + 1 − y), for (x, y) ∈ {1, …, h} × {1, …, k}  (D6)
@@ -2504,94 +2248,104 @@ let g(x, y) = (h + 1 − x, k + 1 − y), for (x, y) ∈ {1, …, h} × {1, …,
     mun:function-into, from 3
     requires v is a function on {1, …, h} × {1, …, k}: from D1
 
-5.  For all z ∈ {1, …, h} × {1, …, k}, 2·v(g(z)) = q − p − 2·v(z).
+5.  For all z ∈ {1, …, h} × {1, …, k}, there are x ∈ {1, …, h} and y ∈ {1, …, k} with z = (x, y) and g(z) = (h + 1 − x, k + 1 − y).
     proof
     let z ∈ {1, …, h} × {1, …, k}                                     (K3)
 
     5.1.  x ∈ {1, …, h}. y ∈ {1, …, k}. z = (x, y).
           obtain x, y: thm:product-set-members, from K3
 
-    5.2.  h + 1 − x ∈ {1, …, h}
-          lem:turned-into-range, from 5.1
-
-    5.3.  k + 1 − y ∈ {1, …, k}
-          lem:turned-into-range, from 5.1
-
-    5.4.  g(z) = (h + 1 − x, k + 1 − y)
+    5.2.  g(z) = (h + 1 − x, k + 1 − y)
           calculation
             g(z) = g(x, y)                      substitute line 5.1
                  = (h + 1 − x, k + 1 − y)       D6
           requires z ∈ {1, …, h} × {1, …, k}: from K3
 
-    5.5.  v(h + 1 − x, k + 1 − y) = q·(h + 1 − x) − p·(k + 1 − y)
-          D1, from 5.2, 5.3
+    5.3.  There are x ∈ {1, …, h} and y ∈ {1, …, k} with z = (x, y) and g(z) = (h + 1 − x, k + 1 − y).
+          exhibit, from 5.1, 5.2
 
-    5.6.  v(x, y) = q·x − p·y
-          D1, from 5.1
-
-    5.7.  v(g(z)) = q·(h + 1 − x) − p·(k + 1 − y)
-          calculation
-            v(g(z)) = v(h + 1 − x, k + 1 − y)               substitute line 5.4
-                    = q·(h + 1 − x) − p·(k + 1 − y)         5.5
-          requires g(z) ∈ {1, …, h} × {1, …, k}: from K3, 1
-          requires h + 1 − x ∈ {1, …, h}: from 5.2
-          requires k + 1 − y ∈ {1, …, k}: from 5.3
-
-    5.8.  v(z) = q·x − p·y
-          calculation
-            v(z) = v(x, y)           substitute line 5.1
-                 = q·x − p·y         5.6
-
-    5.9.  2·(q·(h + 1 − x) − p·(k + 1 − y)) = q·(2·h + 1) − p·(2·k + 1) + q − p − 2·(q·x − p·y)
-          algebra
-
-    5.10. 2·v(g(z)) = q − p − 2·v(z)
-          calculation
-            2·v(g(z)) = 2·(q·(h + 1 − x) − p·(k + 1 − y))                                 substitute line 5.7
-                      = q·(2·h + 1) − p·(2·k + 1) + q − p − 2·(q·x − p·y)                 5.9
-                      = q·p − p·(2·k + 1) + q − p − 2·(q·x − p·y)                         substitute H5
-                      = q·p − p·q + q − p − 2·(q·x − p·y)                                 substitute H6
-                      = q·p − p·q + q − p − 2·v(z)                                        substitute line 5.8
-                      = q − p − 2·v(z)                                                    algebra
-          requires z ∈ {1, …, h} × {1, …, k}: from K3
-          requires v(z) ∈ ℝ: from K3, 3
-          requires g(z) ∈ {1, …, h} × {1, …, k}: from K3, 1
-
-6.  For all z ∈ {1, …, h} × {1, …, k}, g(g(z)) = z.
+6.  For all z ∈ {1, …, h} × {1, …, k}, 2·v(g(z)) = q − p − 2·v(z).
     proof
     let z ∈ {1, …, h} × {1, …, k}                                     (K4)
 
-    6.1.  x ∈ {1, …, h}. y ∈ {1, …, k}. z = (x, y).
-          obtain x, y: thm:product-set-members, from K4
+    6.1.  There are x ∈ {1, …, h} and y ∈ {1, …, k} with z = (x, y) and g(z) = (h + 1 − x, k + 1 − y).
+          instantiate z := z in line 5, from K4
 
-    6.2.  h + 1 − x ∈ {1, …, h}
-          lem:turned-into-range, from 6.1
+    6.2.  x ∈ {1, …, h}. y ∈ {1, …, k}. z = (x, y). g(z) = (h + 1 − x, k + 1 − y).
+          obtain x, y from line 6.1
 
-    6.3.  k + 1 − y ∈ {1, …, k}
-          lem:turned-into-range, from 6.1
+    6.3.  h + 1 − x ∈ {1, …, h}
+          lem:turned-into-range, from 6.2
 
-    6.4.  g(z) = (h + 1 − x, k + 1 − y)
+    6.4.  k + 1 − y ∈ {1, …, k}
+          lem:turned-into-range, from 6.2
+
+    6.5.  v(h + 1 − x, k + 1 − y) = q·(h + 1 − x) − p·(k + 1 − y)
+          D1, from 6.3, 6.4
+
+    6.6.  v(x, y) = q·x − p·y
+          D1, from 6.2
+
+    6.7.  v(g(z)) = q·(h + 1 − x) − p·(k + 1 − y)
           calculation
-            g(z) = g(x, y)                      substitute line 6.1
-                 = (h + 1 − x, k + 1 − y)       D6
+            v(g(z)) = v(h + 1 − x, k + 1 − y)               substitute line 6.2
+                    = q·(h + 1 − x) − p·(k + 1 − y)         6.5
+          requires g(z) ∈ {1, …, h} × {1, …, k}: from K4, 1
+          requires h + 1 − x ∈ {1, …, h}: from 6.3
+          requires k + 1 − y ∈ {1, …, k}: from 6.4
+
+    6.8.  v(z) = q·x − p·y
+          calculation
+            v(z) = v(x, y)           substitute line 6.2
+                 = q·x − p·y         6.6
+
+    6.9.  2·(q·(h + 1 − x) − p·(k + 1 − y)) = q·(2·h + 1) − p·(2·k + 1) + q − p − 2·(q·x − p·y)
+          algebra
+
+    6.10. 2·v(g(z)) = q − p − 2·v(z)
+          calculation
+            2·v(g(z)) = 2·(q·(h + 1 − x) − p·(k + 1 − y))                                 substitute line 6.7
+                      = q·(2·h + 1) − p·(2·k + 1) + q − p − 2·(q·x − p·y)                 6.9
+                      = q·p − p·(2·k + 1) + q − p − 2·(q·x − p·y)                         substitute H5
+                      = q·p − p·q + q − p − 2·(q·x − p·y)                                 substitute H6
+                      = q·p − p·q + q − p − 2·v(z)                                        substitute line 6.8
+                      = q − p − 2·v(z)                                                    algebra
           requires z ∈ {1, …, h} × {1, …, k}: from K4
+          requires v(z) ∈ ℝ: from K4, 3
+          requires g(z) ∈ {1, …, h} × {1, …, k}: from K4, 1
 
-    6.5.  g(g(z)) = z
+7.  For all z ∈ {1, …, h} × {1, …, k}, g(g(z)) = z.
+    proof
+    let z ∈ {1, …, h} × {1, …, k}                                     (K5)
+
+    7.1.  There are x ∈ {1, …, h} and y ∈ {1, …, k} with z = (x, y) and g(z) = (h + 1 − x, k + 1 − y).
+          instantiate z := z in line 5, from K5
+
+    7.2.  x ∈ {1, …, h}. y ∈ {1, …, k}. z = (x, y). g(z) = (h + 1 − x, k + 1 − y).
+          obtain x, y from line 7.1
+
+    7.3.  h + 1 − x ∈ {1, …, h}
+          lem:turned-into-range, from 7.2
+
+    7.4.  k + 1 − y ∈ {1, …, k}
+          lem:turned-into-range, from 7.2
+
+    7.5.  g(g(z)) = z
           calculation
-            g(g(z)) = g(h + 1 − x, k + 1 − y)                             substitute line 6.4
+            g(g(z)) = g(h + 1 − x, k + 1 − y)                             substitute line 7.2
                     = (h + 1 − (h + 1 − x), k + 1 − (k + 1 − y))          D6
                     = (x, y)                                              algebra
-                    = z                                                   6.1
-          requires g(z) ∈ {1, …, h} × {1, …, k}: from K4, 1
-          requires z ∈ {1, …, h} × {1, …, k}: from K4
-          requires h + 1 − x ∈ {1, …, h}: from 6.2
-          requires k + 1 − y ∈ {1, …, k}: from 6.3
+                    = z                                                   7.2
+          requires g(z) ∈ {1, …, h} × {1, …, k}: from K5, 1
+          requires z ∈ {1, …, h} × {1, …, k}: from K5
+          requires h + 1 − x ∈ {1, …, h}: from 7.3
+          requires k + 1 − y ∈ {1, …, k}: from 7.4
 
-7.  {1, …, h} × {1, …, k} is finite
+8.  {1, …, h} × {1, …, k} is finite
     lem:size-of-the-rectangle
 
-8.  |L ∖ A| = |U ∖ B|
-    lem:matched-by-a-turn, from D2, D3, D4, D5, 2, 4, 5, 6, 7
+9.  |L ∖ A| = |U ∖ B|
+    lem:matched-by-a-turn, from D2, D3, D4, D5, 2, 4, 6, 7, 8
 
 lemma off-the-diagonal
   note        A point of the rectangle on the diagonal would make p a divisor
@@ -2639,7 +2393,8 @@ theorem the-second-strip
   note        Exchanging the coordinates of a point takes q·x − p·y to the
               same number with its sign turned. So the points with 2·v
               between 0 and q are the first strip of the rectangle with its
-              sides exchanged. That v is never 0 is where p and q sharing no
+              sides exchanged, and the two strips have the same number of
+              points. That v is never 0 is where p and q sharing no
               factor is used.
   let p ∈ ℕ                                                           (H1)
   let q ∈ ℕ                                                           (H2)
@@ -2648,19 +2403,19 @@ theorem the-second-strip
   assume p = 2·h + 1                                                  (H5)
   assume gcd(q, p) = 1                                                (H6)
   let v(x, y) = q·x − p·y, for (x, y) ∈ {1, …, h} × {1, …, k}         (D1)
-         reads how far the point lies from the diagonal
+         reads q·x − p·y, which is 0 on the diagonal and negative above it
   let L = {z ∈ {1, …, h} × {1, …, k} : v(z) < 0}                      (D2)
-         reads the points on one side of the diagonal
+         reads the points above the diagonal
   let U = ({1, …, h} × {1, …, k}) ∖ L                                 (D3)
-         reads the other points
+         reads the points on or below the diagonal
   let B = {z ∈ U : 2·v(z) < q}                                        (D4)
-         reads those of them less than q/2 away
+         reads those of them where v is below q/2
   let w(y, x) = p·y − q·x, for (y, x) ∈ {1, …, k} × {1, …, h}         (D5)
-         reads the same with the sides of the rectangle exchanged
+         reads the same for the rectangle with its sides exchanged
   let M = {z ∈ {1, …, k} × {1, …, h} : w(z) < 0}                      (D6)
-         reads the points on one side of its diagonal
+         reads the points above the diagonal of that rectangle
   let C = {z ∈ M : −q < 2·w(z)}                                       (D7)
-         reads those of them less than q/2 away
+         reads those of them where w is above −q/2
   then |B| = |C|
 
 let s(x, y) = (y, x), for (x, y) ∈ {1, …, h} × {1, …, k}              (D8)
@@ -2926,9 +2681,9 @@ let s(x, y) = (y, x), for (x, y) ∈ {1, …, h} × {1, …, k}              (D8
     lem:matched-parts, from 2, 5, 8, 10, 11, 12, 13
 
 theorem reciprocity-for-odd-numbers
-  note        The rectangle has h·k points. S of them lie just below the
-              diagonal, T just above it, and the half-turn matches the rest
-              below with the rest above. So h·k is S + T and an even number.
+  note        The rectangle has h·k points. S of them lie just above the
+              diagonal, T just below it, and the half-turn matches the rest
+              above with the rest below. So h·k is S + T and an even number.
   let p ∈ ℕ                                                           (H1)
   let q ∈ ℕ                                                           (H2)
   let h ∈ ℕ                                                           (H3)
@@ -2943,28 +2698,28 @@ theorem reciprocity-for-odd-numbers
   then (−1)^S·(−1)^T = (−1)^(h·k)
 
 let v(x, y) = q·x − p·y, for (x, y) ∈ {1, …, h} × {1, …, k}           (D3)
-    reads how far the point lies from the diagonal
+    reads q·x − p·y, which is 0 on the diagonal and negative above it
 
 let L = {z ∈ {1, …, h} × {1, …, k} : v(z) < 0}                        (D4)
-    reads the points on one side of the diagonal
+    reads the points above the diagonal
 
 let A = {z ∈ L : −p < 2·v(z)}                                         (D5)
-    reads those of them less than p/2 away
+    reads those of them where v is above −p/2
 
 let U = ({1, …, h} × {1, …, k}) ∖ L                                   (D6)
-    reads the other points
+    reads the points on or below the diagonal
 
 let B = {z ∈ U : 2·v(z) < q}                                          (D7)
-    reads those of them less than q/2 away
+    reads those of them where v is below q/2
 
 let w(y, x) = p·y − q·x, for (y, x) ∈ {1, …, k} × {1, …, h}           (D8)
-    reads the same with the sides of the rectangle exchanged
+    reads the same for the rectangle with its sides exchanged
 
 let M = {z ∈ {1, …, k} × {1, …, h} : w(z) < 0}                        (D9)
-    reads the points on one side of its diagonal
+    reads the points above the diagonal of that rectangle
 
 let C = {z ∈ M : −q < 2·w(z)}                                         (D10)
-    reads those of them less than q/2 away
+    reads those of them where w is above −q/2
 
 let J = {x ∈ {1, …, h} : 2·((q·x) mod p) > p}                         (D11)
     reads the columns that S counts
@@ -3128,7 +2883,10 @@ lemma prime-not-dividing-another
 theorem quadratic-reciprocity
   note        Here h is (p − 1)/2 and k is (q − 1)/2. Gauss's lemma turns
               each symbol into −1 to a count, and the points of a rectangle
-              add the two counts up.
+              add the two counts up. (p | q) is 1 where p is a square modulo
+              q and −1 where it is not. h·k is odd only where h and k both
+              are, which is where p and q both leave 3 on dividing by 4. There
+              the two symbols differ, and otherwise they are equal.
   let p ∈ ℕ                                                           (H1)
   assume p is prime                                                   (H2)
   let q ∈ ℕ                                                           (H3)
