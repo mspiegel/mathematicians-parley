@@ -1,6 +1,6 @@
 //! Proof methods: a recorded substitution written out.
 
-use crate::lean::names::HELD;
+use crate::lean::names::{outside_label, HELD};
 use std::collections::{BTreeMap, BTreeSet};
 use std::{iter, mem};
 
@@ -481,7 +481,10 @@ impl<'a> Proof<'a> {
                 })
             }
             (None, None) => {
-                let Some(proof) = self.own_function_equation(rec) else {
+                let proof = self
+                    .own_function_equation(rec)
+                    .or_else(|| self.outside_equation(rec));
+                let Some(proof) = proof else {
                     return Route::no("an equation the record takes from no line");
                 };
                 let part = super::super::algebra::Cited {
@@ -493,6 +496,15 @@ impl<'a> Proof<'a> {
                 Route::Built(PuttingEquation { part, equation })
             }
         }
+    }
+
+    /// The recorded equation of a name a define of the theorem's file gives,
+    /// `b = 1` of `define b := 1`, which stands on no line: the equation
+    /// `define_outside` names. None where the equation is of no such name.
+    fn outside_equation(&self, rec: &Substituted) -> Option<Printed> {
+        let name = rec.equation.children().first().filter(|n| n.is_name())?;
+        let (given, _) = self.rec.outside.iter().find(|(n, _)| **n == *name.text())?;
+        Some(t::hyp(&outside_label(given)))
     }
 
     /// The recorded equation of a function the proof's own `let` gives by a

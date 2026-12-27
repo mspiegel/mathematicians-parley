@@ -63,20 +63,20 @@ theorem symbol_of_minus_one (m : ℤ) (hH1 : 0 < m) (h : ℤ) (hH2 : 0 ≤ h) (h
       _ = 4 * (2 * h + 1) - 1 := by ring1
       _ = 4 * m - 1 := congrArg (fun t : ℤ => 4 * t - 1) hH3.symm
   -- 2. lem:congruent-by-multiple a := n, b := −1, n := m, t := 4
-  have r3364_1 : n - -1 = m * 4 := by linear_combination s1
-  have s2 : n ≡ (-1 : ℤ) [ZMOD m] := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.CongruentByMultiple.congruent_by_multiple (a := n) (b := (-1 : ℤ)) (n := m) hH1 (t := (4 : ℤ)) r3364_1)
+  have r3363_1 : n - -1 = m * 4 := by linear_combination s1
+  have s2 : n ≡ (-1 : ℤ) [ZMOD m] := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.CongruentByMultiple.congruent_by_multiple (a := n) (b := (-1 : ℤ)) (n := m) hH1 (t := (4 : ℤ)) r3363_1)
   -- 3. lem:congruent-by-multiple a := 2²·m, b := 1, t := 1
-  have r3368_1 : 2 ^ 2 * m - 1 = n * 1 := by
+  have r3367_1 : 2 ^ 2 * m - 1 = n * 1 := by
     refine (show 2 ^ 2 * m - 1 = n * 1 ↔ 2 ^ 2 * m - 1 = n by simp only [mul_one]).mpr ?_
     linear_combination (-1) * s1
-  have s3 : 2 ^ 2 * m ≡ (1 : ℤ) [ZMOD n] := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.CongruentByMultiple.congruent_by_multiple (a := 2 ^ 2 * m) (b := (1 : ℤ)) (n := n) hD2_pos (t := (1 : ℤ)) r3368_1)
+  have s3 : 2 ^ 2 * m ≡ (1 : ℤ) [ZMOD n] := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.CongruentByMultiple.congruent_by_multiple (a := 2 ^ 2 * m) (b := (1 : ℤ)) (n := n) hD2_pos (t := (1 : ℤ)) r3367_1)
   -- 4. mun:odd-form, from D2
   have s4 : True ∧ ¬ (2 : ℤ) ∣ n := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := n))).mpr ⟨k, rfl⟩
   -- 5. mun:odd-not-divisible, from 4
   have s5 : ¬ (2 : ℤ) ∣ n := by exact (Parley.Items.Stdlib.Divisibility.mun_odd_not_divisible (n := n) s4)
   -- 6. mun:prime-coprime p := 2, a := n, from 5
-  have r3378_1 : Nat.Prime (2 : ℤ).toNat := by exact Parley.Items.Stdlib.Divisibility.mun_two_prime
-  have s6 : (Int.gcd (2 : ℤ) n : ℤ) = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_prime_coprime (p := (2 : ℤ)) (by norm_num) r3378_1 (a := n) s5)
+  have r3377_1 : Nat.Prime (2 : ℤ).toNat := by exact Parley.Items.Stdlib.Divisibility.mun_two_prime
+  have s6 : (Int.gcd (2 : ℤ) n : ℤ) = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_prime_coprime (p := (2 : ℤ)) (by norm_num) r3377_1 (a := n) s5)
   -- 7. calculation
   have s7 : (Int.gcd m n : ℤ) = 1 := by
     calc (Int.gcd m n : ℤ) = (Int.gcd n m : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_gcd_commutes (a := m) (b := n))

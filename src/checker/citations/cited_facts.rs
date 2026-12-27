@@ -2121,6 +2121,7 @@ fn rule_said_pointwise(
         open: BTreeSet::new(),
         filled: false,
         rule: None,
+        itself: false,
     };
     let ctx = known.ctx;
     let line = held_at_citation(suppliers)
@@ -2226,8 +2227,8 @@ fn typed_on_a_set(
             })
             .cloned()
             .collect();
-        if !said.is_empty() {
-            return declared_on_a_part(fact, said, known, suppliers);
+        if let Some(by) = declared_on_a_part(fact, said, known, suppliers) {
+            return Some(by);
         }
     }
     let values = values_fact(fact, &facts, library)?;

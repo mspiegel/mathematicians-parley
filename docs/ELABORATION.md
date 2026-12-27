@@ -222,10 +222,12 @@ Lean after each theorem is written (`src/lean/theorem/rests.rs`).
     where no line below needs it.
   - **Each line a reason names, and each requires line, is needed.** Each is
     taken away in turn and the step checked again as a theorem of that one
-    step. One whose absence leaves nothing newly wrong does no work. Three
-    lines are not asked: one saying a defined function's argument is in its
-    domain, the one line a reason cannot be written without, and one that
-    shows the reader an exhibit's value.
+    step. One whose absence leaves nothing newly wrong does no work. Two lines
+    are not asked: the one line a reason cannot be written without, and one
+    that shows the reader an exhibit's value. A line saying a defined
+    function's argument is in its domain is asked like any other: the checker
+    asks for the membership itself, and takes it from the `let` line that
+    introduces the letter, so a line saying it again does no work.
 
 ### What a step needs
 

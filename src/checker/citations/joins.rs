@@ -170,6 +170,23 @@ fn names_alone(node: &Node, out: &mut BTreeSet<String>) {
     }
 }
 
+/// Whether what `item` asks and concludes speaks of its function `letter`
+/// itself, `f is continuous at c` or `lim(x → c) f(x)`, and not only of its
+/// values at points, `Σ(k ∈ D) f(k)`. What is said of the function itself may
+/// turn on its domain: x ↦ x has a limit at 0 on ℝ, and on [0, 1] has none.
+/// So only an item speaking of the values alone is cited for a function on a
+/// set holding the item's.
+pub(super) fn speaks_of(item: &str, letter: &str, library: &Library) -> bool {
+    let Some(groups) = library.groups(item) else {
+        return false;
+    };
+    let mut names = BTreeSet::new();
+    for tree in groups.iter().flat_map(|g| g.asked().chain(&g.gives)) {
+        names_alone(tree, &mut names);
+    }
+    names.contains(letter)
+}
+
 /// How a function `ours` names alone differs in its domain from the one of
 /// the theorem, `theirs`, that it is read as. The two are compared by their
 /// rules, and a rule standing alone does not say where it is given: f(x) =
@@ -829,10 +846,7 @@ pub fn check_function_types(
     known: &Known,
     scopes: &[FileScope],
 ) {
-    let defines: BTreeSet<String> = defined_functions(&proof::in_scope(thm, scopes))
-        .into_iter()
-        .map(|f| f.name)
-        .collect();
+    let defines = PageDefines::of(thm, known, scopes).names();
     for step in &thm.steps {
         let Some(item) = step.just.cited_item() else {
             continue;
@@ -914,8 +928,25 @@ pub(super) fn types_unstated(
             asked,
             function,
             declared,
+            itself,
         } = unstated;
         let message = match declared {
+            Some(line) if itself => {
+                let asked_on = &asked.children()[1];
+                // A number system the declared one is inside is too large;
+                // any other set is only said to be another.
+                let larger = system_named(asked_on)
+                    .zip(system_named(&line.children()[1]))
+                    .is_some_and(|(asked, own)| !asked.within(own));
+                format!(
+                    "{what} cites {item}, which asks {}, and {} is declared {}, whose domain {} {}; the item speaks of the function itself, so its values there are not enough",
+                    known.print(&asked),
+                    known.print(&function),
+                    known.print(&line),
+                    if larger { "does not hold" } else { "is not" },
+                    known.print(asked_on)
+                )
+            }
             Some(line) => format!(
                 "{what} cites {item}, which asks {}, and {} is declared {}, whose domain does not hold {}; say its values there in a requires line, {}, from a line saying them",
                 known.print(&asked),
@@ -943,6 +974,9 @@ pub(super) struct TypeUnstated {
     /// The `let` declaring the function on a domain that does not hold the
     /// set asked; None where no `let` types it.
     pub(super) declared: Option<Node>,
+    /// Whether the item speaks of the function itself (`speaks_of`), so that
+    /// its values on the set asked are not enough.
+    pub(super) itself: bool,
 }
 
 /// `types_unstated`, each found.
@@ -969,7 +1003,7 @@ pub(super) fn unstated_types(
             continue;
         }
         if parts.facts.iter().any(|f| t.stated_by(f, known))
-            || values_said(&t.asked, &parts.facts, library)
+            || !t.itself && values_said(&t.asked, &parts.facts, library)
         {
             continue;
         }
@@ -981,6 +1015,7 @@ pub(super) fn unstated_types(
                 .filter(|_| named)
                 .find(|d| d.children()[0].text() == function.text())
                 .cloned(),
+            itself: t.itself,
         });
     }
     out
@@ -1120,7 +1155,8 @@ impl CodomainAsk for PageCodomains<'_, '_> {
 /// domain the item asks it over: the same set, a set the citation leaves
 /// open, or a range the declared table puts inside a declared number
 /// system, {1, …, n} inside ℕ (`SYNTAX.md`, a line said of every member of
-/// a set). A function declared on {1, …, n} does not hold {1, …, 1} or
+/// a set). Of an item speaking of the function itself (`speaks_of`), the same
+/// set alone. A function declared on {1, …, n} does not hold {1, …, 1} or
 /// {1, …, j + 1} by its type alone.
 pub(super) fn declared_domain_holds(
     asked: &AskedType,
@@ -1138,6 +1174,7 @@ pub(super) fn declared_domain_holds(
         NUMBER_SYSTEMS => System::of_sign(&domain.text()),
         _ => None,
     };
+    let inside = inside.filter(|_| !asked.itself);
     declared
         .iter()
         .filter(|d| d.children()[0].text() == function.text())

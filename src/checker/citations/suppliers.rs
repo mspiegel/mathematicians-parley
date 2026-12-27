@@ -3,6 +3,7 @@
 use std::cell::RefCell;
 use std::sync::Arc;
 
+use super::substitutes::reasons_as_steps;
 use super::*;
 use crate::checker::formulas::says_again;
 use crate::checker::record::{Besides, MetTrees, OrSide, StatedAt, SuppliedPart};
@@ -518,20 +519,48 @@ pub(super) fn across_groups(taken: &Taken, before: usize) -> Vec<Concluded> {
         .collect()
 }
 
-/// What a step citing an item, other than to obtain, makes each of its
-/// letters, as the matcher reads the citation (`taken`): the values it
-/// writes and what its claim and lines fix. None where the step cites no
-/// item, or no group of it concludes the claim.
-pub fn bound_there(step: &Step, library: &Library, known: &Known) -> Option<Binding> {
-    if step.just.head.is(Method::Obtain) {
-        return None;
-    }
-    step.just.cited_item()?;
-    let read = searched(step, Search::Takes, known, library)?;
-    let Built(taken) = &*read else {
-        return None;
+/// What a citation makes the cited item's letters (`bound_there`).
+pub struct BoundAt {
+    /// The line of the citing step, or of the row or requires line whose
+    /// reason cites the item.
+    pub line: usize,
+    pub binding: Binding,
+}
+
+/// What a step citing an item makes each of its letters, as the matcher
+/// reads the citation (`taken`, `obtained`): the values it writes and what
+/// its claim and lines fix; and the same of each of its rows and requires
+/// lines. Nothing for one that cites no item, or whose claim no group of
+/// the item gives.
+pub fn bound_there(
+    step: &Step,
+    thm: &Theorem,
+    library: &Library,
+    known: &Known,
+) -> Vec<BoundAt> {
+    let binding = |at: &Step| {
+        at.just.cited_item()?;
+        let how = match at.just.head.is(Method::Obtain) {
+            true => Search::Obtains,
+            false => Search::Takes,
+        };
+        match &*searched(at, how, known, library)? {
+            Built(taken) => Some(taken.binding.clone()),
+            Route::Declined(_) => None,
+        }
     };
-    Some(taken.binding.clone())
+    let own = binding(step).map(|binding| BoundAt {
+        line: step.line,
+        binding,
+    });
+    let reasons = reasons_as_steps(step, thm, known);
+    let of_reasons = reasons.iter().filter_map(|at| {
+        Some(BoundAt {
+            line: at.just.line,
+            binding: binding(at)?,
+        })
+    });
+    own.into_iter().chain(of_reasons).collect()
 }
 
 /// The hypotheses of the item a step cites that nothing it names supplies,

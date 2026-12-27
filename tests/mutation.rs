@@ -47,7 +47,7 @@
 //! ```
 //!
 //! `MUTATION_AT=proofs/wiedijk/bezout.proof:87` asks again of the mutants at the
-//! lines it lists.
+//! lines it lists, or, with no line, at every line of the files it lists.
 //!
 //! This reads set.mm, and fails if set.mm cannot be found.
 
@@ -244,8 +244,8 @@ impl Fate {
             Fate::Checker => None,
             // A line taken out of a `from` with the step still accepted was
             // cited for nothing, which the checker refuses on the page as
-            // committed (`DATABASE.md`, a named thing doing no work is an
-            // error).
+            // committed (`ELABORATION.md`, R3, everything a step names does
+            // work).
             _ if edit == Edit::Dropped => Some(
                 "the checker accepts the step without the line, so the page as committed \
                  cites it for nothing"
@@ -904,19 +904,23 @@ fn a_wrong_proof_is_refused_and_never_verified() {
         .unwrap_or(total);
     // `MUTATION_AT` keeps the mutants at the lines it lists, `path:line`
     // with commas between, to ask again of what a run reported; each is
-    // then checked on its own, so that one running away is named alone.
+    // then checked on its own, so that one running away is named alone. A
+    // `path` with no line keeps every mutant of the file, checked in shares.
     let at: Option<Vec<String>> = env::var("MUTATION_AT")
         .ok()
         .map(|s| s.split(',').map(|p| p.trim().to_string()).collect());
     let taken: Vec<Mutant> = all
         .into_iter()
         .filter(|m| {
-            at.as_ref()
-                .is_none_or(|at| at.contains(&format!("{}:{}", m.path, m.line)))
+            at.as_ref().is_none_or(|at| {
+                at.contains(&format!("{}:{}", m.path, m.line))
+                    || at.iter().any(|a| **a == *m.path.to_string())
+            })
         })
         .take(wanted)
         .collect();
-    let share = if at.is_some() { 1 } else { SHARE };
+    let by_line = at.is_some_and(|at| at.iter().any(|a| a.contains(':')));
+    let share = if by_line { 1 } else { SHARE };
     println!("{} of {total} mutants, seed {seed}", taken.len());
     let mut phases = Phases::from(began);
     phases.ended("making the mutants");
@@ -982,11 +986,6 @@ fn a_wrong_proof_is_refused_and_never_verified() {
     phases.ended("checking");
     let largest = largest_search();
     println!("the largest citation search asked {largest} hypotheses");
-    assert!(
-        largest <= SEARCHED,
-        "a citation search asked {largest} hypotheses, more than {SEARCHED}"
-    );
-
     let read = library(root, None)
         .expect(
             "set.mm is found: say where it is with SET_MM, or leave a copy at the root",
@@ -1113,6 +1112,10 @@ fn a_wrong_proof_is_refused_and_never_verified() {
         faults.is_empty(),
         "mutants the tools took wrongly:\n{}",
         faults.join("\n")
+    );
+    assert!(
+        largest <= SEARCHED,
+        "a citation search asked {largest} hypotheses, more than {SEARCHED}"
     );
 }
 

@@ -98,8 +98,6 @@ let s(x, y) = (y, x), for (x, y) ∈ X × Y                              (D1)
           calculation
             w = (b, a)       5.1
               = s(a, b)      D1
-          requires a ∈ X: from 5.1
-          requires b ∈ Y: from 5.1
 
     5.4.  There is z ∈ X × Y with w = s(z).
           exhibit, from 5.2, 5.3

@@ -1,0 +1,22 @@
+define b := 1                                                           (D1)
+       reads number 1
+
+theorem a-files-define-put-in
+  note        The equation of a define the file writes is put in on a row, as
+              one of the theorem's own is.
+  then b + 3 = 1 + 3
+
+1.  b + 3 = 1 + 3
+    calculation
+      b + 3 = 1 + 3    substitute D1
+
+theorem a-files-define-after-a-theorems
+  let k ∈ ℕ                                                           (H1)
+  let c = b + k                                                       (D2)
+         reads k and one more
+  then c + 1 = 1 + k + 1
+
+1.  c + 1 = 1 + k + 1
+    calculation
+      c + 1 = b + k + 1    substitute D2
+        = 1 + k + 1    substitute D1

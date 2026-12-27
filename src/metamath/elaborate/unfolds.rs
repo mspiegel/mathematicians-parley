@@ -371,12 +371,35 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
         lines: &Lines,
     ) -> Checked<Route<Proof>> {
-        // A claim the lemma's left side fits only as the standard form reads
-        // it is reached at the lemma's own instance and carried by `same`.
         let mut whole = self.statement(lemma);
         while whole.label() == Some("wi") {
             whole = whole.children()[1].clone();
         }
+        // An equation claimed the other way round than the definition says
+        // it, `1 = (a | p)`, is reached as the definition has it and turned.
+        let turned = self.citation_read(step).is_some_and(|c| {
+            c.meetings
+                .iter()
+                .flatten()
+                .any(|m| m.turns.iter().any(Vec::is_empty))
+        });
+        if turned && !self.faces(&whole, term) {
+            if let Some((as_said, _)) = self.turned_claim(term) {
+                if self.faces(&whole, &as_said) {
+                    let made = take!(self
+                        .one_equivalent(lemma, step, &as_said, scope, facts, lines)?);
+                    let Some(back) = self.turned_proof(scope, &as_said, made) else {
+                        return Err(self.unreached(
+                            step.line,
+                            "an equation turned round does not turn back",
+                        ));
+                    };
+                    return Ok(Built(back.proof));
+                }
+            }
+        }
+        // A claim the lemma's left side fits only as the standard form reads
+        // it is reached at the lemma's own instance and carried by `same`.
         let binding = if whole.label() == Some("wb") {
             let variables = names_of(&whole);
             self.fits_as(&whole.children()[0], &self.to_term(term), &variables, None)
@@ -459,6 +482,19 @@ impl<'a> Elaborator<'a> {
         Ok(Built(
             pf!(self.b; scope, term, right, under, says, "mpbird"),
         ))
+    }
+
+    /// Whether the left side of the biconditional `whole` states `term` as
+    /// it stands, at some values of the lemma's variables.
+    fn faces(&self, whole: &Term, term: &Rpn) -> bool {
+        whole.label() == Some("wb")
+            && fit(
+                &whole.children()[0],
+                &self.to_term(term),
+                &Binding::new(),
+                &names_of(whole),
+            )
+            .is_some()
     }
 
     /// The parts of the right side of the definition a step folds, as the
@@ -846,9 +882,25 @@ impl<'a> Elaborator<'a> {
             }
             _ => self.to_term(&said),
         };
-        let Some(binding) =
-            fit(left, &read, &Binding::new(), variables).filter(|b| !b.is_empty())
-        else {
+        let fitted = |to: &Term| {
+            fit(left, to, &Binding::new(), variables).filter(|b| !b.is_empty())
+        };
+        // An equation the record met the other way round than the definition
+        // says it, `1 = (a | p)` in the line, is turned to face as it does.
+        if fitted(&read).is_none()
+            && met.is_some_and(|m| m.turns.iter().any(Vec::is_empty))
+        {
+            let read = self.rpn(&read);
+            if let Some(back) = (read == said)
+                .then(|| self.turned_proof(scope, &said, shown.clone()))
+                .flatten()
+            {
+                if let Some(binding) = fitted(&self.to_term(&back.claim)) {
+                    return Ok(Built((binding, back.proof)));
+                }
+            }
+        }
+        let Some(binding) = fitted(&read) else {
             return Ok(Route::no(format!(
                 "{} is not what the lemma unfolds",
                 self.render(&said)

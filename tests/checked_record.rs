@@ -34,6 +34,7 @@
 use std::path::{Path, PathBuf};
 use std::{env, fs};
 
+use parley::checker::record::{DroppedIn, ReadWithout};
 use parley::checker::{checked_where, CheckedCorpus};
 use parley::source::Disk;
 
@@ -161,6 +162,7 @@ fn the_record_the_build_is_handed_is_the_one_kept() {
         let untouched = record::RequiresRewrite {
             omitted: &|_| false,
             flipped: &|_| false,
+            either_way: false,
         };
         let now = record::printed_but(&read, name, &untouched)
             + &page_printed(&read, name)
@@ -180,4 +182,75 @@ fn the_record_the_build_is_handed_is_the_one_kept() {
         }
     }
     assert!(differ.is_empty(), "{}", differ.join("\n"));
+}
+
+/// Two theorems alike but for one requires line, `2²·m − 1 = n·1` in the
+/// first and `n·1 = 2²·m − 1` in the second.
+const EITHER_WAY: [&str; 2] = [
+    "tests/elaborator/identity-elements/equation-either-way-round/straight",
+    "tests/elaborator/identity-elements/equation-either-way-round/turned",
+];
+
+/// What the record of `name` says of the elements its reasons drop and of
+/// how its algebra is made, as two pages with an equation turned round are
+/// compared (`RequiresRewrite::either_way`), its requires lines read as
+/// turned where `flipped`.
+fn compared(read: &CheckedCorpus, name: &str, flipped: bool) -> Vec<String> {
+    let rewrite = record::RequiresRewrite {
+        omitted: &|_| false,
+        flipped: &|_| flipped,
+        either_way: true,
+    };
+    record::printed_but(read, name, &rewrite)
+        .lines()
+        .filter(|l| l.contains(", without the ") || l.contains(" times "))
+        .map(str::to_string)
+        .collect()
+}
+
+#[test]
+fn an_equation_turned_round_is_compared_by_what_its_sides_hold() {
+    let source = Disk::new(PathBuf::from(env!("CARGO_MANIFEST_DIR")));
+    let mut read = match checked_where(&source, |name| EITHER_WAY.contains(&name)) {
+        Ok(read) => read,
+        Err(out) => panic!("the corpus does not read: {}", out.printed),
+    };
+    let [straight, turned] = EITHER_WAY;
+    let as_turned = compared(&read, turned, false);
+    assert_eq!(compared(&read, straight, true), as_turned);
+
+    // The algebra read as the line is written, not as it is turned: the
+    // cited equation times the multiplier of the wrong sign.
+    let wrong_sign = compared(&read, straight, false);
+    let times = |lines: &[String]| -> Vec<String> {
+        let found = lines.iter().filter(|l| l.contains(" times "));
+        found.cloned().collect()
+    };
+    assert_ne!(times(&wrong_sign), times(&as_turned));
+
+    // Each note of the equation in turn, first with its element put on the
+    // other side, and then left out.
+    let of_the_line = |r: &ReadWithout| {
+        matches!(r.read, DroppedIn::Claim | DroppedIn::Fact) && !r.drops.is_empty()
+    };
+    let kept = read.theorems[straight].identities_dropped.clone();
+    let places: Vec<(usize, usize)> = kept
+        .iter()
+        .flat_map(|(&line, reads)| {
+            let found = reads.iter().enumerate().filter(|(_, r)| of_the_line(r));
+            found.map(move |(i, _)| (line, i))
+        })
+        .collect();
+    assert_eq!(places.len(), 2, "the claim's note and the fact's");
+    for (line, i) in places {
+        let mut wrong_side = kept.clone();
+        let side = &mut wrong_side[&line][i].drops[0].at[0];
+        *side = 1 - *side;
+        let mut left_out = kept.clone();
+        left_out[&line].remove(i);
+        for wrong in [wrong_side, left_out] {
+            read.theorems[straight].identities_dropped = wrong;
+            assert_ne!(compared(&read, straight, true), as_turned);
+        }
+    }
 }

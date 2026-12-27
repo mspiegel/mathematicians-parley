@@ -240,7 +240,11 @@ pub(super) fn substitution_reading(
     };
     let claim = known.whole_as_written(&step.claim)?;
     let scope = known.scope(step);
-    let is_define = |r: &str| thm.defines.iter().any(|d| d.label == r);
+    // A define of the theorem's, or a define of a name its file writes.
+    let is_define = |r: &str| {
+        thm.defines.iter().any(|d| d.label == r)
+            || super::super::formulas::define_equation(thm, step, r, known).is_some()
+    };
     // The line the equation is taken from, as it says its facts. A define
     // of a name says its equation, as a link citing it reads it; a define of
     // a function is the elaborator's. A reference to nothing is
@@ -470,6 +474,28 @@ pub(super) fn substitution_reading(
     Some(SubstitutionReading { faults, found })
 }
 
+/// Each calculation row and substitution row of a step, and each of its
+/// requires lines, read as the step its reason would be.
+pub(super) fn reasons_as_steps(step: &Step, thm: &Theorem, known: &Known) -> Vec<Step> {
+    // A row or link stands inside its step, whose requires lines say what
+    // it rests on as the step's check reads them: a row dropping `− 0` from
+    // F(x) − 0 rests on the step's `requires F(x) ∈ ℝ`.
+    let rows = chain_reasons(&step.just, &thm.path, known.rows_met())
+        .into_iter()
+        .filter_map(|req| {
+            let by = req.by.as_ref().ok()?;
+            Some(Step {
+                requires: step.requires.clone(),
+                ..reason_as_step(step, &req, by)
+            })
+        });
+    let requires = step
+        .requires
+        .iter()
+        .filter_map(|req| requires_read_as_step(step, req));
+    rows.chain(requires).collect()
+}
+
 /// How each `substitute` step, calculation row and requires line makes its
 /// claim (`record::Substituted`), as `check_substitutes` read it, by the line
 /// of its justification; none for one with a fault, or whose substitution
@@ -481,24 +507,8 @@ pub fn substitutions(
 ) -> IndexMap<usize, Substituted> {
     let mut out = IndexMap::new();
     for step in &thm.steps {
-        // A row or link stands inside its step, whose requires lines say
-        // what it rests on as the step's check reads them: a row dropping
-        // `− 0` from F(x) − 0 rests on the step's `requires F(x) ∈ ℝ`.
-        let rows = chain_reasons(&step.just, &thm.path, known.rows_met())
-            .into_iter()
-            .filter_map(|req| {
-                let by = req.by.as_ref().ok()?;
-                Some(Step {
-                    requires: step.requires.clone(),
-                    ..reason_as_step(step, &req, by)
-                })
-            })
-            .chain(
-                step.requires
-                    .iter()
-                    .filter_map(|req| requires_read_as_step(step, req)),
-            );
-        for at in iter::once(step.clone()).chain(rows) {
+        let reasons = reasons_as_steps(step, thm, known);
+        for at in iter::once(step.clone()).chain(reasons) {
             let Some(reading) = substitution_reading(&at, thm, library, known) else {
                 continue;
             };

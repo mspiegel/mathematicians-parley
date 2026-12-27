@@ -1034,6 +1034,33 @@ fn an_operation_arithmetic_does_not_work_out_is_named_once() {
 /// to be written.
 const SEARCH_LIMIT: usize = 1_000;
 
+/// A step citing `third-swapped`, with no line saying a touches b between c
+/// and d as it asks, is refused without trying every integer the step names
+/// for a, b, c and d first: numerals never decide that phrase, so the search
+/// that finds nothing saying it ends there. Where it waited for the integers
+/// the search asked 4,599 hypotheses.
+#[test]
+fn a_search_ends_at_a_phrase_nothing_says() {
+    let disk = clean();
+    let file = "proofs/annals/circle-packing.proof";
+    let text = disk.read_text(file).expect("the file is in the corpus");
+    let cites = "    thm:symbols-agree z := ";
+    assert_eq!(text.matches(cites).count(), 1);
+    let mut tree = Overlay::new(&disk);
+    let planted = text.replace(cites, "    thm:third-swapped z := ");
+    tree.write(file, planted.into_bytes());
+    let said =
+        checker::run_named(&tree, Some("proofs/annals/circle-packing/mark-passes"));
+    let refused = "step 16 cites thm:third-swapped, which asks for a touches b \
+                   between c and d, and what it cites does not supply it";
+    assert!(said.printed.contains(refused), "{}", said.printed);
+    let largest = largest_search();
+    assert!(
+        largest <= SEARCH_LIMIT,
+        "a citation search asked {largest} hypotheses, more than {SEARCH_LIMIT}"
+    );
+}
+
 /// Every planted defect is reported, each asked of the clean corpus as read
 /// once: the quick test, which a branch runs.
 #[test]

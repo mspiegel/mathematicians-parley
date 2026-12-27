@@ -261,6 +261,27 @@ fn a_define_reads_its_argument_in_its_domain_with_its_zero_dropped() {
 }
 
 #[test]
+fn an_equation_drops_its_one_alike_either_way_round() {
+    // The file's two theorems differ in one line, `requires 2²·m − 1 = n·1`
+    // and `requires n·1 = 2²·m − 1`. Written the first way the line is
+    // spelt as the hypothesis it answers, and the record still says that
+    // the line itself is read without its 1.
+    let [straight, turned] = ["straight", "turned"].map(|theorem| {
+        assert_checks("equation-either-way-round", theorem);
+        let name = on_disk("equation-either-way-round", theorem);
+        let (record, g) = record_of(&disk(), &name);
+        let mut drops: Vec<String> = drops_in(&record, &g)
+            .iter()
+            .map(|drop| format!("{drop:?}"))
+            .collect();
+        drops.sort();
+        drops
+    });
+    assert!(!straight.is_empty(), "no drop is recorded");
+    assert_eq!(straight, turned);
+}
+
+#[test]
 fn a_map_read_at_a_value_drops_its_zero_where_the_record_says() {
     assert_case("value-of-a-map");
     let (record, g) = record_of(&disk(), &on_disk("value-of-a-map", DROPPED));

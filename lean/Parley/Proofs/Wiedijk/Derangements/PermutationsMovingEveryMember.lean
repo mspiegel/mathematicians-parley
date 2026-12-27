@@ -252,17 +252,14 @@ lemma permutations_moving_every_member {α : Type*} [Nonempty α] (A : Set α) (
       -- 2.12.27. instantiate S := S ∪ {a}, r := r in IH, from 2.12.14, 2.12.26
       have r2592_1 : 0 ≤ (B.ncard : ℤ) := by exact s2_8
       have s2_12_27 : ({σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S ∪ ({a} : Set α), σ x = x)) ∧ (∀ x ∈ B, ¬ σ x = x)}.ncard : ℤ) = T (B.ncard : ℤ) r := by exact (hIH (S ∪ ({a} : Set α)) s2_12_14 r hK10 s2_12_26)
-      -- 2.12.28. membership, from 2.8
-      have s2_12_28 : 0 ≤ (B.ncard : ℤ) + 1 := add_nonneg (s2_8) (by norm_num)
-      -- 2.12.29. lem:table-step, from D1, 2.8, 2.12.28
-      have s2_12_29 : T ((B.ncard : ℤ) + 1) r = T (B.ncard : ℤ) (r + 1) - T (B.ncard : ℤ) r := by exact (Parley.Proofs.Wiedijk.Derangements.TableStep.table_step (b := (B.ncard : ℤ)) s2_8 (m := r) hK10 (T := (fun b : ℤ => (fun m : ℤ => ∑ j ∈ Finset.Icc (0 : ℤ) b, ((-1) ^ j.toNat * (LeanBridges.Counting.choose b j : ℤ) * (LeanBridges.Counting.factorial (m + (b - j)) : ℤ) : ℤ)))) (fun _ _ _ _ => rfl))
-      -- 2.12.30. calculation
-      have r2602_1 : 0 ≤ (B.ncard : ℤ) := by exact s2_8
-      have r2602_2 : 0 ≤ ((B ∪ ({a} : Set α)).ncard : ℤ) := by exact s2_9
+      -- 2.12.28. lem:table-step, from D1, 2.8
+      have s2_12_28 : T ((B.ncard : ℤ) + 1) r = T (B.ncard : ℤ) (r + 1) - T (B.ncard : ℤ) r := by exact (Parley.Proofs.Wiedijk.Derangements.TableStep.table_step (b := (B.ncard : ℤ)) s2_8 (m := r) hK10 (T := (fun b : ℤ => (fun m : ℤ => ∑ j ∈ Finset.Icc (0 : ℤ) b, ((-1) ^ j.toNat * (LeanBridges.Counting.choose b j : ℤ) * (LeanBridges.Counting.factorial (m + (b - j)) : ℤ) : ℤ)))) (fun _ _ _ _ => rfl))
+      -- 2.12.29. calculation
+      have r2599_1 : 0 ≤ (B.ncard : ℤ) := by exact s2_8
       calc ({σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S, σ x = x)) ∧ (∀ x ∈ B ∪ ({a} : Set α), ¬ σ x = x)}.ncard : ℤ) = ({σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S, σ x = x)) ∧ (∀ x ∈ B, ¬ σ x = x)}.ncard : ℤ) - ({σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S ∪ ({a} : Set α), σ x = x)) ∧ (∀ x ∈ B, ¬ σ x = x)}.ncard : ℤ) := by exact (Parley.Proofs.Wiedijk.Derangements.PermutationsMovingOneMore.permutations_moving_one_more (A := A) hH2 (B := B) hK7 (S := S) s2_12_10 (a := a) s2_5a)
         _ = T (B.ncard : ℤ) (r + 1) - ({σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S ∪ ({a} : Set α), σ x = x)) ∧ (∀ x ∈ B, ¬ σ x = x)}.ncard : ℤ) := congrArg (fun t : ℤ => t - ({σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S ∪ ({a} : Set α), σ x = x)) ∧ (∀ x ∈ B, ¬ σ x = x)}.ncard : ℤ)) s2_12_25
         _ = T (B.ncard : ℤ) (r + 1) - T (B.ncard : ℤ) r := congrArg (fun t : ℤ => T (B.ncard : ℤ) (r + 1) - t) s2_12_27
-        _ = T ((B.ncard : ℤ) + 1) r := s2_12_29.symm
+        _ = T ((B.ncard : ℤ) + 1) r := s2_12_28.symm
         _ = T ((B ∪ ({a} : Set α)).ncard : ℤ) r := congrArg (fun t : ℤ => T t r) s2_11.symm
   -- 3. mun:subset-self X := A
   have s3 : A ⊆ A := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := A))
@@ -280,7 +277,7 @@ lemma permutations_moving_every_member {α : Type*} [Nonempty α] (A : Set α) (
       _ = ((∅ : Set α).ncard : ℤ) := congrArg (fun t : Set α => (t.ncard : ℤ)) s7
       _ = 0 := by exact Parley.Items.Stdlib.Counting.mun_card_empty
   -- 9. instantiate B := A, S := ∅, r := 0 in line 2, from 3, 5, 8
-  have r2633_1 : 0 ≤ (A.ncard : ℤ) := by exact s4
+  have r2629_1 : 0 ≤ (A.ncard : ℤ) := by exact s4
   have s9 : ({σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ (∅ : Set α), σ x = x)) ∧ (∀ x ∈ A, ¬ σ x = x)}.ncard : ℤ) = T (A.ncard : ℤ) 0 := by exact (s2 A s3 (∅ : Set α) s5 (0 : ℤ) (by norm_num) s8)
   -- 10. lem:table-end, from D1, 4
   have s10 : (T (A.ncard : ℤ) 0 : ℚ) = (LeanBridges.Counting.factorial (A.ncard : ℤ) : ℚ) * (∑ k ∈ Finset.Icc (0 : ℤ) (A.ncard : ℤ), ((-1) ^ k.toNat / (LeanBridges.Counting.factorial k : ℚ) : ℚ)) := by exact (Parley.Proofs.Wiedijk.Derangements.TableEnd.table_end (n := (A.ncard : ℤ)) s4 (m := (0 : ℤ)) (by norm_num) (by norm_num) (T := (fun b : ℤ => (fun m : ℤ => ∑ j ∈ Finset.Icc (0 : ℤ) b, ((-1) ^ j.toNat * (LeanBridges.Counting.choose b j : ℤ) * (LeanBridges.Counting.factorial (m + (b - j)) : ℤ) : ℤ)))) (fun _ _ _ _ => rfl))

@@ -2308,7 +2308,7 @@ let g(x, y) = (h + 1 − x, k + 1 − y), for (x, y) ∈ {1, …, h} × {1, …,
           calculation
             v(g(z)) = v(h + 1 − x, k + 1 − y)               substitute line 6.2
                     = q·(h + 1 − x) − p·(k + 1 − y)         6.5
-          requires g(z) ∈ {1, …, h} × {1, …, k}: from K4, 1
+          requires g(z) ∈ {1, …, h} × {1, …, k}: from 1
           requires h + 1 − x ∈ {1, …, h}: from 6.3
           requires k + 1 − y ∈ {1, …, k}: from 6.4
 
@@ -2328,9 +2328,8 @@ let g(x, y) = (h + 1 − x, k + 1 − y), for (x, y) ∈ {1, …, h} × {1, …,
                       = q·p − p·q + q − p − 2·(q·x − p·y)                                 substitute H6
                       = q·p − p·q + q − p − 2·v(z)                                        substitute line 6.8
                       = q − p − 2·v(z)                                                    algebra
-          requires z ∈ {1, …, h} × {1, …, k}: from K4
-          requires v(z) ∈ ℝ: from K4, 3
-          requires g(z) ∈ {1, …, h} × {1, …, k}: from K4, 1
+          requires v(z) ∈ ℝ: from 3
+          requires g(z) ∈ {1, …, h} × {1, …, k}: from 1
 
 7.  For all z ∈ {1, …, h} × {1, …, k}, g(g(z)) = z.
     proof
@@ -2354,7 +2353,7 @@ let g(x, y) = (h + 1 − x, k + 1 − y), for (x, y) ∈ {1, …, h} × {1, …,
                     = (h + 1 − (h + 1 − x), k + 1 − (k + 1 − y))          D6
                     = (x, y)                                              algebra
                     = z                                                   7.2
-          requires g(z) ∈ {1, …, h} × {1, …, k}: from K5, 1
+          requires g(z) ∈ {1, …, h} × {1, …, k}: from 1
           requires z ∈ {1, …, h} × {1, …, k}: from K5
           requires h + 1 − x ∈ {1, …, h}: from 7.3
           requires k + 1 − y ∈ {1, …, k}: from 7.4

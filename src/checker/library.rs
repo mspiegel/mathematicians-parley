@@ -1067,18 +1067,6 @@ impl<'a> Known<'a> {
             .collect()
     }
 
-    /// What a line writes (`writes`) and a subset it writes as "for all" of
-    /// its members, as the page has it: what an item's search may be handed
-    /// by the line beyond what the search reads of it itself, as a define's
-    /// argument in its domain (`citations::says_domain`).
-    pub fn writes_with_members(&self, stated: &Stated) -> Vec<Node> {
-        self.says(stated)
-            .iter()
-            .filter(|s| !matches!(s.from, SaidFrom::Pair { .. } | SaidFrom::Implied(_)))
-            .map(|s| s.written.clone())
-            .collect()
-    }
-
     /// The line's sentences as the page writes them, for a check of how the
     /// page is written: the letters a sentence binds, the applications it
     /// writes. A sentence that does not read is left out.

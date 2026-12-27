@@ -19,8 +19,8 @@ use crate::methods::surds::Verdict;
 use crate::methods::terms::{term_of_node, Targets};
 use crate::notations::{
     DEGREES, DISJUNCTION, EULER, FOR_ALL, FUNCTIONS_FROM, FUNCTION_TYPE,
-    IMAGINARY_UNIT, INTEGER_RANGE, NAME, NUMBER_SYSTEMS, NUMERAL, PI, PROPERTY_OF,
-    REAL_POWER, ROOT, SQUARE_ROOT,
+    IMAGINARY_UNIT, INTEGER_RANGE, LOGICAL_NOT, NAME, NUMBER_SYSTEMS, NUMERAL, PI,
+    PROPERTY_OF, REAL_POWER, ROOT, SQUARE_ROOT,
 };
 use crate::outcome::Built;
 use crate::rules;
@@ -195,7 +195,8 @@ fn searched(
     let mut fewest: Option<(usize, Vec<Fit>)> = None;
     // A hypothesis no line fits that numerals may decide once its letters
     // are fixed, (a, b) ≠ (c, d) with A = (a, b) still to supply, waits for
-    // the hypotheses that fix them.
+    // the hypotheses that fix them. One of a kind numerals never decide, "f
+    // is one-to-one", ends the search as any other nothing fits.
     let mut waiting: Vec<usize> = Vec::new();
     for (at, p) in patterns.iter().enumerate() {
         if !settled(p, binding, variables, library) {
@@ -203,7 +204,9 @@ fn searched(
         }
         let these = fitting(p, used);
         if these.is_empty() {
-            if numerals_once_fixed(p, variables, binding) {
+            if numerals_once_fixed(p, variables, binding)
+                && may_need_no_line(p, variables, &library.library.targets)
+            {
                 waiting.push(at);
                 continue;
             }
@@ -673,11 +676,12 @@ fn self_evident(
 /// Whether numerals alone decide `fact` holds (`plain_arithmetic`), as
 /// `arithmetic` decides a claim with no letter in it: 0 < 1/3, 2 ≠ 0.
 pub fn numerals_hold(fact: &Node, targets: &Targets) -> bool {
-    plain_arithmetic(fact)
-        && matches!(
-            reals::decide_closed(&term_of_node(fact, targets)),
-            Built(Verdict::Holds(true))
-        )
+    if !plain_arithmetic(fact) {
+        return false;
+    }
+    let term = term_of_node(fact, targets);
+    reals::decides(&term, false)
+        && matches!(reals::decide_closed(&term), Built(Verdict::Holds(true)))
 }
 
 /// Where `fact` says two pairs of numerals differ, the coordinate they
@@ -713,6 +717,27 @@ fn numerals_once_fixed(
             && binding.get(&n.text()).is_none_or(plain_arithmetic)
     };
     !all_bound(pattern, variables, binding) && plain_but(pattern, &letter)
+}
+
+/// Whether `pattern` is of a kind that may need no line once its letters
+/// are fixed (`fits`): one numerals decide (`reals::decides`), an "or",
+/// which holds where a side does, or a letter still open that may stand for
+/// one of these, as Q of "not Q" may.
+fn may_need_no_line(
+    pattern: &Node,
+    variables: &BTreeSet<String>,
+    targets: &Targets,
+) -> bool {
+    let open = |n: &Node| n.is_name() && variables.contains(n.text().as_str());
+    let denied = match (pattern.notation(), pattern.children()) {
+        (LOGICAL_NOT, [inside]) => inside,
+        _ => pattern,
+    };
+    if open(denied) || pattern.notation() == DISJUNCTION {
+        return true;
+    }
+    let open_set = matches!(denied.children(), [_, set] if open(set));
+    reals::decides(&term_of_node(pattern, targets), open_set)
 }
 
 /// `plain_arithmetic`, taking each node `open` holds of as plain.

@@ -15,9 +15,10 @@ pub(super) struct Citation {
     /// The values it gives what it cites, as the proof parser cut them from
     /// the justification or a requires line's reason.
     pub(super) values: Values,
-    /// The line of the step whose justification it is; None for a requires
-    /// line's reason.
-    pub(super) step: Option<usize>,
+    /// The line it is known by in `Facts::bound`: the step's whose
+    /// justification it is, or that of the row or requires line whose
+    /// reason it is.
+    pub(super) at: usize,
 }
 
 pub(super) fn citations_of(
@@ -33,7 +34,7 @@ pub(super) fn citations_of(
         out.push(Citation {
             lines: at,
             values: step.just.values.clone(),
-            step: Some(step.line),
+            at: step.line,
         });
     }
     // A chain line's or a substitute row's reason of its own is read as a
@@ -66,7 +67,7 @@ pub(super) fn citations_of(
         out.push(Citation {
             lines: at,
             values: r.values().clone(),
-            step: None,
+            at: r.line,
         });
     }
     out
@@ -172,12 +173,10 @@ pub fn statements_renamed(
                 };
                 // The citer's letters are renamed too where it is cited
                 // itself: `n := p` is `b := b` with n and p both renamed b.
-                // A letter the citation leaves to the lines it cites, which
-                // no record of the match says (an obtain's), can be given
-                // under its new name only where it is the citer's own.
-                let bound = citation
-                    .step
-                    .and_then(|l| ctx.facts.bound.get(&(path.clone(), l)));
+                // A letter the citation leaves to the lines it cites, where
+                // no record of the match says what it is, can be given under
+                // its new name only where it is the citer's own.
+                let bound = ctx.facts.bound.get(&(path.clone(), citation.at));
                 let named: BTreeSet<&str> = citation.values.names().collect();
                 let written = letters_used(ctx, lines, &layout(thm, lines, end))
                     .unwrap_or_default();
@@ -249,9 +248,7 @@ pub fn statements_renamed(
                 // matcher does not fix meant the citer's letter of its name.
                 // Where that is the citer's letter of the new name, the
                 // names agree again and the citation still leaves it.
-                let bound = citation
-                    .step
-                    .and_then(|l| ctx.facts.bound.get(&(path.clone(), l)));
+                let bound = ctx.facts.bound.get(&(path.clone(), citation.at));
                 let left: Vec<String> = map
                     .iter()
                     .filter(|(old, _)| !named.contains(*old))

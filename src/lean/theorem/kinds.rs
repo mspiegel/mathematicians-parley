@@ -1,6 +1,6 @@
 //! Proof methods: kinds, exhibits, counts and non-negativity.
 
-use crate::lean::names::HELD;
+use crate::lean::names::{outside_label, HELD};
 use std::collections::BTreeMap;
 use std::iter::Peekable;
 
@@ -1109,7 +1109,7 @@ impl<'a> Proof<'a> {
                     name: lean.clone(),
                     ty: ty.lean_type(),
                     value,
-                    with: format!("h_{lean}"),
+                    with: outside_label(name),
                 },
                 self.thm.line,
                 Spot::Statement,
@@ -1133,7 +1133,7 @@ impl<'a> Proof<'a> {
                 name: lean.clone(),
                 ty: self.writer.num_type(ty),
                 value,
-                with: format!("h_{lean}"),
+                with: outside_label(name),
             },
             line,
             Spot::Statement,

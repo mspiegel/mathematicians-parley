@@ -2456,11 +2456,12 @@ pub fn obtained_there(source: &dyn Source) -> Result<Vec<ObtainedThere>, Outcome
     .map(|(_, _, said)| said)
 }
 
-/// What a step citing an item makes each of its letters
+/// What a citation of an item makes each of its letters
 /// (`citations::bound_there`).
 pub struct BoundThere {
     pub path: String,
-    /// The line of the citing step.
+    /// The line of the citing step, or of the row or requires line whose
+    /// reason cites the item.
     pub line: usize,
     /// Each letter of the cited theorem, and what it stands for there.
     pub letters: Vec<LetterStands>,
@@ -2481,11 +2482,12 @@ pub fn bound_there(source: &dyn Source) -> Result<Vec<BoundThere>, Outcome> {
         let mut out = Vec::new();
         for (thm, k) in c.theorems.iter().zip(c.known) {
             for step in &thm.steps {
-                if let Some(bound) = citations::bound_there(step, c.library, k) {
+                for bound in citations::bound_there(step, thm, c.library, k) {
                     out.push(BoundThere {
                         path: thm.path.clone(),
-                        line: step.line,
+                        line: bound.line,
                         letters: bound
+                            .binding
                             .iter()
                             .map(|(name, node)| LetterStands {
                                 letter: name.to_string(),

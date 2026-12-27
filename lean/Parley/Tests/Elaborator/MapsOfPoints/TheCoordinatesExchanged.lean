@@ -90,8 +90,6 @@ theorem the_coordinates_exchanged (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ
     -- 5.2. mun:pair-in-product, from 5.1
     have s5_2 : (a, b) ∈ X ×ˢ Y := ((Parley.Items.Stdlib.Sets.mun_pair_in_product (X := X) (Y := Y) (a := a) (b := b))).mpr ⟨s5_1b, s5_1a⟩
     -- 5.3. calculation
-    have r97_1 : a ∈ X := by exact s5_1b
-    have r97_2 : b ∈ Y := by exact s5_1a
     have s5_3 : w = s (a, b) := by
       calc w = (b, a) := s5_1c
         _ = s (a, b) := by simp (disch := omega) only [hD1]

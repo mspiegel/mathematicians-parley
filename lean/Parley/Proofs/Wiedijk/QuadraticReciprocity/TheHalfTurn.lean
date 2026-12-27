@@ -126,8 +126,7 @@ theorem the_half_turn (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (h : ℤ) 
     -- 6.9. algebra
     have s6_9 : 2 * (q * (h + 1 - x) - p * (k + 1 - y)) = q * (2 * h + 1) - p * (2 * k + 1) + q - p - 2 * (q * x - p * y) := by ring1
     -- 6.10. calculation
-    have r2323_1 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact hK4
-    have r2323_3 : g z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (s1 z hK4)
+    have r2323_2 : g z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (s1 z hK4)
     calc 2 * v (g z) = 2 * (q * (h + 1 - x) - p * (k + 1 - y)) := congrArg (fun t : ℤ => 2 * t) s6_7
       _ = q * (2 * h + 1) - p * (2 * k + 1) + q - p - 2 * (q * x - p * y) := s6_9
       _ = q * p - p * (2 * k + 1) + q - p - 2 * (q * x - p * y) := congrArg (fun t : ℤ => q * t - p * (2 * k + 1) + q - p - 2 * (q * x - p * y)) hH5.symm
@@ -146,10 +145,10 @@ theorem the_half_turn (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (h : ℤ) 
     -- 7.4. lem:turned-into-range, from 7.2
     have s7_4 : k + 1 - y ∈ Finset.Icc (1 : ℤ) k := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.TurnedIntoRange.turned_into_range (h := k) hH4 (x := y) s7_2b)
     -- 7.5. calculation
-    have r2351_1 : g z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (s1 z hK5)
-    have r2351_2 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact hK5
-    have r2351_3 : h + 1 - x ∈ Finset.Icc (1 : ℤ) h := by exact s7_3
-    have r2351_4 : k + 1 - y ∈ Finset.Icc (1 : ℤ) k := by exact s7_4
+    have r2350_1 : g z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (s1 z hK5)
+    have r2350_2 : z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact hK5
+    have r2350_3 : h + 1 - x ∈ Finset.Icc (1 : ℤ) h := by exact s7_3
+    have r2350_4 : k + 1 - y ∈ Finset.Icc (1 : ℤ) k := by exact s7_4
     calc g (g z) = g (h + 1 - x, k + 1 - y) := congrArg (fun t : ℤ × ℤ => g t) s7_2d
       _ = (h + 1 - (h + 1 - x), k + 1 - (k + 1 - y)) := by simp (disch := omega) only [hD6]
       _ = (x, y) := Prod.ext (show h + 1 - (h + 1 - x) = x by ring1) (show k + 1 - (k + 1 - y) = y by ring1)

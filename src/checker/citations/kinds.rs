@@ -359,6 +359,9 @@ pub(super) struct AskedType {
     /// What the match of the citation makes the function where it is a
     /// rule, a sum's summand `k ↦ 1/T(k)` for the item's t.
     pub(super) rule: Option<Node>,
+    /// Whether the item speaks of the function itself (`speaks_of`), so that
+    /// one on another domain does not serve.
+    pub(super) itself: bool,
 }
 
 impl AskedType {
@@ -485,15 +488,22 @@ pub(super) fn family_asks(step: &Step, known: &Known, library: &Library) -> Fami
         }
     }
     let in_scope = typed_in_scope(known, step);
+    let item = just.item(&just.cited_item().expect("a cited item"));
     let types = library
-        .function_types(&just.item(&just.cited_item().expect("a cited item")))
+        .function_types(&item)
         .iter()
         .map(|t| {
             let asked = substitute_apart(t, &fixed, &library.ctx);
-            let rule = rules
-                .get(t.children()[0].text().as_str())
-                .cloned()
-                .or_else(|| on_a_part(&asked, &in_scope, known));
+            let itself = speaks_of(&item, &t.children()[0].text(), library);
+            let rule =
+                rules
+                    .get(t.children()[0].text().as_str())
+                    .cloned()
+                    .or_else(|| {
+                        (!itself)
+                            .then(|| on_a_part(&asked, &in_scope, known))
+                            .flatten()
+                    });
             AskedType {
                 asked,
                 open: t.children()[1..]
@@ -503,6 +513,7 @@ pub(super) fn family_asks(step: &Step, known: &Known, library: &Library) -> Fami
                     .collect(),
                 filled: fixed.contains_key(&t.children()[0].text()),
                 rule,
+                itself,
             }
         })
         .collect::<Vec<AskedType>>();
@@ -562,75 +573,5 @@ impl FamilyAsks {
             targets: known.targets,
             ctx: &self.ctx,
         }
-    }
-}
-
-/// What the functions a proof defines ask of what the step's claim applies
-/// them to: `define M(X) := …, for X ∈ 𝒫A` and a claim holding M(X) ask
-/// `X ∈ 𝒫A`, since M(X) is M's rule only there. The checker reads the name
-/// as its rule without asking, and the kernel does not (`SYNTAX.md`: a
-/// define may name a function). A line the step cites that applies one is
-/// read as its rule too where the step cites the define, as `S ∈ G(m − 1,
-/// n)` is unfolded by citing G's define, and asks the same of what it is
-/// applied to.
-pub(in crate::checker) fn domains_asked(
-    thm: &Theorem,
-    step: &Step,
-    scopes: &[FileScope],
-    known: &Known,
-) -> DomainsAsked {
-    let functions = defined_functions(&proof::in_scope(thm, scopes));
-    let Some(claim) = known.whole_as_written(&step.claim) else {
-        return DomainsAsked::default(); // `check_formulas` says it does not read
-    };
-    let is_cited =
-        |d: &Defined| d.label.as_ref().is_some_and(|l| step.just.refs.contains(l));
-    let cited: Vec<Defined> =
-        functions.iter().filter(|d| is_cited(d)).cloned().collect();
-    let written: Vec<Defined> = functions
-        .iter()
-        .map(|d| {
-            if is_cited(d) {
-                d.clone()
-            } else {
-                written_not_unfolded(d)
-            }
-        })
-        .collect();
-    let asked: Vec<Applied> = applied(&written, &claim, false, known)
-        .into_iter()
-        .chain(applied_in_cited(step, &cited, known, known.ctx))
-        .chain(read_over_cited_theorem(thm, step, scopes, known))
-        .collect();
-    // One at a letter the claim binds is said of every value of the letter
-    // too: K + j ∈ ℕ as `for all j ∈ ℕ₀, K + j ∈ ℕ`.
-    let mut out = FxIndexSet::default();
-    for a in &asked {
-        let mut said = a.says.clone();
-        out.insert(standard(&said, known.ctx).by_shape());
-        for b in binder_letters(&claim, &a.arg, known) {
-            let letter = Node::name(Sort::of("number"), &b.letter);
-            let every = vec![letter, b.set, said];
-            let Some(whole) = page::made_as(known.env.g, "for all _ ∈ _, _", every)
-            else {
-                break;
-            };
-            said = whole;
-            out.insert(standard(&said, known.ctx).by_shape());
-        }
-    }
-    DomainsAsked(out)
-}
-
-/// The memberships a step asks of the arguments of the defined functions
-/// it applies (`domains_asked`), each in its standard form, so that a line
-/// writing `C ⊆ A` says the C ∈ 𝒫A that M(C) asks.
-#[derive(Default)]
-pub(in crate::checker) struct DomainsAsked(FxIndexSet<ByShape>);
-
-impl DomainsAsked {
-    /// Whether `fact` is one of the memberships asked, in either form.
-    pub(in crate::checker) fn holds(&self, fact: &Node, known: &Known) -> bool {
-        self.0.contains(&standard(fact, known.ctx).by_shape())
     }
 }

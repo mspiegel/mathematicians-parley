@@ -143,11 +143,11 @@ lemma reciprocity_from_primes (N : ℤ) (hH1 : 0 < N) (k : ℤ) (hH2 : 0 ≤ k) 
   -- 6. instantiate K := M in line 5
   have s6 : ∀ m : ℤ, m ∈ Finset.Icc 1 M → (∀ j : ℤ, 0 ≤ j → m = 2 * j + 1 → m ∣ M → jacobiSym m N.toNat * jacobiSym N m.toNat = (-1) ^ (j * k).toNat) := by intro m h_m; exact (s5 M hH3 m h_m)
   -- 7. def:range-between k := M, a := 1, b := M
-  have r3224_1 : 1 ≤ M := by linarith only [hH3]
-  have r3224_2 : M ≤ M := by linarith
-  have s7 : M ∈ Finset.Icc (1 : ℤ) M := ((Parley.Items.Stdlib.Sums.def_range_between (k := M) (a := (1 : ℤ)) (b := M))).mpr ⟨r3224_1, r3224_2⟩
+  have r3223_1 : 1 ≤ M := by linarith only [hH3]
+  have r3223_2 : M ≤ M := by linarith
+  have s7 : M ∈ Finset.Icc (1 : ℤ) M := ((Parley.Items.Stdlib.Sums.def_range_between (k := M) (a := (1 : ℤ)) (b := M))).mpr ⟨r3223_1, r3223_2⟩
   -- 8. instantiate m := M, j := h in line 6, from H7, 7
-  have r3229_1 : M ∣ M := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_self (n := M))
-  exact (s6 M s7 h hH6 hH7 r3229_1)
+  have r3228_1 : M ∣ M := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_self (n := M))
+  exact (s6 M s7 h hH6 hH7 r3228_1)
 
 end Parley.Proofs.Wiedijk.QuadraticReciprocity.ReciprocityFromPrimes

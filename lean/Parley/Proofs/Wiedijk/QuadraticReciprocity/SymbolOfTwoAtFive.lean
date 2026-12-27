@@ -76,13 +76,13 @@ theorem symbol_of_two_at_five (n : ℤ) (hH1 : 0 < n) (j : ℤ) (hH2 : 0 ≤ j) 
       _ = 2 * (2 * h) + 1 := by ring1
       _ = 2 * k + 1 := congrArg (fun t : ℤ => 2 * t + 1) hD2.symm
   -- 4. lem:congruent-by-multiple a := n, b := −1, n := m, t := 2
-  have r3478_1 : n - -1 = m * 2 := by linear_combination (-1) * s2
-  have s4 : n ≡ (-1 : ℤ) [ZMOD m] := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.CongruentByMultiple.congruent_by_multiple (a := n) (b := (-1 : ℤ)) (n := m) hD3_pos (t := (2 : ℤ)) r3478_1)
+  have r3477_1 : n - -1 = m * 2 := by linear_combination (-1) * s2
+  have s4 : n ≡ (-1 : ℤ) [ZMOD m] := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.CongruentByMultiple.congruent_by_multiple (a := n) (b := (-1 : ℤ)) (n := m) hD3_pos (t := (2 : ℤ)) r3477_1)
   -- 5. lem:congruent-by-multiple a := 2·m, b := 1, t := 1
-  have r3482_1 : 2 * m - 1 = n * 1 := by
+  have r3481_1 : 2 * m - 1 = n * 1 := by
     refine (show 2 * m - 1 = n * 1 ↔ 2 * m - 1 = n by simp only [mul_one]).mpr ?_
     linear_combination s2
-  have s5 : 2 * m ≡ (1 : ℤ) [ZMOD n] := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.CongruentByMultiple.congruent_by_multiple (a := 2 * m) (b := (1 : ℤ)) (n := n) hH1 (t := (1 : ℤ)) r3482_1)
+  have s5 : 2 * m ≡ (1 : ℤ) [ZMOD n] := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.CongruentByMultiple.congruent_by_multiple (a := 2 * m) (b := (1 : ℤ)) (n := n) hH1 (t := (1 : ℤ)) r3481_1)
   -- 6. calculation
   have s6 : (Int.gcd m n : ℤ) = 1 := by
     calc (Int.gcd m n : ℤ) = (Int.gcd n m : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_gcd_commutes (a := m) (b := n))

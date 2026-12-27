@@ -730,6 +730,8 @@ struct Work<'a> {
     /// Of a change to single lines, the requires lines it rewrote in each
     /// theorem it reaches (`rewritten_requires`); None for any other.
     rewritten: Option<BTreeMap<String, BTreeSet<String>>>,
+    /// Whether the change turns equations round (`Change::turns_facing`).
+    turns_facing: bool,
 }
 
 /// What a changed corpus came to.
@@ -817,6 +819,7 @@ fn outcome(base: &Base<'_>, work: &Work<'_>) -> Outcome {
         let rewrite = record::RequiresRewrite {
             omitted: &omitted,
             flipped: &|_| false,
+            either_way: work.turns_facing,
         };
         let now = record::printed_but(&front.checked, name, &rewrite);
         (name.clone(), now)
@@ -848,7 +851,6 @@ fn built_over<'a>(clean: &'a Memory, made: &BTreeMap<String, String>) -> Overlay
 /// an equation turned round, so its own citation is left out.
 fn records_changed(
     before: &CheckedCorpus,
-    change: &Change,
     work: &Work<'_>,
     now: &BTreeMap<String, String>,
 ) -> Vec<String> {
@@ -857,10 +859,11 @@ fn records_changed(
         let omitted = |at: &str| rewritten.contains(at);
         // What the rewrite turns round, the record before it must read the
         // other way round to be what the record after it reads.
-        let flipped = |at: &str| change.turns_facing() && rewritten.contains(at);
+        let flipped = |at: &str| work.turns_facing && rewritten.contains(at);
         let rewrite = record::RequiresRewrite {
             omitted: &omitted,
             flipped: &flipped,
+            either_way: work.turns_facing,
         };
         let was = record::printed_but(before, name, &rewrite);
         if was != now[name] {
@@ -913,8 +916,8 @@ fn lean_breaks(
 /// A changed corpus is checked once, and only for the theorems the change
 /// reaches (`Reached`): the rest is what the committed corpus's own check
 /// and builds answer for. INVARIANCE_ONLY keeps the changes whose name holds
-/// it, to work on one change; the known breaks are then those of the changes
-/// kept.
+/// it, or one of the names it lists between bars, to work on those changes;
+/// the known breaks are then those of the changes kept.
 #[test]
 fn a_proof_means_what_it_says_however_it_spells_it() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -942,7 +945,10 @@ fn a_proof_means_what_it_says_however_it_spells_it() {
     let only = env::var("INVARIANCE_ONLY").ok();
     let changes: Vec<Change> = changes()
         .into_iter()
-        .filter(|c| only.as_ref().is_none_or(|o| c.name.contains(o.as_str())))
+        .filter(|c| {
+            only.as_ref()
+                .is_none_or(|o| o.split('|').any(|one| c.name.contains(one)))
+        })
         .collect();
     // From here a slot holds one changed corpus, on one thread.
     env::set_var("PARLEY_THREADS", "1");
@@ -968,6 +974,7 @@ fn a_proof_means_what_it_says_however_it_spells_it() {
                 done,
                 reached,
                 rewritten,
+                turns_facing: change.turns_facing(),
             }
         },
     );
@@ -1007,7 +1014,7 @@ fn a_proof_means_what_it_says_however_it_spells_it() {
         }
         assert!(w.done.lines > 0, "{} changes no line", change.name);
         compared += out.records.len();
-        let records = records_changed(&before, change, w, &out.records);
+        let records = records_changed(&before, w, &out.records);
         let breaks = out.breaks.iter().chain(&records);
         found.extend(breaks.map(|b| format!("{} | {b}", change.name)));
     }

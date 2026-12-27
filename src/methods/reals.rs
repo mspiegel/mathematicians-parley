@@ -791,6 +791,27 @@ pub fn is_order(claim: &Term) -> bool {
         && matches!(claim.children()[2].label(), Some("clt" | "cle"))
 }
 
+/// Whether `claim` is of a kind `decide_closed` decides once its terms are
+/// closed: an equation, a disequality, an order, or a membership of a number
+/// system, or the denial of one. Two pairs are compared by the first two.
+/// `open_set` says that the set of a membership is a letter that may yet
+/// stand for a number system.
+///
+/// `citing::numerals_hold` takes no fact of another kind, so a relation
+/// `decide_closed` comes to decide is added here too.
+pub fn decides(claim: &Term, open_set: bool) -> bool {
+    let claim = match (claim.label(), claim.children()) {
+        (Some("wn"), [inside]) => inside,
+        _ => claim,
+    };
+    match (claim.label(), claim.children()) {
+        (Some("wceq" | "wne"), [_, _]) => true,
+        (Some("wbr"), [_, _, by]) => matches!(by.label(), Some("clt" | "cle")),
+        (Some("wcel"), [_, set]) => open_set || field::named_system(set).is_some(),
+        _ => false,
+    }
+}
+
 /// Whether a relation between closed terms holds, as `surds::decide_closed`
 /// says of an equation, a disequality or a membership holding no π, e or
 /// logarithm. An equation or a disequality holding one is decided where

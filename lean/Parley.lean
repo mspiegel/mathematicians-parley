@@ -1353,6 +1353,8 @@ public import Parley.Tests.Elaborator.ADefineWrittenOut.AChainOfNineDefinesCited
 public import Parley.Tests.Elaborator.ADefineWrittenOut.ADefineOfALetterBoundAgain
 public import Parley.Tests.Elaborator.ADefineWrittenOut.ADefineOfALetterBoundAgainCited
 public import Parley.Tests.Elaborator.ADefinitionFoldedWithoutItsPair.ADefinitionFoldedWithoutItsPair
+public import Parley.Tests.Elaborator.ADefinitionMetTurnedRound.ADefinitionClaimedTurnedRound
+public import Parley.Tests.Elaborator.ADefinitionMetTurnedRound.ADefinitionUnfoldedFromALineTurnedRound
 public import Parley.Tests.Elaborator.ADerivativeInASumAndInAHypothesis.ASumOfOneTermWithAnNthDerivative
 public import Parley.Tests.Elaborator.ADerivativeInASumAndInAHypothesis.AHypothesisOfEveryFunctionAtADerivative
 public import Parley.Tests.Elaborator.ADerivativeInASumAndInAHypothesis.AHypothesisOfTheNthDerivativesOfEveryFunction
@@ -1378,6 +1380,8 @@ public import Parley.Tests.Elaborator.AFactRestatedInItsOtherForm.APointRestated
 public import Parley.Tests.Elaborator.AFamilyOfPartsByADefine.AFamilyOfPartsIsFinite
 public import Parley.Tests.Elaborator.AFamilyOfPartsByADefine.AFamilyAtZero
 public import Parley.Tests.Elaborator.AFamilyOfPartsByADefine.AnInstanceWhoseConditionIsItself
+public import Parley.Tests.Elaborator.AFilesDefineSubstituted.AFilesDefinePutIn
+public import Parley.Tests.Elaborator.AFilesDefineSubstituted.AFilesDefineAfterATheorems
 public import Parley.Tests.Elaborator.AForAllLineReadInABlock.AForAllLineCitedInABlock
 public import Parley.Tests.Elaborator.AForAllLineReadInABlock.AForAllLineInACalculationLink
 public import Parley.Tests.Elaborator.AForAllLineReadInABlock.AForAllLineJoinedInABlock
@@ -1936,6 +1940,9 @@ public import Parley.Tests.Elaborator.IdentityElements.CitedForADrop.Control
 public import Parley.Tests.Elaborator.IdentityElements.CitedForADrop.Exhibited
 public import Parley.Tests.Elaborator.IdentityElements.DomainByALine.Dropped
 public import Parley.Tests.Elaborator.IdentityElements.DomainByALine.Control
+public import Parley.Tests.Elaborator.IdentityElements.EquationEitherWayRound.CongruentByMultiple
+public import Parley.Tests.Elaborator.IdentityElements.EquationEitherWayRound.Straight
+public import Parley.Tests.Elaborator.IdentityElements.EquationEitherWayRound.Turned
 public import Parley.Tests.Elaborator.IdentityElements.InequalityOfAPower.Dropped
 public import Parley.Tests.Elaborator.IdentityElements.InequalityOfAPower.Control
 public import Parley.Tests.Elaborator.IdentityElements.InequalityOfAValue.Dropped

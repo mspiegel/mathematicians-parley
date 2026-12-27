@@ -66,8 +66,9 @@ pub struct Facts {
     /// What the item each obtain cites says there is, as the checker reads
     /// it at the step, by the step's file and line.
     obtained: BTreeMap<(String, usize), Route<Vec<String>>>,
-    /// What each step citing an item makes its letters, as the checker
-    /// reads it at the step, by the step's file and line.
+    /// What each citation of an item makes its letters, as the checker
+    /// reads it there, by its file and the line of the step, row or requires
+    /// line citing it.
     bound: BTreeMap<(String, usize), BTreeMap<String, String>>,
     /// Each step whose claim is a membership the page says once at a step
     /// citing it, by the file, the step's line and the citing step's line.

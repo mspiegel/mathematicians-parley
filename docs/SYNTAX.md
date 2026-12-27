@@ -790,6 +790,19 @@ line: a `let` types only a name. A define of one argument by its rule,
 `let h(x) = 2·x + 0, for x ∈ [a, b]`, compared with a map, is read as the
 map `x ∈ [a, b] ↦ 2·x + 0`.
 
+**A cited function is on the set the item asks.** An item stating
+`let f : D → ℝ` is cited for a function on D. One on a larger set, f : ℝ → ℝ
+where the item is cited at `D := [0, 1]`, serves only where the item speaks
+of nothing but the function's values at points of D, as a sum
+`Σ(k ∈ D) f(k)` does. An item saying something of the function itself, that
+it is continuous or has a limit, a derivative or an integral, may turn on
+the domain: f(x) = x has derivative 1 at 0 as a function on ℝ, and none as a
+function on [0, 1]. Such an item is cited for a define of the function on
+the smaller set, `let g(x) = f(x), for x ∈ [0, 1]`. A function on a smaller
+set than the one asked never serves. Its values are in the set the item asks,
+or in one inside it: a line saying `g : D → ℤ` gives `g : D → ℝ`, and one
+saying `g : D → ℂ` does not.
+
 **A list is in order.** Labels come first, sorted by their letters and
 then their number, and then lines, sorted by step number:
 `from A1, C2, D1, H1, H2, H10, K1, S, 2, 3.1, 3.2, 10`. A label with no

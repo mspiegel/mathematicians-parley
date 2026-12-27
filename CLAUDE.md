@@ -108,6 +108,35 @@ meaning what it meant, and every proof checking and building as before.
   corpus hits is reported as one, with the rule that governs it, not as a
   fault to fix.
 
+## Defects
+
+**A defect is never worked around.** Parley is the front end a reader trusts
+for what a proof says. "Good enough" is not a standard here, and every defect
+is worth fixing, however small it looks.
+
+- When a check, a test or a build fails, find the cause before changing
+  anything. Do not reword a proof, drop a citation, loosen a test, raise a
+  limit or add an exception so that the report goes away.
+- Read the git history of the code before saying what is wrong with it or
+  proposing a fix, and do not wait for the user to remember it. `git log -S`
+  finds the commit that brought in a rule, an exception or a message, and
+  `git log --format=%B` says why. Then read what changed after it: the reason
+  may be gone. Say which commits you relied on. The history says what was
+  meant, and a test says whether it holds.
+- A valid proof that shows a defect stays as it is written. It is the
+  evidence, and it passes unchanged once the defect is fixed.
+- Before calling a test wrong, show that it is, with an example. A change to
+  what a test accepts is the user's to approve before it is made.
+- The checker refuses nonsense itself. A statement with no meaning, or a
+  citation that does no work, is the checker's to report. That Metamath or
+  Lean would refuse it later is no excuse for the checker passing it.
+- Report a defect when it is found: what happens, what should happen, what is
+  not known. Do not play it down because no false proof was accepted.
+- Then stop, where the defect is in committed code, tests or proofs. The user
+  chooses the fix. Approval to fix what a run finds is not approval to choose
+  between fixes, or to change a test.
+- A fix comes with a test that fails without it.
+
 ## The design documents
 
 Read the one that governs a change before making it.

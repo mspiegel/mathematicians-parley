@@ -90,8 +90,8 @@ theorem sum_of_roots (m : ℤ) (hH1 : 0 < m) (a : ℤ → ℝ) (r : ℤ → ℝ)
       -- 3.1. restate C1
       have s3_1 : ∀ k : ℤ, k ∈ Finset.Icc 1 1 → (∑ j ∈ Finset.Icc (0 : ℤ) (1 : ℤ), (b j * s k ^ (1 - j) : ℝ)) = 0 := by exact hC1.2
       -- 3.2. instantiate k := 1 in line 3.1
-      have r1688_1 : (1 : ℤ) ∈ Finset.Icc (1 : ℤ) (1 : ℤ) := by exact (Parley.Items.Stdlib.Sums.mun_range_end (n := (1 : ℤ)) (by norm_num))
-      have s3_2 : (∑ j ∈ Finset.Icc (0 : ℤ) (1 : ℤ), (b j * s 1 ^ (1 - j) : ℝ)) = 0 := by exact (s3_1 (1 : ℤ) r1688_1)
+      have r1686_1 : (1 : ℤ) ∈ Finset.Icc (1 : ℤ) (1 : ℤ) := by exact (Parley.Items.Stdlib.Sums.mun_range_end (n := (1 : ℤ)) (by norm_num))
+      have s3_2 : (∑ j ∈ Finset.Icc (0 : ℤ) (1 : ℤ), (b j * s 1 ^ (1 - j) : ℝ)) = 0 := by exact (s3_1 (1 : ℤ) r1686_1)
       -- 3.3. instantiate b := b, x := s(1) in line 2, from K5
       have s3_3 : (∑ j ∈ Finset.Icc (0 : ℤ) (1 : ℤ), (b j * s 1 ^ (1 - j) : ℝ)) = b 0 * s 1 + b 1 := by exact (s2 b (Set.mapsTo_univ _ _) (s 1))
       -- 3.4. transitivity, from 3.3, 3.2
@@ -184,9 +184,9 @@ theorem sum_of_roots (m : ℤ) (hH1 : 0 < m) (a : ℤ → ℝ) (r : ℤ → ℝ)
         calc c 1 = (∑ l ∈ Finset.Icc (0 : ℤ) (1 : ℤ), (b l * u ^ (1 - l) : ℝ)) := by simp (disch := omega) only [hD2]
           _ = b 0 * u + b 1 := s3_18
       -- 3.21. calculation
-      have r1835_1 : M ≥ 1 := by exact lt_of_lt_of_le zero_lt_one hK7
+      have r1833_1 : M ≥ 1 := by exact lt_of_lt_of_le zero_lt_one hK7
       have s3_21 : (∑ k ∈ Finset.Icc (1 : ℤ) (M + 1), (s k : ℝ)) = (∑ k ∈ Finset.Icc (1 : ℤ) M, (s k : ℝ)) + u := by
-        calc (∑ k ∈ Finset.Icc (1 : ℤ) (M + 1), (s k : ℝ)) = (∑ k ∈ Finset.Icc (1 : ℤ) M, (s k : ℝ)) + s (M + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := s) (a := (1 : ℤ)) (n := M) r1835_1)
+        calc (∑ k ∈ Finset.Icc (1 : ℤ) (M + 1), (s k : ℝ)) = (∑ k ∈ Finset.Icc (1 : ℤ) M, (s k : ℝ)) + s (M + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := s) (a := (1 : ℤ)) (n := M) r1833_1)
           _ = (∑ k ∈ Finset.Icc (1 : ℤ) M, (s k : ℝ)) + u := by simp (disch := omega) only [hD1]
       -- 3.22. calculation
       calc b 0 * (∑ k ∈ Finset.Icc (1 : ℤ) (M + 1), (s k : ℝ)) = b 0 * ((∑ k ∈ Finset.Icc (1 : ℤ) M, (s k : ℝ)) + u) := congrArg (fun t : ℝ => b 0 * t) s3_21

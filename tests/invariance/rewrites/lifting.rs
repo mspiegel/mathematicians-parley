@@ -1277,7 +1277,8 @@ pub(super) fn lemma_of(
     }
     // An `assume` is needed where the block cites it, where it is what
     // gives a name the lemma writes its sort, as `assume H is a subgroup of
-    // G` gives H, which no `let` writes, and where it may say the points of
+    // G` gives H, which no `let` writes and which is no function of the
+    // library's written by name, as gcd is, and where it may say the points of
     // an angle the block writes differ: an angle is written only where they
     // are said to, by any line in scope (`SYNTAX.md`, Formulas), as
     // `assume A, C, B form a triangle` says it for ∠ACB. And an `assume`
@@ -1336,9 +1337,11 @@ pub(super) fn lemma_of(
                 Intro::Let => introduced[i].iter().any(|l| used.contains(l)),
                 _ => {
                     h.label.as_ref().is_some_and(|l| outside.contains(l))
-                        || writes
-                            .iter()
-                            .any(|l| used.contains(l) && !by_let.contains(l))
+                        || writes.iter().any(|l| {
+                            used.contains(l)
+                                && !by_let.contains(l)
+                                && !ctx.g.functions.contains_key(l)
+                        })
                         || (!writes.is_empty()
                             && angles.iter().any(|points| writes.is_subset(points)))
                         || exists_of[i]
