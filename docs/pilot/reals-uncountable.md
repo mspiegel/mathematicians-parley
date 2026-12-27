@@ -1,6 +1,6 @@
 # Pilot: ℝ is uncountable
 
-Theorem 27 of `SELECTION.md`, Wiedijk #22:
+Wiedijk #22:
 
   there is no bijection from ℕ to ℝ.
 

@@ -47,7 +47,7 @@ theorem remainder_of_product (A : ℝ) (B : ℤ) (M : ℝ) (hH4 : M > 0) :
   -- 4. calculation
   calc LeanBridges.Divisibility.mod (LeanBridges.Divisibility.mod A M * (B : ℝ)) M = LeanBridges.Divisibility.mod (A * (B : ℝ) + M * -((q : ℝ) * (B : ℝ))) M := congrArg (fun t : ℝ => LeanBridges.Divisibility.mod t M) s3
     _ = LeanBridges.Divisibility.mod (A * (B : ℝ)) M := by
-        have hI : LeanBridges.Divisibility.mod (A * (B : ℝ) + M * -((q : ℝ) * (B : ℝ))) M = LeanBridges.Divisibility.mod (A * (B : ℝ)) M := by (have h := ((Parley.Proofs.Setmm.RemainderFacts.RemainderShifts.remainder_shifts (X := A * (B : ℝ)) (M := M) hH4 (K := -(q * B)))); push_cast at h ⊢; exact h)
+        have hI : LeanBridges.Divisibility.mod (A * (B : ℝ) + M * -((q : ℝ) * (B : ℝ))) M = LeanBridges.Divisibility.mod (A * (B : ℝ)) M := by (have hyp := ((Parley.Proofs.Setmm.RemainderFacts.RemainderShifts.remainder_shifts (X := A * (B : ℝ)) (M := M) hH4 (K := -(q * B)))); push_cast at hyp ⊢; exact hyp)
         exact hI
 
 end Parley.Proofs.Setmm.RemainderRules.RemainderOfProduct

@@ -38,7 +38,7 @@ namespace Parley.Tests.Elaborator.APairingGivenByItsRule.APairingGivenByItsRule
 theorem a_pairing_given_by_its_rule (n : ℤ) (hH1 : 0 < n) (r : ℤ → ℤ) (hD1 : ∀ k : ℤ, k ∈ Finset.Icc (0 : ℤ) (n - 1) → r k = n - k) (hH2 : Set.MapsTo r (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) (Set.Icc (1 : ℤ) n : Set ℤ) ∧ Set.InjOn r (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) ∧ Set.SurjOn r (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) (Set.Icc (1 : ℤ) n : Set ℤ)) (hH3 : (Set.Icc (0 : ℤ) (n - 1) : Set ℤ).Finite) :
     (∏ z ∈ Finset.Icc (1 : ℤ) n, (z : ℤ)) = (∏ k ∈ Finset.Icc (0 : ℤ) (n - 1), (n - k : ℤ)) := by
   -- 1. mun:product-reindex t := (z ∈ {1, …, n} ↦ z), g := r, from D1, H2, H3
-  have e1 : ∀ k ∈ Finset.Icc (0 : ℤ) (n - 1), r k = n - k := fun k h => hD1 k (by simp only [Finset.mem_Icc] at h ⊢; omega)
-  (have h := (Parley.Items.Stdlib.Sums.mun_product_reindex (t := (fun z : ℤ => z)) (Y := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (Z := (Set.Icc (1 : ℤ) n : Set ℤ)) (g := r) hH3 hH2); simp only [LeanBridges.Sums.finprod_Icc, LeanBridges.Sums.finsum_Icc] at h; simp +contextual only [e1] at h; exact_mod_cast h)
+  have e1 : ∀ k ∈ Finset.Icc (0 : ℤ) (n - 1), r k = n - k := fun k hyp => hD1 k (by simp only [Finset.mem_Icc] at hyp ⊢; omega)
+  (have hyp := (Parley.Items.Stdlib.Sums.mun_product_reindex (t := (fun z : ℤ => z)) (Y := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (Z := (Set.Icc (1 : ℤ) n : Set ℤ)) (g := r) hH3 hH2); simp only [LeanBridges.Sums.finprod_Icc, LeanBridges.Sums.finsum_Icc] at hyp; simp +contextual only [e1] at hyp; exact_mod_cast hyp)
 
 end Parley.Tests.Elaborator.APairingGivenByItsRule.APairingGivenByItsRule

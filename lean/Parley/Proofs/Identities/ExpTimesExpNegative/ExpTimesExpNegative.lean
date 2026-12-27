@@ -34,7 +34,7 @@ theorem exp_times_exp_negative (x : ℝ) :
   calc Real.exp x * Real.exp (-x) = Real.exp (x + -x) := by
         have hI : Real.exp (x + -x) = Real.exp x * Real.exp (-x) := by exact_mod_cast ((Parley.Items.Stdlib.Logarithms.mun_exp_sum (a := (x : ℂ)) (b := -(x : ℂ))))
         exact hI.symm
-    _ = Real.exp (0 : ℝ) := by (have h := congrArg (fun t : ℝ => Real.exp t) s1; push_cast at h ⊢; exact_mod_cast h)
+    _ = Real.exp (0 : ℝ) := by (have hyp := congrArg (fun t : ℝ => Real.exp t) s1; push_cast at hyp ⊢; exact_mod_cast hyp)
     _ = 1 := by
         have hv1 : Real.exp (0 : ℝ) = 1 := by rw [Real.exp_zero]
         linear_combination hv1

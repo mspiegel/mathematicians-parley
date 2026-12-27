@@ -1,6 +1,6 @@
 # Pilot: Euler's theorem
 
-Theorem 23 of `SELECTION.md`, Wiedijk #10:
+Wiedijk #10:
 
   if gcd(a, n) = 1 then a^φ(n) ≡ 1 (mod n).
 

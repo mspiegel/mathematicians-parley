@@ -1,6 +1,6 @@
 # Pilot: the reciprocals of the primes
 
-Theorem 53 of `SELECTION.md`, Wiedijk #81:
+Wiedijk #81:
 
   the sum of 1/p over the primes p up to n passes every bound as n grows,
   and so has no limit.

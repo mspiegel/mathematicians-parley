@@ -71,7 +71,7 @@ theorem a_over_n_tends_to_zero (A : ℝ) :
       have s4_3_1 : 1 / (n : ℚ) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast r47_1) (y := (n : ℚ)) (by exact_mod_cast r47_2))).mp (by exact_mod_cast ge_iff_le.mp hA2)
       -- 4.3.2. transitivity, from 4.3.1, 4.2
       have r52_1 : 2 * (abs A + 1) ≠ 0 := ne_of_gt (by linarith only [s3])
-      have s4_3_2 : 1 / (n : ℝ) < ε / (2 * (abs A + 1)) := by exact lt_of_le_of_lt (show 1 / (n : ℝ) ≤ 1 / (N : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s4_3_1; simp only [Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at h; exact h) s4_2b
+      have s4_3_2 : 1 / (n : ℝ) < ε / (2 * (abs A + 1)) := by exact lt_of_le_of_lt (show 1 / (n : ℝ) ≤ 1 / (N : ℝ) by have hyp := (Rat.cast_le (K := ℝ)).mpr s4_3_1; simp only [Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at hyp; exact hyp) s4_2b
       -- 4.3.3. mun:reciprocal-positive x := n
       have r56_1 : n > 0 := by linarith only [hK2]
       have s4_3_3 : 1 / (n : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (n : ℚ)) (by exact_mod_cast r56_1))
@@ -82,7 +82,7 @@ theorem a_over_n_tends_to_zero (A : ℝ) :
       have s4_3_5 : abs (1 / (n : ℝ)) < ε / (2 * (abs A + 1)) := by
         have c1 : 1 / (n : ℚ) = abs (1 / (n : ℚ)) := by exact ((Parley.Items.Stdlib.Numbers.def_abs_1 (x := 1 / (n : ℚ))) s4_3_4).symm
         have row1 : abs (1 / (n : ℝ)) < ε / (2 * (abs A + 1)) := by
-          have e_w : 1 / (n : ℝ) = abs (1 / (n : ℝ)) := by have h := congrArg (fun x : ℚ => (x : ℝ)) c1; push_cast at h; linear_combination h
+          have e_w : 1 / (n : ℝ) = abs (1 / (n : ℝ)) := by have hyp := congrArg (fun x : ℚ => (x : ℝ)) c1; push_cast at hyp; linear_combination hyp
           exact Eq.subst (motive := (fun t : ℝ => t < ε / (2 * (abs A + 1)))) e_w s4_3_2
         exact row1
       -- 4.3.6. lem:scaled-small C := A, u := 1/n, from A1, 4.3.5

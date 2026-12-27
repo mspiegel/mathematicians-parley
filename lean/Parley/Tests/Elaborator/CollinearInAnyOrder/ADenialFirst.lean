@@ -41,6 +41,6 @@ theorem a_denial_first (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (hH5 : LeanBridge
   have s1_1 : ¬ Collinear ℝ {A, B, C} := by exact (((Parley.Items.Stdlib.Geometry.def_triangle (P := A) (Q := B) (R := C))).mp hH5).2
   -- 1.2. substitute M = A (S) into H6
   have s1_2 : Collinear ℝ {C, A, B} := Eq.subst (motive := (fun t : ℂ => Collinear ℝ {C, t, B})) hS.symm hH6
-  exact s1_1 (by (have h := s1_2; rw [LeanBridges.Geometry.collinear_rot_231 C A B] at h; exact h) : Collinear ℝ {A, B, C})
+  exact s1_1 (by (have hyp := s1_2; rw [LeanBridges.Geometry.collinear_rot_231 C A B] at hyp; exact hyp) : Collinear ℝ {A, B, C})
 
 end Parley.Tests.Elaborator.CollinearInAnyOrder.ADenialFirst

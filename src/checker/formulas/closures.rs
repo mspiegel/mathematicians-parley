@@ -126,7 +126,7 @@ impl<'s> ClosureClaim<'s> {
     /// A calculation row's reason, read as the requires line it is
     /// (`ChainLine::reason`), with every requires line of its step: the
     /// step's requires lines stand under its rows, and a row's reason is
-    /// read with them (`CHECKER.md`).
+    /// read with them.
     pub(super) fn row(step: &'s Step, req: &'s Requires) -> ClosureClaim<'s> {
         ClosureClaim {
             above: step.requires.iter().collect(),

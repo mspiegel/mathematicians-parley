@@ -104,9 +104,9 @@ theorem right_triangle_three_four_five (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : A = 
     calc dist B C ^ 2 = 5 ^ 2 := congrArg (fun t : ℝ => t ^ 2) s10
       _ = 3 ^ 2 + 4 ^ 2 := by norm_num
       _ = dist B A ^ 2 + 4 ^ 2 := congrArg (fun t : ℝ => t ^ 2 + 4 ^ 2) s8.symm
-      _ = dist B A ^ 2 + dist C A ^ 2 := by (have h := (by (have h := congrArg (fun t : ℝ => dist B A ^ 2 + t ^ 2) s9.symm; rw [dist_comm A C] at h; exact h) : dist B A ^ 2 + 4 ^ 2 = dist B A ^ 2 + dist C A ^ 2); push_cast at h ⊢; exact_mod_cast h)
+      _ = dist B A ^ 2 + dist C A ^ 2 := by (have hyp := (by (have hyp := congrArg (fun t : ℝ => dist B A ^ 2 + t ^ 2) s9.symm; rw [dist_comm A C] at hyp; exact hyp) : dist B A ^ 2 + 4 ^ 2 = dist B A ^ 2 + dist C A ^ 2); push_cast at hyp ⊢; exact_mod_cast hyp)
   -- 12. thm:converse-of-pythagoras A := B, B := C, C := A, from 7, 11
-  have s12 : EuclideanGeometry.angle B A C = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Proofs.Euclid.ConverseOfPythagoras.ConverseOfPythagoras.converse_of_pythagoras (A := B) (B := C) (C := A) (by (have h := s7; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B C A) s11)
+  have s12 : EuclideanGeometry.angle B A C = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Proofs.Euclid.ConverseOfPythagoras.ConverseOfPythagoras.converse_of_pythagoras (A := B) (B := C) (C := A) (by (have hyp := s7; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at hyp; exact hyp) : LeanBridges.Geometry.Triangle B C A) s11)
   -- 13. join 7, 12, 10
   have s13a : LeanBridges.Geometry.Triangle A B C := s7
   have s13b : EuclideanGeometry.angle B A C = (90 : ℝ) * Real.pi / 180 := s12

@@ -32,11 +32,11 @@ theorem fibonacci_recurrence (F : ℤ → ℤ) (G : ℤ → ℤ) (hD1 : F 0 = (0
   -- the theorem. proof
   intro k hK1
   -- 1. D1
-  have s1 : F (k + 1 + 1) = G (k + 1) := by have h := hD1.2.2.1 (k + 1) (add_nonneg (hK1) (by norm_num)); ring_nf at h ⊢; linarith
+  have s1 : F (k + 1 + 1) = G (k + 1) := by have hyp := hD1.2.2.1 (k + 1) (add_nonneg (hK1) (by norm_num)); ring_nf at hyp ⊢; linarith
   -- 2. D1
-  have s2 : G (k + 1) = F k + G k := by have h := hD1.2.2.2 k hK1; ring_nf at h ⊢; linarith
+  have s2 : G (k + 1) = F k + G k := by have hyp := hD1.2.2.2 k hK1; ring_nf at hyp ⊢; linarith
   -- 3. D1
-  have s3 : F (k + 1) = G k := by have h := hD1.2.2.1 k hK1; ring_nf at h ⊢; linarith
+  have s3 : F (k + 1) = G k := by have hyp := hD1.2.2.1 k hK1; ring_nf at hyp ⊢; linarith
   -- 4. transitivity, from 1, 2
   have s4 : F (k + 1 + 1) = F k + G k := by exact Eq.trans s1 s2
   -- 5. substitute F(k + 1) = G(k) (line 3) into line 4

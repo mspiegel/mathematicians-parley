@@ -34,9 +34,9 @@ namespace Parley.Tests.Elaborator.APowerNotZeroTurnedRound.APowerNotZeroTurnedRo
 theorem a_power_not_zero_turned_round (x : ℝ) (c : ℝ) (n : ℤ) (hH3 : 0 ≤ n) (hH4 : x ≠ c) :
     True := by
   -- 1. algebra, from H4
-  have s1 : 0 ≠ x - c := by intro h; exact hH4 (by linear_combination (-1) * h)
+  have s1 : 0 ≠ x - c := by intro hyp; exact hH4 (by linear_combination (-1) * hyp)
   -- 2. mun:power-nonzero, from 1
-  have s2 : 0 ≠ (x - c) ^ (n + 1).toNat := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_nonzero (a := x - c) (Ne.symm s1) (m := n + 1)); simp only [parley_zpow_toNat (n := n + 1) (h := add_nonneg (hH3) (by norm_num))] at h ⊢; exact_mod_cast h.symm)
+  have s2 : 0 ≠ (x - c) ^ (n + 1).toNat := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_power_nonzero (a := x - c) (Ne.symm s1) (m := n + 1)); simp only [parley_zpow_toNat (n := n + 1) (h := add_nonneg (hH3) (by norm_num))] at hyp ⊢; exact_mod_cast hyp.symm)
   -- 3. membership, from 2
   exact trivial
 

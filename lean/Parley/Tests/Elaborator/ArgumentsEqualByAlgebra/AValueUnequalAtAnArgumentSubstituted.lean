@@ -27,7 +27,7 @@ namespace Parley.Tests.Elaborator.ArgumentsEqualByAlgebra.AValueUnequalAtAnArgum
 theorem a_value_unequal_at_an_argument_substituted (n : ℤ) (hH1 : 0 < n) (f : ℤ → ℝ) (hH3 : 2 * f n ≠ 6) :
     f (n + 1 - 1) ≠ 3 := by
   -- 1. algebra, from H3
-  have s1 : f n ≠ 3 := by intro h; exact hH3 (by linear_combination (2) * h)
+  have s1 : f n ≠ 3 := by intro hyp; exact hH3 (by linear_combination (2) * hyp)
   -- 2. algebra
   have s2 : n = n + 1 - 1 := by ring1
   -- 3. substitute n = n + 1 − 1 (line 2) into line 1

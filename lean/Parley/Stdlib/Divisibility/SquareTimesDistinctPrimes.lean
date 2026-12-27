@@ -144,13 +144,13 @@ theorem square_times_distinct_primes (n : ℤ) (hH1 : 0 < n) :
           have s5_5_22_1 : u ∈ {q ∈ (Set.Icc (1 : ℤ) k : Set ℤ) | Nat.Prime q.toNat ∧ q ∣ k} := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := Y) (Y := {q ∈ (Set.Icc (1 : ℤ) k : Set ℤ) | Nat.Prime q.toNat ∧ q ∣ k}) (u := u) s5_5_15a hK4)
           -- 5.5.22.2. def:set-builder, from 5.5.22.1
           have s5_5_22_2 : u ∈ Finset.Icc (1 : ℤ) k ∧ Nat.Prime u.toNat ∧ u ∣ k := ⟨by
-            have hI : u ∈ Finset.Icc (1 : ℤ) k := by (have h := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun q : ℤ => Nat.Prime q.toNat ∧ q ∣ k)) (X := (Set.Icc (1 : ℤ) k : Set ℤ)) (u := u))).mp s5_5_22_1).1); simp only [Finset.mem_Icc]; exact h)
+            have hI : u ∈ Finset.Icc (1 : ℤ) k := by (have hyp := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun q : ℤ => Nat.Prime q.toNat ∧ q ∣ k)) (X := (Set.Icc (1 : ℤ) k : Set ℤ)) (u := u))).mp s5_5_22_1).1); simp only [Finset.mem_Icc]; exact hyp)
             exact hI, ⟨((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun q : ℤ => Nat.Prime q.toNat ∧ q ∣ k)) (X := (Set.Icc (1 : ℤ) k : Set ℤ)) (u := u))).mp s5_5_22_1).2).1, ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun q : ℤ => Nat.Prime q.toNat ∧ q ∣ k)) (X := (Set.Icc (1 : ℤ) k : Set ℤ)) (u := u))).mp s5_5_22_1).2).2⟩⟩
           -- 5.5.22.3. mun:range-within, from 5.5.19
           have s5_5_22_3 : (Set.Icc (1 : ℤ) k : Set ℤ) ⊆ (Set.Icc (1 : ℤ) m : Set ℤ) := by exact (Parley.Items.Stdlib.Sums.mun_range_within (a := (1 : ℤ)) (k := k) (n := m) s5_5_19)
           -- 5.5.22.4. mun:in-subset, from 5.5.22.2, 5.5.22.3
           have s5_5_22_4 : u ∈ Finset.Icc (1 : ℤ) m := by
-            have hI : u ∈ Finset.Icc (1 : ℤ) m := by (have h := ((Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Icc (1 : ℤ) k : Set ℤ)) (Y := (Set.Icc (1 : ℤ) m : Set ℤ)) (u := u) s5_5_22_3 (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5_5_22_2.1))); simp only [Finset.mem_Icc]; exact h)
+            have hI : u ∈ Finset.Icc (1 : ℤ) m := by (have hyp := ((Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Icc (1 : ℤ) k : Set ℤ)) (Y := (Set.Icc (1 : ℤ) m : Set ℤ)) (u := u) s5_5_22_3 (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5_5_22_2.1))); simp only [Finset.mem_Icc]; exact hyp)
             exact hI
           -- 5.5.22.5. mun:divides-transitive e := k, from 5.5.21, 5.5.22.2
           have s5_5_22_5 : u ∣ m := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_transitive (d := u) (e := k) (n := m) s5_5_22_2.2.2 s5_5_21)

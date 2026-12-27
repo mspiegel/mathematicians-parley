@@ -1,0 +1,27 @@
+import definition         stdlib/divisibility/legendre-symbol
+
+theorem a-definition-claimed-turned-round
+  note        The definition says (a | p) = 1, and the step claims it with
+              its sides the other way round.
+  let p ∈ ℕ                                                           (H1)
+  assume p is prime                                                   (H2)
+  assume p ≠ 2                                                        (H3)
+  let a ∈ ℤ                                                           (H4)
+  assume not (p divides a)                                            (H5)
+  assume there is b ∈ ℤ with b² ≡ a (mod p)                           (H6)
+  then 1 = (a | p)
+
+1.  1 = (a | p)
+    def:legendre-symbol, from H2, H3, H5, H6
+
+theorem a-definition-unfolded-from-a-line-turned-round
+  let p ∈ ℕ                                                           (H1)
+  assume p is prime                                                   (H2)
+  assume p ≠ 2                                                        (H3)
+  let a ∈ ℤ                                                           (H4)
+  assume not (p divides a)                                            (H5)
+  assume 1 = (a | p)                                                  (H6)
+  then there is b ∈ ℤ with b² ≡ a (mod p)
+
+1.  There is b ∈ ℤ with b² ≡ a (mod p).
+    def:legendre-symbol, from H2, H3, H5, H6

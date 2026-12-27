@@ -28,6 +28,6 @@ namespace Parley.Tests.Elaborator.InspectionCasesOfARange.OneOfANamedRange
 theorem one_of_a_named_range (S : Set ℤ) (hH1 : S ⊆ (Set.univ : Set ℤ)) (hH2 : S = (Set.Icc (3 : ℤ) (5 : ℤ) : Set ℤ)) (x : ℤ) (hH3 : x ∈ S) :
     ((x = 3 ∨ x = 4) ∨ x = 5) := by
   -- 1. inspection, from H2, H3
-  (have h := hH3; norm_num [hH2, Finset.mem_Icc, Set.mem_Icc] at h; norm_cast at h; omega)
+  (have hyp := hH3; norm_num [hH2, Finset.mem_Icc, Set.mem_Icc] at hyp; norm_cast at hyp; omega)
 
 end Parley.Tests.Elaborator.InspectionCasesOfARange.OneOfANamedRange

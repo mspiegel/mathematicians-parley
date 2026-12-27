@@ -38,8 +38,8 @@ theorem log_ten_of_thousand :
   have r23_1 : Real.log (10 : ℝ) ≠ 0 := by
     have hv1 : Real.log (10 : ℝ) = Real.log (2 : ℝ) + Real.log (5 : ℝ) := by rw [congrArg Real.log (show (10 : ℝ) = 2 * 5 by ring1), Real.log_mul (show (2 : ℝ) ≠ 0 by norm_num) (show (5 : ℝ) ≠ 0 by norm_num)]
     have hf1 : Real.log (10 : ℝ) = Real.log (2 : ℝ) + Real.log (5 : ℝ) := by rw [congrArg Real.log (show (10 : ℝ) = 2 * 5 by ring1), Real.log_mul (show (2 : ℝ) ≠ 0 by norm_num) (show (5 : ℝ) ≠ 0 by norm_num)]
-    intro h
-    exact Real.log_ne_zero_of_pos_of_ne_one (show (0 : ℝ) < 10 by norm_num) (show (10 : ℝ) ≠ 1 by norm_num) (by linear_combination h + hf1 + (-1) * hv1)
+    intro hyp
+    exact Real.log_ne_zero_of_pos_of_ne_one (show (0 : ℝ) < 10 by norm_num) (show (10 : ℝ) ≠ 1 by norm_num) (by linear_combination hyp + hf1 + (-1) * hv1)
   have s1 : Real.log (1000 : ℝ) / Real.log (10 : ℝ) = 3 * Real.log (10 : ℝ) / Real.log (10 : ℝ) := by
     have e_real : Real.log (1000 : ℝ) = 3 * Real.log (10 : ℝ) := by
       have hv1 : Real.log (10 : ℝ) = Real.log (2 : ℝ) + Real.log (5 : ℝ) := by rw [congrArg Real.log (show (10 : ℝ) = 2 * 5 by ring1), Real.log_mul (show (2 : ℝ) ≠ 0 by norm_num) (show (5 : ℝ) ≠ 0 by norm_num)]
@@ -50,8 +50,8 @@ theorem log_ten_of_thousand :
   have r27_1 : Real.log (10 : ℝ) ≠ 0 := by
     have hv1 : Real.log (10 : ℝ) = Real.log (2 : ℝ) + Real.log (5 : ℝ) := by rw [congrArg Real.log (show (10 : ℝ) = 2 * 5 by ring1), Real.log_mul (show (2 : ℝ) ≠ 0 by norm_num) (show (5 : ℝ) ≠ 0 by norm_num)]
     have hf1 : Real.log (10 : ℝ) = Real.log (2 : ℝ) + Real.log (5 : ℝ) := by rw [congrArg Real.log (show (10 : ℝ) = 2 * 5 by ring1), Real.log_mul (show (2 : ℝ) ≠ 0 by norm_num) (show (5 : ℝ) ≠ 0 by norm_num)]
-    intro h
-    exact Real.log_ne_zero_of_pos_of_ne_one (show (0 : ℝ) < 10 by norm_num) (show (10 : ℝ) ≠ 1 by norm_num) (by linear_combination h + hf1 + (-1) * hv1)
+    intro hyp
+    exact Real.log_ne_zero_of_pos_of_ne_one (show (0 : ℝ) < 10 by norm_num) (show (10 : ℝ) ≠ 1 by norm_num) (by linear_combination hyp + hf1 + (-1) * hv1)
   calc Real.log (1000 : ℝ) / Real.log (10 : ℝ) = 3 * Real.log (10 : ℝ) / Real.log (10 : ℝ) := s1
     _ = 3 := by have hz1 : Real.log (10 : ℝ) ≠ 0 := r27_1; field
 

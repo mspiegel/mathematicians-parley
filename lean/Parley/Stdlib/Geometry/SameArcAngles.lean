@@ -165,7 +165,7 @@ theorem same_arc_angles (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (O : ℂ) (hH6 :
   have s31 : j - i = 0 := le_antisymm s30 s28
   -- 32. substitute j − i = 0 (line 31) into line 16
   have s32 : Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) = 0 * Real.pi := by
-    have e_w : (j : ℝ) - (i : ℝ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s31; push_cast at h; linear_combination h
+    have e_w : (j : ℝ) - (i : ℝ) = 0 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s31; push_cast at hyp; linear_combination hyp
     exact Eq.subst (motive := (fun t : ℝ => Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) = t * Real.pi)) e_w s16
   -- 33. algebra, from 32
   have s33 : Complex.arg ((B - C) / (A - C)) = Complex.arg ((B - D) / (A - D)) := by linear_combination s32

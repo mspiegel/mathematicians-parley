@@ -72,7 +72,7 @@ theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : (2 : ℤ) ∣ n) (hH3 : 0 <
   have s2 : k ≠ 0 := by
     intro hS1
     -- 2.1. substitute k = 0 (S1) into line 1
-    have s2_1 : n = 2 ^ 0 * m := by (have h := Eq.subst (motive := (fun t : ℤ => n = 2 ^ t.toNat * m)) hS1 s1d; push_cast at h ⊢; exact_mod_cast h)
+    have s2_1 : n = 2 ^ 0 * m := by (have hyp := Eq.subst (motive := (fun t : ℤ => n = 2 ^ t.toNat * m)) hS1 s1d; push_cast at hyp ⊢; exact_mod_cast hyp)
     -- 2.2. calculation
     have s2_2 : n = m := by
       calc n = 2 ^ 0 * m := s2_1
@@ -90,7 +90,7 @@ theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : (2 : ℤ) ∣ n) (hH3 : 0 <
   -- 4. inequalities, from D2, 3
   have s4 : 1 < p := by linarith only [s3, hD2]
   -- 5. mun:power-order a := 2, m := 1, n := p, from 4
-  have s5 : (2 ^ 1 : ℤ) < 2 ^ p.toNat := by (have h := ((Parley.Items.Stdlib.Numbers.mun_power_order (a := (2 : ℚ)) (m := (1 : ℤ)) (n := p) (by norm_num))).mp s4; simp only [parley_zpow_toNat (n := (1 : ℤ)) (h := by norm_num), parley_zpow_toNat (n := p) (h := le_of_lt (lt_of_le_of_lt (by norm_num) s4))] at h ⊢; exact_mod_cast h)
+  have s5 : (2 ^ 1 : ℤ) < 2 ^ p.toNat := by (have hyp := ((Parley.Items.Stdlib.Numbers.mun_power_order (a := (2 : ℚ)) (m := (1 : ℤ)) (n := p) (by norm_num))).mp s4; simp only [parley_zpow_toNat (n := (1 : ℤ)) (h := by norm_num), parley_zpow_toNat (n := p) (h := le_of_lt (lt_of_le_of_lt (by norm_num) s4))] at hyp ⊢; exact_mod_cast hyp)
   -- 6. inequalities, from 5
   have s6 : (2 ^ p.toNat - 1 : ℤ) > 1 := by linarith only [(show (2 : ℤ) < 2 ^ p.toNat by simpa only [pow_one] using s5)]
   -- 7. mun:pos-int-nat
@@ -108,14 +108,14 @@ theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : (2 : ℤ) ∣ n) (hH3 : 0 <
     -- 9.3. substitute
     have s9_3 : (2 : ℤ) ∣ (2 ^ p.toNat : ℤ) := by
       have c1 : (2 * 2 ^ k.toNat : ℤ) = 2 ^ p.toNat := by linear_combination (-1) * s8
-      have row1 : (2 : ℤ) ∣ (2 ^ p.toNat : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => (2 : ℤ) ∣ t)) c1 s9_2; push_cast at h ⊢; exact_mod_cast h)
+      have row1 : (2 : ℤ) ∣ (2 ^ p.toNat : ℤ) := by (have hyp := Eq.subst (motive := (fun t : ℤ => (2 : ℤ) ∣ t)) c1 s9_2; push_cast at hyp ⊢; exact_mod_cast hyp)
       exact row1
     -- 9.4. mun:divides-difference d := 2, a := 2ᵖ, b := 2ᵖ − 1, from S2, 9.3
     have s9_4 : (2 : ℤ) ∣ (2 ^ p.toNat - (2 ^ p.toNat - 1) : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_difference (d := (2 : ℤ)) (a := (2 ^ p.toNat : ℤ)) (b := (2 ^ p.toNat - 1 : ℤ)) s9_3 hS2)
     -- 9.5. substitute
     have s9_5 : (2 : ℤ) ∣ (1 : ℤ) := by
       have c1 : (2 ^ p.toNat - (2 ^ p.toNat - 1) : ℤ) = 1 := by ring1
-      have row1 : (2 : ℤ) ∣ (1 : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => (2 : ℤ) ∣ t)) c1 s9_4; revert h; norm_num)
+      have row1 : (2 : ℤ) ∣ (1 : ℤ) := by (have hyp := Eq.subst (motive := (fun t : ℤ => (2 : ℤ) ∣ t)) c1 s9_4; revert hyp; norm_num)
       exact row1
     -- 9.6. mun:divides-one d := 2, from 9.5
     have s9_6 : (2 : ℤ) = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_one (d := (2 : ℤ)) (by norm_num) s9_5)
@@ -139,7 +139,7 @@ theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : (2 : ℤ) ∣ n) (hH3 : 0 <
           have hI : (ArithmeticFunction.sigma 1 (2 ^ k.toNat) : ℚ) = (∑ j ∈ Finset.Icc (0 : ℤ) k, (2 ^ j.toNat : ℚ)) := by exact_mod_cast ((Parley.Items.Stdlib.Divisibility.thm_sigma_prime_power (p := (2 : ℤ)) (by norm_num) r406_1 (k := k) s1a))
           exact hI
       _ = (1 - 2 ^ (k + 1).toNat) / (1 - 2) := by
-          have hI : (∑ j ∈ Finset.Icc (0 : ℤ) k, (2 ^ j.toNat : ℚ)) = (1 - 2 ^ (k + 1).toNat) / (1 - 2) := by (have h := ((Parley.Proofs.Wiedijk.GeometricSeries.GeometricSum.geometric_sum (a := (2 : ℝ)) (by norm_num) (n := k) s1a)); rify; exact_mod_cast h)
+          have hI : (∑ j ∈ Finset.Icc (0 : ℤ) k, (2 ^ j.toNat : ℚ)) = (1 - 2 ^ (k + 1).toNat) / (1 - 2) := by (have hyp := ((Parley.Proofs.Wiedijk.GeometricSeries.GeometricSum.geometric_sum (a := (2 : ℝ)) (by norm_num) (n := k) s1a)); rify; exact_mod_cast hyp)
           exact hI
       _ = 2 ^ p.toNat - 1 := by
           simp only [hD2] at ⊢
@@ -161,7 +161,7 @@ theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : (2 : ℤ) ∣ n) (hH3 : 0 <
   -- 19. thm:coprime-divides x := m, c := 2ᵖ, n := 2ᵖ − 1, from 7, 11, 18
   have s19 : (2 ^ p.toNat - 1 : ℤ) ∣ m := by exact (Parley.Items.Stdlib.Divisibility.thm_coprime_divides (x := m) (c := (2 ^ p.toNat : ℤ)) (n := (2 ^ p.toNat - 1 : ℤ)) s7 s18 s11)
   have hD3_kind : ∃ m₀ : ℤ, 0 < m₀ ∧ (m₀ : ℚ) = (m : ℚ) / (2 ^ p.toNat - 1) := by
-    have hI : ∃ m₀ : ℤ, 0 < m₀ ∧ (m₀ : ℚ) = (m : ℚ) / (2 ^ p.toNat - 1) := by (have h := (((Parley.Items.Stdlib.Divisibility.mun_divides_quotient (n := m) s1b (d := (2 ^ p.toNat - 1 : ℤ)) s7)).mp s19); push_cast at h ⊢; exact h)
+    have hI : ∃ m₀ : ℤ, 0 < m₀ ∧ (m₀ : ℚ) = (m : ℚ) / (2 ^ p.toNat - 1) := by (have hyp := (((Parley.Items.Stdlib.Divisibility.mun_divides_quotient (n := m) s1b (d := (2 ^ p.toNat - 1 : ℤ)) s7)).mp s19); push_cast at hyp ⊢; exact hyp)
     exact hI
   obtain ⟨c, hD3_pos, hD3⟩ := hD3_kind
   -- 20. algebra, from D3
@@ -207,7 +207,7 @@ theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : (2 : ℤ) ∣ n) (hH3 : 0 <
     have s23_10 : (1 : ℤ) ≤ 0 := by linarith only [s23_9]
     exact absurd s23_10 (by norm_num)
   -- 24. substitute c = 1 (line 23) into line 20
-  have s24 : m = 2 ^ p.toNat - 1 := by (have h := Eq.subst (motive := (fun t : ℤ => m = (2 ^ p.toNat - 1) * t)) s23 s20; push_cast [mul_one] at h ⊢; exact_mod_cast h)
+  have s24 : m = 2 ^ p.toNat - 1 := by (have hyp := Eq.subst (motive := (fun t : ℤ => m = (2 ^ p.toNat - 1) * t)) s23 s20; push_cast [mul_one] at hyp ⊢; exact_mod_cast hyp)
   -- 25. substitute c = 1 (line 23) into line 22
   have s25 : (ArithmeticFunction.sigma 1 m.toNat : ℤ) = m + 1 := Eq.subst (motive := (fun t : ℤ => (ArithmeticFunction.sigma 1 m.toNat : ℤ) = m + t)) s23 s22
   -- 26. proof
@@ -242,7 +242,7 @@ theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : (2 : ℤ) ∣ n) (hH3 : 0 <
   -- 28. def:prime p := m, from 26, 27
   have s28 : Nat.Prime m.toNat := ((Parley.Items.Stdlib.Divisibility.def_prime (p := m) s1b)).mpr ⟨s27, s26⟩
   -- 29. substitute m = 2ᵖ − 1 (line 24) into line 28
-  have s29 : Nat.Prime (2 ^ p.toNat - 1 : ℤ).toNat := by (have h := Eq.subst (motive := (fun t : ℤ => Nat.Prime t.toNat)) s24 s28; push_cast at h ⊢; exact_mod_cast h)
+  have s29 : Nat.Prime (2 ^ p.toNat - 1 : ℤ).toNat := by (have hyp := Eq.subst (motive := (fun t : ℤ => Nat.Prime t.toNat)) s24 s28; push_cast at hyp ⊢; exact_mod_cast hyp)
   -- 30. algebra, from D2
   have s30 : p - 1 = k := by
     simp only [hD2] at ⊢
@@ -250,9 +250,9 @@ theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : (2 : ℤ) ∣ n) (hH3 : 0 <
   -- 31. calculation
   have s31 : (n : ℚ) = 2 ^ (p - 1) * (2 ^ p.toNat - 1) := by
     calc (n : ℚ) = 2 ^ k.toNat * (m : ℚ) := by exact_mod_cast s1d
-      _ = 2 ^ (p - 1) * (m : ℚ) := by (have h := congrArg (fun t : ℤ => 2 ^ t * (m : ℚ)) s30.symm; simp only [parley_zpow_toNat (n := k) (h := s1a)] at h ⊢; exact_mod_cast h)
+      _ = 2 ^ (p - 1) * (m : ℚ) := by (have hyp := congrArg (fun t : ℤ => 2 ^ t * (m : ℚ)) s30.symm; simp only [parley_zpow_toNat (n := k) (h := s1a)] at hyp ⊢; exact_mod_cast hyp)
       _ = 2 ^ (p - 1) * (2 ^ p.toNat - 1) := by
-          have e_w : (m : ℚ) = 2 ^ p.toNat - 1 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s24; push_cast at h; linear_combination h
+          have e_w : (m : ℚ) = 2 ^ p.toNat - 1 := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s24; push_cast at hyp; linear_combination hyp
           exact congrArg (fun t : ℚ => 2 ^ (p - 1) * t) e_w
   -- 32. exhibit, from 29, 31
   exact ⟨p, hD2_pos, ⟨s29, s31⟩⟩

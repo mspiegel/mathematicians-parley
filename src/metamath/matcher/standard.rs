@@ -236,7 +236,7 @@ impl<'a> Elaborator<'a> {
                 Some(p) => Built(p),
                 None => Route::no("the equation a define holds is not in hand"),
             }),
-            How::Applied if cur.label() == Some("co") => {
+            How::Applied if self.map_at_first_two(cur).is_some() => {
                 self.proof_at_first_two(cur, nxt, where_, held)
             }
             How::Applied => self.applied_proof(cur, nxt, where_, held, None),
@@ -2023,11 +2023,7 @@ impl<'a> Elaborator<'a> {
         if let Some((body, proof)) = self.asking_rule(term, where_, held)? {
             return Ok(Some((Written::Proved(proof), body)));
         }
-        let applies = match term.label() {
-            Some("co") => self.map_at_first_two(term).is_some(),
-            _ => self.applied_map(term).is_some(),
-        };
-        if !applies {
+        if self.map_at_first_two(term).is_none() && self.applied_map(term).is_none() {
             return Ok(None);
         }
         Ok(self

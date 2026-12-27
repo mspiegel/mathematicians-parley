@@ -29,7 +29,8 @@ use super::token::{is_letter, is_mark, Lexing, Token};
 use crate::matching;
 use crate::matching::{Binding, DroppedAt, FxIndexMap};
 use crate::notations::{
-    AND, EQUALITY, EQUALS, EQUAL_CHAIN, LOGICAL_NOT, OR, ORDER, SINGLETON, THERE_IS,
+    AND, EQUALITY, EQUALS, EQUAL_CHAIN, LOGICAL_NOT, OR, ORDER, PRODUCT_SET, SINGLETON,
+    THERE_IS,
 };
 use crate::outcome::{Built, Checked, Declined, Problem, Route};
 use crate::sorts::NUMBER_SYSTEMS;
@@ -71,6 +72,9 @@ enum Made {
     /// a set is wanted, as the right of ∈ is: `(a, b)` is the open interval
     /// there and not the pair of its ends (`wanted_reading`).
     Set { of: Written },
+    /// The set one coordinate of a define on pairs runs over, X or Y of `for
+    /// (x, y) ∈ X × Y`: the factor numbered `at` of the product, `of`.
+    Factor { of: Written, at: usize },
     /// A link of a calculation: the term the line before reaches, the
     /// line's relation and the term it reaches, and the modulus a `≡` line
     /// says (`related`).
@@ -412,6 +416,20 @@ impl Written {
         }
     }
 
+    /// The set a pair's coordinate runs over in `for (x, y) ∈ X × Y`: X for
+    /// the coordinate at 0 and Y for the one at 1, `product` read as a
+    /// product of two sets. Each has its own text, since a page's readings
+    /// are kept by the line and the text (`PartKey`).
+    pub fn factor(product: Written, at: usize) -> Written {
+        let which = if at == 0 { "first" } else { "second" };
+        Written {
+            text: format!("the {which} set of {}", product.text).into(),
+            path: product.path,
+            line: product.line,
+            made: Some(Box::new(Made::Factor { of: product, at })),
+        }
+    }
+
     /// The letters of a phrase define's ranges no quantifier of its meaning
     /// binds, read with `sorts`: those the ranges bind (`meaning`), and any
     /// the meaning does not write, which reading it tells. A range of such
@@ -698,7 +716,7 @@ fn parts_of(made: &Made) -> Vec<&Written> {
             .flat_map(|c| [&c.value, &c.condition])
             .chain([otherwise])
             .collect(),
-        Made::Parts { of } | Made::Set { of } => vec![of],
+        Made::Parts { of } | Made::Set { of } | Made::Factor { of, .. } => vec![of],
         Made::LetSays { head, rule } => vec![head, rule],
         Made::Related {
             from, to, modulus, ..
@@ -958,6 +976,16 @@ fn made_of(
             made_as(g, "for all _ ∈ _, _", read).ok_or_else(|| {
                 Problem::new(at.0, at.1, "the database declares no for all _ ∈ _, _")
             })
+        }
+        Made::Factor { of, at: factor } => {
+            match (read[0].notation(), read[0].children()) {
+                (PRODUCT_SET, sets @ [_, _]) => Ok(sets[*factor].clone()),
+                _ => Err(Problem::new(
+                    at.0,
+                    at.1,
+                    format!("a pair runs over a product of two sets, X × Y, and {of} is none"),
+                )),
+            }
         }
         Made::Parts { .. } => filled("𝒫A", g, sorts, &[("A", &read[0])]),
         Made::Meaning {

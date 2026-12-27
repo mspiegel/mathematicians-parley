@@ -166,7 +166,7 @@ lemma longest_runs (N : ℤ) (hH1 : 0 < N) (r : ℤ) (hH2 : 0 < r) (c : ℤ → 
       have c1 : (({k} : Set ℤ).ncard : ℤ) = 1 := by exact (Parley.Items.Stdlib.Counting.mun_card_singleton (x := k))
       have row1 : 1 ≤ L k := by
         have e_nat : ({k} : Set ℤ).ncard = 1 := by exact_mod_cast c1
-        have e_w : (({k} : Set ℤ).ncard : ℤ) = 1 := by have h := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at h ⊢; linear_combination h
+        have e_w : (({k} : Set ℤ).ncard : ℤ) = 1 := by have hyp := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at hyp ⊢; linear_combination hyp
         exact Eq.subst (motive := (fun t : ℤ => t ≤ L k)) e_w s1_20
       exact row1
     -- 1.22. instantiate u := L(k) in line 1.10, from 1.17
@@ -201,7 +201,7 @@ lemma longest_runs (N : ℤ) (hH1 : 0 < N) (r : ℤ) (hH2 : 0 < r) (c : ℤ → 
       intro hS2
       -- 2.5.1. mun:in-subset, from S2, 2.4
       have s2_5_1 : j ∈ Finset.Icc (1 : ℤ) i := by
-        have hI : j ∈ Finset.Icc (1 : ℤ) i := by (have h := ((Parley.Items.Stdlib.Sets.mun_in_subset (X := T) (Y := (Set.Icc (1 : ℤ) i : Set ℤ)) (u := j) s2_4a hS2)); simp only [Finset.mem_Icc]; exact h)
+        have hI : j ∈ Finset.Icc (1 : ℤ) i := by (have hyp := ((Parley.Items.Stdlib.Sets.mun_in_subset (X := T) (Y := (Set.Icc (1 : ℤ) i : Set ℤ)) (u := j) s2_4a hS2)); simp only [Finset.mem_Icc]; exact hyp)
         exact hI
       -- 2.5.2. mun:range-bounds a := 1, b := i, k := j, from 2.5.1
       have s2_5_2 : j ≤ i := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_2 (a := (1 : ℤ)) (b := i) (k := j) s2_5_1)

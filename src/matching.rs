@@ -31,8 +31,8 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{page, Binds, ByShape, Node, NodeId, Notation, Sort, Sorts};
 use crate::notations::{
     APPLICATION, APPLICATION_TO_SEVERAL, COMPLEXES, INTEGERS, INTEGER_RANGE, MAP,
-    MAP_OF_SEVERAL, MATRIX_ENTRY, NAME, NATURALS, NATURALS0, NUMERAL, PROPERTY_OF,
-    RATIONALS, REALS,
+    MAP_OF_SEVERAL, MATRIX_ENTRY, NAME, NATURALS, NATURALS0, NUMERAL, PAIR,
+    PROPERTY_OF, RATIONALS, REALS,
 };
 use crate::targets::Commutes;
 use crate::{regex, rules, targets};
@@ -375,9 +375,10 @@ fn head_put<'a>(
     let map_asked = other.filter(|o| o.notation() == MAP);
     let (written, read) = match (defined, node.is_name()) {
         (Defined::Term(term), true) => (Cow::Borrowed(term), term.clone()),
-        // A matrix's define read out is its map of two arguments.
-        (Defined::Rule(rule), true) if rule.matrix_size().is_some() => {
-            let map = rule.matrix_map()?;
+        // A matrix's define read out, or a function on pairs', is its map of
+        // two arguments.
+        (Defined::Rule(rule), true) if rule.is_map_of_two() => {
+            let map = rule.map_of_two()?;
             (Cow::Owned(map.clone()), map)
         }
         // Compared with a map, a function of one argument is its map.
@@ -1784,8 +1785,9 @@ pub fn map_applied(node: &Node, ctx: &Context) -> Option<Node> {
     Some(substitute_apart(applied.rule, &binding, ctx))
 }
 
-/// A map applied to as many values as it names letters: its letters, each
-/// with its domain, its rule, and the values, in order.
+/// A map applied to as many values as it names letters, or a map of two to
+/// one pair, whose coordinates are the values: its letters, each with its
+/// domain, its rule, and the values, in order.
 struct MapApplied<'n> {
     letters: Vec<&'n Node>,
     domains: Vec<&'n Node>,
@@ -1797,12 +1799,13 @@ struct MapApplied<'n> {
 /// values; None for anything else.
 fn map_applied_parts(node: &Node) -> Option<MapApplied<'_>> {
     let (map, values) = node.children().split_first()?;
-    let applied = matches!(
-        (node.notation(), map.notation()),
-        (APPLICATION, MAP) | (APPLICATION_TO_SEVERAL, MAP_OF_SEVERAL)
-    );
+    let values = match (node.notation(), map.notation()) {
+        (APPLICATION, MAP) | (APPLICATION_TO_SEVERAL, MAP_OF_SEVERAL) => values,
+        (APPLICATION, MAP_OF_SEVERAL) => values_given(true, values)?,
+        _ => return None,
+    };
     let (rule, named) = map.children().split_last()?;
-    if !applied || named.len() != 2 * values.len() {
+    if named.len() != 2 * values.len() {
         return None;
     }
     Some(MapApplied {
@@ -4329,6 +4332,9 @@ pub struct Rule {
     /// The same arguments read where the define is written: each name with
     /// the sort its domain gives it, and the domain.
     pub read: Vec<ParamRead>,
+    /// Whether the function takes one pair, whose two coordinates `params`
+    /// are (`Define::pairs`): v(a, b) is v of the pair (a, b).
+    pub on_pairs: bool,
     pub body: Node,
     /// What binds, from the grammar the body was read with
     /// (`Grammar::binders`).
@@ -4344,9 +4350,12 @@ pub struct ParamRead {
 
 impl Rule {
     /// The rule with `values` put for its arguments, in order; None where
-    /// the count differs. A letter the body binds is kept apart from the
-    /// values: `f(x) := Σ(k = 1 to x) 1/k` at k sums over another letter.
+    /// the count differs, and for a function on pairs at a point z not
+    /// written as a pair, whose coordinates nothing names. A letter the body
+    /// binds is kept apart from the values: `f(x) := Σ(k = 1 to x) 1/k` at k
+    /// sums over another letter.
     pub fn at(&self, values: &[Node]) -> Option<Node> {
+        let values = values_given(self.on_pairs, values)?;
         if values.len() != self.params.len() {
             return None;
         }
@@ -4371,7 +4380,7 @@ impl Rule {
     pub fn matrix_size(&self) -> Option<MatrixSize> {
         // A value by cases, `1 if x = r and y = s, 0 otherwise`, is read
         // before its sort is settled.
-        if !matches!(self.body.sort().name(), Some("number" | "any")) {
+        if self.on_pairs || !matches!(self.body.sort().name(), Some("number" | "any")) {
             return None;
         }
         let domains: Vec<&Node> = self.read.iter().map(|p| &p.domain).collect();
@@ -4395,23 +4404,37 @@ impl Rule {
         ))
     }
 
-    /// The map of two arguments a matrix's define names, `the map sending x
-    /// ∈ {1, …, n}, y ∈ {1, …, m} to …`: what the name standing alone reads
-    /// as, as a function of one argument reads as its rule. None for a rule
-    /// that is no matrix.
-    pub fn matrix_map(&self) -> Option<Node> {
-        self.matrix_size()?;
-        let [row, column] = self.read.as_slice() else {
+    /// Whether the define's name standing alone reads as a map of two
+    /// arguments (`map_of_two`): a matrix's does, and a function on pairs'.
+    pub fn is_map_of_two(&self) -> bool {
+        self.on_pairs || self.matrix_size().is_some()
+    }
+
+    /// The map of two arguments a define names, `the map sending x ∈ {1, …,
+    /// n}, y ∈ {1, …, m} to …`: what the name of a matrix or of a function on
+    /// pairs reads as standing alone, as a function of one argument reads as
+    /// its rule. A function on pairs applied at a point not written as a pair
+    /// is this map applied there, so that what its define says of the point
+    /// is not lost. None for any other rule.
+    pub fn map_of_two(&self) -> Option<Node> {
+        let sort = match self.on_pairs {
+            true => Sort::of("function"),
+            false => {
+                self.matrix_size()?;
+                Sort::of("matrix")
+            }
+        };
+        let [first, second] = self.read.as_slice() else {
             return None;
         };
         Some(Node::of(
             Spelling::new(MAP_OF_SEVERAL, NO_LITERAL),
-            Sort::of("matrix"),
+            sort,
             vec![
-                row.name.clone(),
-                row.domain.clone(),
-                column.name.clone(),
-                column.domain.clone(),
+                first.name.clone(),
+                first.domain.clone(),
+                second.name.clone(),
+                second.domain.clone(),
                 self.body.clone(),
             ],
         ))
@@ -4429,6 +4452,17 @@ pub fn matrix_domains(domains: &[&Node]) -> Option<MatrixSize> {
         rows: counted_from_one(row)?.clone(),
         columns: counted_from_one(column)?.clone(),
     })
+}
+
+/// The values an application to `args` gives a define's parameters: the
+/// arguments themselves, or for a function on pairs the two coordinates of
+/// the pair it is applied to; None at a point not written as a pair.
+pub fn values_given(on_pairs: bool, args: &[Node]) -> Option<&[Node]> {
+    match (on_pairs, args) {
+        (false, _) => Some(args),
+        (true, [pair]) if pair.notation() == PAIR => Some(pair.children()),
+        (true, _) => None,
+    }
 }
 
 /// Whether `node` applies its first part to the rest, as a define is
@@ -4467,6 +4501,26 @@ pub enum Defined {
     Rule(Rule),
 }
 
+impl Defined {
+    /// The letters free in what the name stands for: a rule's arguments are
+    /// its own, and its domains may name others.
+    pub fn free_names(
+        &self,
+        binders: &FxIndexMap<NotationId, Binds>,
+    ) -> BTreeSet<String> {
+        match self {
+            Defined::Term(t) => free_names(t, binders),
+            Defined::Rule(rule) => {
+                let mut out = free_names(&rule.body, binders);
+                out.retain(|n| !rule.params.iter().any(|p| p.name == *n));
+                let domains = rule.read.iter().map(|p| &p.domain);
+                out.extend(domains.flat_map(|d| free_names(d, binders)));
+                out
+            }
+        }
+    }
+}
+
 pub type Definitions = IndexMap<String, Defined>;
 
 /// The tree with every defined name replaced by the term it names.
@@ -4474,66 +4528,187 @@ pub type Definitions = IndexMap<String, Defined>;
 /// A define abbreviates and asserts nothing, so the two are one formula when
 /// two formulas are compared: a step claiming `𝒫X = U ∪ T` and a theorem
 /// concluding the same thing with the sets written out say the same thing. A
-/// define may be written in terms of an earlier one, so this repeats, and
-/// the depth is bounded because nothing stops a file naming something after
-/// itself.
+/// define may be written in terms of an earlier one, so this repeats, however
+/// long the chain; a name met again inside its own value, which nothing stops
+/// a file writing, is left as it stands.
 ///
 /// A defined function is read where it is applied: S(k + 1) is the rule with
 /// k + 1 for its parameter. Standing alone it is the rule itself, a property
 /// with the parameter as its hole, which is what an item's function letter
 /// is bound to where the item applies it under a binder. So `f : S → S` and
 /// every f(r) lying in S are about one thing, however each is written.
-pub fn expand(node: &Node, definitions: &Definitions) -> Node {
-    expand_to(node, definitions, 8)
-}
-
-fn expand_to(node: &Node, definitions: &Definitions, depth: i32) -> Node {
-    if definitions.is_empty() || depth <= 0 {
+///
+/// A letter a binder holds is kept apart from what is written under it. With
+/// `let M = k + 1`, "there is k ∈ ℤ with k = M" is "there is a ∈ ℤ with a =
+/// k + 1", since the k of M is another letter.
+pub fn expand(
+    node: &Node,
+    definitions: &Definitions,
+    binders: &FxIndexMap<NotationId, Binds>,
+) -> Node {
+    if definitions.is_empty() {
         return node.clone();
     }
-    if node.is_name() {
-        match definitions.get(node.text().as_str()) {
+    let writing = WritingOut {
+        definitions,
+        binders,
+    };
+    writing.out(node, &mut Vec::new())
+}
+
+/// `node`, where it is a binder, with each letter it holds that is free in
+/// what `definitions` write out under it spelt with another letter, as `expand`
+/// keeps the two apart; any other node as it stands. A backend that writes a
+/// define out as it reads down a tree takes each binder through this first.
+pub fn binder_apart(
+    node: &Node,
+    definitions: &Definitions,
+    binders: &FxIndexMap<NotationId, Binds>,
+) -> Node {
+    let writing = WritingOut {
+        definitions,
+        binders,
+    };
+    writing.held_apart(node, &[])
+}
+
+/// What `expand` writes out, and the binding notations it keeps apart from.
+struct WritingOut<'a> {
+    definitions: &'a Definitions,
+    binders: &'a FxIndexMap<NotationId, Binds>,
+}
+
+impl WritingOut<'_> {
+    /// `node` written out, inside the values of the names in `within`.
+    fn out(&self, node: &Node, within: &mut Vec<Symbol>) -> Node {
+        if node.is_name() {
+            return self.name_out(node, within);
+        }
+        if applies(node) && node.children().len() >= 2 && node.children()[0].is_name() {
+            let name = node.children()[0].text();
+            if let Some(Defined::Rule(rule)) = self.definition(&name, within) {
+                let values: Vec<Node> = node.children()[1..]
+                    .iter()
+                    .map(|c| self.out(c, within))
+                    .collect();
+                if let Some(at) = rule.at(&values) {
+                    return self.value_out(&at, name, within);
+                }
+            }
+        }
+        if node.children().is_empty() {
+            return node.clone();
+        }
+        let node = self.held_apart(node, within);
+        node.with_children(
+            node.children()
+                .iter()
+                .map(|c| self.out(c, within))
+                .collect(),
+        )
+    }
+
+    /// The name `node` written out where it stands alone.
+    fn name_out(&self, node: &Node, within: &mut Vec<Symbol>) -> Node {
+        let name = node.text();
+        match self.definition(&name, within) {
             // A function of one argument standing alone is its rule, a
             // property with the argument as its hole. One of two has no such
-            // reading, and its name stands as written, unless it is a matrix,
-            // which is its map of two arguments (`Rule::matrix_map`).
-            Some(Defined::Rule(rule)) if rule.matrix_size().is_some() => {
-                if let Some(map) = rule.matrix_map() {
-                    return expand_to(&map, definitions, depth - 1);
+            // reading, and its name stands as written, unless it is a matrix
+            // or a function on pairs, which is its map of two arguments
+            // (`Rule::map_of_two`).
+            Some(Defined::Rule(rule)) if rule.is_map_of_two() => {
+                match rule.map_of_two() {
+                    Some(map) => self.value_out(&map, name, within),
+                    None => node.clone(),
                 }
             }
             Some(Defined::Rule(rule)) if rule.params.len() == 1 => {
-                return Node::property(
-                    &rule.params[0].name,
-                    expand_to(&rule.body, definitions, depth - 1),
-                );
+                let property = Node::property(&rule.params[0].name, rule.body.clone());
+                self.value_out(&property, name, within)
             }
-            Some(Defined::Term(t)) => return expand_to(t, definitions, depth - 1),
-            _ => {}
+            Some(Defined::Term(t)) => self.value_out(t, name, within),
+            _ => node.clone(),
         }
     }
-    if applies(node) && node.children().len() >= 2 && node.children()[0].is_name() {
-        if let Some(Defined::Rule(rule)) =
-            definitions.get(node.children()[0].text().as_str())
-        {
-            let values: Vec<Node> = node.children()[1..]
-                .iter()
-                .map(|c| expand_to(c, definitions, depth))
-                .collect();
-            if let Some(at) = rule.at(&values) {
-                return expand_to(&at, definitions, depth - 1);
-            }
+
+    /// `value`, which `name` stands for, written out.
+    fn value_out(&self, value: &Node, name: Symbol, within: &mut Vec<Symbol>) -> Node {
+        within.push(name);
+        let out = self.out(value, within);
+        within.pop();
+        out
+    }
+
+    /// What `name` stands for; None inside its own value.
+    fn definition(&self, name: &Symbol, within: &[Symbol]) -> Option<&Defined> {
+        match within.contains(name) {
+            true => None,
+            false => self.definitions.get(name.as_str()),
         }
     }
-    if node.children().is_empty() {
-        return node.clone();
-    }
-    node.with_children(
-        node.children()
+
+    /// `node`, where it is a binder, with each letter it holds that is free
+    /// in what will be written under it, or is itself a defined name, spelt
+    /// with another letter; any other node as it stands.
+    fn held_apart(&self, node: &Node, within: &[Symbol]) -> Node {
+        let held: Vec<Symbol> =
+            match (node.notation(), self.binders.get(&node.notation())) {
+                (PROPERTY_OF, _) => vec![node.text()],
+                (_, Some(binds)) => binds
+                    .held_of(node)
+                    .into_iter()
+                    .map(|at| &node.children()[at])
+                    .filter(|letter| letter.is_name())
+                    .map(|letter| letter.text())
+                    .collect(),
+                (_, None) => return node.clone(),
+            };
+        let coming = self.coming_in(node, within);
+        let clash: BTreeSet<String> = held
             .iter()
-            .map(|c| expand_to(c, definitions, depth))
-            .collect(),
-    )
+            .filter(|l| {
+                coming.contains(l.as_str()) || self.definitions.contains_key(l.as_str())
+            })
+            .map(|l| l.to_string())
+            .collect();
+        if clash.is_empty() {
+            return node.clone();
+        }
+        let mut used = coming;
+        used.extend(self.definitions.keys().cloned());
+        let (PROPERTY_OF, [body]) = (node.notation(), node.children()) else {
+            return bound_apart(node, &clash, &used, self.binders);
+        };
+        used.extend(body.names());
+        let letter = fresh_letters()
+            .into_iter()
+            .find(|c| !used.contains(c))
+            .unwrap_or_default();
+        let put =
+            Binding::from_iter([(node.text(), Node::name(Sort::default(), &letter))]);
+        Node::property(&letter, substitute_apart_by(body, &put, self.binders))
+    }
+
+    /// The letters free in the values that writing `node` out puts in it,
+    /// those of the values' own defined names among them.
+    fn coming_in(&self, node: &Node, within: &[Symbol]) -> BTreeSet<String> {
+        let mut out = BTreeSet::new();
+        let mut reached: BTreeSet<String> = BTreeSet::new();
+        let mut next: Vec<String> = node.names().into_iter().collect();
+        while let Some(name) = next.pop() {
+            let Some(defined) = self.definition(&Symbol::of(&name), within) else {
+                continue;
+            };
+            if !reached.insert(name) {
+                continue;
+            }
+            let free = defined.free_names(self.binders);
+            next.extend(free.iter().cloned());
+            out.extend(free);
+        }
+        out
+    }
 }
 
 /// Letters a binder is renamed to, where a value put under it would be
@@ -4861,6 +5036,7 @@ mod tests {
                 said: "x ∈ ℕ".to_string(),
             }],
             read: Vec::new(),
+            on_pairs: false,
             body: plus(name("x"), Node::numeral("1")),
             binders: Arc::new(FxIndexMap::default()),
         };
@@ -5055,6 +5231,7 @@ mod tests {
                 said: "x ∈ ℝ".to_string(),
             }],
             read: Vec::new(),
+            on_pairs: false,
             body: applied("F", name("x")),
             binders: Arc::new(FxIndexMap::default()),
         };
@@ -5088,6 +5265,7 @@ mod tests {
                 said: "x ∈ ℝ".to_string(),
             }],
             read: Vec::new(),
+            on_pairs: false,
             body: applied("F", name("x")),
             binders: Arc::new(FxIndexMap::default()),
         };

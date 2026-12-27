@@ -1,6 +1,6 @@
-//! Whether each line a reason rests on does work (`DATABASE.md`, a named
-//! thing doing no work is an error): the one place that asks it, of every
-//! kind of reason.
+//! Whether each line a reason rests on does work (`ELABORATION.md`,
+//! R3, everything a step names does work): the one place that asks it, of
+//! every kind of reason.
 //!
 //! A line does work where, with it taken away, the checks find something
 //! wrong with its step that they do not find with it there. The step is
@@ -167,16 +167,12 @@ impl Work<'_, '_> {
         self.say(report, under, by, req.line, &called, spare);
     }
 
-    /// The lines `by`, the reason of `step`, names that are asked. A line
-    /// saying a defined function is applied inside its domain is not
-    /// (`citations::domains_asked`), nor one an `exhibit` shows the reader
-    /// its value by (`citations::shows_value`).
+    /// The lines `by`, the reason of `step`, names that are asked: not one an
+    /// `exhibit` shows the reader its value by (`citations::shows_value`).
     fn cited(&self, step: &Step, by: &Justification) -> Vec<Rests> {
-        let in_domain = citations::domains_asked(self.thm, step, self.c.scopes, self.k);
         let named: IndexSet<&String> = by.from.iter().collect();
         named
             .into_iter()
-            .filter(|r| !citations::says_domain(step, r, &in_domain, self.k))
             .filter(|r| {
                 !by.head.is(Method::Exhibit)
                     || !citations::shows_value(step, r, self.c.library, self.k)
@@ -185,21 +181,10 @@ impl Work<'_, '_> {
             .collect()
     }
 
-    /// The requires lines of `step` that are asked: not one saying a defined
-    /// function is applied inside its domain.
+    /// The requires lines of `step`.
     fn requires(&self, step: &Step) -> Vec<Rests> {
-        if step.requires.is_empty() {
-            return Vec::new();
-        }
-        let in_domain = citations::domains_asked(self.thm, step, self.c.scopes, self.k);
         step.requires
             .iter()
-            .filter(|req| {
-                !self
-                    .k
-                    .whole_as_written(&req.fact)
-                    .is_some_and(|n| in_domain.holds(&n, self.k))
-            })
             .map(|req| Rests::Requires(req.line))
             .collect()
     }

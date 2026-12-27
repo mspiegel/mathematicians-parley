@@ -60,11 +60,11 @@ theorem fibonacci_even_iff_three_divides (n : ℤ) (hH1 : 0 < n) (F : ℤ → �
     induction k, h_k using LeanBridges.Functions.le_induction with
     | base =>
       -- 4.1. D1
-      have s4_1 : F 0 = 0 := by have h := hD1.1; ring_nf at h ⊢; linarith
+      have s4_1 : F 0 = 0 := by have hyp := hD1.1; ring_nf at hyp ⊢; linarith
       -- 4.2. D1
-      have s4_2 : F 1 = G 0 := by have h := hD1.2.2.1 (0 : ℤ) (by norm_num); ring_nf at h ⊢; linarith
+      have s4_2 : F 1 = G 0 := by have hyp := hD1.2.2.1 (0 : ℤ) (by norm_num); ring_nf at hyp ⊢; linarith
       -- 4.3. D1
-      have s4_3 : G 0 = 1 := by have h := hD1.2.1; ring_nf at h ⊢; linarith
+      have s4_3 : G 0 = 1 := by have hyp := hD1.2.1; ring_nf at hyp ⊢; linarith
       -- 4.4. calculation
       have s4_4 : F 1 = 1 := by
         calc F 1 = G 0 := s4_2
@@ -173,13 +173,13 @@ theorem fibonacci_even_iff_three_divides (n : ℤ) (hH1 : 0 < n) (F : ℤ → �
         _ ≤ q := by exact (Parley.Items.Stdlib.Numbers.mun_integer_step (m := (-1 : ℤ)) (n := q) s5_10)
     -- 5.12. mun:nat0-as-int n := q, from 5.11
     have s5_12 : 0 ≤ q := by
-      have hI : 0 ≤ q := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := q))).mpr ⟨⟨_, rfl⟩, s5_11⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
+      have hI : 0 ≤ q := by (have hyp := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := q))).mpr ⟨⟨_, rfl⟩, s5_11⟩); simp only [Int.cast_id, exists_eq_right] at hyp; exact hyp)
       exact hI
     -- 5.13. cases, from 5.2
     rcases s5_2 with (hC1 | hC2) | hC3
     · skip
       -- 5.13.1. substitute n mod 3 = 0 (C1) into line 5.3
-      have s5_13_1 : q * 3 = n := by (have h := Eq.subst (motive := (fun t : ℤ => q * 3 + t = n)) hC1 s5_3; push_cast [add_zero] at h ⊢; exact_mod_cast h)
+      have s5_13_1 : q * 3 = n := by (have hyp := Eq.subst (motive := (fun t : ℤ => q * 3 + t = n)) hC1 s5_3; push_cast [add_zero] at hyp ⊢; exact_mod_cast hyp)
       -- 5.13.2. algebra, from 5.13.1
       have s5_13_2 : n = 3 * q := by linear_combination (-1) * s5_13_1
       -- 5.13.3. def:divides d := 3, from 5.13.2

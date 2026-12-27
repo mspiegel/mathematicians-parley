@@ -56,7 +56,7 @@ theorem forty_five_forty_five_ninety (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : LeanBr
   -- 1. thm:pythagoras, from H4, H5
   have s1 : dist A B ^ 2 = dist A C ^ 2 + dist B C ^ 2 := by exact (Parley.Proofs.Wiedijk.Pythagoras.Pythagoras.pythagoras (A := A) (B := B) (C := C) hH4 hH5)
   -- 2. substitute |CB| = |CA| (H6) into line 1
-  have s2 : dist A B ^ 2 = dist C A ^ 2 + dist C A ^ 2 := by (have h := (by (have h := Eq.subst (motive := (fun t : ℝ => dist A B ^ 2 = dist A C ^ 2 + t ^ 2)) hH6.symm (by (have h := s1; rw [dist_comm B C] at h; exact h) : dist A B ^ 2 = dist A C ^ 2 + dist C B ^ 2); rw [dist_comm A C] at h; exact h) : dist A B ^ 2 = dist C A ^ 2 + dist C A ^ 2); push_cast at h ⊢; exact_mod_cast h)
+  have s2 : dist A B ^ 2 = dist C A ^ 2 + dist C A ^ 2 := by (have hyp := (by (have hyp := Eq.subst (motive := (fun t : ℝ => dist A B ^ 2 = dist A C ^ 2 + t ^ 2)) hH6.symm (by (have hyp := s1; rw [dist_comm B C] at hyp; exact hyp) : dist A B ^ 2 = dist A C ^ 2 + dist C B ^ 2); rw [dist_comm A C] at hyp; exact hyp) : dist A B ^ 2 = dist C A ^ 2 + dist C A ^ 2); push_cast at hyp ⊢; exact_mod_cast hyp)
   -- 3. calculation
   have s3 : dist A B ^ 2 = (Real.sqrt (2 : ℝ) * dist C A) ^ 2 := by
     calc dist A B ^ 2 = 2 * dist C A ^ 2 := by linear_combination s2
@@ -79,7 +79,7 @@ theorem forty_five_forty_five_ninety (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : LeanBr
   -- 8. thm:isosceles, from H4, H6
   have s8 : EuclideanGeometry.angle C A B = EuclideanGeometry.angle C B A := by exact (Parley.Proofs.Wiedijk.Isosceles.Isosceles.isosceles (A := A) (B := B) (C := C) hH4 hH6)
   -- 9. thm:angle-sum B := C, C := B, from H4
-  have s9 : EuclideanGeometry.angle C A B + EuclideanGeometry.angle A C B + EuclideanGeometry.angle C B A = (180 : ℝ) * Real.pi / 180 := by exact (Parley.Proofs.Wiedijk.AngleSum.AngleSum.angle_sum (A := A) (B := C) (C := B) (by (have h := hH4; rw [LeanBridges.Geometry.triangle_swap_23 A B C] at h; exact h) : LeanBridges.Geometry.Triangle A C B))
+  have s9 : EuclideanGeometry.angle C A B + EuclideanGeometry.angle A C B + EuclideanGeometry.angle C B A = (180 : ℝ) * Real.pi / 180 := by exact (Parley.Proofs.Wiedijk.AngleSum.AngleSum.angle_sum (A := A) (B := C) (C := B) (by (have hyp := hH4; rw [LeanBridges.Geometry.triangle_swap_23 A B C] at hyp; exact hyp) : LeanBridges.Geometry.Triangle A C B))
   -- 10. algebra, from H5, 8, 9
   have s10 : EuclideanGeometry.angle C A B = (45 : ℝ) * Real.pi / 180 := by linear_combination ((-16200) / ((180) * (180))) * hH5 + ((90) / ((180))) * s8 + ((16200) / ((180) * (180))) * s9
   -- 11. join 7, 10

@@ -41,22 +41,13 @@ there are a defect.
 
 The splitter and the parser are in `src/formula/page.rs`, and no other code
 reaches the parser. The skeleton reader reads its productions word by word,
-never by pattern: `src/corpus/skeleton.rs` cuts a justification into its
-head and slots, a requires line's reason, a step's first line, a chain
-line's citation and modulus, a label, an import and a range line;
-`src/corpus/define.rs` cuts a naming line; and `src/sorts/introduction.rs`
-reads which of its forms a `let` line takes. A word is a whole word, so
-`into` is never the end of `mun:function-into` and `from` never the middle
-of a formula. Everything inside a formula part is read by the parser alone. A check that asks what a claim says asks its tree, never its
-text, and a formula a tool makes for itself, such as the membership a `let`
-line introduces, is a tree it builds, not a string it parses. A part that
-does not read is a defect reported where it is written; a check never passes
-over it.
-
-Every production below is checked against the corpus. All 246 justifications
-match a declared production, all 22 labels match their pattern, the only part
-markers are the three declared, and no step is numbered under a parent that
-does not exist.
+never by pattern. A word is a whole word, so `into` is never the end of
+`mun:function-into` and `from` never the middle of a formula. Everything
+inside a formula part is read by the parser alone. A check that asks what a
+claim says asks its tree, never its text, and a formula a tool makes for
+itself, such as the membership a `let` line introduces, is a tree it builds,
+not a string it parses. A part that does not read is a defect reported where
+it is written; a check never passes over it.
 
 Notation used below: `<x>` a named part, `[x]` optional, `{x}` zero or more,
 `a | b` alternatives. Literal text is in `code`.
@@ -380,8 +371,7 @@ and is the only stage that sees one.
 A step number's own terminating period needs no rule of its own either. In
 `1.2.3.4.  n is even` the number stops at the last digit, since the period after
 it is followed by a space rather than a digit, and the step production takes the
-period. All 254 steps are written that way, 199 with two spaces after and 55
-with one, and the count does not matter because the spacing carries nothing.
+period. One space or two may follow it, because the spacing carries nothing.
 
 Keeping the point free also keeps it available to end a sentence. Were decimals
 ever genuinely needed, the order to try things in is: keep the period for both
@@ -604,6 +594,11 @@ sum over 0 to m is rewritten term by term from. `C(n, k)`, n choose k, is the
 library function C applied to n and k, and a theorem that calls a point or a
 set C means its own C, since the library's sort for a name applies only where
 the theorem introduces no name of that letter.
+
+`(a | p)` is the Legendre symbol of a over p. A book often sets it as a over p
+in brackets, which on one line would be `(a/p)`, a divided by p. Its brackets
+belong to it, and so the bar inside them is not read as one of `|x|` or `|S|`:
+`|(a | n)|·|x|` is a product of two absolute values.
 
 A pattern with holes at both edges that yields what those holes take can nest
 in itself, and its declared `assoc` says which way: `left` chains from the
@@ -1268,11 +1263,7 @@ is" and nothing is named, and the second names it and cites that line.
 
 A justification continues onto the next line when it ends with a comma. That is
 the only continuation rule, and it covers hypotheses too: the eleventh
-hypothesis of the Bezout lemma spans two lines that way. Of 234 justification
-lines, 229 are single lines and every one of the rest follows this rule.
-
-Measured on the corpus: 234 justifications fall into 29 shapes, and three of
-those shapes occur once each. Nine of the fifteen heads never vary at all.
+hypothesis of the Bezout lemma spans two lines that way.
 
 ## Blocks
 

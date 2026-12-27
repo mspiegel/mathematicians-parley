@@ -1,6 +1,6 @@
 # Pilot: the harmonic series diverges
 
-Theorem 24 of `SELECTION.md`, Wiedijk #34:
+Wiedijk #34:
 
   1 + 1/2 + 1/3 + … has no limit.
 

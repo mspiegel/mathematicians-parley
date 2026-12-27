@@ -1,6 +1,6 @@
 # Pilot: the factor theorem
 
-Theorem 25 of `SELECTION.md`, Wiedijk #89:
+Wiedijk #89:
 
   if p is a polynomial and p(a) = 0, then p(x) = (x − a)·q(x) for some
   polynomial q.

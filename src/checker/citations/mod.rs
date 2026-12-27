@@ -62,9 +62,7 @@ pub use self::defined::{
     check_statement_domains, conclusion_domains, domains_read, function_types,
     functions_put, read_outs, recursion_steps, symbol_steps, SymbolStepRead,
 };
-pub(super) use self::defined::{
-    defined_functions, letters_bound, Defined, RecordedReads,
-};
+pub(super) use self::defined::{defined_functions, letters_bound, RecordedReads};
 pub(super) use self::exhibits::shows_value;
 use self::exhibits::*;
 pub use self::exhibits::{
@@ -78,9 +76,8 @@ pub use self::joins::{
 };
 use self::kinds::*;
 pub use self::kinds::{check_groups_cited, check_kinds, check_requires};
-pub(super) use self::kinds::{domains_asked, DomainsAsked};
+pub(super) use self::repeated::membership_said_once;
 pub use self::repeated::{check_from_lines, check_item_restates, check_repeated};
-pub(super) use self::repeated::{membership_said_once, says_domain};
 pub use self::substitutes::{
     check_obtained, check_obtained_claims, check_substitutes, obtained_parts,
     row_substitutions, rows_met, sentence_substitutions, substitute_cases,

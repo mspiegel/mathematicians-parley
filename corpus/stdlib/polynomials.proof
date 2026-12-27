@@ -547,7 +547,6 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
                     calculation
                       u(k)·p(j + 1)·tᵏ − v(k)·q(j + 1)·tᵏ = (u(k)·p(j + 1) − v(k)·q(j + 1))·tᵏ       algebra
                                                             = d(k)·tᵏ                                 substitute line 24.18.1
-                    requires k ∈ {0, …, j + 1}: from K24
                     requires p(j + 1) ∈ ℝ: from 11
                     requires q(j + 1) ∈ ℝ: from 12
                     requires u(k) ∈ ℝ: mun:function-value f := u, from K24, 14
@@ -1092,7 +1091,6 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
                     calculation
                       u(k)·p(j + 1)·tᵏ − v(k)·q(j + 1)·tᵏ = (u(k)·p(j + 1) − v(k)·q(j + 1))·tᵏ       algebra
                                                             = d(k)·tᵏ                                 substitute line 24.18.1
-                    requires k ∈ {0, …, j + 1}: from K24
                     requires p(j + 1) ∈ ℂ: from 11
                     requires q(j + 1) ∈ ℂ: from 12
                     requires u(k) ∈ ℂ: mun:function-value f := u, from K24, 14

@@ -46,7 +46,7 @@ lemma three_prime :
     -- 3. def:range-between k := d, a := 1, b := 3, from 1, 2
     have s3 : d ∈ Finset.Icc (1 : ℤ) (3 : ℤ) := ((Parley.Items.Stdlib.Sums.def_range_between (k := d) (a := (1 : ℤ)) (b := (3 : ℤ)))).mpr ⟨s2, s1⟩
     -- 4. inspection, from 3
-    have s4 : (d = 1 ∨ d = 2) ∨ d = 3 := by (have h := s3; norm_num [Finset.mem_Icc, Set.mem_Icc] at h; norm_cast at h; omega)
+    have s4 : (d = 1 ∨ d = 2) ∨ d = 3 := by (have hyp := s3; norm_num [Finset.mem_Icc, Set.mem_Icc] at hyp; norm_cast at hyp; omega)
     -- 5. cases, from 4
     rcases s4 with (hC1 | hC2) | hC3
     · skip
@@ -54,7 +54,7 @@ lemma three_prime :
       exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := d = 1) (Q := d = 3) hC1)
     · skip
       -- 5.2. substitute d = 2 (C2) into H
-      have s5_2 : (2 : ℤ) ∣ (3 : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => t ∣ (3 : ℤ))) hC2 hH; revert h; norm_num)
+      have s5_2 : (2 : ℤ) ∣ (3 : ℤ) := by (have hyp := Eq.subst (motive := (fun t : ℤ => t ∣ (3 : ℤ))) hC2 hH; revert hyp; norm_num)
       -- 5.3. obtain k: def:divides d := 2, n := 3, from 5.2
       obtain ⟨k, s5_3⟩ := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (2 : ℤ)) (n := (3 : ℤ)))).mp s5_2
       -- 5.4. mun:even-form n := 3, from 5.3

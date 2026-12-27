@@ -24,6 +24,6 @@ namespace Parley.Tests.Elaborator.ReadingEquations.AChainPairCarryingAMembership
 theorem a_chain_pair_carrying_a_membership (x : ℂ) (y : ℂ) (r : ℝ) (hH4 : x = y ∧ y = (r : ℂ)) :
     (∃ m : ℝ, (m : ℂ) = x) := by
   -- 1. membership, from H4
-  exact (⟨r, by exact_mod_cast (hH4.2).symm⟩ : ∃ m : ℝ, (m : ℂ) = y).imp (fun _ h => h.trans (hH4.1).symm)
+  exact (⟨r, by exact_mod_cast (hH4.2).symm⟩ : ∃ m : ℝ, (m : ℂ) = y).imp (fun _ hyp => hyp.trans (hH4.1).symm)
 
 end Parley.Tests.Elaborator.ReadingEquations.AChainPairCarryingAMembership

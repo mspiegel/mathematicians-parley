@@ -126,7 +126,7 @@ theorem am_gm_power (n : ℤ) (hH1 : 0 < n) (a : ℤ → ℝ) (hH3 : ∀ k : ℤ
           have s1_19_2 : r - 1 ≥ -1 := by linarith only [s1_19_1]
           -- 1.19.3. thm:bernoulli-inequality x := r − 1, n := j + 1, from 1.19.2
           have s1_19_3 : 1 + (r - 1) * ((j : ℝ) + 1) ≤ (1 + (r - 1)) ^ (j + 1).toNat := by
-            have hI : 1 + (r - 1) * ((j : ℝ) + 1) ≤ (1 + (r - 1)) ^ (j + 1).toNat := by (have h := ((Parley.Items.Stdlib.Numbers.thm_bernoulli_inequality (x := r - 1) (n := j + 1) (add_nonneg (le_of_lt (lt_of_lt_of_le zero_lt_one hK1)) (by norm_num)) s1_19_2)); push_cast at h ⊢; exact h)
+            have hI : 1 + (r - 1) * ((j : ℝ) + 1) ≤ (1 + (r - 1)) ^ (j + 1).toNat := by (have hyp := ((Parley.Items.Stdlib.Numbers.thm_bernoulli_inequality (x := r - 1) (n := j + 1) (add_nonneg (le_of_lt (lt_of_lt_of_le zero_lt_one hK1)) (by norm_num)) s1_19_2)); push_cast at hyp ⊢; exact hyp)
             exact hI
           -- 1.19.4. substitute
           have s1_19_4 : 1 + (r - 1) * ((j : ℝ) + 1) ≤ r ^ (j + 1).toNat := by
@@ -134,7 +134,7 @@ theorem am_gm_power (n : ℤ) (hH1 : 0 < n) (a : ℤ → ℝ) (hH3 : ∀ k : ℤ
             have row1 : 1 + (r - 1) * ((j : ℝ) + 1) ≤ r ^ (j + 1).toNat := Eq.subst (motive := (fun t : ℝ => 1 + (r - 1) * ((j : ℝ) + 1) ≤ t ^ (j + 1).toNat)) c1 s1_19_3
             exact row1
           -- 1.19.5. mun:power-positive, from C3
-          have s1_19_5 : A ^ j.toNat > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := A) (m := j) hC3); simp only [parley_zpow_toNat (n := j) (h := le_of_lt (lt_of_lt_of_le zero_lt_one hK1))] at h ⊢; exact_mod_cast h)
+          have s1_19_5 : A ^ j.toNat > 0 := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := A) (m := j) hC3); simp only [parley_zpow_toNat (n := j) (h := le_of_lt (lt_of_lt_of_le zero_lt_one hK1))] at hyp ⊢; exact_mod_cast hyp)
           -- 1.19.6. mun:product-positive, from C3, 1.19.5
           have s1_19_6 : A ^ j.toNat * A > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := A ^ j.toNat) (y := A) s1_19_5 hC3)
           -- 1.19.7. algebra, from D4
@@ -159,7 +159,7 @@ theorem am_gm_power (n : ℤ) (hH1 : 0 < n) (a : ℤ → ℝ) (hH3 : ∀ k : ℤ
           have s1_19_12 : (0 ^ j.toNat : ℤ) = 0 := by exact (Parley.Items.Stdlib.Numbers.mun_zero_power (n := j) (lt_of_lt_of_le zero_lt_one hK1))
           -- 1.19.13. algebra, from 1.19.11, 1.19.12
           have s1_19_13 : A ^ j.toNat * x = 0 := by
-            have s1_19_12_w : (0 ^ j.toNat : ℝ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s1_19_12; push_cast at h ⊢; linear_combination h
+            have s1_19_12_w : (0 ^ j.toNat : ℝ) = 0 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s1_19_12; push_cast at hyp ⊢; linear_combination hyp
             linear_combination s1_19_11 + (x) * s1_19_12_w
           -- 1.19.14. mun:power-nonneg, from 1.17
           have s1_19_14 : B ^ (j + 1).toNat ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_power_nonneg (a := B) (m := j + 1) (add_nonneg (le_of_lt (lt_of_lt_of_le zero_lt_one hK1)) (by norm_num)) s1_17)
@@ -173,7 +173,7 @@ theorem am_gm_power (n : ℤ) (hH1 : 0 < n) (a : ℤ → ℝ) (hH3 : ∀ k : ℤ
           _ ≤ A ^ j.toNat * x := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le_nonneg (x := ∏ k ∈ Finset.Icc (1 : ℤ) j, (a k : ℝ)) (y := A ^ j.toNat) (c := x) s1_7 s1_11)
           _ ≤ B ^ (j + 1).toNat := s1_19
           _ = ((∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (a k : ℝ)) / ((j : ℝ) + 1)) ^ (j + 1).toNat := by simp (disch := omega) only [hD3]
-      (have h := s1_20; push_cast at h ⊢; exact h)
+      (have hyp := s1_20; push_cast at hyp ⊢; exact hyp)
   -- 2. instantiate j := n in line 1
   have s2 : n ≤ n → (∏ k ∈ Finset.Icc (1 : ℤ) n, (a k : ℝ)) ≤ ((∑ k ∈ Finset.Icc (1 : ℤ) n, (a k : ℝ)) / (n : ℝ)) ^ n.toNat := by exact (s1 n hH1)
   -- 3. inequalities

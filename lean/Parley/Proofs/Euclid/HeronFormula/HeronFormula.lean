@@ -72,7 +72,7 @@ theorem heron_formula (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : LeanBridges.Geometry.
     exact (by linarith only [s2])
   -- 7. substitute
   have s7 : s - dist A C ≥ 0 := by
-    have c1 : (dist B C + dist C A + dist A B) / 2 - dist C A = s - dist A C := by (have h := (by (have h := congrArg (fun t : ℝ => t - dist C A) hD1.symm; rw [dist_comm C A] at h ⊢; exact h) : (dist B C + dist C A + dist A B) / 2 - dist C A = s - dist A C); push_cast at h ⊢; exact_mod_cast h)
+    have c1 : (dist B C + dist C A + dist A B) / 2 - dist C A = s - dist A C := by (have hyp := (by (have hyp := congrArg (fun t : ℝ => t - dist C A) hD1.symm; rw [dist_comm C A] at hyp ⊢; exact hyp) : (dist B C + dist C A + dist A B) / 2 - dist C A = s - dist A C); push_cast at hyp ⊢; exact_mod_cast hyp)
     have row1 : s - dist A C ≥ 0 := Eq.subst (motive := (fun t : ℝ => t ≥ 0)) c1 s6
     exact row1
   -- 8. inequalities
@@ -99,7 +99,7 @@ theorem heron_formula (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : LeanBridges.Geometry.
   have s14 : s * (s - dist B C) * ((s - dist A C) * (s - dist A B)) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonneg (x := s * (s - dist B C)) (y := (s - dist A C) * (s - dist A B)) s12 s13)
   -- 15. thm:heron P := A, Q := B, R := C, from D1, H4
   have r82_1 : s * (s - dist B C) * ((s - dist A C) * (s - dist A B)) ≥ 0 := by exact s14
-  have s15 : 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C)))) = Real.sqrt (s * (s - dist B C) * ((s - dist A C) * (s - dist A B))) := by (have h := (Parley.Items.Stdlib.Geometry.thm_heron (P := A) (Q := B) (R := C) (s := s) hH4.2.2.1 hH4.2.1 (by rw [hD1, dist_comm C A])); rw [show ((s : ℂ) * ((s : ℂ) - (dist B C : ℂ)) * (((s : ℂ) - (dist A C : ℂ)) * ((s : ℂ) - (dist A B : ℂ)))) ^ (1 / 2 : ℂ) = (Real.sqrt (s * (s - dist B C) * ((s - dist A C) * (s - dist A B))) : ℂ) by rw [Real.sqrt_eq_rpow, Complex.ofReal_cpow (le_trans (by norm_num) s14)]; norm_num] at h; exact Complex.ofReal_injective (by push_cast at h ⊢; exact h))
+  have s15 : 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C)))) = Real.sqrt (s * (s - dist B C) * ((s - dist A C) * (s - dist A B))) := by (have hyp := (Parley.Items.Stdlib.Geometry.thm_heron (P := A) (Q := B) (R := C) (s := s) hH4.2.2.1 hH4.2.1 (by rw [hD1, dist_comm C A])); rw [show ((s : ℂ) * ((s : ℂ) - (dist B C : ℂ)) * (((s : ℂ) - (dist A C : ℂ)) * ((s : ℂ) - (dist A B : ℂ)))) ^ (1 / 2 : ℂ) = (Real.sqrt (s * (s - dist B C) * ((s - dist A C) * (s - dist A B))) : ℂ) by rw [Real.sqrt_eq_rpow, Complex.ofReal_cpow (le_trans (by norm_num) s14)]; norm_num] at hyp; exact Complex.ofReal_injective (by push_cast at hyp ⊢; exact hyp))
   -- 16. algebra, from D1
   have s16 : s * (s - dist B C) * (s - dist C A) * (s - dist A B) = s * (s - dist B C) * ((s - dist A C) * (s - dist A B)) := by
     rw [dist_comm C A] at hD1

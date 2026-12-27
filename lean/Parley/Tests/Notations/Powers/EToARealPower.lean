@@ -36,6 +36,6 @@ theorem e_to_a_real_power (y : ℝ) :
     have hf1 : 2 < Real.exp 1 := Real.exp_one_gt_two
     have hf2 : Real.exp 1 < 3 := Real.exp_one_lt_three
     linarith only [hf1, hf2]
-  (have h := (Parley.Items.Stdlib.Logarithms.mun_e_power (y := (y : ℂ))); simp (disch := positivity) only [← Complex.ofReal_cpow, ← Complex.ofReal_exp] at h; exact_mod_cast h)
+  (have hyp := (Parley.Items.Stdlib.Logarithms.mun_e_power (y := (y : ℂ))); simp (disch := positivity) only [← Complex.ofReal_cpow, ← Complex.ofReal_exp] at hyp; exact_mod_cast hyp)
 
 end Parley.Tests.Notations.Powers.EToARealPower

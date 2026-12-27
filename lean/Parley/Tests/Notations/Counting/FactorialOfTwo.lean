@@ -35,7 +35,7 @@ theorem factorial_of_two :
   -- 4. arithmetic
   have s4 : (1 + 1 : ℤ) = 2 := by norm_num
   -- 5. substitute 1 + 1 = 2 (line 4) into line 3
-  have s5 : (LeanBridges.Counting.factorial (2 : ℤ) : ℤ) = 1 * 2 := by (have h := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.factorial t : ℤ) = 1 * t)) s4 s3; revert h; norm_num)
+  have s5 : (LeanBridges.Counting.factorial (2 : ℤ) : ℤ) = 1 * 2 := by (have hyp := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.factorial t : ℤ) = 1 * t)) s4 s3; revert hyp; norm_num)
   -- 6. calculation
   calc (LeanBridges.Counting.factorial (2 : ℤ) : ℤ) = 1 * 2 := s5
     _ = 2 := by norm_num

@@ -1,6 +1,6 @@
 # Pilot: Ramsey's theorem for two colours
 
-Theorem 42 of `SELECTION.md`, Wiedijk #31. set.mm's `ramsey` is the
+Wiedijk #31. set.mm's `ramsey` is the
 hypergraph form for any number of colours, proved by a recursion that is
 not the reader's argument. The page proves the two-colour graph form with
 the binomial bound, which needs no "least n":

@@ -1,5 +1,5 @@
 //! What the checker records of the whole numbers a step puts where a
-//! notation asks one, and how it shows each is whole (`docs/CHECKER.md`,
+//! notation asks one, and how it shows each is whole (`CheckedTheorem`:
 //! `places_shown`, `members_shown`), and of the numbers the lines give a
 //! define (`define_values`), as the Lean writer reads it.
 //!

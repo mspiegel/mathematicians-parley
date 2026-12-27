@@ -51,10 +51,10 @@ theorem alternate_angles (P : ℂ) (Q : ℂ) (R : ℂ) (S : ℂ) (hH5 : LeanBrid
   -- 3. mun:triangle-off-line P := S, Q := R, R := P, from H5, 1
   have s3 : LeanBridges.Geometry.Triangle S R P := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := S) (Q := R) (R := P) (Ne.symm hH5.2.2.1) s1)
   -- 4. axi:angle-measure P := R, Q := P, R := Q, from H5
-  have s4a : EuclideanGeometry.angle R P Q > (0 : ℝ) * Real.pi / 180 := by exact (Parley.Items.Stdlib.Geometry.axi_angle_measure_1 (P := R) (Q := P) (R := Q) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_rot_312 P Q R] at h; exact h) : LeanBridges.Geometry.Triangle R P Q))
-  have s4b : EuclideanGeometry.angle R P Q < (180 : ℝ) * Real.pi / 180 := by exact (Parley.Items.Stdlib.Geometry.axi_angle_measure_2 (P := R) (Q := P) (R := Q) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_rot_312 P Q R] at h; exact h) : LeanBridges.Geometry.Triangle R P Q))
+  have s4a : EuclideanGeometry.angle R P Q > (0 : ℝ) * Real.pi / 180 := by exact (Parley.Items.Stdlib.Geometry.axi_angle_measure_1 (P := R) (Q := P) (R := Q) (by (have hyp := hH5; rw [LeanBridges.Geometry.triangle_rot_312 P Q R] at hyp; exact hyp) : LeanBridges.Geometry.Triangle R P Q))
+  have s4b : EuclideanGeometry.angle R P Q < (180 : ℝ) * Real.pi / 180 := by exact (Parley.Items.Stdlib.Geometry.axi_angle_measure_2 (P := R) (Q := P) (R := Q) (by (have hyp := hH5; rw [LeanBridges.Geometry.triangle_rot_312 P Q R] at hyp; exact hyp) : LeanBridges.Geometry.Triangle R P Q))
   -- 5. obtain T: axi:angle-construction A := R, B := P, C := S, x := ∠RPQ, from 3, 4
-  obtain ⟨T, s5a, ⟨s5b, s5c⟩⟩ := (Parley.Items.Stdlib.Geometry.axi_angle_construction (A := R) (B := P) (C := S) (x := EuclideanGeometry.angle R P Q) (by (have h := s3; rw [LeanBridges.Geometry.triangle_rot_231 S R P] at h; exact h) : LeanBridges.Geometry.Triangle R P S) s4a s4b)
+  obtain ⟨T, s5a, ⟨s5b, s5c⟩⟩ := (Parley.Items.Stdlib.Geometry.axi_angle_construction (A := R) (B := P) (C := S) (x := EuclideanGeometry.angle R P Q) (by (have hyp := s3; rw [LeanBridges.Geometry.triangle_rot_231 S R P] at hyp; exact hyp) : LeanBridges.Geometry.Triangle R P S) s4a s4b)
   -- 6. mun:same-opposite-opposite A := R, B := P, P := T, Q := S, R := Q, from H7, 5
   have s6 : Complex.im ((T - R) / (P - R)) * Complex.im ((Q - R) / (P - R)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_same_opposite_opposite (A := R) (B := P) (P := T) (Q := S) (R := Q) s5b hH7)
   -- 7. mun:opposite-sides-off-line A := R, B := P, P := T, from 6
@@ -69,7 +69,7 @@ theorem alternate_angles (P : ℂ) (Q : ℂ) (R : ℂ) (S : ℂ) (hH5 : LeanBrid
   -- 10. thm:alternate-angles-converse S := T, from H5, 6, 9
   have s10 : Complex.im ((T - R) / (Q - P)) = 0 := by exact (Parley.Stdlib.Geometry.AlternateAnglesConverse.alternate_angles_converse (P := P) (Q := Q) (R := R) (S := T) hH5 s6 s9)
   -- 11. mun:triangle-not-on-line P := R, Q := P, R := Q, from H5
-  have s11 : ¬ Collinear ℝ {P, Q, R} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := R) (Q := P) (R := Q) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_rot_312 P Q R] at h; exact h) : LeanBridges.Geometry.Triangle R P Q))
+  have s11 : ¬ Collinear ℝ {P, Q, R} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := R) (Q := P) (R := Q) (by (have hyp := hH5; rw [LeanBridges.Geometry.triangle_rot_312 P Q R] at hyp; exact hyp) : LeanBridges.Geometry.Triangle R P Q))
   -- 12. axi:parallel-uniqueness A := P, B := Q, P := R, C := S, D := T, from H5, H6, 2, 8, 10, 11
   have s12 : LeanBridges.Geometry.line R S = LeanBridges.Geometry.line R T := by exact (Parley.Items.Stdlib.Geometry.axi_parallel_uniqueness (A := P) (B := Q) (C := S) (D := T) (P := R) hH5.1 s11 (Ne.symm s2a) (Ne.symm s8a) hH6 s10)
   -- 13. mun:on-line-ends A := R, B := T, from 8

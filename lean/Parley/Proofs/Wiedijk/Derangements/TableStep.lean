@@ -106,7 +106,7 @@ lemma table_step (b : ℤ) (hH1 : 0 ≤ b) (m : ℤ) (hH2 : 0 ≤ m) (T : ℤ �
   have s17 : u (b + 1) = 0 := by
     calc u (b + 1) = (-1) ^ (b + 1).toNat * (LeanBridges.Counting.choose b (b + 1) : ℝ) * (LeanBridges.Counting.factorial (m + (b + 1 - (b + 1))) : ℝ) := by simp (disch := omega) only [hD2]
       _ = (-1) ^ (b + 1).toNat * 0 * (LeanBridges.Counting.factorial (m + (b + 1 - (b + 1))) : ℝ) := by
-          have e_w : (LeanBridges.Counting.choose b (b + 1) : ℝ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s15; push_cast at h ⊢; linear_combination h
+          have e_w : (LeanBridges.Counting.choose b (b + 1) : ℝ) = 0 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s15; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun s : ℝ => (-1) ^ (b + 1).toNat * s * (LeanBridges.Counting.factorial (m + (b + 1 - (b + 1))) : ℝ)) e_w
       _ = (-1) ^ (b + 1).toNat * 0 * (LeanBridges.Counting.factorial (m + 0) : ℝ) := congrArg (fun s : ℤ => (-1) ^ (b + 1).toNat * 0 * (LeanBridges.Counting.factorial (m + s) : ℝ)) s16
       _ = 0 := by
@@ -142,7 +142,7 @@ lemma table_step (b : ℤ) (hH1 : 0 ≤ b) (m : ℤ) (hH2 : 0 ≤ m) (T : ℤ �
   have s26 : w 0 = 0 := by
     calc w 0 = (-1) ^ 0 * (LeanBridges.Counting.choose b (0 - 1 : ℤ) : ℝ) * (LeanBridges.Counting.factorial (m + (b + 1 - 0)) : ℝ) := by simp (disch := omega) only [hD3, Int.reduceToNat]
       _ = (-1) ^ 0 * 0 * (LeanBridges.Counting.factorial (m + (b + 1 - 0)) : ℝ) := by
-          have e_w : (LeanBridges.Counting.choose b (0 - 1 : ℤ) : ℝ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s25; push_cast at h ⊢; linear_combination h
+          have e_w : (LeanBridges.Counting.choose b (0 - 1 : ℤ) : ℝ) = 0 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s25; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun s : ℝ => (-1) ^ 0 * s * (LeanBridges.Counting.factorial (m + (b + 1 - 0)) : ℝ)) e_w
       _ = 0 := by
           refine (show (-1) ^ 0 * 0 * (LeanBridges.Counting.factorial (m + (b + 1 - 0)) : ℝ) = 0 ↔ (-1) ^ 0 * 0 * (LeanBridges.Counting.factorial (m + (b + 1)) : ℝ) = 0 by simp only [sub_zero]).mpr ?_
@@ -176,7 +176,7 @@ lemma table_step (b : ℤ) (hH1 : 0 ≤ b) (m : ℤ) (hH2 : 0 ≤ m) (T : ℤ �
     -- 28.5. def:range0, from 28.2
     have s28_5 : 0 ≤ j - 1 := by exact (((Parley.Items.Stdlib.Sums.def_range0 (k := j - 1) (n := b) hH1)).mp s28_2).1
     -- 28.6. mun:exponent-step a := −1, n := j − 1, from 28.5
-    have s28_6 : ((-1) ^ (j - 1 + 1) : ℚ) = (-1) ^ (j - 1) * -1 := by (have h := (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (-1 : ℚ)) (m := j - 1) s28_5); simp only [parley_zpow_toNat (n := j - 1 + 1) (h := add_nonneg (s28_5) (by norm_num)), parley_zpow_toNat (n := j - 1) (h := s28_5)] at h ⊢; exact_mod_cast h)
+    have s28_6 : ((-1) ^ (j - 1 + 1) : ℚ) = (-1) ^ (j - 1) * -1 := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (-1 : ℚ)) (m := j - 1) s28_5); simp only [parley_zpow_toNat (n := j - 1 + 1) (h := add_nonneg (s28_5) (by norm_num)), parley_zpow_toNat (n := j - 1) (h := s28_5)] at hyp ⊢; exact_mod_cast hyp)
     -- 28.7. algebra, from 28.6
     have s28_7 : ((-1) ^ j.toNat : ℚ) = (-1) ^ (j - 1) * -1 := by
       have n1 := s28_6
@@ -191,7 +191,7 @@ lemma table_step (b : ℤ) (hH1 : 0 ≤ b) (m : ℤ) (hH2 : 0 ≤ m) (T : ℤ �
     have r1921_3 : 0 ≤ b - (j - 1) := by exact (Parley.Items.Stdlib.Sums.mun_range_difference (a := (0 : ℤ)) (n := b) (k := j - 1) s28_2)
     calc w j = (-1) ^ j.toNat * (LeanBridges.Counting.choose b (j - 1) : ℝ) * (LeanBridges.Counting.factorial (m + (b + 1 - j)) : ℝ) := by simp (disch := omega) only [hD3]
       _ = (-1) ^ (j - 1) * -1 * (LeanBridges.Counting.choose b (j - 1) : ℝ) * (LeanBridges.Counting.factorial (m + (b + 1 - j)) : ℝ) := by
-          have e_w : ((-1) ^ j.toNat : ℝ) = (-1) ^ (j - 1) * -1 := by have h := congrArg (fun x : ℚ => (x : ℝ)) s28_7; push_cast at h ⊢; linear_combination h
+          have e_w : ((-1) ^ j.toNat : ℝ) = (-1) ^ (j - 1) * -1 := by have hyp := congrArg (fun x : ℚ => (x : ℝ)) s28_7; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun s : ℝ => s * (LeanBridges.Counting.choose b (j - 1) : ℝ) * (LeanBridges.Counting.factorial (m + (b + 1 - j)) : ℝ)) e_w
       _ = (-1) ^ (j - 1) * -1 * (LeanBridges.Counting.choose b (j - 1) : ℝ) * (LeanBridges.Counting.factorial (m + (b - (j - 1))) : ℝ) := congrArg (fun s : ℤ => (-1) ^ (j - 1) * -1 * (LeanBridges.Counting.choose b (j - 1) : ℝ) * (LeanBridges.Counting.factorial (m + s) : ℝ)) s28_8
       _ = -1 * ((-1) ^ (j - 1) * (LeanBridges.Counting.choose b (j - 1) : ℝ) * (LeanBridges.Counting.factorial (m + (b - (j - 1))) : ℝ)) := by ring1
@@ -232,7 +232,7 @@ lemma table_step (b : ℤ) (hH1 : 0 ≤ b) (m : ℤ) (hH2 : 0 ≤ m) (T : ℤ �
       _ = (-1) ^ j.toNat * (LeanBridges.Counting.choose b j : ℝ) * (LeanBridges.Counting.factorial (m + (b + 1 - j)) : ℝ) + (-1) ^ j.toNat * (LeanBridges.Counting.choose b (j - 1) : ℝ) * (LeanBridges.Counting.factorial (m + (b + 1 - j)) : ℝ) := by simp (disch := omega) only [hD3]
       _ = (-1) ^ j.toNat * ((LeanBridges.Counting.choose b j : ℝ) + (LeanBridges.Counting.choose b (j - 1) : ℝ)) * (LeanBridges.Counting.factorial (m + (b + 1 - j)) : ℝ) := by ring1
       _ = (-1) ^ j.toNat * (LeanBridges.Counting.choose (b + 1) j : ℝ) * (LeanBridges.Counting.factorial (m + (b + 1 - j)) : ℝ) := by
-          have e_w : (LeanBridges.Counting.choose b j : ℝ) + (LeanBridges.Counting.choose b (j - 1) : ℝ) = (LeanBridges.Counting.choose (b + 1) j : ℝ) := by have h := congrArg (fun x : ℤ => (x : ℝ)) s37_1; push_cast at h ⊢; linear_combination h
+          have e_w : (LeanBridges.Counting.choose b j : ℝ) + (LeanBridges.Counting.choose b (j - 1) : ℝ) = (LeanBridges.Counting.choose (b + 1) j : ℝ) := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s37_1; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun s : ℝ => (-1) ^ j.toNat * s * (LeanBridges.Counting.factorial (m + (b + 1 - j)) : ℝ)) e_w
   -- 38. proof
   -- what this block shows, Lean's types give

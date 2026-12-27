@@ -4,7 +4,6 @@ public import Sets
 public import ZF
 public import Aesop.BuiltinRules
 public import Batteries.Util.ExtendedBinder
-public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Basic.SProd
 public import Mathlib.Data.Int.Notation
@@ -132,13 +131,17 @@ theorem mun_pair_equal {α : Type*} [Nonempty α] (a : α) (b : α) (c : α) (d 
     ({a, b} : Set α) = ({c, d} : Set α) ↔ a = c ∧ b = d ∨ a = d ∧ b = c :=
   Set.pair_eq_pair_iff
 
-theorem mun_pair_parts_equal (a : ℂ) (b : ℂ) (c : ℂ) (d : ℂ) :
-    ((a, b) : ℂ × ℂ) = (c, d) ↔ a = c ∧ b = d :=
+theorem mun_pair_parts_equal {α β : Type*} [Nonempty α] [Nonempty β] (a : α) (b : β) (c : α) (d : β) :
+    ((a, b) : α × β) = (c, d) ↔ a = c ∧ b = d :=
   Prod.mk_inj
 
 theorem mun_pair_in_product {α β : Type*} [Nonempty α] [Nonempty β] (X : Set α) (Y : Set β) (a : α) (b : β) :
     (a, b) ∈ X ×ˢ Y ↔ a ∈ X ∧ b ∈ Y :=
   Set.mem_prod
+
+theorem thm_product_set_members {α β : Type*} [Nonempty α] [Nonempty β] (X : Set α) (Y : Set β) (z : α × β) :
+    z ∈ X ×ˢ Y ↔ (∃ x ∈ X, ∃ y ∈ Y, z = (x, y)) :=
+  ⟨fun h => ⟨z.1, h.1, z.2, h.2, rfl⟩, by rintro ⟨x, hx, y, hy, rfl⟩; exact ⟨hx, hy⟩⟩
 
 theorem def_singleton {α : Type*} [Nonempty α] (a : α) (x : α) :
     x ∈ ({a} : Set α) ↔ x = a :=

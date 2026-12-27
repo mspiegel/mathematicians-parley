@@ -36,7 +36,7 @@ theorem card_nonempty {α : Type*} [Nonempty α] (X : Set α) (k : ℤ) (hH2 : 0
   -- 2. substitute |X| = k + 1 (H3) into line 1
   have s2 : 0 < (X.ncard : ℤ) := Eq.subst (motive := (fun t : ℤ => 0 < t)) hH3.symm s1
   -- 3. mun:card-positive, from 2
-  have s3 : ¬ X = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_positive (X := X) (by (have h := s2; rw [← Set.Finite.cast_ncard_eq ((Set.finite_of_ncard_ne_zero (fun h0 => by have h := hH3; rw [h0] at h; exact ne_of_lt ((by linarith only [hH2] : 0 < k + 1)) (by exact_mod_cast h)) : (X : Set α).Finite))]; exact_mod_cast h)))
+  have s3 : ¬ X = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_positive (X := X) (by (have hyp := s2; rw [← Set.Finite.cast_ncard_eq ((Set.finite_of_ncard_ne_zero (fun h0 => by have hyp := hH3; rw [h0] at hyp; exact ne_of_lt ((by linarith only [hH2] : 0 < k + 1)) (by exact_mod_cast hyp)) : (X : Set α).Finite))]; exact_mod_cast hyp)))
   -- 4. mun:nonempty-member Y := X, from 3
   exact (Parley.Items.Stdlib.Sets.mun_nonempty_member (Y := X) s3)
 

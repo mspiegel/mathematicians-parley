@@ -51,21 +51,21 @@ theorem ceva (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (E : ℂ) (F : ℂ) (O : �
   -- 1. mun:triangle-on-side P := A, Q := B, R := C, S := D, from H8, H9
   have s1 : LeanBridges.Geometry.Triangle A B D := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := A) (Q := B) (R := C) (S := D) hH8 hH9)
   -- 2. mun:triangle-on-side P := B, Q := A, R := D, S := O, from H12, 1
-  have s2 : LeanBridges.Geometry.Triangle B A O := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := B) (Q := A) (R := D) (S := O) (by (have h := s1; rw [LeanBridges.Geometry.triangle_swap_12 A B D] at h; exact h) : LeanBridges.Geometry.Triangle B A D) hH12)
+  have s2 : LeanBridges.Geometry.Triangle B A O := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := B) (Q := A) (R := D) (S := O) (by (have hyp := s1; rw [LeanBridges.Geometry.triangle_swap_12 A B D] at hyp; exact hyp) : LeanBridges.Geometry.Triangle B A D) hH12)
   -- 3. mun:triangle-on-side P := B, Q := C, R := A, S := E, from H8, H10
-  have s3 : LeanBridges.Geometry.Triangle B C E := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := B) (Q := C) (R := A) (S := E) (by (have h := hH8; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B C A) hH10)
+  have s3 : LeanBridges.Geometry.Triangle B C E := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := B) (Q := C) (R := A) (S := E) (by (have hyp := hH8; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at hyp; exact hyp) : LeanBridges.Geometry.Triangle B C A) hH10)
   -- 4. mun:triangle-on-side P := C, Q := B, R := E, S := O, from H13, 3
-  have s4 : LeanBridges.Geometry.Triangle C B O := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := C) (Q := B) (R := E) (S := O) (by (have h := s3; rw [LeanBridges.Geometry.triangle_swap_12 B C E] at h; exact h) : LeanBridges.Geometry.Triangle C B E) hH13)
+  have s4 : LeanBridges.Geometry.Triangle C B O := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := C) (Q := B) (R := E) (S := O) (by (have hyp := s3; rw [LeanBridges.Geometry.triangle_swap_12 B C E] at hyp; exact hyp) : LeanBridges.Geometry.Triangle C B E) hH13)
   -- 5. mun:triangle-on-side P := C, Q := A, R := B, S := F, from H8, H11
-  have s5 : LeanBridges.Geometry.Triangle C A F := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := C) (Q := A) (R := B) (S := F) (by (have h := hH8; rw [LeanBridges.Geometry.triangle_rot_312 A B C] at h; exact h) : LeanBridges.Geometry.Triangle C A B) hH11)
+  have s5 : LeanBridges.Geometry.Triangle C A F := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := C) (Q := A) (R := B) (S := F) (by (have hyp := hH8; rw [LeanBridges.Geometry.triangle_rot_312 A B C] at hyp; exact hyp) : LeanBridges.Geometry.Triangle C A B) hH11)
   -- 6. mun:triangle-on-side P := A, Q := C, R := F, S := O, from H14, 5
-  have s6 : LeanBridges.Geometry.Triangle A C O := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := A) (Q := C) (R := F) (S := O) (by (have h := s5; rw [LeanBridges.Geometry.triangle_swap_12 C A F] at h; exact h) : LeanBridges.Geometry.Triangle A C F) hH14)
+  have s6 : LeanBridges.Geometry.Triangle A C O := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := A) (Q := C) (R := F) (S := O) (by (have hyp := s5; rw [LeanBridges.Geometry.triangle_swap_12 C A F] at hyp; exact hyp) : LeanBridges.Geometry.Triangle A C F) hH14)
   -- 7. mun:sine-positive P := B, Q := O, R := A, from 2
-  have s7 : Real.sin (EuclideanGeometry.angle B O A) > 0 := by exact (Parley.Items.Stdlib.Geometry.mun_sine_positive (P := B) (Q := O) (R := A) (by (have h := s2; rw [LeanBridges.Geometry.triangle_swap_23 B A O] at h; exact h) : LeanBridges.Geometry.Triangle B O A))
+  have s7 : Real.sin (EuclideanGeometry.angle B O A) > 0 := by exact (Parley.Items.Stdlib.Geometry.mun_sine_positive (P := B) (Q := O) (R := A) (by (have hyp := s2; rw [LeanBridges.Geometry.triangle_swap_23 B A O] at hyp; exact hyp) : LeanBridges.Geometry.Triangle B O A))
   -- 8. mun:sine-positive P := C, Q := O, R := B, from 4
-  have s8 : Real.sin (EuclideanGeometry.angle C O B) > 0 := by exact (Parley.Items.Stdlib.Geometry.mun_sine_positive (P := C) (Q := O) (R := B) (by (have h := s4; rw [LeanBridges.Geometry.triangle_swap_23 C B O] at h; exact h) : LeanBridges.Geometry.Triangle C O B))
+  have s8 : Real.sin (EuclideanGeometry.angle C O B) > 0 := by exact (Parley.Items.Stdlib.Geometry.mun_sine_positive (P := C) (Q := O) (R := B) (by (have hyp := s4; rw [LeanBridges.Geometry.triangle_swap_23 C B O] at hyp; exact hyp) : LeanBridges.Geometry.Triangle C O B))
   -- 9. mun:sine-positive P := A, Q := O, R := C, from 6
-  have s9 : Real.sin (EuclideanGeometry.angle A O C) > 0 := by exact (Parley.Items.Stdlib.Geometry.mun_sine_positive (P := A) (Q := O) (R := C) (by (have h := s6; rw [LeanBridges.Geometry.triangle_swap_23 A C O] at h; exact h) : LeanBridges.Geometry.Triangle A O C))
+  have s9 : Real.sin (EuclideanGeometry.angle A O C) > 0 := by exact (Parley.Items.Stdlib.Geometry.mun_sine_positive (P := A) (Q := O) (R := C) (by (have hyp := s6; rw [LeanBridges.Geometry.triangle_swap_23 A C O] at hyp; exact hyp) : LeanBridges.Geometry.Triangle A O C))
   -- 10. axi:distance-positive P := O, Q := A, from 2
   have s10 : dist O A > 0 := by exact (Parley.Items.Stdlib.Geometry.axi_distance_positive (P := O) (Q := A) (Ne.symm s2.2.1))
   -- 11. axi:distance-positive P := O, Q := B, from 2
@@ -92,13 +92,13 @@ theorem ceva (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (E : ℂ) (F : ℂ) (O : �
   have r184_2 : A ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := A) (T := D) hH12)
   have r184_3 : dist O C ≠ 0 := ne_of_gt (by linarith only [s12])
   have r184_4 : Real.sin (EuclideanGeometry.angle C O B) ≠ 0 := ne_of_gt (by linarith only [s8])
-  have s14 : dist E A = dist C E * dist O A * Real.sin (EuclideanGeometry.angle B O A) / (dist O C * Real.sin (EuclideanGeometry.angle C O B)) := by exact (Parley.Proofs.Wiedijk.Ceva.CevianRatio.cevian_ratio (A := B) (B := C) (C := A) (D := E) (O := O) (by (have h := hH8; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B C A) hH10 hH13 (Ne.symm r184_1) (Ne.symm r184_2))
+  have s14 : dist E A = dist C E * dist O A * Real.sin (EuclideanGeometry.angle B O A) / (dist O C * Real.sin (EuclideanGeometry.angle C O B)) := by exact (Parley.Proofs.Wiedijk.Ceva.CevianRatio.cevian_ratio (A := B) (B := C) (C := A) (D := E) (O := O) (by (have hyp := hH8; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at hyp; exact hyp) : LeanBridges.Geometry.Triangle B C A) hH10 hH13 (Ne.symm r184_1) (Ne.symm r184_2))
   -- 15. lem:cevian-ratio A := C, B := A, C := B, D := F, from H8, H11, H14
   have r191_1 : A ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := A) (T := D) hH12)
   have r191_2 : B ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := B) (T := E) hH13)
   have r191_3 : dist O A ≠ 0 := ne_of_gt (by linarith only [s10])
   have r191_4 : Real.sin (EuclideanGeometry.angle A O C) ≠ 0 := ne_of_gt (by linarith only [s9])
-  have s15 : dist F B = dist A F * dist O B * Real.sin (EuclideanGeometry.angle C O B) / (dist O A * Real.sin (EuclideanGeometry.angle A O C)) := by exact (Parley.Proofs.Wiedijk.Ceva.CevianRatio.cevian_ratio (A := C) (B := A) (C := B) (D := F) (O := O) (by (have h := hH8; rw [LeanBridges.Geometry.triangle_rot_312 A B C] at h; exact h) : LeanBridges.Geometry.Triangle C A B) hH11 hH14 (Ne.symm r191_1) (Ne.symm r191_2))
+  have s15 : dist F B = dist A F * dist O B * Real.sin (EuclideanGeometry.angle C O B) / (dist O A * Real.sin (EuclideanGeometry.angle A O C)) := by exact (Parley.Proofs.Wiedijk.Ceva.CevianRatio.cevian_ratio (A := C) (B := A) (C := B) (D := F) (O := O) (by (have hyp := hH8; rw [LeanBridges.Geometry.triangle_rot_312 A B C] at hyp; exact hyp) : LeanBridges.Geometry.Triangle C A B) hH11 hH14 (Ne.symm r191_1) (Ne.symm r191_2))
   -- 16. membership, from D1
   have r198_1 : dist O B ≠ 0 := ne_of_gt (by linarith only [s11])
   have r198_2 : Real.sin (EuclideanGeometry.angle B O A) ≠ 0 := ne_of_gt (by linarith only [s7])

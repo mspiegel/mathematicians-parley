@@ -1613,10 +1613,11 @@ impl Writer<'_> {
             Some(MapTypes { from, to }) => (Some(from), Some(to.member_type())),
             None => (None, None),
         };
-        // A map from numbers, v : ℕ₀ → V, takes a number, v(0).
+        // A map from numbers, v : ℕ₀ → V, takes a number, v(0), and one from
+        // pairs a pair.
         let argument = match from {
-            Some(Members::Numbers(n)) => self.number_fixed(x, n),
-            _ => self.set_term(x),
+            Some(takes) => self.element_term(x, &takes),
+            None => self.set_term(x),
         };
         argument.map(|p| Printed {
             kind: TermKind::App {

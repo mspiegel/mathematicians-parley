@@ -41,6 +41,6 @@ theorem an_absolute_value_of_a_define (c : ℝ) (m : ℝ) :
   -- 1.2. substitute w = x − c (D1) into line 1.1
   have s1_2 : x - c ≠ 0 := Eq.subst (motive := (fun t : ℝ => t ≠ 0)) hD1 s1_1
   -- 1.3. algebra, from 1.2
-  intro h; exact s1_2 (by linear_combination h)
+  intro hyp; exact s1_2 (by linear_combination hyp)
 
 end Parley.Tests.Elaborator.AnAbsoluteValueOfADefine.AnAbsoluteValueOfADefine

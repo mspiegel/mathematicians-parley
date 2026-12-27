@@ -40,7 +40,7 @@ lemma alternating_value_even (f : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → (f 
   -- 2. calculation
   calc (f m : ℚ) = ((-1) ^ m.toNat * (2 * (m : ℚ) - 1) + 1) / 4 := by exact (hH2 m hH3)
     _ = (1 * (2 * (m : ℚ) - 1) + 1) / 4 := by
-        have e_w : ((-1) ^ m.toNat : ℚ) = 1 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s1; push_cast at h ⊢; linear_combination h
+        have e_w : ((-1) ^ m.toNat : ℚ) = 1 := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s1; push_cast at hyp ⊢; linear_combination hyp
         exact congrArg (fun t : ℚ => (t * (2 * (m : ℚ) - 1) + 1) / 4) e_w
     _ = (m : ℚ) / 2 := by
         refine (show (1 * (2 * (m : ℚ) - 1) + 1) / 4 = (m : ℚ) / 2 ↔ (2 * (m : ℚ) - 1 + 1) / 4 = (m : ℚ) / 2 by simp only [one_mul]).mpr ?_

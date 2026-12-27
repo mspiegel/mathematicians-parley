@@ -40,8 +40,8 @@ theorem a_quotient_of_sums_of_roots :
   -- 1. real arithmetic
   have r53_1 : Real.sqrt (3 : ℝ) + 1 ≠ 0 := by
     have hr3 : Real.sqrt (3 : ℝ) ^ 2 = 3 := Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
-    intro h
-    have h0 : (-2 : ℝ) = 0 := (show (-2 : ℝ) = 0 by linear_combination (-Real.sqrt (3 : ℝ) + 1) * h + hr3)
+    intro hyp
+    have h0 : (-2 : ℝ) = 0 := (show (-2 : ℝ) = 0 by linear_combination (-Real.sqrt (3 : ℝ) + 1) * hyp + hr3)
     norm_num at h0
   have hv1 : Real.sqrt (6 : ℝ) = Real.sqrt (2 : ℝ) * Real.sqrt (3 : ℝ) := by rw [congrArg Real.sqrt (show (6 : ℝ) = 2 * 3 by ring1), Real.sqrt_mul (show (0 : ℝ) ≤ 2 by norm_num) 3]
   have hr3 : Real.sqrt (3 : ℝ) ^ 2 = 3 := Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)

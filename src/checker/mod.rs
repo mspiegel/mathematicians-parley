@@ -712,7 +712,11 @@ fn finite_defines<'r>(thm: &Theorem, record: &'r CheckedTheorem) -> Vec<Named<'r
 /// it. A term that names a define of the header is
 /// there as well with the define written out, as the statement is read
 /// (`statement_definitions`), `(a + b + c)/2·(…)` beside `s·(…)`.
-fn page_bounds(record: &CheckedTheorem, requires: &SaidBounds) -> SaidBounds {
+fn page_bounds(
+    record: &CheckedTheorem,
+    requires: &SaidBounds,
+    ctx: &Context,
+) -> SaidBounds {
     let mut out = SaidBounds {
         terms: Vec::new(),
         over_ranges: record.statement_bounds.over_ranges.clone(),
@@ -724,7 +728,8 @@ fn page_bounds(record: &CheckedTheorem, requires: &SaidBounds) -> SaidBounds {
         .chain(record.bounds.iter().flat_map(|said| said.terms.iter()))
         .chain(requires.terms.iter());
     for b in all {
-        let written_out = matching::expand(&b.term, &record.statement_definitions);
+        let written_out =
+            matching::expand(&b.term, &record.statement_definitions, &ctx.binders);
         let mut ways = vec![b.clone()];
         if written_out.shape() != b.term.shape() {
             let mut out_b = b.clone();
@@ -2046,7 +2051,7 @@ fn theorem_record(
         statement_part_bounds_of(thm, &record, &c.library.ctx);
     let requires_said =
         bounds::said_by(&requires_lines(thm, &c.known[i]), &header, &c.library.ctx);
-    record.page_bounds = page_bounds(&record, &requires_said);
+    record.page_bounds = page_bounds(&record, &requires_said, &c.library.ctx);
     record
 }
 
@@ -2451,11 +2456,12 @@ pub fn obtained_there(source: &dyn Source) -> Result<Vec<ObtainedThere>, Outcome
     .map(|(_, _, said)| said)
 }
 
-/// What a step citing an item makes each of its letters
+/// What a citation of an item makes each of its letters
 /// (`citations::bound_there`).
 pub struct BoundThere {
     pub path: String,
-    /// The line of the citing step.
+    /// The line of the citing step, or of the row or requires line whose
+    /// reason cites the item.
     pub line: usize,
     /// Each letter of the cited theorem, and what it stands for there.
     pub letters: Vec<LetterStands>,
@@ -2476,11 +2482,12 @@ pub fn bound_there(source: &dyn Source) -> Result<Vec<BoundThere>, Outcome> {
         let mut out = Vec::new();
         for (thm, k) in c.theorems.iter().zip(c.known) {
             for step in &thm.steps {
-                if let Some(bound) = citations::bound_there(step, c.library, k) {
+                for bound in citations::bound_there(step, thm, c.library, k) {
                     out.push(BoundThere {
                         path: thm.path.clone(),
-                        line: step.line,
+                        line: bound.line,
                         letters: bound
+                            .binding
                             .iter()
                             .map(|(name, node)| LetterStands {
                                 letter: name.to_string(),

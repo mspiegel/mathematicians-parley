@@ -1,6 +1,6 @@
 # Pilot: Heron's formula
 
-Theorem 32 of `SELECTION.md`, set.mm's `heron`, Metamath 100 #57:
+set.mm's `heron`, Metamath 100 #57:
 
   the area of a triangle with sides a, b, c is √(s(s − a)(s − b)(s − c)),
   with s = (a + b + c)/2.

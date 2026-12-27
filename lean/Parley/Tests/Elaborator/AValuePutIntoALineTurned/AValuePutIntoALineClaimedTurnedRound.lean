@@ -26,6 +26,6 @@ namespace Parley.Tests.Elaborator.AValuePutIntoALineTurned.AValuePutIntoALineCla
 theorem a_value_put_into_a_line_claimed_turned_round (F : ℤ) (G : ℤ) (r : ℝ) (hH4 : G = F) (hH5 : (G : ℝ) = r / 2) :
     (F : ℝ) = r / 2 := by
   -- 1. substitute G = r/2 (H5) into H4
-  symm; have hH4_w : (G : ℝ) = (F : ℝ) := (by have h := congrArg (fun x : ℤ => (x : ℝ)) hH4; push_cast at h; linear_combination h); (have h := Eq.subst (motive := (fun t : ℝ => t = (F : ℝ))) hH5 hH4_w; push_cast at h ⊢; exact_mod_cast h)
+  symm; have hH4_w : (G : ℝ) = (F : ℝ) := (by have hyp := congrArg (fun x : ℤ => (x : ℝ)) hH4; push_cast at hyp; linear_combination hyp); (have hyp := Eq.subst (motive := (fun t : ℝ => t = (F : ℝ))) hH5 hH4_w; push_cast at hyp ⊢; exact_mod_cast hyp)
 
 end Parley.Tests.Elaborator.AValuePutIntoALineTurned.AValuePutIntoALineClaimedTurnedRound

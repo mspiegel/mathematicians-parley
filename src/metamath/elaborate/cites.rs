@@ -1104,7 +1104,7 @@ impl<'a> Elaborator<'a> {
         let obtain = step.just.head.is(Method::Obtain);
         let taken = self.cited_here(step, &other.qualified())?;
         for (name, node) in &taken.written {
-            let value = self.matched_value(other, name, node, &taken.binding)?;
+            let value = self.matched_value(other, name, node, &taken)?;
             out.insert(name.to_string(), value);
         }
         // A name the match gives itself, as a library function's C in
@@ -1125,7 +1125,7 @@ impl<'a> Elaborator<'a> {
             {
                 continue;
             }
-            let value = self.matched_value(other, name, node, &taken.binding)?;
+            let value = self.matched_value(other, name, node, &taken)?;
             out.insert(name.to_string(), value);
         }
         Ok(out)
@@ -1136,20 +1136,101 @@ impl<'a> Elaborator<'a> {
     /// x·c, by the match or by the citation's own pair where the define it
     /// names is read out, stands for the map the rule is over the letter's
     /// domain, as a function a define gives by a rule is read where it is
-    /// written alone (`rule_as_map`).
+    /// written alone (`rule_as_map`). One given a function of the page's on
+    /// a part of its domain, g : M → ℤ of the page's g : X → ℤ, stands for
+    /// the map sending x ∈ M to g(x), as a function of set.mm's is on one
+    /// domain (`on_a_part`).
     fn matched_value(
         &mut self,
         other: &'a Theorem,
         name: &Symbol,
         node: &Node,
-        binding: &NodeBinding,
+        taken: &Cited,
     ) -> Checked<Rpn> {
+        let binding = &taken.binding;
+        if node.is_name() && self.on_a_part(name, taken)? {
+            if let Some(map) = self.map_on_asked(other, name, node, binding)? {
+                return self.term(&map);
+            }
+        }
         if node.notation() == PROPERTY_OF {
             if let Some(map) = self.rule_as_map(other, name, node, binding)? {
                 return self.term(&map);
             }
         }
         self.term(node)
+    }
+
+    /// Whether the checker supplied the type the citation asks of its item's
+    /// function letter `name` from another than the function's own: the type
+    /// its `let` declares on a set holding the one asked
+    /// (`SuppliedBy::OnAPart`), or a line saying its values on the one asked
+    /// (`SuppliedBy::DefinedValues`), where a define does not give it on
+    /// that set.
+    fn on_a_part(&mut self, name: &Symbol, taken: &Cited) -> Checked<bool> {
+        let asked = taken.supplied.iter().find(|s| {
+            s.want.notation() == FUNCTION_TYPE
+                && s.want
+                    .children()
+                    .first()
+                    .is_some_and(|f| f.is_name() && f.text() == *name)
+        });
+        let Some(asked) = asked else {
+            return Ok(false);
+        };
+        match &asked.by {
+            SuppliedBy::OnAPart { .. } => Ok(true),
+            SuppliedBy::DefinedValues { .. } => {
+                let library = self.item_library();
+                let said =
+                    filled(&asked.want, &taken.binding_with_written(), &library.ctx);
+                let [function, domain, _] = said.children() else {
+                    return Ok(false);
+                };
+                let own = self.defined_on(&function.text())?;
+                let none = IndexMap::new();
+                Ok(!own.is_some_and(|own| {
+                    matching::alike(&own, domain, &library.ctx, &none, &none)
+                }))
+            }
+            _ => Ok(false),
+        }
+    }
+
+    /// The set a define of the page gives the function `name` on, of one
+    /// argument. None where no define gives it so.
+    fn defined_on(&mut self, name: &str) -> Checked<Option<Node>> {
+        for d in &self.thm.defines {
+            let Built(DefineParts::One(def)) = define_parts(&d.text) else {
+                continue;
+            };
+            if let (true, [param]) = (def.name == name, def.params.as_slice()) {
+                return Ok(Some(
+                    self.read_one(&param.domain_written(&d.path, d.line))?,
+                ));
+            }
+        }
+        Ok(None)
+    }
+
+    /// The map sending x ∈ D to `function`(x), D the set the `let` of
+    /// `other` gives its letter `name` on, in the step's names. None where
+    /// no `let` of it types the letter.
+    fn map_on_asked(
+        &mut self,
+        other: &'a Theorem,
+        name: &str,
+        function: &Node,
+        binding: &NodeBinding,
+    ) -> Checked<Option<Node>> {
+        let Some(domain) = self.function_domain(other, name)? else {
+            return Ok(None);
+        };
+        let domain = matching::substitute_apart_by(&domain, binding, &self.g.binders());
+        let sort = domain.sort().held().unwrap_or_else(Sort::unknown);
+        let letter = Node::name(sort, MAP_LETTERS[0]);
+        let at = page::made_as(self.g, "_(_)", vec![function.clone(), letter.clone()]);
+        Ok(at.and_then(|at| self.map_over(&letter, &at, domain)))
     }
 
     /// The map a rule bound to a cited theorem's function letter is, over
@@ -1215,6 +1296,8 @@ impl<'a> Elaborator<'a> {
         let [body] = rule.children() else {
             return Ok(None);
         };
+        let library = self.item_library();
+        let none = IndexMap::new();
         for d in &self.thm.defines {
             let Built(DefineParts::One(one)) = define_parts(&d.text) else {
                 continue;
@@ -1226,7 +1309,10 @@ impl<'a> Elaborator<'a> {
             let letter = self.read_one(&d.formula(&param.name))?;
             let put = NodeBinding::from_iter([(letter.text(), rule_letter(rule))]);
             let own = matching::substitute_apart_by(&own, &put, &self.g.binders());
-            if own.spelt_alike(body) {
+            // The checker's tree may write the rule's condition turned, 5 < x
+            // of the page's x > 5: the two are one, as the checker reads
+            // them.
+            if matching::alike(&own, body, &library.ctx, &none, &none) {
                 let domain = self.read_one(&d.domain(param))?;
                 return Ok(self.map_over(rule, body, domain));
             }

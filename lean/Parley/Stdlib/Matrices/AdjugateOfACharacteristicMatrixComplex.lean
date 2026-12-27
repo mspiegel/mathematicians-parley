@@ -156,7 +156,7 @@ theorem adjugate_of_a_characteristic_matrix_complex (n : ℤ) (hH1 : 0 < n) (A :
       -- what this block shows, Lean's types give
       -- 6.13.4. calculation
       have s6_13_4 : (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), (t ^ k.toNat : ℂ)) = 1 := by
-        calc (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), (t ^ k.toNat : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (t ^ k.toNat : ℂ)) := by (have h := congrArg (fun u : ℤ => ∑ k ∈ Finset.Icc (0 : ℤ) u, (t ^ k.toNat : ℂ)) s6_10; push_cast at h ⊢; exact_mod_cast h)
+        calc (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), (t ^ k.toNat : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (t ^ k.toNat : ℂ)) := by (have hyp := congrArg (fun u : ℤ => ∑ k ∈ Finset.Icc (0 : ℤ) u, (t ^ k.toNat : ℂ)) s6_10; push_cast at hyp ⊢; exact_mod_cast hyp)
           _ = t ^ 0 := by
               have hI : (∑ b ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (t ^ b.toNat : ℂ)) = t ^ 0 := by exact ((Parley.Items.Stdlib.Sums.mun_sum_single_complex (t := (fun k : ℤ => t ^ k.toNat)) (a := (0 : ℤ))))
               exact hI
@@ -164,7 +164,7 @@ theorem adjugate_of_a_characteristic_matrix_complex (n : ℤ) (hH1 : 0 < n) (A :
       -- 6.13.5. calculation
       calc Matrix.adjugate (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) - A) = (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) := by exact (Parley.Items.Stdlib.Matrices.def_adjugate_1 (n := n) hH1 (A := t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) - A)) hC2.symm
         _ = (1 : ℂ) • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) := by linear_combination (norm := matrix_expand)
-        _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), (t ^ k.toNat : ℂ)) • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) := by (have h := congrArg (fun u : ℂ => u • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)) s6_13_4.symm; push_cast at h ⊢; exact_mod_cast h)
+        _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), (t ^ k.toNat : ℂ)) • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) := by (have hyp := congrArg (fun u : ℂ => u • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)) s6_13_4.symm; push_cast at hyp ⊢; exact_mod_cast hyp)
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_of_multiples (c := (fun k : ℤ => t ^ k.toNat)) (n := n) hH1 (a := (0 : ℤ)) (b := n - 1) (M := (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ))).symm
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • E k) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_termwise (n := n) hH1 (a := (0 : ℤ)) (b := n - 1) (X := (fun k : ℤ => t ^ k.toNat • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ))) (Set.mapsTo_univ _ _) (Y := (fun k : ℤ => t ^ k.toNat • E k)) (Set.mapsTo_univ _ _) (fun k h_k => (s6_13_1 k h_k).symm))
     -- 6.14. exhibit, from 6.12, 6.13

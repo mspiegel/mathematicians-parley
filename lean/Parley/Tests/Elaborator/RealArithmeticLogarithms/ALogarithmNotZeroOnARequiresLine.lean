@@ -32,8 +32,8 @@ theorem a_logarithm_not_zero_on_a_requires_line (a : ℝ) :
   -- 1. algebra
   have r84_1 : Real.log (2 : ℝ) ≠ 0 := by
     have hf1 : Real.log (2 : ℝ) = Real.log (2 : ℝ) := by rw []
-    intro h
-    exact Real.log_ne_zero_of_pos_of_ne_one (show (0 : ℝ) < 2 by norm_num) (show (2 : ℝ) ≠ 1 by norm_num) (by linear_combination h + hf1)
+    intro hyp
+    exact Real.log_ne_zero_of_pos_of_ne_one (show (0 : ℝ) < 2 by norm_num) (show (2 : ℝ) ≠ 1 by norm_num) (by linear_combination hyp + hf1)
   have hz1 : Real.log (2 : ℝ) ≠ 0 := r84_1; field
 
 end Parley.Tests.Elaborator.RealArithmeticLogarithms.ALogarithmNotZeroOnARequiresLine

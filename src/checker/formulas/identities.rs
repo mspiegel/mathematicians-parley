@@ -731,10 +731,16 @@ fn placed_before(
 }
 
 /// The facts a membership asked by `reason` took with an element dropped
-/// (`Known::bare_used`), each not already among `read`.
+/// (`Known::bare_used`), each not already among `read` as a line of the
+/// page. A hypothesis of a cited item is no such line: a fact spelt as the
+/// hypothesis it answers is still read without its element, as it is where
+/// it is an equation written the other way round.
 fn add_handed_back(read: &mut Vec<Dropping>, reason: &Step, known: &Known) {
     for used in known.bare_used(reason) {
-        if read.iter().any(|d| d.formula.spelt_alike(&used.fact)) {
+        if read.iter().any(|d| {
+            !matches!(d.read, DroppedIn::Hypothesis { .. })
+                && d.formula.spelt_alike(&used.fact)
+        }) {
             continue;
         }
         read.push(Dropping {

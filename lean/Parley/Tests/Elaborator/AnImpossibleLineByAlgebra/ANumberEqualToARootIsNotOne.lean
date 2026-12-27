@@ -37,8 +37,8 @@ theorem a_number_equal_to_a_root_is_not_one (x : ℝ) (hH2 : x = Real.sqrt (2 : 
   have s1_1 : Real.sqrt (2 : ℝ) - 1 = 0 := by linear_combination (-1) * hH2 + hS
   have hn : ¬ (Real.sqrt (2 : ℝ) - 1 = 0) := by
     have hr2 : Real.sqrt (2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
-    intro h
-    have h0 : (-1 : ℝ) = 0 := (show (-1 : ℝ) = 0 by linear_combination (-Real.sqrt (2 : ℝ) - 1) * h + hr2)
+    intro hyp
+    have h0 : (-1 : ℝ) = 0 := (show (-1 : ℝ) = 0 by linear_combination (-Real.sqrt (2 : ℝ) - 1) * hyp + hr2)
     norm_num at h0
   exact absurd s1_1 hn
 

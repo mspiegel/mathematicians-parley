@@ -123,7 +123,7 @@ lemma integers_near_the_powers_of_e (n : ℤ) (hH1 : 0 < n) (j : ℤ) (hH2 : 0 <
     simp only [hD4] at s3
     simp only [hD4, hD7] at ⊢
     push_cast at s3 ⊢
-    have s3_w : (LeanBridges.Counting.factorial p : ℝ) = (LeanBridges.Counting.factorial j : ℝ) * (p : ℝ) := by have h := congrArg (fun x : ℤ => (x : ℝ)) s3; push_cast at h ⊢; linear_combination h
+    have s3_w : (LeanBridges.Counting.factorial p : ℝ) = (LeanBridges.Counting.factorial j : ℝ) * (p : ℝ) := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s3; push_cast at hyp ⊢; linear_combination hyp
     linear_combination ((S : ℝ)) * s3_w
   -- 17. substitute
   have s17 : True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (c : ℝ) * (A : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(f x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))) := by
@@ -205,17 +205,17 @@ lemma integers_near_the_powers_of_e (n : ℤ) (hH1 : 0 < n) (j : ℤ) (hH2 : 0 <
             push_cast at ⊢
             ring1
         _ = (c : ℝ) * (p : ℝ) * (N : ℝ) := by
-            have e_w : (LeanBridges.Counting.factorial p : ℝ) = (c : ℝ) * (p : ℝ) := by have h := congrArg (fun x : ℤ => (x : ℝ)) s3; push_cast at h ⊢; linear_combination h
+            have e_w : (LeanBridges.Counting.factorial p : ℝ) = (c : ℝ) * (p : ℝ) := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s3; push_cast at hyp ⊢; linear_combination hyp
             exact congrArg (fun t : ℝ => t * (N : ℝ)) e_w
         _ = (c : ℝ) * ((p : ℝ) * (N : ℝ)) := by ring1
     -- 21.20. substitute
     have s21_20 : True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (c : ℝ) * ((p : ℝ) * (N : ℝ)) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(g x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))) := by
       have c1 : (LeanBridges.Counting.factorial (p + 1) : ℤ) = (LeanBridges.Counting.factorial p : ℤ) * (p + 1) := congrArg (fun t : ℤ => t) s21_18
       have row1 : True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (LeanBridges.Counting.factorial p : ℝ) * b 0 + (LeanBridges.Counting.factorial p : ℝ) * ((p : ℝ) + 1) * (T : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(g x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))) := by
-        have e_w : (LeanBridges.Counting.factorial (p + 1) : ℝ) = (LeanBridges.Counting.factorial p : ℝ) * ((p : ℝ) + 1) := by have h := congrArg (fun x : ℤ => (x : ℝ)) c1; push_cast at h ⊢; linear_combination h
+        have e_w : (LeanBridges.Counting.factorial (p + 1) : ℝ) = (LeanBridges.Counting.factorial p : ℝ) * ((p : ℝ) + 1) := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) c1; push_cast at hyp ⊢; linear_combination hyp
         exact Eq.subst (motive := (fun t : ℝ => True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (LeanBridges.Counting.factorial p : ℝ) * b 0 + t * (T : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(g x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))))) e_w s21_17
       have c2 : (LeanBridges.Counting.factorial p : ℝ) * b 0 + (LeanBridges.Counting.factorial p : ℝ) * ((p : ℝ) + 1) * (T : ℝ) = (c : ℝ) * ((p : ℝ) * (N : ℝ)) := congrArg (fun t : ℝ => t) s21_19
-      have row2 : True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (c : ℝ) * ((p : ℝ) * (N : ℝ)) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(g x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))) := by (have h := Eq.subst (motive := (fun t : ℝ => True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = t ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(g x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ a : ℤ, 0 < a ∧ (∀ n : ℤ, 0 < n → n ≥ a → abs (u (n : ℝ) - 0) < ε))))))) c2 row1; push_cast at h ⊢; exact_mod_cast h)
+      have row2 : True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (c : ℝ) * ((p : ℝ) * (N : ℝ)) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(g x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))) := by (have hyp := Eq.subst (motive := (fun t : ℝ => True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = t ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(g x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ a : ℤ, 0 < a ∧ (∀ n : ℤ, 0 < n → n ≥ a → abs (u (n : ℝ) - 0) < ε))))))) c2 row1; push_cast at hyp ⊢; exact_mod_cast hyp)
       exact row2
     -- 21.21. obtain ξ: lem:weighted-integral-shift L := c·A, M := c·(p·N), from 12, 17, 21.11, 21.12, 21.20
     obtain ⟨ξ, ⟨s21_21a, s21_21b⟩⟩ := (Parley.Proofs.Wiedijk.ETranscendental.WeightedIntegralShift.weighted_integral_shift (f := f) (g := g) (k := k) (lt_of_lt_of_le (by norm_num) (Finset.mem_Icc.mp hK2).1) s21_12 (L := (c : ℝ) * (A : ℝ)) (M := (c : ℝ) * ((p : ℝ) * (N : ℝ))) s17 s21_20)
@@ -224,7 +224,7 @@ lemma integers_near_the_powers_of_e (n : ℤ) (hH1 : 0 < n) (j : ℤ) (hH2 : 0 <
     -- 21.22. calculation
     have s21_22 : Real.exp (k : ℝ) * Real.exp (-(k : ℝ)) = 1 := by
       calc Real.exp (k : ℝ) * Real.exp (-(k : ℝ)) = Real.exp ((k : ℝ) + -(k : ℝ)) := by
-            have hI : Real.exp ((k : ℝ) + -(k : ℝ)) = Real.exp (k : ℝ) * Real.exp (-(k : ℝ)) := by (have h := ((Parley.Items.Stdlib.Logarithms.mun_exp_sum (a := (k : ℂ)) (b := -(k : ℂ)))); simp only [← Complex.ofReal_exp, ← Complex.ofReal_mul, ← Complex.ofReal_add, ← Complex.ofReal_intCast, ← Complex.ofReal_neg] at h; exact_mod_cast h)
+            have hI : Real.exp ((k : ℝ) + -(k : ℝ)) = Real.exp (k : ℝ) * Real.exp (-(k : ℝ)) := by (have hyp := ((Parley.Items.Stdlib.Logarithms.mun_exp_sum (a := (k : ℂ)) (b := -(k : ℂ)))); simp only [← Complex.ofReal_exp, ← Complex.ofReal_mul, ← Complex.ofReal_add, ← Complex.ofReal_intCast, ← Complex.ofReal_neg] at hyp; exact_mod_cast hyp)
             exact hI.symm
         _ = Real.exp (0 : ℝ) := by rw [show Real.exp ((k : ℝ) + -(k : ℝ)) = Real.exp (0 : ℝ) by ring_nf]
         _ = 1 := by
@@ -280,7 +280,7 @@ lemma integers_near_the_powers_of_e (n : ℤ) (hH1 : 0 < n) (j : ℤ) (hH2 : 0 <
     -- 21.41. mun:modus-ponens P := n ≤ n, from 21.39, 21.40
     have s21_41 : abs (∏ i ∈ Finset.Icc (1 : ℤ) n, ((ξ - (i : ℝ)) ^ p.toNat : ℝ)) ≤ ((n : ℝ) ^ p.toNat) ^ n.toNat := by exact (Parley.Items.Stdlib.Reasoning.mun_modus_ponens (P := n ≤ n) (Q := abs (∏ i ∈ Finset.Icc (1 : ℤ) n, ((ξ - (i : ℝ)) ^ p.toNat : ℝ)) ≤ ((n : ℝ) ^ p.toNat) ^ n.toNat) s21_39 s21_40)
     -- 21.42. restate D5, 21.41
-    have s21_42 : abs (h ξ) ≤ ((n : ℝ) ^ p.toNat) ^ n.toNat := by (have h := s21_41; simp only [hD5] at h ⊢; push_cast at h ⊢; simp only [add_zero] at h ⊢; exact h)
+    have s21_42 : abs (h ξ) ≤ ((n : ℝ) ^ p.toNat) ^ n.toNat := by (have hyp := s21_41; simp only [hD5] at hyp ⊢; push_cast at hyp ⊢; simp only [add_zero] at hyp ⊢; exact hyp)
     -- 21.43. mun:abs-nonneg x := h(ξ), from 5
     have s21_43 : abs (h ξ) ≥ 0 := by
       have hI : abs (h ξ) ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (h ξ : ℂ))))
@@ -349,7 +349,7 @@ lemma integers_near_the_powers_of_e (n : ℤ) (hH1 : 0 < n) (j : ℤ) (hH2 : 0 <
     -- 21.62. calculation
     have s21_62 : abs v * (c : ℝ) ≤ (n : ℝ) * Real.exp (n : ℝ) * B := by
       calc abs v * (c : ℝ) = abs (c : ℝ) * abs v := by
-            have s21_61_w : abs (c : ℝ) = (c : ℝ) := by have h := congrArg (fun x : ℤ => (x : ℝ)) s21_61; push_cast at h; linear_combination h
+            have s21_61_w : abs (c : ℝ) = (c : ℝ) := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s21_61; push_cast at hyp; linear_combination hyp
             linear_combination (-abs v) * s21_61_w
         _ = abs ((c : ℝ) * v) := by exact (Parley.Items.Stdlib.Numbers.mun_abs_product (x := (c : ℝ)) (y := v)).symm
         _ = abs (-((k : ℝ) * Real.exp (k : ℝ) * V)) := congrArg (fun t : ℝ => abs t) s21_24
@@ -364,7 +364,7 @@ lemma integers_near_the_powers_of_e (n : ℤ) (hH1 : 0 < n) (j : ℤ) (hH2 : 0 <
         _ = (n : ℝ) * Real.exp (n : ℝ) * ((n : ℝ) ^ n.toNat * ((n : ℝ) ^ (n + 1).toNat) ^ j.toNat) / (LeanBridges.Counting.factorial j : ℝ) := by simp only [hD4, hD13] at ⊢; push_cast at ⊢; rfl
         _ = (n : ℝ) * Real.exp (n : ℝ) * (n : ℝ) ^ n.toNat * (((n : ℝ) ^ (n + 1).toNat) ^ j.toNat / (LeanBridges.Counting.factorial j : ℝ)) := by have hz1 : (LeanBridges.Counting.factorial j : ℝ) ≠ 0 := (by positivity); field
     -- 21.64. restate D3, D11, 21.63
-    have s21_64 : abs (((j : ℝ) + 1) * (N : ℝ) - Real.exp (k : ℝ) * (A : ℝ)) ≤ (n : ℝ) * Real.exp (n : ℝ) * (n : ℝ) ^ n.toNat * (((n : ℝ) ^ (n + 1).toNat) ^ j.toNat / (LeanBridges.Counting.factorial j : ℝ)) := by (have h := s21_63; simp only [hD3, hD11] at h ⊢; push_cast at h ⊢; exact h)
+    have s21_64 : abs (((j : ℝ) + 1) * (N : ℝ) - Real.exp (k : ℝ) * (A : ℝ)) ≤ (n : ℝ) * Real.exp (n : ℝ) * (n : ℝ) ^ n.toNat * (((n : ℝ) ^ (n + 1).toNat) ^ j.toNat / (LeanBridges.Counting.factorial j : ℝ)) := by (have hyp := s21_63; simp only [hD3, hD11] at hyp ⊢; push_cast at hyp ⊢; exact hyp)
     -- 21.65. exhibit, from 21.64
     exact ⟨N, s21_64⟩
   -- 22. exhibit, from 20, 21

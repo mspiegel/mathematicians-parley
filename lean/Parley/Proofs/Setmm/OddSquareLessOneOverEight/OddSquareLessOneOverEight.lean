@@ -34,11 +34,11 @@ theorem odd_square_less_one_over_eight (n : ℤ) (hH2 : True ∧ ¬ (2 : ℤ) �
   obtain ⟨k, s1⟩ := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := n))).mp hH2
   -- 2. algebra, from 1
   have s2 : ((n : ℚ) ^ 2 - 1) / 8 = (k : ℚ) * ((k : ℚ) + 1) / 2 := by
-    have s1_w : (n : ℚ) = 2 * (k : ℚ) + 1 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s1; push_cast at h; linear_combination h
+    have s1_w : (n : ℚ) = 2 * (k : ℚ) + 1 := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s1; push_cast at hyp; linear_combination hyp
     linear_combination ((4 * (k : ℚ) + 2 * (n : ℚ) + 2) / (((8 : ℚ)) * ((2 : ℚ)))) * s1_w
   -- 3. thm:triangular-number-integer n := k
   have s3 : ∃ m : ℤ, (m : ℚ) = (k : ℚ) * ((k : ℚ) + 1) / 2 := by exact (Parley.Proofs.Setmm.TriangularNumberInteger.TriangularNumberInteger.triangular_number_integer (n := k))
   -- 4. membership, from 2, 3
-  exact s3.imp (fun _ h => h.trans (s2).symm)
+  exact s3.imp (fun _ hyp => hyp.trans (s2).symm)
 
 end Parley.Proofs.Setmm.OddSquareLessOneOverEight.OddSquareLessOneOverEight

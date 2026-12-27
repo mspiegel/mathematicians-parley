@@ -46,7 +46,7 @@ theorem greater_angle_greater_side (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : LeanBrid
     -- 2.1. inequalities
     have s2_1 : dist A B > dist A C := by linarith only [hC1]
     -- 2.2. thm:greater-side-greater-angle B := C, C := B, from H4, 2.1
-    have s2_2 : EuclideanGeometry.angle A C B > EuclideanGeometry.angle A B C := by exact (Parley.Stdlib.Geometry.GreaterSideGreaterAngle.greater_side_greater_angle (A := A) (B := C) (C := B) (by (have h := hH4; rw [LeanBridges.Geometry.triangle_swap_23 A B C] at h; exact h) : LeanBridges.Geometry.Triangle A C B) s2_1)
+    have s2_2 : EuclideanGeometry.angle A C B > EuclideanGeometry.angle A B C := by exact (Parley.Stdlib.Geometry.GreaterSideGreaterAngle.greater_side_greater_angle (A := A) (B := C) (C := B) (by (have hyp := hH4; rw [LeanBridges.Geometry.triangle_swap_23 A B C] at hyp; exact hyp) : LeanBridges.Geometry.Triangle A C B) s2_1)
     -- 2.3. inequalities
     have s2_3 : EuclideanGeometry.angle A B C ≤ EuclideanGeometry.angle A C B := by linarith only [s2_2]
     -- 2.4. inequalities, from 2.3
@@ -56,7 +56,7 @@ theorem greater_angle_greater_side (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : LeanBrid
     -- 2.5. algebra, from C2
     have s2_5 : dist A B = dist A C := by linear_combination (-1) * hC2
     -- 2.6. thm:isosceles-angles A := B, B := C, C := A, from H4, 2.5
-    have s2_6 : EuclideanGeometry.angle A B C = EuclideanGeometry.angle A C B := by exact (Parley.Stdlib.Geometry.IsoscelesAngles.isosceles_angles (A := B) (B := C) (C := A) (by (have h := hH4; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B C A) s2_5)
+    have s2_6 : EuclideanGeometry.angle A B C = EuclideanGeometry.angle A C B := by exact (Parley.Stdlib.Geometry.IsoscelesAngles.isosceles_angles (A := B) (B := C) (C := A) (by (have hyp := hH4; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at hyp; exact hyp) : LeanBridges.Geometry.Triangle B C A) s2_5)
     -- 2.7. inequalities
     have s2_7 : EuclideanGeometry.angle A B C ≤ EuclideanGeometry.angle A C B := by linarith only [s2_6]
     -- 2.8. inequalities, from 2.7

@@ -1,6 +1,6 @@
 # Pilot: Leibniz's series for π
 
-Theorem 49 of `SELECTION.md`, set.mm's `leibpisum`, Wiedijk #26:
+set.mm's `leibpisum`, Wiedijk #26:
 
   Σ(k = 0 to ∞) (−1)ᵏ/(2k + 1) = π/4.
 

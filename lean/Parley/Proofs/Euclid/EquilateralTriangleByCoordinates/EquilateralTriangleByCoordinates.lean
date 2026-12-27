@@ -86,12 +86,12 @@ theorem equilateral_triangle_by_coordinates (A : ℂ) (B : ℂ) (C : ℂ) (hH4 :
           linear_combination hv1
   -- 4. calculation
   have s4 : dist B A = dist A C := by
-    calc dist B A = 2 := (by (have h := s1; rw [dist_comm A B] at h; exact h) : dist B A = 2)
-      _ = dist A C := (by (have h := s3.symm; rw [dist_comm C A] at h; exact h) : 2 = dist A C)
+    calc dist B A = 2 := (by (have hyp := s1; rw [dist_comm A B] at hyp; exact hyp) : dist B A = 2)
+      _ = dist A C := (by (have hyp := s3.symm; rw [dist_comm C A] at hyp; exact hyp) : 2 = dist A C)
   -- 5. calculation
   have s5 : dist A C = dist C B := by
-    calc dist A C = 2 := (by (have h := s3; rw [dist_comm C A] at h; exact h) : dist A C = 2)
-      _ = dist C B := (by (have h := s2.symm; rw [dist_comm B C] at h; exact h) : 2 = dist C B)
+    calc dist A C = 2 := (by (have hyp := s3; rw [dist_comm C A] at hyp; exact hyp) : dist A C = 2)
+      _ = dist C B := (by (have hyp := s2.symm; rw [dist_comm B C] at hyp; exact hyp) : 2 = dist C B)
   -- 6. thm:equilateral-angle-sixty A := B, B := A, from H7, 4, 5
   have s6 : EuclideanGeometry.angle B A C = (60 : ℝ) * Real.pi / 180 := by exact (Parley.Proofs.Euclid.EquilateralAngleSixty.EquilateralAngleSixty.equilateral_angle_sixty (A := B) (B := A) (C := C) hH7 ⟨s4, s5⟩)
   -- 7. join 1, 2, 3, 6

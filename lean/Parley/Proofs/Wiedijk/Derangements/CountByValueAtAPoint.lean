@@ -61,8 +61,8 @@ lemma count_by_value_at_a_point {α : Type*} [Nonempty α] (A : Set α) (Y : Set
       -- 1.3. mun:card-empty
       have s1_3 : ((∅ : Set α).ncard : ℤ) = 0 := by exact (Parley.Items.Stdlib.Counting.mun_card_empty (α := α))
       -- 1.4. calculation
-      calc {σ ∈ T | σ a ∈ (∅ : Set α)}.encard = (((∅ : Set α).ncard : ℕ) : ℕ∞) := by (have h := congrArg (fun t : Set (α → α) => t.encard) s1_2; simp only [Set.encard_empty, Set.ncard_empty] at h ⊢; exact_mod_cast h)
-        _ = ((0 : ℕ) : ℕ∞) := by (have h := s1_3; revert h; norm_num)
+      calc {σ ∈ T | σ a ∈ (∅ : Set α)}.encard = (((∅ : Set α).ncard : ℕ) : ℕ∞) := by (have hyp := congrArg (fun t : Set (α → α) => t.encard) s1_2; simp only [Set.encard_empty, Set.ncard_empty] at hyp ⊢; exact_mod_cast hyp)
+        _ = ((0 : ℕ) : ℕ∞) := by (have hyp := s1_3; revert hyp; norm_num)
         _ = (((0 * m).toNat : ℕ) : ℕ∞) := congrArg (fun e : ℤ => ((e.toNat : ℕ) : ℕ∞)) (show (0 : ℤ) = 0 * m by ring1)
         _ = (((((∅ : Set α).ncard : ℤ) * m).toNat : ℕ) : ℕ∞) := congrArg (fun e : ℤ => ((e.toNat : ℕ) : ℕ∞)) (show 0 * m = ((∅ : Set α).ncard : ℤ) * m by exact congrArg (fun t : ℤ => t * m) s1_3.symm)
     · intro W hK2 hIH
@@ -160,7 +160,7 @@ lemma count_by_value_at_a_point {α : Type*} [Nonempty α] (A : Set α) (Y : Set
       have s1_15 : ((W ∪ ({b} : Set α)).ncard : ℤ) = (W.ncard : ℤ) + 1 := by exact (Parley.Items.Stdlib.Counting.mun_card_add_one (X := W) (a := b) s1_7 s1_5b)
       -- 1.16. calculation
       have r575_1 : 0 ≤ (W.ncard : ℤ) := by exact s1_8
-      calc {σ ∈ T | σ a ∈ W ∪ ({b} : Set α)}.encard = (((U ∪ V).ncard : ℕ) : ℕ∞) := by (have h := congrArg (fun t : Set (α → α) => t.encard) s1_14; simp only [← Set.Finite.cast_ncard_eq (((hD1_finite).union (Set.finite_of_encard_eq_coe s1_6) : (U ∪ V : Set (α → α)).Finite))] at h ⊢; exact_mod_cast h)
+      calc {σ ∈ T | σ a ∈ W ∪ ({b} : Set α)}.encard = (((U ∪ V).ncard : ℕ) : ℕ∞) := by (have hyp := congrArg (fun t : Set (α → α) => t.encard) s1_14; simp only [← Set.Finite.cast_ncard_eq (((hD1_finite).union (Set.finite_of_encard_eq_coe s1_6) : (U ∪ V : Set (α → α)).Finite))] at hyp ⊢; exact_mod_cast hyp)
         _ = ((((W.ncard : ℤ) * m + m).toNat : ℕ) : ℕ∞) := congrArg (fun e : ℤ => ((e.toNat : ℕ) : ℕ∞)) (show ((U ∪ V).ncard : ℤ) = (W.ncard : ℤ) * m + m by exact s1_11)
         _ = (((((W.ncard : ℤ) + 1) * m).toNat : ℕ) : ℕ∞) := congrArg (fun e : ℤ => ((e.toNat : ℕ) : ℕ∞)) (show (W.ncard : ℤ) * m + m = ((W.ncard : ℤ) + 1) * m by ring1)
         _ = (((((W ∪ ({b} : Set α)).ncard : ℤ) * m).toNat : ℕ) : ℕ∞) := congrArg (fun e : ℤ => ((e.toNat : ℕ) : ℕ∞)) (show ((W.ncard : ℤ) + 1) * m = ((W ∪ ({b} : Set α)).ncard : ℤ) * m by exact congrArg (fun t : ℤ => t * m) s1_15.symm)

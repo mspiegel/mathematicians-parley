@@ -258,6 +258,16 @@ mundane theorem pair-in-product
               in Y.
   lean-proof  Set.mem_prod
 
+theorem product-set-members
+  let X be a set                                                      (H1)
+  let Y be a set                                                      (H2)
+  let z be an element                                                 (H3)
+  then        z ∈ X × Y ↔ there are x ∈ X and y ∈ Y with z = (x, y)
+  metamath-proof elxp2
+  note        A point of X × Y is a pair (x, y) of its two coordinates, one
+              in X and one in Y.
+  lean-proof  ⟨fun h => ⟨z.1, h.1, z.2, h.2, rfl⟩, by rintro ⟨x, hx, y, hy, rfl⟩; exact ⟨hx, hy⟩⟩
+
 definition singleton
   let x be an element                                                 (H1)
   then        x ∈ {a} ↔ x = a

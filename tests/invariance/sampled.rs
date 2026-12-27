@@ -256,7 +256,7 @@ fn breaks(
             let cited = cited_items(t)
                 .into_iter()
                 .map(|(c, _)| c)
-                .filter(|c| in_file(c) && *c != own)
+                .filter(|c| checked.theorems.contains_key(c) && *c != own)
                 .collect();
             (own, cited)
         })
@@ -281,8 +281,10 @@ fn breaks(
 
 /// Each theorem of `names` built, a theorem the file's others cite first,
 /// as the build builds what a theorem cites before it: a lemma a change
-/// lifted out of a block has no file until then. What a build refuses goes
-/// into `out`; what it builds otherwise than committed is given back.
+/// lifted out of a block has no file until then. `cites` holds theorems of
+/// the file alone: a define of the file's own is cited and has no file to
+/// wait for. What a build refuses goes into `out`; what it builds otherwise
+/// than committed is given back.
 fn built_in_order(
     tree: &Overlay,
     checked: CheckedCorpus,

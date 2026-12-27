@@ -1,6 +1,6 @@
 # Pilot: perfect numbers
 
-Theorem 17 of `SELECTION.md`, the Euclid–Euler theorem, Wiedijk #70.
+The Euclid–Euler theorem, Wiedijk #70.
 Euclid's half, set.mm's `perfect1`:
 
   if 2^p − 1 is prime, then 2^(p − 1)·(2^p − 1) is perfect.

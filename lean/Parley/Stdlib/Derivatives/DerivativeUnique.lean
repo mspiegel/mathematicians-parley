@@ -65,7 +65,7 @@ theorem derivative_unique (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : 
       exact hI⟩
     -- 5.2. mun:in-subset, from K1, 3
     -- 5.3. algebra, from 5.1, 5.2
-    have s5_3 : x - c ≠ 0 := by intro h; exact s5_1.2 (by linear_combination h)
+    have s5_3 : x - c ≠ 0 := by intro hyp; exact s5_1.2 (by linear_combination hyp)
     -- 5.4. membership, from D6, H2, K1, 1, 5.1, 5.2, 5.3
     exact trivial
   -- 6. mun:function-into, from 5

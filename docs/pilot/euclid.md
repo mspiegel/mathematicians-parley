@@ -1,6 +1,6 @@
 # Pilot: Euclid's algorithm
 
-Theorem 16 of `SELECTION.md`, set.mm's `eucalg`, Wiedijk #69:
+set.mm's `eucalg`, Wiedijk #69:
 
   start with the pair M, N; while the second number is not 0, replace the
   pair a, b by b, a mod b. After N steps the first number is gcd(M, N).

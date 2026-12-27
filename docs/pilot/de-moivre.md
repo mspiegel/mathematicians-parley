@@ -1,15 +1,15 @@
 # Pilot: De Moivre's formula
 
-Theorem 18 of `SELECTION.md`, set.mm's `demoivre`, Wiedijk #17:
+set.mm's `demoivre`, Wiedijk #17:
 
   for every real x and every n ∈ ℕ₀, (cos x + i·sin x)ⁿ = cos(nx) + i·sin(nx).
 
-The proof is the textbook induction on n with the angle-addition formulas,
-which `SELECTION.md` planned. ProofWiki's page proves a form with a modulus
-r, from n = 1, through the product of complex numbers in polar form, so it
-was not taken as the source. set.mm proves the formula another way, through
-the exponential function and for every complex x and integer n; its
-statement covers this one, and the elaborated proof is the corpus's own.
+The proof is the textbook induction on n with the angle-addition formulas.
+ProofWiki's page proves a form with a modulus r, from n = 1, through the
+product of complex numbers in polar form, so it was not taken as the source.
+set.mm proves the formula another way, through the exponential function and
+for every complex x and integer n; its statement covers this one, and the
+elaborated proof is the corpus's own.
 
 ---
 

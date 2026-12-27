@@ -4,6 +4,7 @@
 //! and one the other, they are one root wherever `0 ≤ a`, which the record
 //! shows of each root it has written as `Real.sqrt` (`Bound`).
 
+use crate::lean::names::HELD;
 use std::collections::BTreeSet;
 
 use super::super::doc::{forms, LeanType, Source};
@@ -242,7 +243,7 @@ impl<'a> Proof<'a> {
             _ if sides_cast_to_complex(&read_says, &goal) => {
                 let pushed = doc::Proof::By(Tactic::Seq(vec![
                     t::push_cast(Some(t::at_h(true))),
-                    Tactic::Exact(t::hyp("h")),
+                    Tactic::Exact(t::hyp(HELD)),
                 ]));
                 Tactic::Exact(Printed::applied(
                     "Complex.ofReal_injective",
@@ -252,14 +253,14 @@ impl<'a> Proof<'a> {
                 ))
             }
             _ if super::super::casts::norm_cast_crosses(&read_says, &goal) => {
-                t::exact_mod_cast(t::hyp("h"))
+                t::exact_mod_cast(t::hyp(HELD))
             }
             _ if super::super::casts::push_cast_moves_all_in_sides(&read_says)
                 && super::super::casts::push_cast_moves_all_in_sides(&goal) =>
             {
                 Tactic::Seq(vec![
                     t::push_cast(Some(t::at_h(true))),
-                    Tactic::Exact(t::hyp("h")),
+                    Tactic::Exact(t::hyp(HELD)),
                 ])
             }
             _ => return None,
@@ -277,7 +278,7 @@ impl<'a> Proof<'a> {
         let mut steps = Vec::new();
         let in_line = rules(says);
         if !in_line.is_empty() {
-            let at = TacticArg::At(vec![doc::Location::Hypothesis("h".to_string())]);
+            let at = TacticArg::At(vec![doc::Location::Hypothesis(HELD.to_string())]);
             steps.push(t::call("rw", vec![TacticArg::Rules(in_line), at]));
         }
         let in_goal = rules(wanted);

@@ -790,6 +790,19 @@ line: a `let` types only a name. A define of one argument by its rule,
 `let h(x) = 2·x + 0, for x ∈ [a, b]`, compared with a map, is read as the
 map `x ∈ [a, b] ↦ 2·x + 0`.
 
+**A cited function is on the set the item asks.** An item stating
+`let f : D → ℝ` is cited for a function on D. One on a larger set, f : ℝ → ℝ
+where the item is cited at `D := [0, 1]`, serves only where the item speaks
+of nothing but the function's values at points of D, as a sum
+`Σ(k ∈ D) f(k)` does. An item saying something of the function itself, that
+it is continuous or has a limit, a derivative or an integral, may turn on
+the domain: f(x) = x has derivative 1 at 0 as a function on ℝ, and none as a
+function on [0, 1]. Such an item is cited for a define of the function on
+the smaller set, `let g(x) = f(x), for x ∈ [0, 1]`. A function on a smaller
+set than the one asked never serves. Its values are in the set the item asks,
+or in one inside it: a line saying `g : D → ℤ` gives `g : D → ℝ`, and one
+saying `g : D → ℂ` does not.
+
 **A list is in order.** Labels come first, sorted by their letters and
 then their number, and then lines, sorted by step number:
 `from A1, C2, D1, H1, H2, H10, K1, S, 2, 3.1, 3.2, 10`. A label with no
@@ -1093,7 +1106,7 @@ is enough.
 The numbers here are the integers, the rationals, the reals and the complex
 numbers; ℕ and ℕ₀ are sets of integers. The same holds of a map a define
 names, `let f = (x ∈ ℝ ↦ F(x))`. The checker reads every line of the page and
-records what each says of a define's numbers (`CHECKER.md`, `define_values`),
+records what each says of a define's numbers (`CheckedTheorem::define_values`),
 so the define is written as a textbook writes it, and each fact is said where
 the proof needs it.
 
@@ -1467,6 +1480,21 @@ members of its domain, so p(A) of a matrix A is not written. The page
 writes the sum with A, Σ(k = 0 to n) c(k)·A^k, which is how Cayley–Hamilton
 is stated. A function that takes matrices is a define of its own: `let q(X)
 = X·X + I, for X ∈ the n × n matrices over ℝ`.
+
+**A function on pairs is defined by its two coordinates**, with the pair in
+the `for` clause:
+
+```proof
+let v(x, y) = q·x − p·y, for (x, y) ∈ X × Y                   (D1)
+    reads the height of a point above a line
+```
+
+v takes one argument, a point of X × Y, so it may be applied to a letter for
+one, `{z ∈ X × Y : v(z) < 0}`, and v(a, b) is its value at the point (a, b).
+A step citing D1 at (a, b) needs a ∈ X and b ∈ Y. At a point z the define says
+nothing until a line names z's coordinates, z = (a, b)
+(`thm:product-set-members`). `for x ∈ X, y ∈ Y` defines a function of two
+arguments instead, which is not applied to one point.
 
 **A function may be defined by cases**, one case to a line, as a textbook
 prints it inside a brace:
@@ -2090,8 +2118,7 @@ are not hidden steps:
   "A and B" are one claim, so a line written either way gives `or-right` the
   B that is "A and B". Supplying the conjunction as well as the sentences asks
   nothing of a method, since an extra true fact never changes whether a step
-  elaborates (`METHODS.md`). Thirty lines in the corpus claim more
-  than one sentence, and 67 steps cite one; Bezout's line 1 claims five and is
+  elaborates (`METHODS.md`). Bezout's line 1 claims five sentences and is
   cited seven times, each time for a different part. The alternative, that a
   line names one formula and so supplies only the conjunction, was rejected:
   every method would need to take a conjunction apart before doing its own

@@ -90,13 +90,13 @@ theorem a_step_is_not_continuous (f : ℝ → ℝ) (hD1 : ∀ x : ℝ, x ∈ (Se
   -- 4.16. substitute f(x₁) = 0 (line 4.15) into line 4.14
   have s4_16 : abs (0 - f (1 / 2)) < 1 / 2 := Eq.subst (motive := (fun t : ℝ => abs (t - f (1 / 2)) < 1 / 2)) s4_15 s4_14
   -- 4.17. substitute f(1/2) = 1 (line 3) into line 4.16
-  have s4_17 : (abs (0 - 1) : ℝ) < 1 / 2 := by (have h := Eq.subst (motive := (fun t : ℝ => abs (0 - t) < 1 / 2)) s3 s4_16; revert h; norm_num)
+  have s4_17 : (abs (0 - 1) : ℝ) < 1 / 2 := by (have hyp := Eq.subst (motive := (fun t : ℝ => abs (0 - t) < 1 / 2)) s3 s4_16; revert hyp; norm_num)
   -- 4.18. def:abs x := 0 − 1
   have s4_18 : (abs (0 - 1) : ℤ) = -(0 - 1) := by exact (Parley.Items.Stdlib.Numbers.def_abs_2 (x := (0 - 1 : ℤ))) (by norm_num)
   -- 4.19. calculation
   have s4_19 : (-(0 - 1) : ℚ) < 1 / 2 := by
-    calc (-(0 - 1) : ℚ) = abs (0 - 1) := by (have h := s4_18.symm; revert h; norm_num)
-      _ < 1 / 2 := by (have h := s4_17; revert h; norm_num)
+    calc (-(0 - 1) : ℚ) = abs (0 - 1) := by (have hyp := s4_18.symm; revert hyp; norm_num)
+      _ < 1 / 2 := by (have hyp := s4_17; revert hyp; norm_num)
   exact absurd s4_19 (by norm_num)
 
 end Parley.Tests.Notations.Continuity.AStepIsNotContinuous

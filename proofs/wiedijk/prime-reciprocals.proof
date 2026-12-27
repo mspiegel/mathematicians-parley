@@ -845,7 +845,6 @@ let U(j) = {m ∈ {1, …, q²} : there is Y ⊆ {1, …, K} with there is s ∈
                               m = (∏(y ∈ Y) y)·s²              7.10.2
                                 = (∏(y ∈ Y) y)·(j + 1)²        substitute C2
                                 = g(Y)                         D3
-                            requires Y ∈ 𝒫{1, …, K}: from 7.10.2
 
                   7.10.5.8. Y ∈ 𝒫{1, …, K}
                             restate 7.10.2

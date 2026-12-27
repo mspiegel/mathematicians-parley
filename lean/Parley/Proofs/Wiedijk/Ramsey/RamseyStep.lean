@@ -63,13 +63,13 @@ theorem ramsey_step {α : Type*} [Nonempty α] (V : Set α) (E : Set (Set α)) (
   have r323_1 : 0 ≤ (X.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := X) s1)
   have s7 : 0 < (X.ncard : ℤ) := by linarith only [s6]
   -- 8. mun:card-positive, from 7
-  have s8 : ¬ X = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_positive (X := X) (by (have h := s7; rw [← Set.Finite.cast_ncard_eq ((s1 : (X : Set α).Finite))]; exact_mod_cast h)))
+  have s8 : ¬ X = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_positive (X := X) (by (have hyp := s7; rw [← Set.Finite.cast_ncard_eq ((s1 : (X : Set α).Finite))]; exact_mod_cast hyp)))
   -- 9. obtain v: mun:nonempty-member, from 8
   obtain ⟨v, s9, _⟩ := (Parley.Items.Stdlib.Sets.mun_nonempty_member (Y := X) s8)
   set R : Set α := {w ∈ X \ ({v} : Set α) | ({v, w} : Set α) ∈ E} with hD2
-  have hD2_finite : R.Finite := by rw [hD2]; exact ((s1).subset (fun _ h => h.1)).subset (fun _ h => h.1)
+  have hD2_finite : R.Finite := by rw [hD2]; exact ((s1).subset (fun _ hyp => hyp.1)).subset (fun _ hyp => hyp.1)
   set B : Set α := {w ∈ X \ ({v} : Set α) | ¬ ({v, w} : Set α) ∈ E} with hD3
-  have hD3_finite : B.Finite := by rw [hD3]; exact ((s1).subset (fun _ h => h.1)).subset (fun _ h => h.1)
+  have hD3_finite : B.Finite := by rw [hD3]; exact ((s1).subset (fun _ hyp => hyp.1)).subset (fun _ hyp => hyp.1)
   -- 10. mun:set-builder-split, from D2, D3
   have s10 : X \ ({v} : Set α) = R ∪ B := by exact (Parley.Items.Stdlib.Sets.mun_set_builder_split (P := (fun w : α => ({v, w} : Set α) ∈ E)) (X := X \ ({v} : Set α)))
   -- 11. mun:set-builder-split-disjoint, from D2, D3
@@ -103,11 +103,11 @@ theorem ramsey_step {α : Type*} [Nonempty α] (V : Set α) (E : Set (Set α)) (
     have row1 : (X.ncard : ℤ) = ((X \ ({v} : Set α)).ncard : ℤ) + 1 := Eq.subst (motive := (fun t : Set α => (t.ncard : ℤ) = ((X \ ({v} : Set α)).ncard : ℤ) + 1)) c1 s22
     have c2 : ((X \ ({v} : Set α)).ncard : ℤ) = (R.ncard : ℤ) + (B.ncard : ℤ) := by
       have e_nat : (X \ ({v} : Set α)).ncard = R.ncard + B.ncard := by exact_mod_cast s21
-      have e_w : ((X \ ({v} : Set α)).ncard : ℤ) = (R.ncard : ℤ) + (B.ncard : ℤ) := by have h := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at h ⊢; linear_combination h
+      have e_w : ((X \ ({v} : Set α)).ncard : ℤ) = (R.ncard : ℤ) + (B.ncard : ℤ) := by have hyp := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at hyp ⊢; linear_combination hyp
       exact congrArg (fun t : ℤ => t) e_w
     have row2 : (X.ncard : ℤ) = (R.ncard : ℤ) + (B.ncard : ℤ) + 1 := by
       have e_nat : (X \ ({v} : Set α)).ncard = R.ncard + B.ncard := by exact_mod_cast c2
-      have e_w : ((X \ ({v} : Set α)).ncard : ℤ) = (R.ncard : ℤ) + (B.ncard : ℤ) := by have h := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at h ⊢; linear_combination h
+      have e_w : ((X \ ({v} : Set α)).ncard : ℤ) = (R.ncard : ℤ) + (B.ncard : ℤ) := by have hyp := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at hyp ⊢; linear_combination hyp
       exact Eq.subst (motive := (fun t : ℤ => (X.ncard : ℤ) = t + 1)) e_w row1
     exact row2
   -- 24. mun:nat-minus-one n := k + j

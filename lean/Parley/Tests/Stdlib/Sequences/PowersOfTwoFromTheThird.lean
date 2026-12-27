@@ -31,7 +31,7 @@ namespace Parley.Tests.Stdlib.Sequences.PowersOfTwoFromTheThird
 theorem powers_of_two_from_the_third :
     (∀ i : ℤ, 0 ≤ i → 2 ^ (3 + i).toNat / (LeanBridges.Counting.factorial (3 + i) : ℚ) ≤ 2 ^ 3 / (LeanBridges.Counting.factorial (3 : ℤ) : ℚ)) := by
   -- 1. mun:factorial-outgrows-power y := 2, K := 3
-  have hI : ∀ j : ℤ, 0 ≤ j → 2 ^ (3 + j).toNat / (LeanBridges.Counting.factorial (3 + j) : ℚ) ≤ 2 ^ 3 / (LeanBridges.Counting.factorial (3 : ℤ) : ℚ) := by (have h := ((Parley.Stdlib.Sequences.FactorialOutgrowsPower.factorial_outgrows_power (y := (2 : ℝ)) (by norm_num) (K := (3 : ℤ)) (by norm_num) (by norm_num))); rify; exact_mod_cast h)
+  have hI : ∀ j : ℤ, 0 ≤ j → 2 ^ (3 + j).toNat / (LeanBridges.Counting.factorial (3 + j) : ℚ) ≤ 2 ^ 3 / (LeanBridges.Counting.factorial (3 : ℤ) : ℚ) := by (have hyp := ((Parley.Stdlib.Sequences.FactorialOutgrowsPower.factorial_outgrows_power (y := (2 : ℝ)) (by norm_num) (K := (3 : ℤ)) (by norm_num) (by norm_num))); rify; exact_mod_cast hyp)
   exact hI
 
 end Parley.Tests.Stdlib.Sequences.PowersOfTwoFromTheThird

@@ -87,6 +87,17 @@ pub fn snake(name: &str) -> String {
     out
 }
 
+/// What the writer names a fact it holds within a proof of its own, `have
+/// hyp := s1; exact hyp`: a word, so that it never hides a letter of the
+/// page, h among them.
+pub const HELD: &str = "hyp";
+
+/// The name of the equation `b = 1` a proof holds of a name its file's
+/// `define b := 1` gives: `h_b`.
+pub fn outside_label(name: &str) -> String {
+    format!("h_{}", letter(name))
+}
+
 /// A letter of the page as a Lean identifier: a prime is Lean's `'`, and λ,
 /// which Lean reserves, is spelt out.
 pub fn letter(text: &str) -> String {

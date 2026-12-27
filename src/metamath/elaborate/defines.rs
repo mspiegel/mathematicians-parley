@@ -1094,6 +1094,9 @@ impl<'a> Elaborator<'a> {
         if let Some(proof) = self.held(held, &wanted, scope)? {
             return Ok(Built(proof));
         }
+        if let Some(proof) = self.in_part_held(at, domain, scope, held)? {
+            return Ok(Built(proof));
+        }
         if domain.alone().and_then(System::of_label).is_some() {
             if let Some(proof) = self.index_in_system(&self.to_term(&wanted), scope)? {
                 return Ok(Built(proof));
@@ -1105,6 +1108,47 @@ impl<'a> Elaborator<'a> {
         // No entry here: a hypothesis whose argument only a step's line puts
         // in the domain is read with the name at that step, not before.
         Ok(self.no("the record places no {} here", &[&wanted]))
+    }
+
+    /// ( scope -> at ∈ domain ) where the scope holds `at` in a set it holds
+    /// to be a part of the domain, x ∈ Y under "for all Y ⊆ X" and the
+    /// product over Y (`sseldd`). None where it holds no such set.
+    fn in_part_held(
+        &mut self,
+        at: &Rpn,
+        domain: &Rpn,
+        scope: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<Proof>> {
+        for said in held.keys() {
+            let node = self.to_term(&said);
+            let part = match (node.label(), node.children()) {
+                (Some("wss" | "wcel"), [part, _]) => self.rpn(part),
+                _ => continue,
+            };
+            let member = t!(at, &part, "wcel");
+            if !held.keys().contains(&member) {
+                continue;
+            }
+            let Some(proof) = self.held(held, &said, scope)? else {
+                continue;
+            };
+            let Some(subset) = self.subset_said(&said, &proof, scope) else {
+                continue;
+            };
+            if subset.whole != *domain {
+                continue;
+            }
+            let Some(member) = self.held(held, &member, scope)? else {
+                continue;
+            };
+            return Ok(Some(self.b.ap(
+                "sseldd",
+                &binds! {"ph" => scope, "A" => &part, "B" => domain, "C" => at},
+                &[&subset.inside, &member],
+            )));
+        }
+        Ok(None)
     }
 
     /// A step citing a define: the name, applied or not, is its value, and
@@ -1307,7 +1351,7 @@ impl<'a> Elaborator<'a> {
 
     /// ( scope -> t Fn A ) for a function a define gives on A: the map is a
     /// function on its domain where each value its rule gives is a set
-    /// (`mptfng`), and the define's equation carries that to its name
+    /// (`mptfng`, and `fnmpo` for a function on pairs), and the define's equation carries that to its name
     /// (`fneq1d`), for a step citing the define and for a `requires` line
     /// resting on it. `METAMATH.md`, "A defined function is a map".
     pub fn define_on(
@@ -1318,27 +1362,46 @@ impl<'a> Elaborator<'a> {
     ) -> Checked<Route<Proof>> {
         let name = whole.children()[0].clone();
         let (map, is_map) = take!(self.define_value(None, &name, &[], scope, held)?);
-        if map.label() != Some("cmpt") || map.children().len() != 3 {
-            return Ok(Route::no(
-                "what is claimed a function is no function a define gives",
-            ));
-        }
-        let (letter, over, rule) = (
-            self.rpn(&map.children()[0]),
-            self.rpn(&map.children()[1]),
-            self.rpn(&map.children()[2]),
-        );
-        let every = t!(t!(rule, "cvv", "wcel"), letter, over, "wral");
-        let sets = take!(self.settle(&self.to_term(&every), scope, held, 3)?);
         let map_rpn = self.rpn(&map);
-        let on = self.b.ap(
-            "mptfng",
-            &binds! {"F" => &map_rpn, "x" => &letter, "A" => &over, "B" => &rule},
-            &[&self.b.ap("eqid", &binds! {"A" => &map_rpn}, &[])],
-        );
+        let itself = self.b.ap("eqid", &binds! {"A" => &map_rpn}, &[]);
+        let parts: Vec<Rpn> = map.children().iter().map(|c| self.rpn(c)).collect();
+        // Each value its rule gives a set, which makes the map a function on
+        // the set `over`.
+        let (over, every, on) = match (map.label(), parts.as_slice()) {
+            (Some("cmpt"), [letter, over, rule]) => {
+                let every = t!(t!(rule, "cvv", "wcel"), letter, over, "wral");
+                let binds =
+                    binds! {"F" => &map_rpn, "x" => letter, "A" => over, "B" => rule};
+                (over.clone(), every, self.b.ap("mptfng", &binds, &[&itself]))
+            }
+            (Some("cmpo"), [x, y, first, second, rule]) => {
+                let every = t!(
+                    t!(t!(rule, "cvv", "wcel"), y, second, "wral"),
+                    x,
+                    first,
+                    "wral"
+                );
+                let binds = binds! {"F" => &map_rpn, "x" => x, "y" => y, "A" => first,
+                "B" => second, "C" => rule, "V" => "cvv"};
+                let on = self.b.ap("fnmpo", &binds, &[&itself]);
+                (t!(first, second, "cxp"), every, on)
+            }
+            _ => {
+                return Ok(Route::no(
+                    "what is claimed a function is no function a define gives",
+                ))
+            }
+        };
+        let sets = take!(self.settle(&self.to_term(&every), scope, held, 3)?);
         let map_on = t!(map_rpn, over, "wfn");
+        // `mptfng` says it both ways and `fnmpo` the one.
+        let step = if map.label() == Some("cmpt") {
+            "sylib"
+        } else {
+            "syl"
+        };
         let mapped = self.b.ap(
-            "sylib",
+            step,
             &binds! {"ph" => scope, "ps" => &every, "ch" => &map_on},
             &[&sets, &on],
         );

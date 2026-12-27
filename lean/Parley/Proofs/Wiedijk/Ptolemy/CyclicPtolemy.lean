@@ -67,7 +67,7 @@ theorem cyclic_ptolemy (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (O : ℂ) (P : �
   -- 5. axi:supplementary-angles A := B, B := P, C := D, D := C, from H11, H13, H14, 1
   have s5 : EuclideanGeometry.angle B P C + EuclideanGeometry.angle C P D = (180 : ℝ) * Real.pi / 180 := by exact (Parley.Items.Stdlib.Geometry.axi_supplementary_angles (A := B) (B := P) (C := D) (D := C) hH11 s1b (Ne.symm hH13) hH14)
   -- 6. axi:supplementary-angles A := C, B := P, C := A, from H10, H14, H15, 2
-  have s6 : EuclideanGeometry.angle C P D + EuclideanGeometry.angle D P A = (180 : ℝ) * Real.pi / 180 := by exact (Parley.Items.Stdlib.Geometry.axi_supplementary_angles (A := C) (B := P) (C := A) (D := D) (by (have h := hH10; rw [sbtw_comm (x := A) (y := P) (z := C)] at h; exact h) : Sbtw ℝ C P A) s2b (Ne.symm hH14) hH15)
+  have s6 : EuclideanGeometry.angle C P D + EuclideanGeometry.angle D P A = (180 : ℝ) * Real.pi / 180 := by exact (Parley.Items.Stdlib.Geometry.axi_supplementary_angles (A := C) (B := P) (C := A) (D := D) (by (have hyp := hH10; rw [sbtw_comm (x := A) (y := P) (z := C)] at hyp; exact hyp) : Sbtw ℝ C P A) s2b (Ne.symm hH14) hH15)
   -- 7. algebra, from 4, 5
   have s7 : EuclideanGeometry.angle C P D = EuclideanGeometry.angle A P B := by linear_combination ((-180) / ((180))) * s4 + ((180) / ((180))) * s5
   -- 8. mun:cos-supplement x := ∠APB

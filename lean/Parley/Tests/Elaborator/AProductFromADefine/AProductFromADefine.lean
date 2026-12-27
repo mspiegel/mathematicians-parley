@@ -50,6 +50,6 @@ theorem a_product_from_a_define (n : ℤ) (hH1 : 0 < n) (p : ℤ) (hH2 : 0 < p) 
     simp only [zero_add]
     ring1
   -- 2. restate D1, D2, 1
-  (have h := s1; simp only [hD2, hD1] at h ⊢; push_cast at h ⊢; simp only [zero_add] at h ⊢; exact_mod_cast h)
+  (have hyp := s1; simp only [hD2, hD1] at hyp ⊢; push_cast at hyp ⊢; simp only [zero_add] at hyp ⊢; exact_mod_cast hyp)
 
 end Parley.Tests.Elaborator.AProductFromADefine.AProductFromADefine

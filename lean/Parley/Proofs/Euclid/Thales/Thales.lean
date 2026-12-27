@@ -46,11 +46,11 @@ namespace Parley.Proofs.Euclid.Thales.Thales
 theorem thales (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (hH5 : LeanBridges.Geometry.Triangle A B C) (hH6 : Sbtw ℝ A M B) (hH7 : dist M A = dist M C ∧ dist M C = dist M B) :
     EuclideanGeometry.angle A C B = (90 : ℝ) * Real.pi / 180 := by
   -- 1. mun:triangle-on-side P := C, Q := A, R := B, S := M, from H5, H6
-  have s1 : LeanBridges.Geometry.Triangle C A M := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := C) (Q := A) (R := B) (S := M) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_rot_312 A B C] at h; exact h) : LeanBridges.Geometry.Triangle C A B) hH6)
+  have s1 : LeanBridges.Geometry.Triangle C A M := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := C) (Q := A) (R := B) (S := M) (by (have hyp := hH5; rw [LeanBridges.Geometry.triangle_rot_312 A B C] at hyp; exact hyp) : LeanBridges.Geometry.Triangle C A B) hH6)
   -- 2. mun:triangle-on-side P := C, Q := B, R := A, S := M, from H5, H6
-  have s2 : LeanBridges.Geometry.Triangle C B M := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := C) (Q := B) (R := A) (S := M) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_swap_13 A B C] at h; exact h) : LeanBridges.Geometry.Triangle C B A) (by (have h := hH6; rw [sbtw_comm (x := A) (y := M) (z := B)] at h; exact h) : Sbtw ℝ B M A))
+  have s2 : LeanBridges.Geometry.Triangle C B M := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := C) (Q := B) (R := A) (S := M) (by (have hyp := hH5; rw [LeanBridges.Geometry.triangle_swap_13 A B C] at hyp; exact hyp) : LeanBridges.Geometry.Triangle C B A) (by (have hyp := hH6; rw [sbtw_comm (x := A) (y := M) (z := B)] at hyp; exact hyp) : Sbtw ℝ B M A))
   -- 3. thm:isosceles-angles B := C, C := M, from H7, 1
-  have s3 : EuclideanGeometry.angle M A C = EuclideanGeometry.angle M C A := by exact (Parley.Stdlib.Geometry.IsoscelesAngles.isosceles_angles (A := A) (B := C) (C := M) (by (have h := s1; rw [LeanBridges.Geometry.triangle_swap_12 C A M] at h; exact h) : LeanBridges.Geometry.Triangle A C M) hH7.1)
+  have s3 : EuclideanGeometry.angle M A C = EuclideanGeometry.angle M C A := by exact (Parley.Stdlib.Geometry.IsoscelesAngles.isosceles_angles (A := A) (B := C) (C := M) (by (have hyp := s1; rw [LeanBridges.Geometry.triangle_swap_12 C A M] at hyp; exact hyp) : LeanBridges.Geometry.Triangle A C M) hH7.1)
   -- 4. thm:isosceles-angles A := C, C := M, from H7, 2
   have s4 : EuclideanGeometry.angle M C B = EuclideanGeometry.angle M B C := by exact (Parley.Stdlib.Geometry.IsoscelesAngles.isosceles_angles (A := C) (B := B) (C := M) s2 hH7.2)
   -- 5. mun:angle-addition, from H5, H6, 1
@@ -60,11 +60,11 @@ theorem thales (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (hH5 : LeanBridges.Geomet
   -- 7. mun:angle-along-segment P := A, Q := B, R := C, S := M, from H5, H6, 1
   have s7 : EuclideanGeometry.angle M A C = EuclideanGeometry.angle B A C := by exact (Parley.Items.Stdlib.Geometry.mun_angle_along_segment (P := A) (Q := B) (R := C) (S := M) hH6 (Ne.symm hH5.2.2.1) s1.2.2.1 (Ne.symm hH5.2.1))
   -- 8. mun:angle-along-segment P := B, Q := A, R := C, S := M, from H5, H6, 2
-  have s8 : EuclideanGeometry.angle M B C = EuclideanGeometry.angle A B C := by exact (Parley.Items.Stdlib.Geometry.mun_angle_along_segment (P := B) (Q := A) (R := C) (S := M) (by (have h := hH6; rw [sbtw_comm (x := A) (y := M) (z := B)] at h; exact h) : Sbtw ℝ B M A) (Ne.symm hH5.2.1) s2.2.2.1 (Ne.symm hH5.2.2.1))
+  have s8 : EuclideanGeometry.angle M B C = EuclideanGeometry.angle A B C := by exact (Parley.Items.Stdlib.Geometry.mun_angle_along_segment (P := B) (Q := A) (R := C) (S := M) (by (have hyp := hH6; rw [sbtw_comm (x := A) (y := M) (z := B)] at hyp; exact hyp) : Sbtw ℝ B M A) (Ne.symm hH5.2.1) s2.2.2.1 (Ne.symm hH5.2.2.1))
   -- 9. mun:angle-symmetric P := M, Q := C, R := A, from 1
-  have s9 : EuclideanGeometry.angle M C A = EuclideanGeometry.angle A C M := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := M) (Q := C) (R := A) (by (have h := s1; rw [LeanBridges.Geometry.triangle_rot_312 C A M] at h; exact h) : LeanBridges.Geometry.Triangle M C A))
+  have s9 : EuclideanGeometry.angle M C A = EuclideanGeometry.angle A C M := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := M) (Q := C) (R := A) (by (have hyp := s1; rw [LeanBridges.Geometry.triangle_rot_312 C A M] at hyp; exact hyp) : LeanBridges.Geometry.Triangle M C A))
   -- 10. mun:angle-symmetric P := B, Q := C, R := A, from H5
-  have s10 : EuclideanGeometry.angle B C A = EuclideanGeometry.angle A C B := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := B) (Q := C) (R := A) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B C A))
+  have s10 : EuclideanGeometry.angle B C A = EuclideanGeometry.angle A C B := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := B) (Q := C) (R := A) (by (have hyp := hH5; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at hyp; exact hyp) : LeanBridges.Geometry.Triangle B C A))
   -- 11. calculation
   have s11 : EuclideanGeometry.angle B A C + EuclideanGeometry.angle A B C + EuclideanGeometry.angle B C A = EuclideanGeometry.angle A C B + EuclideanGeometry.angle A C B := by
     calc EuclideanGeometry.angle B A C + EuclideanGeometry.angle A B C + EuclideanGeometry.angle B C A = EuclideanGeometry.angle M A C + EuclideanGeometry.angle A B C + EuclideanGeometry.angle B C A := congrArg (fun t : ℝ => t + EuclideanGeometry.angle A B C + EuclideanGeometry.angle B C A) s7.symm

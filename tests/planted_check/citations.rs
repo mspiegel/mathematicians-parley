@@ -1476,6 +1476,27 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "the requires line of step 1.4 cites K and uses nothing it says",
         ),
+        // z is the argument of v and g, defined on the rectangle the let puts
+        // it in. The checker takes that from the let, and line 1 says g(z) of
+        // the block's z, so a line saying z is in the rectangle does no work.
+        case(
+            "a requires line naming the let that puts a function's argument in its domain",
+            vec![edit(
+                "proofs/wiedijk/quadratic-reciprocity.proof",
+                Some("          requires g(z) ∈ {1, …, h} × {1, …, k}: from 1\n          requires h + 1 − x ∈ {1, …, h}: from 6.3\n".to_string()),
+                "          requires g(z) ∈ {1, …, h} × {1, …, k}: from K4, 1\n          requires h + 1 − x ∈ {1, …, h}: from 6.3\n".to_string(),
+            )],
+            "the requires line of step 6.7 cites K4 and uses nothing it says",
+        ),
+        case(
+            "a requires line putting a function's argument where its let puts it",
+            vec![edit(
+                "proofs/wiedijk/quadratic-reciprocity.proof",
+                Some("          requires v(z) ∈ ℝ: from 3\n          requires g(z) ∈ {1, …, h} × {1, …, k}: from 1\n".to_string()),
+                "          requires z ∈ {1, …, h} × {1, …, k}: from K4\n          requires v(z) ∈ ℝ: from 3\n          requires g(z) ∈ {1, …, h} × {1, …, k}: from 1\n".to_string(),
+            )],
+            "says z ∈ {1, …, h} × {1, …, k}, and the step neither uses nor asks for it",
+        ),
         // An item's hypothesis at a function's value reads the point as a
         // requires line does: said once, and a citation of it surplus.
         case(
@@ -1680,6 +1701,94 @@ pub(super) fn cases() -> Vec<Case> {
                 "from H1, H5, H6, H7, H8, H9, 9, 13, 14\n".to_string(),
             )],
             "step 15 cites thm:equal-slopes-between, which asks for g : ℝ → ℝ, and nothing it cites or requires says it",
+        ),
+        // A type a line gives is the function's on that line's set: g on
+        // [a, b] is no function on ℝ.
+        case(
+            "cite an item for a defined function on a set larger than its own",
+            vec![edit(
+                "proofs/wiedijk/liouville.proof",
+                Some("    thm:derivative-local-on D := ℝ, E := [a, b], U := (a, b), F := g, from 1, 2, 6, 8, 9, 10, 11, 12\n".to_string()),
+                "    thm:derivative-local-on D := ℝ, E := ℝ, U := (a, b), F := g, from 2, 6, 9, 10, 11, 12\n".to_string(),
+            )],
+            "step 13 cites thm:derivative-local-on, which asks for g : ℝ → ℝ, and nothing it cites or requires says it",
+        ),
+        // A function's derivative and limit turn on its domain. At f(x) = x
+        // and c = 0 the claim is false: f has derivative 1 there, and q, on
+        // [0, 1] without 0, has no limit there.
+        case(
+            "cite an item speaking of a function itself for one on a larger set",
+            vec![edit(
+                "proofs/zz/one-sided-derivative.proof",
+                None,
+                r#"import mundane theorem    stdlib/calculus/interval-real
+import theorem            stdlib/derivatives/derivative-as-limit
+import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/limits/limit
+import mundane theorem    stdlib/sets/remove-member
+
+theorem a-one-sided-derivative
+  let f : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  assume c ∈ [0, 1]                                                   (H3)
+  let L ∈ ℝ                                                           (H4)
+  let q : [0, 1] ∖ {c} → ℝ                                            (H5)
+  assume for all x ∈ [0, 1] ∖ {c}, q(x) = (f(x) − f(c))/(x − c)       (H6)
+         requires x ≠ c: mun:remove-member u := x, Y := [0, 1], a := c
+  then f has derivative L at c ↔ lim(x → c) q(x) = L
+
+1.  [0, 1] ⊆ ℝ
+    mun:interval-real
+
+2.  f has derivative L at c ↔ lim(x → c) q(x) = L
+    thm:derivative-as-limit D := [0, 1], from H3, H6, 1
+"#.to_string(),
+            )],
+            "step 2 cites thm:derivative-as-limit, which asks f : [0, 1] → ℝ, and f is declared f : ℝ → ℝ, whose domain is not [0, 1]; the item speaks of the function itself",
+        ),
+        // Its values on ℕ do not make a function on ℝ one on ℕ.
+        case(
+            "cite an item speaking of a function itself for a defined one by its values on a part",
+            vec![edit(
+                "proofs/zz/defined-on-a-part.proof",
+                None,
+                r#"import mundane theorem stdlib/functions/function-on-domain
+
+theorem a-function-on-a-part
+  let F : ℝ → ℂ                                                       (H1)
+  let g(x) = F(x), for x ∈ ℝ                                          (D1)
+         reads F again
+  assume for all k ∈ ℕ, g(k) ∈ ℝ                                      (H2)
+  then g is a function on ℕ
+
+1.  g is a function on ℕ
+    mun:function-on-domain Y := ℝ, from H2
+"#.to_string(),
+            )],
+            "step 1 cites mun:function-on-domain, which asks for g : ℕ → ℝ, and nothing it cites or requires says it",
+        ),
+        // A type a line gives puts the function's values where that line does:
+        // a sum of complex numbers is not real by it.
+        case(
+            "cite an item for a defined function a line puts into a wider set",
+            vec![edit(
+                "proofs/zz/a-sum-of-complex-numbers.proof",
+                None,
+                r#"import mundane theorem stdlib/sums/sum-real
+
+theorem a-sum-of-complex-numbers
+  let F : ℕ → ℂ                                                       (H1)
+  let m ∈ ℕ                                                           (H2)
+  let g(x) = F(x), for x ∈ {1, …, m}                                  (D1)
+         reads F up to m
+  assume g : {1, …, m} → ℂ                                            (H3)
+  then Σ(k = 1 to m) g(k) ∈ ℝ
+
+1.  Σ(k = 1 to m) g(k) ∈ ℝ
+    mun:sum-real a := 1, b := m, from H3
+"#.to_string(),
+            )],
+            "step 1 cites mun:sum-real, which asks for g : {1, …, m} → ℝ, and nothing it cites or requires says it",
         ),
     ]
 }

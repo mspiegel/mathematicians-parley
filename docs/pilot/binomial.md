@@ -1,7 +1,7 @@
 # Pilot: the binomial theorem
 
 Twelfth pilot, the second of the five chosen for what the first ten did not
-exercise (`SELECTION.md`, "The next five"). Number 44 on Wiedijk's list,
+exercise. Number 44 on Wiedijk's list,
 `binom` in set.mm (83 essential steps). Its purpose is a sum re-indexed,
 two sums added term by term, and binomial coefficients.
 

@@ -60,7 +60,7 @@ theorem triangle_equality_between (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : P ≠ Q) 
     -- 3.3. substitute
     have s3_3 : (0 : ℝ) > 0 := by
       have c1 : dist P R = 0 := ((Parley.Items.Stdlib.Geometry.mun_distance_zero (P := P) (Q := R))).mpr hS
-      have row1 : (0 : ℝ) > 0 := by (have h := Eq.subst (motive := (fun t : ℝ => t > 0)) c1 s3_2; revert h; norm_num)
+      have row1 : (0 : ℝ) > 0 := by (have hyp := Eq.subst (motive := (fun t : ℝ => t > 0)) c1 s3_2; revert hyp; norm_num)
       exact row1
     exact absurd s3_3 (by norm_num)
   -- 4. contradiction
@@ -69,7 +69,7 @@ theorem triangle_equality_between (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : P ≠ Q) 
     -- 4.1. mun:triangle-off-line P := Q, Q := P, from S, 3
     have s4_1 : LeanBridges.Geometry.Triangle Q P R := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := Q) (Q := P) (R := R) s3 hS)
     -- 4.2. thm:triangle-inequality-strict, from 4.1
-    have s4_2 : dist P R < dist P Q + dist Q R := by exact (Parley.Stdlib.Geometry.TriangleInequalityStrict.triangle_inequality_strict (P := P) (Q := Q) (R := R) (by (have h := s4_1; rw [LeanBridges.Geometry.triangle_swap_12 Q P R] at h; exact h) : LeanBridges.Geometry.Triangle P Q R))
+    have s4_2 : dist P R < dist P Q + dist Q R := by exact (Parley.Stdlib.Geometry.TriangleInequalityStrict.triangle_inequality_strict (P := P) (Q := Q) (R := R) (by (have hyp := s4_1; rw [LeanBridges.Geometry.triangle_swap_12 Q P R] at hyp; exact hyp) : LeanBridges.Geometry.Triangle P Q R))
     -- 4.3. substitute |PQ| + |QR| = |PR| (H6) into line 4.2
     have s4_3 : dist P R < dist P R := Eq.subst (motive := (fun t : ℝ => dist P R < t)) hH6 s4_2
     -- 4.4. inequalities
@@ -97,7 +97,7 @@ theorem triangle_equality_between (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : P ≠ Q) 
       have c1 : dist Q R = 0 := by
         rw [dist_comm R Q] at s6_3
         exact (by linear_combination ((1 / 2 : ℝ)) * hH6 + ((1 / 2 : ℝ)) * s6_3)
-      have row1 : (0 : ℝ) > 0 := by (have h := Eq.subst (motive := (fun t : ℝ => t > 0)) c1 s2; revert h; norm_num)
+      have row1 : (0 : ℝ) > 0 := by (have hyp := Eq.subst (motive := (fun t : ℝ => t > 0)) c1 s2; revert hyp; norm_num)
       exact row1
     exact absurd s6_4 (by norm_num)
   · skip
@@ -108,7 +108,7 @@ theorem triangle_equality_between (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : P ≠ Q) 
       have c1 : dist P Q = 0 := by
         rw [dist_comm Q P] at s6_5
         exact (by linear_combination ((1 / 2 : ℝ)) * hH6 + ((1 / 2 : ℝ)) * s6_5)
-      have row1 : (0 : ℝ) > 0 := by (have h := Eq.subst (motive := (fun t : ℝ => t > 0)) c1 s1; revert h; norm_num)
+      have row1 : (0 : ℝ) > 0 := by (have hyp := Eq.subst (motive := (fun t : ℝ => t > 0)) c1 s1; revert hyp; norm_num)
       exact row1
     exact absurd s6_6 (by norm_num)
 

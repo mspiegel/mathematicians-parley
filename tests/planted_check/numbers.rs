@@ -589,7 +589,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("proofs/wiedijk/wilson.proof", Some("mun:product-split, from H1, H2, 1, 2".to_string()), "mun:product-split, from H2, 1, 2".to_string()),
             ],
-            "step 21 cites mun:product-split, which asks that every term x is in ℝ, and it is no number by what the page says once",
+            "step 22 cites mun:product-split, which asks that every term x is in ℝ, and it is no number by what the page says once",
         ),
         // A function declared on X says nothing of its values on a part of
         // X written as no range or number system: they are said by a line.

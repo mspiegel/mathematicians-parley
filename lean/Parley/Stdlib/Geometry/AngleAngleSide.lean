@@ -50,7 +50,7 @@ theorem angle_angle_side (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (E : ℂ) (F : 
   -- 1. axi:distance-positive P := B, Q := A, from H7
   have s1 : dist B A > 0 := by exact (Parley.Items.Stdlib.Geometry.axi_distance_positive (P := B) (Q := A) (Ne.symm hH7.1))
   -- 2. obtain G: mun:ray-point A := E, B := D, C := F, r := |BA|, from H8, 1
-  obtain ⟨G, s2a, ⟨⟨s2b, s2c⟩, s2d⟩⟩ := (Parley.Stdlib.Geometry.RayPoint.ray_point (A := E) (B := D) (C := F) (r := dist B A) (by (have h := hH8; rw [LeanBridges.Geometry.triangle_swap_12 D E F] at h; exact h) : LeanBridges.Geometry.Triangle E D F) s1)
+  obtain ⟨G, s2a, ⟨⟨s2b, s2c⟩, s2d⟩⟩ := (Parley.Stdlib.Geometry.RayPoint.ray_point (A := E) (B := D) (C := F) (r := dist B A) (by (have hyp := hH8; rw [LeanBridges.Geometry.triangle_swap_12 D E F] at hyp; exact hyp) : LeanBridges.Geometry.Triangle E D F) s1)
   -- 3. mun:same-side-off-line A := E, B := F, P := G, Q := D, from 2
   have s3 : ¬ Collinear ℝ {E, F, G} := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_2 (A := E) (B := F) (P := G) (Q := D) s2c)
   -- 4. mun:off-line-apart A := E, B := F, P := G, from H8, 3
@@ -59,7 +59,7 @@ theorem angle_angle_side (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (E : ℂ) (F : 
   -- 5. mun:triangle-off-line P := G, Q := E, R := F, from H8, 3
   have s5 : LeanBridges.Geometry.Triangle G E F := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := G) (Q := E) (R := F) hH8.2.1 s3)
   -- 6. restate 2
-  have s6 : dist A B = dist G E := by exact (by (have h := s2d.symm; rw [dist_comm B A, dist_comm E G] at h; exact h) : dist A B = dist G E)
+  have s6 : dist A B = dist G E := by exact (by (have hyp := s2d.symm; rw [dist_comm B A, dist_comm E G] at hyp; exact hyp) : dist A B = dist G E)
   -- 7. calculation
   have s7 : EuclideanGeometry.angle A B C = EuclideanGeometry.angle G E F := by
     calc EuclideanGeometry.angle A B C = EuclideanGeometry.angle D E F := hH10
@@ -88,12 +88,12 @@ theorem angle_angle_side (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (E : ℂ) (F : 
         exact absurd hC1 s11_2_1
       · skip
         -- 11.2.2. mun:triangle-on-side P := F, Q := D, R := E, S := G, from C2, H8
-        have s11_2_2 : LeanBridges.Geometry.Triangle F D G := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := F) (Q := D) (R := E) (S := G) (by (have h := hH8; rw [LeanBridges.Geometry.triangle_rot_312 D E F] at h; exact h) : LeanBridges.Geometry.Triangle F D E) (by (have h := hC2; rw [sbtw_comm (x := E) (y := G) (z := D)] at h; exact h) : Sbtw ℝ D G E))
+        have s11_2_2 : LeanBridges.Geometry.Triangle F D G := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := F) (Q := D) (R := E) (S := G) (by (have hyp := hH8; rw [LeanBridges.Geometry.triangle_rot_312 D E F] at hyp; exact hyp) : LeanBridges.Geometry.Triangle F D E) (by (have hyp := hC2; rw [sbtw_comm (x := E) (y := G) (z := D)] at hyp; exact hyp) : Sbtw ℝ D G E))
         -- 11.2.3. thm:exterior-angle-greater-other A := F, B := D, C := G, D := E, from C2, 11.2.2
-        have r2660_1 : LeanBridges.Geometry.Triangle F G E := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := F) (Q := E) (R := D) (S := G) (by (have h := hH8; rw [LeanBridges.Geometry.triangle_swap_13 D E F] at h; exact h) : LeanBridges.Geometry.Triangle F E D) hC2); rw [LeanBridges.Geometry.triangle_swap_23 F E G] at h; exact h) : LeanBridges.Geometry.Triangle F G E)
-        have s11_2_3 : EuclideanGeometry.angle F G E > EuclideanGeometry.angle F D G := by exact (Parley.Stdlib.Geometry.ExteriorAngleGreaterOther.exterior_angle_greater_other (A := F) (B := D) (C := G) (D := E) s11_2_2 (by (have h := hC2; rw [sbtw_comm (x := E) (y := G) (z := D)] at h; exact h) : Sbtw ℝ D G E) r2660_1)
+        have r2660_1 : LeanBridges.Geometry.Triangle F G E := by exact (by (have hyp := (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := F) (Q := E) (R := D) (S := G) (by (have hyp := hH8; rw [LeanBridges.Geometry.triangle_swap_13 D E F] at hyp; exact hyp) : LeanBridges.Geometry.Triangle F E D) hC2); rw [LeanBridges.Geometry.triangle_swap_23 F E G] at hyp; exact hyp) : LeanBridges.Geometry.Triangle F G E)
+        have s11_2_3 : EuclideanGeometry.angle F G E > EuclideanGeometry.angle F D G := by exact (Parley.Stdlib.Geometry.ExteriorAngleGreaterOther.exterior_angle_greater_other (A := F) (B := D) (C := G) (D := E) s11_2_2 (by (have hyp := hC2; rw [sbtw_comm (x := E) (y := G) (z := D)] at hyp; exact hyp) : Sbtw ℝ D G E) r2660_1)
         -- 11.2.4. mun:angle-along-segment P := D, Q := E, S := G, R := F, from C2, H8, 4
-        have s11_2_4 : EuclideanGeometry.angle G D F = EuclideanGeometry.angle E D F := by exact (Parley.Items.Stdlib.Geometry.mun_angle_along_segment (P := D) (Q := E) (R := F) (S := G) (by (have h := hC2; rw [sbtw_comm (x := E) (y := G) (z := D)] at h; exact h) : Sbtw ℝ D G E) (Ne.symm hH8.2.2.1) (Ne.symm s4b) (Ne.symm hH8.2.1))
+        have s11_2_4 : EuclideanGeometry.angle G D F = EuclideanGeometry.angle E D F := by exact (Parley.Items.Stdlib.Geometry.mun_angle_along_segment (P := D) (Q := E) (R := F) (S := G) (by (have hyp := hC2; rw [sbtw_comm (x := E) (y := G) (z := D)] at hyp; exact hyp) : Sbtw ℝ D G E) (Ne.symm hH8.2.2.1) (Ne.symm s4b) (Ne.symm hH8.2.1))
         -- 11.2.5. calculation
         have s11_2_5 : EuclideanGeometry.angle F G E > EuclideanGeometry.angle F D E := by
           calc EuclideanGeometry.angle F G E > EuclideanGeometry.angle F D G := s11_2_3
@@ -108,11 +108,11 @@ theorem angle_angle_side (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (E : ℂ) (F : 
         exact absurd hC3 s11_2_7
       · skip
         -- 11.2.8. mun:triangle-on-side P := F, Q := G, R := E, S := D, from C4, 5
-        have s11_2_8 : LeanBridges.Geometry.Triangle F G D := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := F) (Q := G) (R := E) (S := D) (by (have h := s5; rw [LeanBridges.Geometry.triangle_rot_312 G E F] at h; exact h) : LeanBridges.Geometry.Triangle F G E) (by (have h := hC4; rw [sbtw_comm (x := E) (y := D) (z := G)] at h; exact h) : Sbtw ℝ G D E))
+        have s11_2_8 : LeanBridges.Geometry.Triangle F G D := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := F) (Q := G) (R := E) (S := D) (by (have hyp := s5; rw [LeanBridges.Geometry.triangle_rot_312 G E F] at hyp; exact hyp) : LeanBridges.Geometry.Triangle F G E) (by (have hyp := hC4; rw [sbtw_comm (x := E) (y := D) (z := G)] at hyp; exact hyp) : Sbtw ℝ G D E))
         -- 11.2.9. thm:exterior-angle-greater-other A := F, B := G, C := D, D := E, from C4, H8, 11.2.8
-        have s11_2_9 : EuclideanGeometry.angle F D E > EuclideanGeometry.angle F G D := by exact (Parley.Stdlib.Geometry.ExteriorAngleGreaterOther.exterior_angle_greater_other (A := F) (B := G) (C := D) (D := E) s11_2_8 (by (have h := hC4; rw [sbtw_comm (x := E) (y := D) (z := G)] at h; exact h) : Sbtw ℝ G D E) (by (have h := hH8; rw [LeanBridges.Geometry.triangle_rot_312 D E F] at h; exact h) : LeanBridges.Geometry.Triangle F D E))
+        have s11_2_9 : EuclideanGeometry.angle F D E > EuclideanGeometry.angle F G D := by exact (Parley.Stdlib.Geometry.ExteriorAngleGreaterOther.exterior_angle_greater_other (A := F) (B := G) (C := D) (D := E) s11_2_8 (by (have hyp := hC4; rw [sbtw_comm (x := E) (y := D) (z := G)] at hyp; exact hyp) : Sbtw ℝ G D E) (by (have hyp := hH8; rw [LeanBridges.Geometry.triangle_rot_312 D E F] at hyp; exact hyp) : LeanBridges.Geometry.Triangle F D E))
         -- 11.2.10. mun:angle-along-segment P := G, Q := E, S := D, R := F, from C4, H8, 4
-        have s11_2_10 : EuclideanGeometry.angle D G F = EuclideanGeometry.angle E G F := by exact (Parley.Items.Stdlib.Geometry.mun_angle_along_segment (P := G) (Q := E) (R := F) (S := D) (by (have h := hC4; rw [sbtw_comm (x := E) (y := D) (z := G)] at h; exact h) : Sbtw ℝ G D E) (Ne.symm s4b) (Ne.symm hH8.2.2.1) (Ne.symm hH8.2.1))
+        have s11_2_10 : EuclideanGeometry.angle D G F = EuclideanGeometry.angle E G F := by exact (Parley.Items.Stdlib.Geometry.mun_angle_along_segment (P := G) (Q := E) (R := F) (S := D) (by (have hyp := hC4; rw [sbtw_comm (x := E) (y := D) (z := G)] at hyp; exact hyp) : Sbtw ℝ G D E) (Ne.symm s4b) (Ne.symm hH8.2.2.1) (Ne.symm hH8.2.1))
         -- 11.2.11. calculation
         have s11_2_11 : EuclideanGeometry.angle F D E > EuclideanGeometry.angle F G E := by
           calc EuclideanGeometry.angle F D E > EuclideanGeometry.angle F G D := s11_2_9

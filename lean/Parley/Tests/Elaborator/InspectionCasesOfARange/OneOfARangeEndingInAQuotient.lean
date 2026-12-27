@@ -28,6 +28,6 @@ namespace Parley.Tests.Elaborator.InspectionCasesOfARange.OneOfARangeEndingInAQu
 theorem one_of_a_range_ending_in_a_quotient (k : ℤ) (hH1 : 1 - 2 + 1 ≤ (k : ℚ) ∧ (k : ℚ) ≤ 6 / 3) :
     ((k = 0 ∨ k = 1) ∨ k = 2) := by
   -- 1. inspection, from H1
-  (have h := hH1; norm_num [Finset.mem_Icc, Set.mem_Icc] at h; norm_cast at h; omega)
+  (have hyp := hH1; norm_num [Finset.mem_Icc, Set.mem_Icc] at hyp; norm_cast at hyp; omega)
 
 end Parley.Tests.Elaborator.InspectionCasesOfARange.OneOfARangeEndingInAQuotient

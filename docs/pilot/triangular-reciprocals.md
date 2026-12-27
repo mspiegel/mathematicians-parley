@@ -1,6 +1,6 @@
 # Pilot: the sum of the reciprocals of the triangular numbers
 
-Theorem 13 of `SELECTION.md`, set.mm's `trirecip`, Metamath 100 #42:
+set.mm's `trirecip`, Metamath 100 #42:
 
   1/1 + 1/3 + 1/6 + 1/10 + … = 2.
 

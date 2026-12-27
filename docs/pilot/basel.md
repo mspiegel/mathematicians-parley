@@ -1,6 +1,6 @@
 # Pilot: the Basel problem
 
-Theorem 54 of `SELECTION.md`, Wiedijk #14:
+Wiedijk #14:
 
   Σ(k = 1 to ∞) 1/k² = π²/6.
 

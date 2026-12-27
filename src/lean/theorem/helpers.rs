@@ -1,8 +1,9 @@
 //! What an obtain takes, widening and the proof's small helpers.
 
+use crate::lean::names::HELD;
 use std::slice::Iter;
 
-use super::super::doc::{BoundForm, Brackets, Op, Pattern, Quant, TermKind};
+use super::super::doc::{Arg, BoundForm, Brackets, Op, Pattern, Quant, TermKind};
 use super::super::expr::NaturalForm;
 use super::super::{doc, tactics as t};
 use super::*;
@@ -105,6 +106,22 @@ pub(super) fn place_is_exponent(start: &Node, path: &[usize]) -> bool {
     last == 1 && at_path(start, up).is_some_and(|n| n.notation() == POWER)
 }
 
+/// The path of the innermost exponent of `start` that holds the place at
+/// `path` strictly inside it, j of (−1)^(j·k). None for a place that is an
+/// exponent itself, and for one in none.
+pub(super) fn exponent_around<'p>(
+    path: &'p [usize],
+    start: &Node,
+) -> Option<&'p [usize]> {
+    if place_is_exponent(start, path) {
+        return None;
+    }
+    (1..path.len())
+        .rev()
+        .map(|n| &path[..n])
+        .find(|up| place_is_exponent(start, up))
+}
+
 /// Whether a line as the page writes it applies a function to numerals
 /// worked on, F(0 + 1) or F(1 + 1), which Lean reads as another atom than
 /// F(1) or F(2) until the numerals are worked out.
@@ -129,7 +146,7 @@ pub(super) fn casts_compound(p: &Printed) -> bool {
     })
 }
 
-/// `have name : says := by have h := ↑proof; push_cast at h; linear_combination
+/// `have name : says := by have hyp := ↑proof; push_cast at hyp; linear_combination
 /// h`: an equation proved in `from` stated in the wider `to`, cast up and its
 /// casts pushed in, in the statement too where it casts a compound term
 /// (`casts_compound`). `norm_cast` does not take a sum of rationals to the
@@ -149,7 +166,7 @@ pub(super) fn widening_have(
         proof: Box::new(super::super::doc::Proof::By(Tactic::Seq(vec![
             t::name_h(&cast_up(writer, from, to, proof)),
             t::push_cast(Some(t::at_h(goal))),
-            t::linear_combination(t::hyp("h")),
+            t::linear_combination(t::hyp(HELD)),
         ]))),
     }
 }
@@ -179,9 +196,9 @@ pub(super) fn worked_out(says: &Printed) -> Route<Tactic> {
         let name = |n: &str| Printed::letter(n, super::super::doc::LeanType::Prop);
         let mut pattern = vec![name(&taken.letter)];
         match (taken.bounded, taken.equation_first) {
-            (true, true) => pattern.extend([name("h"), name("_")]),
-            (true, false) => pattern.extend([name("_"), name("h")]),
-            (false, _) => pattern.push(name("h")),
+            (true, true) => pattern.extend([name(HELD), name("_")]),
+            (true, false) => pattern.extend([name("_"), name(HELD)]),
+            (false, _) => pattern.push(name(HELD)),
         }
         let listed = Printed {
             kind: TermKind::Listed {
@@ -190,8 +207,9 @@ pub(super) fn worked_out(says: &Printed) -> Route<Tactic> {
             },
             ty: None,
         };
-        let at_h =
-            || TacticArg::At(vec![super::super::doc::Location::Hypothesis("h".into())]);
+        let at_h = || {
+            TacticArg::At(vec![super::super::doc::Location::Hypothesis(HELD.into())])
+        };
         return Route::Built(Tactic::Seq(vec![
             t::call("rintro", vec![TacticArg::Term(listed)]),
             t::call("field_simp", vec![at_h()]),
@@ -693,12 +711,15 @@ impl PutClosing {
             return doc::Proof::By(t::on_h(
                 &term,
                 vec![
-                    t::call("revert", vec![TacticArg::Term(t::hyp("h"))]),
+                    t::call("revert", vec![TacticArg::Term(t::hyp(HELD))]),
                     t::call("norm_num", vec![]),
                 ],
             ));
         }
-        doc::Proof::By(t::on_h(&term, vec![pushed, t::exact_mod_cast(t::hyp("h"))]))
+        doc::Proof::By(t::on_h(
+            &term,
+            vec![pushed, t::exact_mod_cast(t::hyp(HELD))],
+        ))
     }
 
     /// What the motive makes, `says`, written as Lean writes the claim: the
@@ -939,12 +960,28 @@ impl HeaderApplied {
 pub(super) struct HeaderEquation {
     /// The function, S.
     pub(super) name: String,
+    /// The same, the letter with its type.
+    pub(super) function: Printed,
     /// Each argument it is said for, in order.
     pub(super) arguments: Vec<EquationArgument>,
     /// `∑ j ∈ Finset.Icc 1 m, j`.
     rule: Printed,
     /// The equation past its quantifiers, `S m = ∑ j ∈ Finset.Icc 1 m, j`.
     equation: Printed,
+    /// The whole statement, its quantifiers with it.
+    pub(super) says: Printed,
+    /// The type of the pair a function on pairs takes, `v (x, y) = …`, whose
+    /// coordinates `arguments` are; None of a function of its arguments.
+    pair: Option<super::super::doc::LeanType>,
+}
+
+/// A function the citing header lets that a citation gives an item by name
+/// (`Proof::header_given`).
+pub(super) struct HeaderGiven {
+    /// The label of the define that lets it.
+    pub(super) label: String,
+    /// The function, the letter it is in Lean.
+    pub(super) function: Printed,
 }
 
 /// An argument a header function's equation is said for: its letter, its
@@ -983,17 +1020,35 @@ impl HeaderEquation {
         let TermKind::Infix { op, lhs, rhs } = &at.kind else {
             return None;
         };
-        let TermKind::App { head, .. } = &super::terms::bare_term(lhs).kind else {
+        let TermKind::App { head, args, .. } = &super::terms::bare_term(lhs).kind
+        else {
             return None;
+        };
+        let pair = match args.as_slice() {
+            [Arg::Explicit(point)]
+                if matches!(
+                    &point.kind,
+                    TermKind::Listed {
+                        brackets: Brackets::Round,
+                        ..
+                    }
+                ) =>
+            {
+                point.ty.clone()
+            }
+            _ => None,
         };
         let TermKind::Letter(name) = &super::terms::bare_term(head).kind else {
             return None;
         };
         (op.symbol == "=").then(|| HeaderEquation {
             name: name.clone(),
+            function: super::terms::bare_term(head).clone(),
             arguments,
             rule: (**rhs).clone(),
             equation: at.clone(),
+            says: says.clone(),
+            pair,
         })
     }
 
@@ -1028,8 +1083,13 @@ impl HeaderEquation {
     }
 
     /// The function as what the equation says it is, `fun m : ℤ => ∑ j ∈
-    /// Finset.Icc 1 m, j`.
+    /// Finset.Icc 1 m, j`; of a function on pairs, one of the pair.
     pub(super) fn value(&self) -> Printed {
+        if let Some(pair) = &self.pair {
+            let letters: Vec<String> =
+                self.arguments.iter().map(|a| a.letter.clone()).collect();
+            return super::terms::lambda_on_pairs(&letters, pair.clone(), &self.rule);
+        }
         self.arguments
             .iter()
             .rev()
@@ -1114,6 +1174,9 @@ pub(super) struct CitedDefine {
     /// F(j)², which each application q(a) puts a for; none for a define of
     /// a term.
     pub(super) params: Vec<String>,
+    /// Whether the arguments are the coordinates of the one pair the
+    /// function takes (`Define::pairs`).
+    pub(super) on_pairs: bool,
 }
 
 /// The proof of `d ≠ 0` from a line `proof` stating, in Lean, `d ≠ 0`, `0 ≠

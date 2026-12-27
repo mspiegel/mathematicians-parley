@@ -29,9 +29,9 @@ namespace Parley.Tests.Elaborator.RecursionsOfSeveralArguments.ARecursionOverThe
 theorem a_recursion_over_the_naturals (H : ℤ → ℚ) (hD1 : H 1 = (1 : ℚ) ∧ (∀ k : ℤ, 0 < k → H (k + 1) = H k + 1 / ((k : ℚ) + 1))) :
     H 2 = 3 / 2 := by
   -- 1. D1
-  have s1 : H (1 + 1) = H 1 + 1 / (1 + 1) := by have h := hD1.2 (1 : ℤ) (by norm_num); ring_nf at h ⊢; linarith
+  have s1 : H (1 + 1) = H 1 + 1 / (1 + 1) := by have hyp := hD1.2 (1 : ℤ) (by norm_num); ring_nf at hyp ⊢; linarith
   -- 2. D1
-  have s2 : H 1 = 1 := by have h := hD1.1; ring_nf at h ⊢; linarith
+  have s2 : H 1 = 1 := by have hyp := hD1.1; ring_nf at hyp ⊢; linarith
   -- 3. calculation
   have s3 : H 2 = H 1 + 1 / (1 + 1) := by
     calc H 2 = H (1 + 1) := by norm_num

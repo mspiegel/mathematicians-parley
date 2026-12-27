@@ -1,6 +1,6 @@
 # Pilot: Ptolemy's theorem
 
-Theorem 33 of `SELECTION.md`, set.mm's `ptolemy`, Metamath 100 #95:
+set.mm's `ptolemy`, Metamath 100 #95:
 
   if a + b + c + d = π then sin a·sin b + sin c·sin d = sin(b + c)·sin(a + c).
 

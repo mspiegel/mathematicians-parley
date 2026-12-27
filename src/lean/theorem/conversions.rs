@@ -1,5 +1,6 @@
 //! Paths, conjuncts, intros and the conversions a citation needs.
 
+use crate::lean::names::HELD;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::super::doc::bridges::BridgeModule;
@@ -108,6 +109,15 @@ fn pattern_of(nest: &Nest, names: &[String]) -> String {
 fn names_taken(left: &Nest, right: &Nest, count: usize) -> usize {
     let take = left.count().min(count - 1);
     take.max(count.saturating_sub(right.count())).min(count)
+}
+
+/// A membership of a range an obtain takes of an item said of a set, `x ∈
+/// Set.Icc 1 n`, under a name of its own, `from`, and stated after as the
+/// page's line is, `x ∈ Finset.Icc 1 n`.
+pub(super) struct RangeMember {
+    pub(super) name: String,
+    pub(super) says: Printed,
+    pub(super) from: String,
 }
 
 /// A sentence an obtain takes under a name of its own, `from`, where Lean
@@ -289,7 +299,7 @@ pub(super) fn apart(
 /// in any order. A membership of a power set is the subset it is by
 /// definition (`rules::OTHER_FORMS`), taken apart the same way.
 pub(super) fn reordered(cited: &Printed, equation: bool) -> Tactic {
-    let h = || t::hyp("h");
+    let h = || t::hyp(HELD);
     if !equation {
         return t::on_h(
             cited,
@@ -679,8 +689,8 @@ pub(super) fn natural_power(exponent: &NonNegative) -> doc::Rule {
 
 /// A citation whose item writes a term in one form and the claim in the
 /// other, each form one the writer chose under a fact the record gives:
-/// `(have h := t; simp only [← Set.Finite.cast_ncard_eq (p : S.Finite),
-/// parley_zpow_toNat (n := e) (h := q)] at h ⊢; exact_mod_cast h)`. Each
+/// `(have hyp := t; simp only [← Set.Finite.cast_ncard_eq (p : S.Finite),
+/// parley_zpow_toNat (n := e) (h := q)] at hyp ⊢; exact_mod_cast hyp)`. Each
 /// count in ℕ∞ of a finite S is written as its count in ℕ, and each integer
 /// power `a ^ e` of an e at least 0 as the natural power `a ^ e.toNat`,
 /// after which the two differ only by casts; `h.symm` where the claim is
@@ -722,8 +732,8 @@ pub(super) fn forms_converted(
         Some(t::at_h(true)),
     ));
     steps.push(t::exact_mod_cast(match turned {
-        true => t::symm(t::hyp("h")),
-        false => t::hyp("h"),
+        true => t::symm(t::hyp(HELD)),
+        false => t::hyp(HELD),
     }));
     super::super::doc::Proof::By(t::on_h(cited, steps))
 }
@@ -885,7 +895,7 @@ pub(super) fn header_ways(hyp: &str) -> super::super::doc::Proof {
     ]))
 }
 
-/// The rules given applied, `simp (disch := omega) only [h]`: the defines'
+/// The rules given applied, `simp (disch := omega) only [hyp]`: the defines'
 /// equations and any rewrite that goes with them, a case's `if_pos h`,
 /// which close a claim they make true as it stands; and where `alone` is
 /// false, the claim then worked out, `push_cast; norm_num`. `alone` is the
@@ -912,8 +922,8 @@ pub(super) fn simp_unfolded(
     }
 }
 
-/// `(simp (disch := omega) only [h]; done)` and `(simp (disch := omega)
-/// only [h]; push_cast; norm_num; done)`: a claim made true by the
+/// `(simp (disch := omega) only [hyp]; done)` and `(simp (disch := omega)
+/// only [hyp]; push_cast; norm_num; done)`: a claim made true by the
 /// equations of the defines cited, as they stand or once worked out.
 pub(super) fn unfolded(defines: &[String]) -> Vec<Tactic> {
     let rules: Vec<super::super::doc::Rule> =
@@ -1064,14 +1074,14 @@ pub(super) fn whole_term(term: Printed) -> Printed {
 
 /// A claim joined by "and" that the checker met with the item's "and" as
 /// written, closed part by part: "and" stands in no other order, so part j
-/// of the item is part j of the claim. The item named once, `have h :=
+/// of the item is part j of the claim. The item named once, `have hyp :=
 /// term`, each part from its projection `h.j`:
 /// - a membership of ℕ or ℕ₀ Lean writes as an integer of a wider term,
 ///   `∃ m : ℤ, 0 < m ∧ ↑m = t` (`Writer::in_system`), beside the item's
 ///   order `0 < v` of the same order: `⟨_, h.j, rfl⟩`, t being the named
 ///   number's cast once the proof has put it;
 /// - an equation or order whose casts `norm_cast` all moves on both sides:
-///   `by exact_mod_cast h.j`.
+///   `by exact_mod_cast hyp.j`.
 ///
 /// None where the two split into different numbers of parts, or a part has
 /// neither form.
@@ -1103,7 +1113,7 @@ pub(super) fn parts_closed(
         if and_sides(&given).is_some() || and_sides(&wanted).is_some() {
             return None;
         }
-        let h = projected(t::hyp("h"), &path);
+        let h = projected(t::hyp(HELD), &path);
         let witnessed = match &wanted.kind {
             TermKind::Quantified {
                 quant: super::super::doc::Quant::Exists,
@@ -1197,8 +1207,8 @@ pub(super) fn mod_int_cast() -> Printed {
 /// An equation of a whole number's line, stated in `from`, carried to the
 /// type `to` the goal writes it in: by its casts, or, from ℚ to ℝ, where
 /// `exact_mod_cast` does not carry a power to an integer, by casting the
-/// equation to ℝ and pushing the cast in, `have h := congrArg (fun x => ((x
-/// : ℚ) : ℝ)) e; push_cast at h; exact h`.
+/// equation to ℝ and pushing the cast in, `have hyp := congrArg (fun x => ((x
+/// : ℚ) : ℝ)) e; push_cast at hyp; exact hyp`.
 pub(super) fn cast_carried(
     equation: Printed,
     from: super::super::templates::Num,
@@ -1224,16 +1234,16 @@ pub(super) fn cast_carried(
     };
     let pushed = Tactic::Seq(vec![
         Tactic::Name {
-            name: "h".to_string(),
+            name: HELD.to_string(),
             term: carried,
         },
         t::push_cast(Some(t::at_h(true))),
-        Tactic::Exact(t::hyp("h")),
+        Tactic::Exact(t::hyp(HELD)),
     ]);
     super::super::doc::Proof::By(pushed)
 }
 
-/// `fun a h => body`: a function of these letters, whose types Lean finds
+/// `fun a hyp => body`: a function of these letters, whose types Lean finds
 /// from where it stands, as the proof part of `⟨…⟩` takes them.
 pub(super) fn untyped_lambda(letters: &[&str], body: Printed) -> Printed {
     let ty = body.ty.clone().unwrap_or(super::super::doc::LeanType::Prop);

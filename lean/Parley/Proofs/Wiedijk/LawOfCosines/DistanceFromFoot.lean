@@ -72,7 +72,7 @@ lemma distance_from_foot (P : ℂ) (Q : ℂ) (R : ℂ) (H : ℂ) (hH5 : LeanBrid
     -- 2.5. mun:distance-zero P := H, from C1
     have s2_5 : dist H Q = 0 := ((Parley.Items.Stdlib.Geometry.mun_distance_zero (P := H) (Q := Q))).mpr hC1
     -- 2.6. calculation
-    calc dist H R ^ 2 = dist Q R ^ 2 := by (have h := congrArg (fun t : ℂ => (dist t R : ℂ) ^ 2) hC1; push_cast at h ⊢; exact_mod_cast h)
+    calc dist H R ^ 2 = dist Q R ^ 2 := by (have hyp := congrArg (fun t : ℂ => (dist t R : ℂ) ^ 2) hC1; push_cast at hyp ⊢; exact_mod_cast hyp)
       _ = dist H Q ^ 2 + dist Q R ^ 2 := by linear_combination (-dist H Q) * s2_5
       _ = dist H Q ^ 2 + dist Q R ^ 2 - 2 * (dist P Q * dist Q R * Real.cos (EuclideanGeometry.angle P Q R)) := by linear_combination (2 * dist P Q * dist Q R) * s2_4
   · skip
@@ -96,7 +96,7 @@ lemma distance_from_foot (P : ℂ) (Q : ℂ) (R : ℂ) (H : ℂ) (hH5 : LeanBrid
     -- 2.14. mun:modus-ponens, from H8, 2.13
     have s2_14 : EuclideanGeometry.angle P H Q = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Items.Stdlib.Reasoning.mun_modus_ponens (P := H ≠ Q) (Q := EuclideanGeometry.angle P H Q = (90 : ℝ) * Real.pi / 180) hH8 (Ne.symm s2_13))
     -- 2.15. substitute H = R (C3)
-    have s2_15 : EuclideanGeometry.angle H Q P = EuclideanGeometry.angle R Q P := by (have h := congrArg (fun t : ℂ => (EuclideanGeometry.angle t Q P : ℂ)) hC3; push_cast at h ⊢; exact_mod_cast h)
+    have s2_15 : EuclideanGeometry.angle H Q P = EuclideanGeometry.angle R Q P := by (have hyp := congrArg (fun t : ℂ => (EuclideanGeometry.angle t Q P : ℂ)) hC3; push_cast at hyp ⊢; exact_mod_cast hyp)
     -- 2.16. mun:distance-zero P := H, Q := R, from C3
     have s2_16 : dist H R = 0 := ((Parley.Items.Stdlib.Geometry.mun_distance_zero (P := H) (Q := R))).mpr hC3
     -- 2.17. algebra, from 2.16

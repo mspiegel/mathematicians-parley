@@ -40,7 +40,7 @@ impl Grammar {
         // A set the page never writes alone, joined from two holes by the
         // spelling that writes it: "there is f ∈ (the functions from X to
         // Y) with …" is `there is f : X → Y with …`.
-        if let Some((n, parts)) = self.joined_set(node) {
+        if let Some((n, parts)) = self.joined_term(node) {
             return self.fill(n, &parts);
         }
         if self.plain(node).is_none() {
@@ -60,17 +60,17 @@ impl Grammar {
         }
     }
 
-    /// The spelling that joins two of its holes into a set where `node`
-    /// holds that set, and the children it is filled with: the node's own,
-    /// the set taken apart into the two it was joined from. None where no
-    /// spelling joins a set the node holds.
-    fn joined_set(&self, node: &Node) -> Option<(&Notation, Vec<Node>)> {
+    /// The spelling that joins two of its holes into a set or a pair where `node`
+    /// holds that, and the children it is filled with: the node's own,
+    /// that taken apart into the two it was joined from. None where no
+    /// spelling joins what the node holds.
+    fn joined_term(&self, node: &Node) -> Option<(&Notation, Vec<Node>)> {
         self.writing(node.spelling()).find_map(|n| {
             let j = n.joins.as_ref()?;
             let at = j.first - 1;
             let set = node.children().get(at)?;
             let fits = n.spelling() == node.spelling()
-                && joins_a_set(n)
+                && joins_a_term(n)
                 && holes(n) == node.children().len() + 1
                 && set.spelling() == j.by.spelling
                 && set.children().len() == 2;
@@ -113,7 +113,7 @@ impl Grammar {
     pub fn joined_by(&self, spelling: Spelling) -> Option<&Notation> {
         let literal = spelling.text();
         self.of_record(spelling.notation)
-            .find(|n| *n.literal == *literal && joins_a_set(n))
+            .find(|n| *n.literal == *literal && joins_a_term(n))
     }
 
     /// The pattern a node is written by: its own notation's, with its
@@ -288,15 +288,16 @@ enum Edge {
     Right,
 }
 
-/// Whether a pattern joins two neighbouring holes into a set, and adds no
-/// other rule: "there is f : X → Y with …" joins X and Y into the functions
-/// from X to Y. A join into a formula, "for all x ∈ S with A, B", is a
+/// Whether a pattern joins two neighbouring holes into a set or a pair, and
+/// adds no other rule: "there is f : X → Y with …" joins X and Y into the
+/// functions from X to Y, and `f(x, y)` joins x and y into the pair f takes.
+/// A join into a formula, "for all x ∈ S with A, B", is a
 /// second spelling of what the plain pattern writes, and is not one.
-fn joins_a_set(n: &Notation) -> bool {
-    n.joins
-        .as_ref()
-        .is_some_and(|j| j.by.yields.starts_with("set") && j.then == j.first + 1)
-        && n.places.is_none()
+fn joins_a_term(n: &Notation) -> bool {
+    n.joins.as_ref().is_some_and(|j| {
+        let whole = ["set", "pair"].iter().any(|s| j.by.yields.starts_with(s));
+        whole && j.then == j.first + 1
+    }) && n.places.is_none()
         && n.nests.is_none()
         && n.bounds.is_none()
         && n.wrap.is_none()

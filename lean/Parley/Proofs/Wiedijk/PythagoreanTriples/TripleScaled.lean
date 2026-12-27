@@ -65,12 +65,12 @@ lemma triple_scaled (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ) (h
   have s10 : ∃ m : ℤ, (m : ℚ) = (a : ℚ) / (k : ℚ) ∧ (∃ m₀ : ℤ, (m₀ : ℚ) = (b : ℚ) / (k : ℚ) ∧ (Int.gcd m m₀ : ℤ) = 1) := by
     simp only [hD1] at ⊢
     push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Divisibility.mun_gcd_quotients_coprime (a := a) (b := b) r551_1); push_cast at h ⊢; exact h)
+    (have hyp := (Parley.Items.Stdlib.Divisibility.mun_gcd_quotients_coprime (a := a) (b := b) r551_1); push_cast at hyp ⊢; exact hyp)
   -- 11. algebra
   have s11 : ((a : ℚ) / (k : ℚ)) ^ 2 + ((b : ℚ) / (k : ℚ)) ^ 2 = ((a : ℚ) ^ 2 + (b : ℚ) ^ 2) / (k : ℚ) ^ 2 := by have hz1 : (k : ℚ) ≠ 0 := (by positivity); field
   -- 12. substitute a² + b² = c² (H4) into line 11
   have s12 : ((a : ℚ) / (k : ℚ)) ^ 2 + ((b : ℚ) / (k : ℚ)) ^ 2 = (c : ℚ) ^ 2 / (k : ℚ) ^ 2 := by
-    have e_w : (a : ℚ) ^ 2 + (b : ℚ) ^ 2 = (c : ℚ) ^ 2 := by have h := congrArg (fun x : ℤ => (x : ℚ)) hH4; push_cast at h; linear_combination h
+    have e_w : (a : ℚ) ^ 2 + (b : ℚ) ^ 2 = (c : ℚ) ^ 2 := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) hH4; push_cast at hyp; linear_combination hyp
     exact Eq.subst (motive := (fun t : ℚ => ((a : ℚ) / (k : ℚ)) ^ 2 + ((b : ℚ) / (k : ℚ)) ^ 2 = t / (k : ℚ) ^ 2)) e_w s11
   -- 13. calculation
   have s13 : ((a : ℚ) / (k : ℚ)) ^ 2 + ((b : ℚ) / (k : ℚ)) ^ 2 = ((c : ℚ) / (k : ℚ)) ^ 2 := by

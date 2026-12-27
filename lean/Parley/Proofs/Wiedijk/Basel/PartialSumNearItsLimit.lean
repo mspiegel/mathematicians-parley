@@ -185,7 +185,7 @@ lemma partial_sum_near_its_limit (m : ℤ) (hH1 : 0 < m) :
       _ = (∑ k ∈ Finset.Icc (1 : ℤ) m, (r k : ℝ)) + (∑ k ∈ Finset.Icc (1 : ℤ) m, (1 : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_add (t := r) (u := (fun k : ℤ => (1 : ℝ))) (a := (1 : ℤ)) (b := m))
       _ = S + (∑ k ∈ Finset.Icc (1 : ℤ) m, (1 : ℝ)) := by simp (disch := omega) only [hD4]
       _ = S + (m : ℝ) := by
-          have e_w : (∑ k ∈ Finset.Icc (1 : ℤ) m, (1 : ℝ)) = (m : ℝ) := by have h := congrArg (fun x : ℤ => (x : ℝ)) s14; push_cast at h; linear_combination h
+          have e_w : (∑ k ∈ Finset.Icc (1 : ℤ) m, (1 : ℝ)) = (m : ℝ) := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s14; push_cast at hyp; linear_combination hyp
           exact congrArg (fun t : ℝ => S + t) e_w
   -- 16. inequalities, from 12
   have s16 : S - 1 / 3 ≤ q * T := by linarith only [s12]
@@ -207,7 +207,7 @@ lemma partial_sum_near_its_limit (m : ℤ) (hH1 : 0 < m) :
           simp only [hD1] at s18 ⊢
           push_cast at s18 ⊢
           ring1
-      _ ≤ (N : ℝ) ^ 2 / 6 := (show (N : ℝ) ^ 2 / 6 - 1 / 6 ≤ (N : ℝ) ^ 2 / 6 by have h := (Rat.cast_le (K := ℝ)).mpr s18; simp only [Rat.cast_sub, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)
+      _ ≤ (N : ℝ) ^ 2 / 6 := (show (N : ℝ) ^ 2 / 6 - 1 / 6 ≤ (N : ℝ) ^ 2 / 6 by have hyp := (Rat.cast_le (K := ℝ)).mpr s18; simp only [Rat.cast_sub, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp)
   set c : ℝ := Real.pi ^ 2 / (N : ℝ) ^ 2 with hD6
   -- 20. mun:power-positive a := π, m := 2, from 1
   have s20 : Real.pi ^ 2 > 0 := by
@@ -263,7 +263,7 @@ lemma partial_sum_near_its_limit (m : ℤ) (hH1 : 0 < m) :
   -- 35. mun:reciprocal-order x := m, y := 2N, from 29, 33, 34
   have s35 : 1 / (2 * (N : ℚ)) ≤ 1 / (m : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (m : ℚ)) (by exact_mod_cast s29) (y := 2 * (N : ℚ)) (by exact_mod_cast s34))).mp (by exact_mod_cast s33)
   -- 36. mun:multiply-le x := 1/(2N), y := 1/m, c := π², from 20, 35
-  have s36 : Real.pi ^ 2 * (1 / (2 * (N : ℝ))) ≤ Real.pi ^ 2 * (1 / (m : ℝ)) := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := 1 / (2 * (N : ℝ))) (y := 1 / (m : ℝ)) (c := Real.pi ^ 2) (show 1 / (2 * (N : ℝ)) ≤ 1 / (m : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s35; simp only [Rat.cast_mul, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h) s20)
+  have s36 : Real.pi ^ 2 * (1 / (2 * (N : ℝ))) ≤ Real.pi ^ 2 * (1 / (m : ℝ)) := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := 1 / (2 * (N : ℝ))) (y := 1 / (m : ℝ)) (c := Real.pi ^ 2) (show 1 / (2 * (N : ℝ)) ≤ 1 / (m : ℝ) by have hyp := (Rat.cast_le (K := ℝ)).mpr s35; simp only [Rat.cast_mul, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp) s20)
   -- 37. inequalities
   have s37 : Real.pi ^ 2 / 6 - Real.pi ^ 2 * (1 / (m : ℝ)) ≤ Real.pi ^ 2 / 6 - Real.pi ^ 2 * (1 / (2 * (N : ℝ))) := by linarith only [s36]
   -- 38. transitivity, from 37, 28
@@ -271,7 +271,7 @@ lemma partial_sum_near_its_limit (m : ℤ) (hH1 : 0 < m) :
   -- 39. mun:reciprocal-positive x := m, from 29
   have s39 : 1 / (m : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (m : ℚ)) (by exact_mod_cast s29))
   -- 40. mun:product-positive x := π², y := 1/m, from 20, 39
-  have s40 : Real.pi ^ 2 * (1 / (m : ℝ)) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := Real.pi ^ 2) (y := 1 / (m : ℝ)) s20 (show 1 / (m : ℝ) > 0 by have h := (Rat.cast_lt (K := ℝ)).mpr s39; simp only [Rat.cast_div, Rat.cast_zero, Rat.cast_one, Rat.cast_intCast] at h; exact h))
+  have s40 : Real.pi ^ 2 * (1 / (m : ℝ)) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := Real.pi ^ 2) (y := 1 / (m : ℝ)) s20 (show 1 / (m : ℝ) > 0 by have hyp := (Rat.cast_lt (K := ℝ)).mpr s39; simp only [Rat.cast_div, Rat.cast_zero, Rat.cast_one, Rat.cast_intCast] at hyp; exact hyp))
   -- 41. inequalities
   have s41 : Real.pi ^ 2 / 6 ≤ Real.pi ^ 2 / 6 + Real.pi ^ 2 * (1 / (m : ℝ)) := by linarith only [s40]
   -- 42. transitivity, from 27, 41

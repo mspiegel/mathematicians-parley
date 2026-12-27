@@ -842,7 +842,14 @@ impl<'a> Elaborator<'a> {
         // for itself rather than for whatever a name is bound to. A hole
         // that holds its variable already, as a phrase's meaning's does
         // (`with_own_letters`), is that variable.
+        // Its letter is another than one a define written out under it names:
+        // "there is k with k = M", of M = k + 1 for the header's k, is
+        // "there is a with a = k + 1" (`matching::binder_apart`).
         let bound = self.bound_holes(node);
+        let apart = (!bound.is_empty() && !self.from_outside.is_empty()).then(|| {
+            matching::binder_apart(node, &self.from_outside, &self.g.binders())
+        });
+        let node = apart.as_ref().unwrap_or(node);
         let holes = self.names_kept(|me| -> Checked<Vec<Rpn>> {
             for &i in &bound {
                 let c = &node.children()[i];

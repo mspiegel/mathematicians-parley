@@ -66,9 +66,9 @@ theorem euclid_perfect (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime (2 ^ p.toNat - 1
   have s1 : p - 1 + 1 = p := by ring1
   -- 2. mun:exponent-step a := 2, m := p − 1
   have r64_1 : 0 ≤ p - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := p) hH1)
-  have s2 : (2 ^ (p - 1 + 1) : ℚ) = 2 ^ (p - 1) * 2 := by (have h := (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (2 : ℚ)) (m := p - 1) r64_1); simp only [parley_zpow_toNat (n := p - 1 + 1) (h := add_nonneg (r64_1) (by norm_num)), parley_zpow_toNat (n := p - 1) (h := r64_1)] at h ⊢; exact_mod_cast h)
+  have s2 : (2 ^ (p - 1 + 1) : ℚ) = 2 ^ (p - 1) * 2 := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (2 : ℚ)) (m := p - 1) r64_1); simp only [parley_zpow_toNat (n := p - 1 + 1) (h := add_nonneg (r64_1) (by norm_num)), parley_zpow_toNat (n := p - 1) (h := r64_1)] at hyp ⊢; exact_mod_cast hyp)
   -- 3. substitute (p − 1) + 1 = p (line 1) into line 2
-  have s3 : (2 ^ p.toNat : ℚ) = 2 ^ (p - 1) * 2 := by (have h := Eq.subst (motive := (fun t : ℤ => (2 ^ t : ℚ) = 2 ^ (p - 1) * 2)) s1 s2; simp only [parley_zpow_toNat (n := p) (h := le_of_lt hH1)] at h ⊢; exact_mod_cast h)
+  have s3 : (2 ^ p.toNat : ℚ) = 2 ^ (p - 1) * 2 := by (have hyp := Eq.subst (motive := (fun t : ℤ => (2 ^ t : ℚ) = 2 ^ (p - 1) * 2)) s1 s2; simp only [parley_zpow_toNat (n := p) (h := le_of_lt hH1)] at hyp ⊢; exact_mod_cast hyp)
   -- 4. contradiction
   have s4 : ¬ (∃ m : ℤ, (m : ℚ) = (2 ^ (p - 1) : ℚ) ∧ (2 ^ p.toNat - 1 : ℤ) ∣ m) := by
     intro hS
@@ -88,7 +88,7 @@ theorem euclid_perfect (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime (2 ^ p.toNat - 1
     -- 4.5. substitute
     have s4_5 : (2 ^ p.toNat - 1 : ℤ) ∣ (1 : ℤ) := by
       have c1 : (2 ^ p.toNat - (2 ^ p.toNat - 1) : ℤ) = 1 := by ring1
-      have row1 : (2 ^ p.toNat - 1 : ℤ) ∣ (1 : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => (2 ^ p.toNat - 1 : ℤ) ∣ t)) c1 s4_4; push_cast at h ⊢; exact_mod_cast h)
+      have row1 : (2 ^ p.toNat - 1 : ℤ) ∣ (1 : ℤ) := by (have hyp := Eq.subst (motive := (fun t : ℤ => (2 ^ p.toNat - 1 : ℤ) ∣ t)) c1 s4_4; push_cast at hyp ⊢; exact_mod_cast hyp)
       exact row1
     -- 4.6. mun:divides-one d := 2ᵖ − 1, from 4.5
     have r93_1 : (0 : ℤ) < 2 ^ p.toNat - 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_prime_nat (p := (2 ^ p.toNat - 1 : ℤ)) hH2)
@@ -123,8 +123,8 @@ theorem euclid_perfect (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime (2 ^ p.toNat - 1
     have named_claim : (ArithmeticFunction.sigma 1 (2 ^ (p - 1).toNat) : ℤ) = 2 ^ p.toNat - 1 := by
       qify
       calc (ArithmeticFunction.sigma 1 (2 ^ (p - 1).toNat) : ℚ) = (∑ j ∈ Finset.Icc (0 : ℤ) (p - 1), (2 ^ j.toNat : ℚ)) := by exact_mod_cast (Parley.Items.Stdlib.Divisibility.thm_sigma_prime_power (p := (2 : ℤ)) (by norm_num) r119_2 (k := p - 1) r119_1)
-        _ = (1 - 2 ^ (p - 1 + 1)) / (1 - 2) := by (have h := (Parley.Proofs.Wiedijk.GeometricSeries.GeometricSum.geometric_sum (a := (2 : ℝ)) (by norm_num) (n := p - 1) r119_1); simp only [parley_zpow_toNat (n := p - 1 + 1) (h := add_nonneg (r119_1) (by norm_num))] at h ⊢; exact_mod_cast h)
-        _ = (1 - 2 ^ p.toNat) / (1 - 2) := by (have h := congrArg (fun t : ℤ => (((1 - 2 ^ t) / (1 - 2)) : ℚ)) s1; simp only [parley_zpow_toNat (n := p - 1 + 1) (h := add_nonneg (r119_1) (by norm_num)), parley_zpow_toNat (n := p) (h := le_of_lt hH1)] at h ⊢; exact_mod_cast h)
+        _ = (1 - 2 ^ (p - 1 + 1)) / (1 - 2) := by (have hyp := (Parley.Proofs.Wiedijk.GeometricSeries.GeometricSum.geometric_sum (a := (2 : ℝ)) (by norm_num) (n := p - 1) r119_1); simp only [parley_zpow_toNat (n := p - 1 + 1) (h := add_nonneg (r119_1) (by norm_num))] at hyp ⊢; exact_mod_cast hyp)
+        _ = (1 - 2 ^ p.toNat) / (1 - 2) := by (have hyp := congrArg (fun t : ℤ => (((1 - 2 ^ t) / (1 - 2)) : ℚ)) s1; simp only [parley_zpow_toNat (n := p - 1 + 1) (h := add_nonneg (r119_1) (by norm_num)), parley_zpow_toNat (n := p) (h := le_of_lt hH1)] at hyp ⊢; exact_mod_cast hyp)
         _ = 2 ^ p.toNat - 1 := by ring1
     exact_mod_cast named_claim
   -- 8. algebra, from 3

@@ -27,6 +27,6 @@ namespace Parley.Tests.Elaborator.DistanceOrder.ADistanceTheOtherWaySubstitutedI
 theorem a_distance_the_other_way_substituted_into (A : ℂ) (B : ℂ) (x : ℝ) (hH4 : dist A B = 3) (hH5 : dist B A + x = 5) :
     3 + x = 5 := by
   -- 1. substitute |AB| = 3 (H4) into H5
-  exact Eq.subst (motive := (fun t : ℝ => t + x = 5)) hH4 (by (have h := hH5; rw [dist_comm B A] at h; exact h) : dist A B + x = 5)
+  exact Eq.subst (motive := (fun t : ℝ => t + x = 5)) hH4 (by (have hyp := hH5; rw [dist_comm B A] at hyp; exact hyp) : dist A B + x = 5)
 
 end Parley.Tests.Elaborator.DistanceOrder.ADistanceTheOtherWaySubstitutedInto

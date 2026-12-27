@@ -89,13 +89,13 @@ theorem two_over_square_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → a 
       -- 3.12. algebra, from H2
       have s3_12 : a n - 5 = 2 * (1 / (n : ℝ) ^ 2) := by have hz1 : (n : ℝ) ≠ 0 := (by positivity); linear_combination (norm := (field)) (hH2 n hK2)
       -- 3.13. transitivity, from 3.12, 3.9, 3.10, 3.11
-      have s3_13 : a n - 5 < ε := by exact lt_of_le_of_lt (le_trans (Eq.trans_le s3_12 (show 2 * (1 / (n : ℝ) ^ 2) ≤ 2 * (1 / (n : ℝ)) by have h := (Rat.cast_le (K := ℝ)).mpr s3_9; simp only [Rat.cast_mul, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)) (show 2 * (1 / (n : ℝ)) ≤ 2 * (1 / (N : ℝ)) by have h := (Rat.cast_le (K := ℝ)).mpr s3_10; simp only [Rat.cast_mul, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)) s3_11
+      have s3_13 : a n - 5 < ε := by exact lt_of_le_of_lt (le_trans (Eq.trans_le s3_12 (show 2 * (1 / (n : ℝ) ^ 2) ≤ 2 * (1 / (n : ℝ)) by have hyp := (Rat.cast_le (K := ℝ)).mpr s3_9; simp only [Rat.cast_mul, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp)) (show 2 * (1 / (n : ℝ)) ≤ 2 * (1 / (N : ℝ)) by have hyp := (Rat.cast_le (K := ℝ)).mpr s3_10; simp only [Rat.cast_mul, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp)) s3_11
       -- 3.14. mun:reciprocal-positive x := n², from 3.6
       have s3_14 : 1 / (n : ℚ) ^ 2 > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (n : ℚ) ^ 2) (by exact_mod_cast s3_6))
       -- 3.15. inequalities
       have s3_15 : 2 * (1 / (n : ℚ) ^ 2) > 0 := by linarith only [s3_14]
       -- 3.16. transitivity, from 3.15, 3.12
-      have s3_16 : 0 < a n - 5 := by exact LT.lt.trans_eq (show 2 * (1 / (n : ℝ) ^ 2) > 0 by have h := (Rat.cast_lt (K := ℝ)).mpr s3_15; simp only [Rat.cast_mul, Rat.cast_div, Rat.cast_pow, Rat.cast_zero, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h) s3_12.symm
+      have s3_16 : 0 < a n - 5 := by exact LT.lt.trans_eq (show 2 * (1 / (n : ℝ) ^ 2) > 0 by have hyp := (Rat.cast_lt (K := ℝ)).mpr s3_15; simp only [Rat.cast_mul, Rat.cast_div, Rat.cast_pow, Rat.cast_zero, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp) s3_12.symm
       -- 3.17. inequalities
       have s3_17 : 0 ≤ a n - 5 := by linarith only [s3_16]
       -- 3.18. def:abs x := a(n) − 5, from 3.17

@@ -2708,6 +2708,8 @@ $d k p N $.
 $d k P $.
 $d k Y $.
 $d k ph $.
+$d x A $.
+$d x P $.
 $d q r N $.
 $d q r D $.
 
@@ -2770,6 +2772,35 @@ $d q r D $.
     nnre cn0 nnnn0 nn0ge0 absid syl2anc breq2d 3anbi2d 3anrot bitr4di rexbidv
     mpbid )
     BEFZAEFZGZHCIZJKZVJALMZNKZBDIZAOPZVJQPZRZSZCTUAZDTUAZVQVKVJANKZSZCTUAZDTUAVIVRDTUAZCTUAZVTVIWDCTUBZWEVIBTFZATFZAHUCZSWFVIWGWHWIVGWGVHBUDUEVHWHVGAUDUFVHWIVGAUGUFUHABCDUIUJWDCTUKUJVRCDTTULUMVIVSWCDTVIVRWBCTVIVRVKWAVQSWBVIVMWAVKVQVIVLAVJNVHVLARZVGVHAUNFHAJKZWJAUOVHAUPFWKAUQAURUJAUSUTUFVAVBVQVKWAVCVDVEVEVF $.
+
+  glgsone $p |- ( ( ( P e. Prime /\ P =/= 2 ) /\ ( A e. ZZ /\ -. P || A ) ) -> ( ( A /L P ) = 1 <-> E. x e. ZZ P || ( ( x ^ 2 ) - A ) ) ) $=
+    ( cprime wcel c2 wne wa cz cdvds wbr wn clgs co c1 wceq cv cexp cmin wrex
+    csn cdif wb simprl eldifsn biimpri adantr lgsqr syl2anc simprr biantrurd
+    bitr4d )
+    CDEZCFGZHZBIEZCBJKZLZHZHZBCMNZOPZURCAQZFRNZBSNZJKZAITZHZVGUTUPCDFUAZUBZEZVBVHUCUOUPURUDUOVKUSVKUOCDFUEUFUGABCUHUIUTURVGUOUPURUJUKUL $.
+
+  glgssign $p |- ( ( P e. Prime /\ A e. ZZ /\ -. P || A ) -> ( ( A /L P ) = 1 \/ ( A /L P ) = -u 1 ) ) $=
+    ( cprime wcel cz cdvds wbr wn w3a c1 clgs co wceq cneg wo cabs cfv simp2
+    simp1 prmz syl lgscl syl2anc zred absord cgcd gcdcomd simp3 wb coprm
+    3adant3 mpbid eqtrd lgsabs1 mpbird eqeq1d orbi12d eqcom a1i cc 1cnd zcnd
+    negcon2 )
+    BCDZAEDZBAFGZHZIZJABKLZMZJVINZMZOZVIJMZVIJNZMZOVHVIPQZVIMZVQVKMZOVMVHVIVHVIVHVEBEDZVIEDZVDVEVGRZVHVDVTVDVEVGSZBTZUAZABUBZUCZUDUEVHVRVJVSVLVHVQJVIVHVQJMZABUFLZJMZVHWIBAUFLZJVHABWBWEUGZVHVGWKJMZVDVEVGUHZVDVEVGWMUIZVGBAUJZUKZULZUMZVHVEVTWHWJUIZWBWEABUNZUCZUOZUPVHVQJVKXCUPUQULVHVJVNVLVPVJVNUIVHJVIURUSVHJUTDVIUTDVLVPUIVHVAVHVIWGVBJVIVCUCUQUL $.
+
+  glgsdi $p |- ( ( A e. ZZ /\ M e. NN /\ N e. NN ) -> ( A /L ( M x. N ) ) = ( ( A /L M ) x. ( A /L N ) ) ) $=
+    ( cz wcel cn w3a cc0 wne cmul co clgs wceq simp1 simp2 nnzd simp3 nnne0d
+    lgsdi syl32anc )
+    ADEZBFEZCFEZGZUABDECDEBHICHIABCJKLKABLKACLKJKMUAUBUCNUDBUAUBUCOZPUDCUAUBUCQZPUDBUERUDCUFRABCST $.
+
+  glgscong $p |- ( ( ( A e. ZZ /\ B e. ZZ ) /\ ( N e. NN /\ -. 2 || N ) /\ N || ( A - B ) ) -> ( A /L N ) = ( B /L N ) ) $=
+    ( cz wcel wa cn c2 cdvds wbr wn cmin co w3a cmo wceq clgs simp3 wb simp2l
+    simp1l simp1r moddvds syl3anc mpbird wi simp2 lgsmodeq mpd )
+    ADEZBDEZFZCGEZHCIJZKZFZCABLMZIJZNZACOMZBCOMZPZACQMZBCQMZPZUSVBURULUPURRUSUMUJUKVBURSULUMUOURTUJUKUPURUAZUJUKUPURUBZABCUCUDUEUSUJUKUPVBVEUFVFVGULUPURUGABCUHUDUI $.
+
+  glgssq $p |- ( ( A e. ZZ /\ N e. NN /\ ( A gcd N ) = 1 ) -> ( ( A ^ 2 ) /L N ) = 1 ) $=
+    ( cz wcel cn cgcd co c1 wceq w3a c2 cexp clgs cmul simp1 zcnd sqvald
+    oveq1d cn0 simp2 nnnn0d lgsdirnn0 syl3anc nnzd lgscl syl2anc cabs cfv cr
+    zred absresq syl simp3 wb lgsabs1 mpbird sq1 eqtrdi eqtr3d 3eqtrd )
+    ACDZBEDZABFGZHIZJZAKLGZBMGAANGZBMGZABMGZVINGZHVEVFVGBMVEAVEAVAVBVDOZPQRVEVAVABSDVHVJIVKVKVEBVAVBVDTZUAAABUBUCVEVIKLGZVJHVEVIVEVIVEVABCDZVICDZVKVEBVLUDZABUEZUFZPQVEVIUGUHZKLGZVMHVEVIUIDVTVMIVEVIVRUJVIUKULVEVTHKLGHVEVSHKLVEVSHIZVDVAVBVDUMVEVAVNWAVDUNVKVPABUOUFUPRUQURUSUSUT $.
 
 $}
 

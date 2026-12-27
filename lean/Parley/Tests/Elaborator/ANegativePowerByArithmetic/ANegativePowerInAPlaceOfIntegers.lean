@@ -28,6 +28,6 @@ namespace Parley.Tests.Elaborator.ANegativePowerByArithmetic.ANegativePowerInAPl
 theorem a_negative_power_in_a_place_of_integers :
     ¬ (∃ m : ℤ, (m : ℚ) = (1 ^ (-2 : ℤ) : ℚ) ∧ (6 : ℤ) ∣ m) := by
   -- 1. arithmetic
-  rintro ⟨m, h, _⟩; field_simp at h; norm_cast at h; omega
+  rintro ⟨m, hyp, _⟩; field_simp at hyp; norm_cast at hyp; omega
 
 end Parley.Tests.Elaborator.ANegativePowerByArithmetic.ANegativePowerInAPlaceOfIntegers

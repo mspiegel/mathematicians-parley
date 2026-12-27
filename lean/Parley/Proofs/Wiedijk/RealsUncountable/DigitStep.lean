@@ -36,7 +36,7 @@ lemma digit_step (t : ℤ) :
   -- 2.2. substitute
   have s2_2 : (10 : ℤ) ∣ (1 : ℤ) := by
     have c1 : t + 1 - t = 1 := by ring1
-    have row1 : (10 : ℤ) ∣ (1 : ℤ) := by (have h := Eq.subst (motive := (fun u : ℤ => (10 : ℤ) ∣ u)) c1 s2_1; revert h; norm_num)
+    have row1 : (10 : ℤ) ∣ (1 : ℤ) := by (have hyp := Eq.subst (motive := (fun u : ℤ => (10 : ℤ) ∣ u)) c1 s2_1; revert hyp; norm_num)
     exact row1
   exact absurd s2_2 (by norm_num)
 

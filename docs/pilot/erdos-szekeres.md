@@ -1,6 +1,6 @@
 # Pilot: a long rising or falling run
 
-Theorem 41 of `SELECTION.md`, Wiedijk #73, the Erdős–Szekeres theorem: N
+Wiedijk #73, the Erdős–Szekeres theorem: N
 different numbers with N > (r − 1)(s − 1) hold a rising run of r or a
 falling run of s. set.mm's `erdsze`, in a mathbox, states it with order
 isomorphisms; the page states it as a textbook does, and does not cite it.

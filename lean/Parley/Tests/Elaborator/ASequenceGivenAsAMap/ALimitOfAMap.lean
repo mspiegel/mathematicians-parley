@@ -34,7 +34,7 @@ namespace Parley.Tests.Elaborator.ASequenceGivenAsAMap.ALimitOfAMap
 theorem a_limit_of_a_map (hH1 : ∀ n : ℤ, 0 < n → 1 / (n : ℚ) ≤ 1 / ((n : ℚ) + 1)) (hH2 : ∀ n : ℤ, 0 < n → 1 / (n : ℚ) ≤ 1) :
     (∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (1 / (a : ℝ) - L) < ε))) := by
   -- 1. obtain L: thm:monotone-limit x := (n ∈ ℕ ↦ u(n)), B := 1, from H1, H2
-  obtain ⟨L, s1⟩ := (Parley.Stdlib.Sequences.MonotoneLimit.monotone_limit (x := (fun n : ℤ => 1 / (n : ℝ))) (by intro n h_n; exact by have h := (Rat.cast_le (K := ℝ)).mpr (hH1 n h_n); simp only [Rat.cast_add, Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at h; push_cast at h ⊢; exact h) (B := (1 : ℝ)) (by intro n h_n; exact by have h := (Rat.cast_le (K := ℝ)).mpr (hH2 n h_n); simp only [Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at h; push_cast at h ⊢; exact h))
+  obtain ⟨L, s1⟩ := (Parley.Stdlib.Sequences.MonotoneLimit.monotone_limit (x := (fun n : ℤ => 1 / (n : ℝ))) (by intro n h_n; exact by have hyp := (Rat.cast_le (K := ℝ)).mpr (hH1 n h_n); simp only [Rat.cast_add, Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at hyp; push_cast at hyp ⊢; exact hyp) (B := (1 : ℝ)) (by intro n h_n; exact by have hyp := (Rat.cast_le (K := ℝ)).mpr (hH2 n h_n); simp only [Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at hyp; push_cast at hyp ⊢; exact hyp))
   -- 2. exhibit, from 1
   exact ⟨L, s1⟩
 

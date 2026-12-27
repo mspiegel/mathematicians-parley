@@ -63,7 +63,7 @@ theorem am_gm (n : ℤ) (hH1 : 0 < n) (a : ℤ → ℝ) (hH3 : ∀ k : ℤ, k �
   have s5 : r ^ n.toNat = P := by
     simp only [hD3] at ⊢
     push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Numbers.mun_root_power (x := (P : ℂ)) (n := n) hH1); simp (disch := positivity) only [← Complex.ofReal_pow, ← Complex.ofReal_cpow, ← Complex.ofReal_div, ← Complex.ofReal_one, ← Complex.ofReal_intCast] at h; exact_mod_cast h)
+    (have hyp := (Parley.Items.Stdlib.Numbers.mun_root_power (x := (P : ℂ)) (n := n) hH1); simp (disch := positivity) only [← Complex.ofReal_pow, ← Complex.ofReal_cpow, ← Complex.ofReal_div, ← Complex.ofReal_one, ← Complex.ofReal_intCast] at hyp; exact_mod_cast hyp)
   -- 6. contradiction
   have s6 : r ≤ M := by
     by_contra hS

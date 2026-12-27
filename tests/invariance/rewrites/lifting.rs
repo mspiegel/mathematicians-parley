@@ -1277,7 +1277,8 @@ pub(super) fn lemma_of(
     }
     // An `assume` is needed where the block cites it, where it is what
     // gives a name the lemma writes its sort, as `assume H is a subgroup of
-    // G` gives H, which no `let` writes, and where it may say the points of
+    // G` gives H, which no `let` writes and which is no function of the
+    // library's written by name, as gcd is, and where it may say the points of
     // an angle the block writes differ: an angle is written only where they
     // are said to, by any line in scope (`SYNTAX.md`, Formulas), as
     // `assume A, C, B form a triangle` says it for ∠ACB. And an `assume`
@@ -1336,9 +1337,11 @@ pub(super) fn lemma_of(
                 Intro::Let => introduced[i].iter().any(|l| used.contains(l)),
                 _ => {
                     h.label.as_ref().is_some_and(|l| outside.contains(l))
-                        || writes
-                            .iter()
-                            .any(|l| used.contains(l) && !by_let.contains(l))
+                        || writes.iter().any(|l| {
+                            used.contains(l)
+                                && !by_let.contains(l)
+                                && !ctx.g.functions.contains_key(l)
+                        })
                         || (!writes.is_empty()
                             && angles.iter().any(|points| writes.is_subset(points)))
                         || exists_of[i]
@@ -1504,7 +1507,15 @@ pub(super) fn lemma_of(
     // matching does not find, so its pair is written (`SYNTAX.md`, no pair
     // says what goes without saying): the a of `let F : [a, b] → ℝ`, for a
     // claim about F alone. One nothing else the lemma assumes writes may be
-    // anything, and has none.
+    // anything, and has none. Nor has a set or an element, D of `let F : A →
+    // D`: its `let` asks nothing of it, so no line has to be met at it.
+    let unasked = |i: usize| {
+        let body = hypotheses[i].body(&thm.path);
+        matches!(
+            Introduction::read(body).form,
+            Form::Set(_) | Form::Element(_)
+        )
+    };
     let mut fixed: BTreeSet<String> = asked_names;
     fixed.extend(claimed.iter().flat_map(|t| free_names(t, &binders)));
     let settled = |t: &Node, l: &str| settled_by_numerals(t, l, &reading, &targets);
@@ -1515,7 +1526,7 @@ pub(super) fn lemma_of(
     let lets = kept.iter().filter(|i| hypotheses[**i].kind == Intro::Let);
     let pairs: Vec<String> = lets
         .flat_map(|i| introduced[*i].iter().map(move |l| (*i, l)))
-        .filter(|(_, l)| !fixed.contains(*l))
+        .filter(|(i, l)| !fixed.contains(*l) && !unasked(*i))
         .filter(|(i, l)| {
             kept.iter()
                 .any(|j| j != i && read_hypotheses[*j].contains(*l))

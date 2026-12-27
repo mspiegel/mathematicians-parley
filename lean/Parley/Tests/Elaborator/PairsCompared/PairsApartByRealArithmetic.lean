@@ -33,10 +33,10 @@ namespace Parley.Tests.Elaborator.PairsCompared.PairsApartByRealArithmetic
 theorem pairs_apart_by_real_arithmetic :
     ¬ (((0 : ℤ), Real.sqrt (3 : ℝ)) : ℤ × ℝ) = ((0 : ℤ), (0 : ℝ)) := by
   -- 1. real arithmetic
-  exact fun h => (show Real.sqrt (3 : ℝ) ≠ 0 by
+  exact fun hyp => (show Real.sqrt (3 : ℝ) ≠ 0 by
     have hr3 : Real.sqrt (3 : ℝ) ^ 2 = 3 := Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
-    intro h
-    have h0 : (-3 : ℝ) = 0 := (show (-3 : ℝ) = 0 by linear_combination (-Real.sqrt (3 : ℝ)) * h + hr3)
-    norm_num at h0) (congrArg Prod.snd h)
+    intro hyp
+    have h0 : (-3 : ℝ) = 0 := (show (-3 : ℝ) = 0 by linear_combination (-Real.sqrt (3 : ℝ)) * hyp + hr3)
+    norm_num at h0) (congrArg Prod.snd hyp)
 
 end Parley.Tests.Elaborator.PairsCompared.PairsApartByRealArithmetic

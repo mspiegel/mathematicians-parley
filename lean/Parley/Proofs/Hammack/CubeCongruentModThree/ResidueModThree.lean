@@ -33,6 +33,6 @@ lemma residue_mod_three (r : ℤ) (hH1 : 0 ≤ r) (hH2 : r < 3) :
   -- 1. mun:range-from-bounds, from H2
   have s1 : r ∈ Finset.Icc (0 : ℤ) (3 - 1 : ℤ) := by exact (Parley.Items.Stdlib.Sums.mun_range_from_bounds (m := (3 : ℤ)) (by norm_num) (x := r) hH1 hH2)
   -- 2. inspection, from 1
-  (have h := s1; norm_num [Finset.mem_Icc, Set.mem_Icc] at h; norm_cast at h; omega)
+  (have hyp := s1; norm_num [Finset.mem_Icc, Set.mem_Icc] at hyp; norm_cast at hyp; omega)
 
 end Parley.Proofs.Hammack.CubeCongruentModThree.ResidueModThree

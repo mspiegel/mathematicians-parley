@@ -1,0 +1,23 @@
+import mundane theorem    stdlib/sets/in-subset
+import mundane theorem    stdlib/sums/product-integer-terms
+
+theorem a-product-over-each-part
+  note        The rule a·x is on X, and the product takes it at the members
+              of a part Y of X.
+  let X ⊆ ℤ                                                           (H1)
+  assume X is finite                                                  (H2)
+  let a ∈ ℤ                                                           (H3)
+  then for all Y ⊆ X, ∏(x ∈ Y) a·x ∈ ℤ
+
+1.  For all x ∈ X, a·x ∈ ℤ.
+    proof
+    let x ∈ X                                                         (K1)
+
+    1.1.  x ∈ ℤ
+          mun:in-subset, from H1, K1
+
+    1.2.  a·x ∈ ℤ
+          membership, from 1.1
+
+2.  For all Y ⊆ X, ∏(x ∈ Y) a·x ∈ ℤ.
+    mun:product-integer-terms, from H2, 1

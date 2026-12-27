@@ -32,7 +32,7 @@ namespace Parley.Tests.Elaborator.AnIdentityASubstitutionMakes.AnIdentityASubsti
 theorem an_identity_a_substitution_makes_at_a_value (b : ℤ → ℝ) (k : ℤ) (hH3 : (1 ^ k : ℚ) = 1) :
     b 0 * 1 ^ k = b 0 := by
   -- 1. substitute 1^k = 1 (H3)
-  have e_w : (1 ^ k : ℝ) = 1 := by have h := congrArg (fun x : ℚ => (x : ℝ)) hH3; push_cast at h ⊢; linear_combination h
-  (have h := congrArg (fun t : ℝ => b 0 * t) e_w; push_cast [mul_one] at h ⊢; exact_mod_cast h)
+  have e_w : (1 ^ k : ℝ) = 1 := by have hyp := congrArg (fun x : ℚ => (x : ℝ)) hH3; push_cast at hyp ⊢; linear_combination hyp
+  (have hyp := congrArg (fun t : ℝ => b 0 * t) e_w; push_cast [mul_one] at hyp ⊢; exact_mod_cast hyp)
 
 end Parley.Tests.Elaborator.AnIdentityASubstitutionMakes.AnIdentityASubstitutionMakesAtAValue

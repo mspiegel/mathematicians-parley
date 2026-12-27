@@ -1,3 +1,4 @@
+import mundane theorem stdlib/sets/pair-in-product
 import mundane theorem stdlib/sets/pair-parts-equal
 
 theorem a-function-on-pairs
@@ -41,3 +42,28 @@ theorem a-point-by-its-coordinates
 
 1.  |(1, 2)B| = 3
     substitute A = (1, 2) (H3) into H4
+
+theorem a-function-at-a-named-pair
+  note        f(1, 2) is f((1, 2)), so what a line says of f(z) for every pair
+              z is said of it.
+  let f : ℤ × ℤ → ℤ                                                   (H1)
+  assume for all z ∈ ℤ × ℤ, f(z) = 3                                  (H2)
+  then f(1, 2) = 3
+
+1.  f(1, 2) = 3
+    instantiate z := (1, 2) in H2
+  requires (1, 2) ∈ ℤ × ℤ: mun:pair-in-product
+
+theorem a-pair-of-integers-is-itself
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  let d ∈ ℤ                                                           (H4)
+  assume (a, b) = (c, d)                                              (H5)
+  then b = d
+
+1.  a = c and b = d
+    mun:pair-parts-equal, from H5
+
+2.  b = d
+    restate 1

@@ -41,7 +41,7 @@ theorem choose_one (N : ℤ) (hH1 : 0 ≤ N) :
     (LeanBridges.Counting.choose N (1 : ℤ) : ℤ) = N := by
   -- 1. def:nat0 n := N
   have s1 : 0 < N ∨ N = 0 := by
-    have hI : 0 < N ∨ N = 0 := by (have h := (((Parley.Items.Stdlib.Numbers.def_nat0 (n := N))).mp ⟨N, hH1, rfl⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
+    have hI : 0 < N ∨ N = 0 := by (have hyp := (((Parley.Items.Stdlib.Numbers.def_nat0 (n := N))).mp ⟨N, hH1, rfl⟩); simp only [Int.cast_id, exists_eq_right] at hyp; exact hyp)
     exact hI
   -- 2. cases, from 1
   rcases s1 with hC1 | hC2
@@ -64,10 +64,10 @@ theorem choose_one (N : ℤ) (hH1 : 0 ≤ N) :
     qify
     calc (LeanBridges.Counting.choose N (1 : ℤ) : ℚ) = (LeanBridges.Counting.factorial N : ℚ) / ((LeanBridges.Counting.factorial (N - 1) : ℚ) * (LeanBridges.Counting.factorial (1 : ℤ) : ℚ)) := by exact (Parley.Items.Stdlib.Counting.def_C_2 (n := N) hH1 (k := (1 : ℤ))) s2_3
       _ = (LeanBridges.Counting.factorial N : ℚ) / ((LeanBridges.Counting.factorial (N - 1) : ℚ) * 1) := by
-          have e_w : (LeanBridges.Counting.factorial (1 : ℤ) : ℚ) = 1 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s2_4; push_cast at h ⊢; linear_combination h
+          have e_w : (LeanBridges.Counting.factorial (1 : ℤ) : ℚ) = 1 := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s2_4; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun t : ℚ => (LeanBridges.Counting.factorial N : ℚ) / ((LeanBridges.Counting.factorial (N - 1) : ℚ) * t)) e_w
       _ = (LeanBridges.Counting.factorial (N - 1) : ℚ) * (N : ℚ) / ((LeanBridges.Counting.factorial (N - 1) : ℚ) * 1) := by
-          have e_w : (LeanBridges.Counting.factorial N : ℚ) = (LeanBridges.Counting.factorial (N - 1) : ℚ) * (N : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s2_5; push_cast at h ⊢; linear_combination h
+          have e_w : (LeanBridges.Counting.factorial N : ℚ) = (LeanBridges.Counting.factorial (N - 1) : ℚ) * (N : ℚ) := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s2_5; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun t : ℚ => t / ((LeanBridges.Counting.factorial (N - 1) : ℚ) * 1)) e_w
       _ = (N : ℚ) := by
           refine (show (LeanBridges.Counting.factorial (N - 1) : ℚ) * (N : ℚ) / ((LeanBridges.Counting.factorial (N - 1) : ℚ) * 1) = (N : ℚ) ↔ (LeanBridges.Counting.factorial (N - 1) : ℚ) * (N : ℚ) / (LeanBridges.Counting.factorial (N - 1) : ℚ) = (N : ℚ) by simp only [mul_one]).mpr ?_

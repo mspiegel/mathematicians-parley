@@ -34,6 +34,6 @@ namespace Parley.Tests.Elaborator.TextbookExerciseShapes.ADefineJoinedUnderALimi
 theorem a_define_joined_under_a_limit (t : ℤ → ℝ) (K : ℝ) (S : ℤ → ℝ) (hD1 : ∀ n : ℤ, 0 < n → S n = (∑ k ∈ Finset.Icc (1 : ℤ) n, (t k : ℝ))) (hH3 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (S n - K) < ε))) :
     (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs ((∑ k ∈ Finset.Icc (1 : ℤ) a, (t k : ℝ)) - K) < ε))) := by
   -- 1. restate D1, H3
-  (have h := hH3; simp +contextual (disch := omega) only [hD1] at h ⊢; exact h)
+  (have hyp := hH3; simp +contextual (disch := omega) only [hD1] at hyp ⊢; exact hyp)
 
 end Parley.Tests.Elaborator.TextbookExerciseShapes.ADefineJoinedUnderALimit

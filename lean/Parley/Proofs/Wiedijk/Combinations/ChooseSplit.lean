@@ -39,11 +39,11 @@ namespace Parley.Proofs.Wiedijk.Combinations.ChooseSplit
 theorem choose_split {α : Type*} [Nonempty α] (X : Set α) (a : α) (hH2 : a ∈ X) (j : ℤ) (hH4 : X.Finite) :
     {S ∈ 𝒫 X | (S.ncard : ℤ) = j} = {S ∈ 𝒫 (X \ ({a} : Set α)) | (S.ncard : ℤ) = j} ∪ (fun T : Set α => T ∪ ({a} : Set α)) '' {S ∈ 𝒫 (X \ ({a} : Set α)) | (S.ncard : ℤ) = j - 1} := by
   set F : Set (Set α) := {S ∈ 𝒫 X | (S.ncard : ℤ) = j} with hD1
-  have hD1_finite : F.Finite := by rw [hD1]; exact ((hH4).powerset).subset (fun _ h => h.1)
+  have hD1_finite : F.Finite := by rw [hD1]; exact ((hH4).powerset).subset (fun _ hyp => hyp.1)
   set U : Set (Set α) := {S ∈ 𝒫 (X \ ({a} : Set α)) | (S.ncard : ℤ) = j} with hD2
-  have hD2_finite : U.Finite := by rw [hD2]; exact (((hH4).subset (fun _ h => h.1)).powerset).subset (fun _ h => h.1)
+  have hD2_finite : U.Finite := by rw [hD2]; exact (((hH4).subset (fun _ hyp => hyp.1)).powerset).subset (fun _ hyp => hyp.1)
   set V : Set (Set α) := {S ∈ 𝒫 (X \ ({a} : Set α)) | (S.ncard : ℤ) = j - 1} with hD3
-  have hD3_finite : V.Finite := by rw [hD3]; exact (((hH4).subset (fun _ h => h.1)).powerset).subset (fun _ h => h.1)
+  have hD3_finite : V.Finite := by rw [hD3]; exact (((hH4).subset (fun _ hyp => hyp.1)).powerset).subset (fun _ hyp => hyp.1)
   set W : Set (Set α) := (fun T : Set α => T ∪ ({a} : Set α)) '' V with hD4
   have hD4_finite : W.Finite := by rw [hD4]; exact (hD3_finite).image _
   -- 1. proof
@@ -62,14 +62,14 @@ theorem choose_split {α : Type*} [Nonempty α] (X : Set α) (a : α) (hH2 : a �
       -- 1.3.1. mun:member-nonempty, from C1
       have s1_3_1 : ¬ R = ∅ := by exact (Parley.Items.Stdlib.Sets.mun_member_nonempty (Y := R) (a := a) hC1)
       -- 1.3.2. mun:card-at-least-one, from 1.3.1
-      have s1_3_2 : (R.ncard : ℤ) ≥ 1 := by (have h := (Parley.Items.Stdlib.Counting.mun_card_at_least_one (X := R) s1_3_1); simp only [← Set.Finite.cast_ncard_eq (((hH4).subset s1_1a : (R : Set α).Finite))] at h ⊢; exact_mod_cast h)
+      have s1_3_2 : (R.ncard : ℤ) ≥ 1 := by (have hyp := (Parley.Items.Stdlib.Counting.mun_card_at_least_one (X := R) s1_3_1); simp only [← Set.Finite.cast_ncard_eq (((hH4).subset s1_1a : (R : Set α).Finite))] at hyp ⊢; exact_mod_cast hyp)
       -- 1.3.3. substitute |R| = j (line 1.1) into line 1.3.2
       have s1_3_3 : j ≥ 1 := Eq.subst (motive := (fun t : ℤ => t ≥ 1)) s1_1b s1_3_2
       -- 1.3.4. inequalities, from 1.3.3
       have s1_3_4 : 0 ≤ j - 1 := by linarith only [s1_3_3]
       -- 1.3.5. mun:nat0-as-int n := j − 1, from 1.3.4
       have s1_3_5 : 0 ≤ j - 1 := by
-        have hI : 0 ≤ j - 1 := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := j - 1))).mpr ⟨⟨_, rfl⟩, s1_3_4⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
+        have hI : 0 ≤ j - 1 := by (have hyp := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := j - 1))).mpr ⟨⟨_, rfl⟩, s1_3_4⟩); simp only [Int.cast_id, exists_eq_right] at hyp; exact hyp)
         exact hI
       -- 1.3.6. algebra, from 1.1
       have s1_3_6 : (R.ncard : ℤ) = j - 1 + 1 := by linear_combination s1_1b

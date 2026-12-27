@@ -71,33 +71,33 @@ theorem combinations {α : Type*} [Nonempty α] (A : Set α) (n : ℤ) (hH1 : 0 
       -- 4. mun:card-finite m := m + 1, from C2
       have s4 : X.Finite := by exact (Parley.Items.Stdlib.Counting.mun_card_finite (X := X) (m := m + 1) (add_nonneg (hK3) (by norm_num)) hC2)
       set U : Set (Set α) := {S ∈ 𝒫 (X \ ({a} : Set α)) | (S.ncard : ℤ) = j} with hD1
-      have hD1_finite : U.Finite := by rw [hD1]; exact (((s4).subset (fun _ h => h.1)).powerset).subset (fun _ h => h.1)
+      have hD1_finite : U.Finite := by rw [hD1]; exact (((s4).subset (fun _ hyp => hyp.1)).powerset).subset (fun _ hyp => hyp.1)
       set V : Set (Set α) := {S ∈ 𝒫 (X \ ({a} : Set α)) | (S.ncard : ℤ) = j - 1} with hD2
-      have hD2_finite : V.Finite := by rw [hD2]; exact (((s4).subset (fun _ h => h.1)).powerset).subset (fun _ h => h.1)
+      have hD2_finite : V.Finite := by rw [hD2]; exact (((s4).subset (fun _ hyp => hyp.1)).powerset).subset (fun _ hyp => hyp.1)
       set W : Set (Set α) := (fun T : Set α => T ∪ ({a} : Set α)) '' V with hD3
       have hD3_finite : W.Finite := by rw [hD3]; exact (hD2_finite).image _
       -- 5. instantiate X := X ∖ {a}, j := j in IH, from D1, 3
-      have s5 : (U.ncard : ℤ) = (LeanBridges.Counting.choose m j : ℤ) := by exact (hIH (X \ ({a} : Set α)) j (by (have h := congrArg Int.toNat (s3); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq (((s4).subset (fun _ h => h.1) : (X \ ({a} : Set α) : Set α).Finite)), h])))
+      have s5 : (U.ncard : ℤ) = (LeanBridges.Counting.choose m j : ℤ) := by exact (hIH (X \ ({a} : Set α)) j (by (have hyp := congrArg Int.toNat (s3); rw [Int.toNat_natCast] at hyp; rw [← Set.Finite.cast_ncard_eq (((s4).subset (fun _ hyp => hyp.1) : (X \ ({a} : Set α) : Set α).Finite)), hyp])))
       -- 6. instantiate X := X ∖ {a}, j := j − 1 in IH, from D2, 3
-      have s6 : (V.ncard : ℤ) = (LeanBridges.Counting.choose m (j - 1) : ℤ) := by exact (hIH (X \ ({a} : Set α)) (j - 1) (by (have h := congrArg Int.toNat (s3); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq (((s4).subset (fun _ h => h.1) : (X \ ({a} : Set α) : Set α).Finite)), h])))
+      have s6 : (V.ncard : ℤ) = (LeanBridges.Counting.choose m (j - 1) : ℤ) := by exact (hIH (X \ ({a} : Set α)) (j - 1) (by (have hyp := congrArg Int.toNat (s3); rw [Int.toNat_natCast] at hyp; rw [← Set.Finite.cast_ncard_eq (((s4).subset (fun _ hyp => hyp.1) : (X \ ({a} : Set α) : Set α).Finite)), hyp])))
       -- 7. lem:add-element-bijection Y := X ∖ {a}, j := j − 1, from D2, D3
       have r463_1 : ¬ a ∈ X \ ({a} : Set α) := by exact (Parley.Items.Stdlib.Sets.mun_not_in_difference (X := X) (a := a))
       have s7 : ∃ g : Set α → Set α, Set.BijOn g V W := by
         simp only [hD2, hD3] at ⊢
         push_cast at ⊢
-        (have h := (Parley.Proofs.Wiedijk.Combinations.AddElementBijection.add_element_bijection (Y := X \ ({a} : Set α)) (a := a) r463_1 (j := j - 1)); simp only [LeanBridges.Counting.builder_count_spelt (X \ ({a} : Set α)) ((s4).subset (fun _ h => h.1))] at h ⊢; exact h)
+        (have hyp := (Parley.Proofs.Wiedijk.Combinations.AddElementBijection.add_element_bijection (Y := X \ ({a} : Set α)) (a := a) r463_1 (j := j - 1)); simp only [LeanBridges.Counting.builder_count_spelt (X \ ({a} : Set α)) ((s4).subset (fun _ hyp => hyp.1))] at hyp ⊢; exact hyp)
       -- 8. mun:card-bijection X := V, Y := W, m := C(m, j − 1), from 6, 7
-      have s8 : (W.ncard : ℤ) = (LeanBridges.Counting.choose m (j - 1) : ℤ) := by rw [Set.ncard_def, (Parley.Stdlib.Counting.CardBijection.card_bijection (X := V) (Y := W) (m := (LeanBridges.Counting.choose m (j - 1) : ℤ)) (Nat.cast_nonneg _) (by (have h := congrArg Int.toNat (s6); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq ((hD2_finite : (V : Set (Set α)).Finite)), h])) s7), ENat.toNat_coe, Int.toNat_of_nonneg (Nat.cast_nonneg _)]
+      have s8 : (W.ncard : ℤ) = (LeanBridges.Counting.choose m (j - 1) : ℤ) := by rw [Set.ncard_def, (Parley.Stdlib.Counting.CardBijection.card_bijection (X := V) (Y := W) (m := (LeanBridges.Counting.choose m (j - 1) : ℤ)) (Nat.cast_nonneg _) (by (have hyp := congrArg Int.toNat (s6); rw [Int.toNat_natCast] at hyp; rw [← Set.Finite.cast_ncard_eq ((hD2_finite : (V : Set (Set α)).Finite)), hyp])) s7), ENat.toNat_coe, Int.toNat_of_nonneg (Nat.cast_nonneg _)]
       -- 9. lem:add-element-disjoint Y := X ∖ {a}, from D1, D2, D3
       have r471_1 : ¬ a ∈ X \ ({a} : Set α) := by exact (Parley.Items.Stdlib.Sets.mun_not_in_difference (X := X) (a := a))
       have s9 : U ∩ W = ∅ := by
         simp only [hD1, hD2, hD3] at ⊢
         push_cast at ⊢
-        (have h := (Parley.Proofs.Wiedijk.Combinations.AddElementDisjoint.add_element_disjoint (Y := X \ ({a} : Set α)) (a := a) r471_1 (j := j)); simp only [LeanBridges.Counting.builder_count_spelt (X \ ({a} : Set α)) ((s4).subset (fun _ h => h.1))] at h ⊢; exact h)
+        (have hyp := (Parley.Proofs.Wiedijk.Combinations.AddElementDisjoint.add_element_disjoint (Y := X \ ({a} : Set α)) (a := a) r471_1 (j := j)); simp only [LeanBridges.Counting.builder_count_spelt (X \ ({a} : Set α)) ((s4).subset (fun _ hyp => hyp.1))] at hyp ⊢; exact hyp)
       -- 10. thm:choose-split, from D1, D2, D3, 2, 4
       have s10 : {S ∈ 𝒫 X | (S.ncard : ℤ) = j} = U ∪ W := by exact (Parley.Proofs.Wiedijk.Combinations.ChooseSplit.choose_split (X := X) (a := a) s2 (j := j) s4)
       -- 11. mun:card-disjoint-union X := U, Y := W, m := C(m, j), n := C(m, j − 1), from 5, 8, 9
-      have s11 : ((U ∪ W).ncard : ℤ) = (LeanBridges.Counting.choose m j : ℤ) + (LeanBridges.Counting.choose m (j - 1) : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_disjoint_union (X := U) (Y := W) (m := (LeanBridges.Counting.choose m j : ℤ)) (Nat.cast_nonneg _) (n := (LeanBridges.Counting.choose m (j - 1) : ℤ)) (Nat.cast_nonneg _) (by (have h := congrArg Int.toNat (s5); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq ((hD1_finite : (U : Set (Set α)).Finite)), h])) (by (have h := congrArg Int.toNat (s8); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq ((hD3_finite : (W : Set (Set α)).Finite)), h])) s9)
+      have s11 : ((U ∪ W).ncard : ℤ) = (LeanBridges.Counting.choose m j : ℤ) + (LeanBridges.Counting.choose m (j - 1) : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_disjoint_union (X := U) (Y := W) (m := (LeanBridges.Counting.choose m j : ℤ)) (Nat.cast_nonneg _) (n := (LeanBridges.Counting.choose m (j - 1) : ℤ)) (Nat.cast_nonneg _) (by (have hyp := congrArg Int.toNat (s5); rw [Int.toNat_natCast] at hyp; rw [← Set.Finite.cast_ncard_eq ((hD1_finite : (U : Set (Set α)).Finite)), hyp])) (by (have hyp := congrArg Int.toNat (s8); rw [Int.toNat_natCast] at hyp; rw [← Set.Finite.cast_ncard_eq ((hD3_finite : (W : Set (Set α)).Finite)), hyp])) s9)
       -- 12. substitute {S ⊆ X : |S| = j} = U ∪ W (line 10) into line 11
       have s12 : ({S ∈ 𝒫 X | (S.ncard : ℤ) = j}.ncard : ℤ) = (LeanBridges.Counting.choose m j : ℤ) + (LeanBridges.Counting.choose m (j - 1) : ℤ) := Eq.subst (motive := (fun t : Set (Set α) => (t.ncard : ℤ) = (LeanBridges.Counting.choose m j : ℤ) + (LeanBridges.Counting.choose m (j - 1) : ℤ))) s10.symm s11
       -- 13. calculation

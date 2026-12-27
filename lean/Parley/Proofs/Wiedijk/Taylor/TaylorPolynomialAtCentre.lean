@@ -118,7 +118,7 @@ theorem taylor_polynomial_at_centre (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set �
     _ = (Parley.Items.Stdlib.Derivatives.nthDerivative f D (0 : ℤ)).1 c / (LeanBridges.Counting.factorial (0 : ℤ) : ℝ) := s19
     _ = f c / (LeanBridges.Counting.factorial (0 : ℤ) : ℝ) := congrArg (fun t : ℝ => t / (LeanBridges.Counting.factorial (0 : ℤ) : ℝ)) s16
     _ = f c / 1 := by
-        have e_w : (LeanBridges.Counting.factorial (0 : ℤ) : ℝ) = 1 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s20; push_cast at h ⊢; linear_combination h
+        have e_w : (LeanBridges.Counting.factorial (0 : ℤ) : ℝ) = 1 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s20; push_cast at hyp ⊢; linear_combination hyp
         exact congrArg (fun t : ℝ => f c / t) e_w
     _ = f c := by
         refine (show f c / 1 = f c ↔ f c = f c by simp only [div_one]).mpr ?_

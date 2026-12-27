@@ -1,0 +1,27 @@
+import definition    stdlib/functions/one-to-one
+
+theorem a-condition-written-greater
+  let n ∈ ℕ                                                           (H1)
+  let a ∈ ℤ                                                           (H2)
+  let g(x) = n − (a·x) mod n    if 2·((a·x) mod n) > n
+             (a·x) mod n        otherwise,  for x ∈ {1, …, n}         (D1)
+         reads a value
+  assume for all s, t ∈ {1, …, n}, if g(s) = g(t) then s = t          (H3)
+  assume g : {1, …, n} → {1, …, n}                                    (H4)
+  then g : {1, …, n} → {1, …, n} is one-to-one
+
+1.  g : {1, …, n} → {1, …, n} is one-to-one
+    def:one-to-one, from H3, H4
+
+theorem a-condition-written-greater-cited
+  let n ∈ ℕ                                                           (H1)
+  let a ∈ ℤ                                                           (H2)
+  let g(x) = n − (a·x) mod n    if 2·((a·x) mod n) > n
+             (a·x) mod n        otherwise,  for x ∈ {1, …, n}         (D1)
+         reads a value
+  assume for all s, t ∈ {1, …, n}, if g(s) = g(t) then s = t          (H3)
+  assume g : {1, …, n} → {1, …, n}                                    (H4)
+  then g : {1, …, n} → {1, …, n} is one-to-one
+
+1.  g : {1, …, n} → {1, …, n} is one-to-one
+    thm:a-condition-written-greater, from D1, H3, H4

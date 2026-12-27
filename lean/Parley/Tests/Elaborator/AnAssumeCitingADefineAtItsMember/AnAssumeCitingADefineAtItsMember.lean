@@ -37,7 +37,7 @@ namespace Parley.Tests.Elaborator.AnAssumeCitingADefineAtItsMember.AnAssumeCitin
 
 theorem an_assume_citing_a_define_at_its_member (x : ℝ) (hH2 : ∀ k : ℤ, 0 < k → x / 2 ^ k.toNat = x / 2 ^ k.toNat) :
     (∀ k : ℤ, 0 < k → x / 2 ^ k.toNat = x / 2 ^ k.toNat) := by
-  have r11_1 : ∀ k : ℤ, 0 < k → (2 ^ k.toNat : ℤ) > 0 := by intro k h_k; ((have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (2 : ℚ)) (m := k) (by norm_num)); simp only [parley_zpow_toNat (n := k) (h := le_of_lt h_k)] at h ⊢; exact_mod_cast h))
+  have r11_1 : ∀ k : ℤ, 0 < k → (2 ^ k.toNat : ℤ) > 0 := by intro k h_k; ((have hyp := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (2 : ℚ)) (m := k) (by norm_num)); simp only [parley_zpow_toNat (n := k) (h := le_of_lt h_k)] at hyp ⊢; exact_mod_cast hyp))
   -- 1. restate H2
   exact hH2
 

@@ -43,7 +43,7 @@ namespace Parley.Proofs.Euclid.VerticalAngles.VerticalAngles
 theorem vertical_angles (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (O : ℂ) (hH6 : Sbtw ℝ A O C) (hH7 : Sbtw ℝ B O D) (hH8 : LeanBridges.Geometry.Triangle A B O) (hH9 : LeanBridges.Geometry.Triangle C O D) :
     EuclideanGeometry.angle A O B = EuclideanGeometry.angle C O D := by
   -- 1. mun:triangle-extension P := B, Q := O, R := A, S := C, from H6, H8
-  have s1 : LeanBridges.Geometry.Triangle B O C := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := B) (Q := O) (R := A) (S := C) (by (have h := hH8; rw [LeanBridges.Geometry.triangle_rot_231 A B O] at h; exact h) : LeanBridges.Geometry.Triangle B O A) hH6)
+  have s1 : LeanBridges.Geometry.Triangle B O C := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := B) (Q := O) (R := A) (S := C) (by (have hyp := hH8; rw [LeanBridges.Geometry.triangle_rot_231 A B O] at hyp; exact hyp) : LeanBridges.Geometry.Triangle B O A) hH6)
   -- 2. axi:supplementary-angles B := O, D := B, from H6, H8, 1
   have s2 : EuclideanGeometry.angle A O B + EuclideanGeometry.angle B O C = (180 : ℝ) * Real.pi / 180 := by exact (Parley.Items.Stdlib.Geometry.axi_supplementary_angles (A := A) (B := O) (C := C) (D := B) hH6 hH8.2.1 (Ne.symm hH8.1) s1.2.2.1)
   -- 3. axi:supplementary-angles A := B, B := O, C := D, D := C, from H7, H9, 1

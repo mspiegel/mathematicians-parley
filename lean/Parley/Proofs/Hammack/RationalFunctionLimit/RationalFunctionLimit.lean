@@ -115,15 +115,15 @@ theorem rational_function_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → 
       have r136_2 : n > 0 := by exact s2_1
       have s2_26 : 1 / (n : ℚ) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast r136_1) (y := (n : ℚ)) (by exact_mod_cast r136_2))).mp (by exact_mod_cast ge_iff_le.mp hA2)
       -- 2.27. transitivity, from 2.26, 1
-      have s2_27 : 1 / (n : ℝ) < ε := by exact lt_of_le_of_lt (show 1 / (n : ℝ) ≤ 1 / (N : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s2_26; simp only [Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at h; exact h) s1b
+      have s2_27 : 1 / (n : ℝ) < ε := by exact lt_of_le_of_lt (show 1 / (n : ℝ) ≤ 1 / (N : ℝ) by have hyp := (Rat.cast_le (K := ℝ)).mpr s2_26; simp only [Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at hyp; exact hyp) s1b
       -- 2.28. transitivity, from 2.8, 2.15, 2.27
-      have s2_28 : a n - 5 / 4 < ε := by exact lt_trans (Eq.trans_lt s2_8 (show (2 * (n : ℝ) - 3) / (8 * (n : ℝ) ^ 2 + 4) < 1 / (n : ℝ) by have h := (Rat.cast_lt (K := ℝ)).mpr s2_15; simp only [Rat.cast_add, Rat.cast_sub, Rat.cast_mul, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)) s2_27
+      have s2_28 : a n - 5 / 4 < ε := by exact lt_trans (Eq.trans_lt s2_8 (show (2 * (n : ℝ) - 3) / (8 * (n : ℝ) ^ 2 + 4) < 1 / (n : ℝ) by have hyp := (Rat.cast_lt (K := ℝ)).mpr s2_15; simp only [Rat.cast_add, Rat.cast_sub, Rat.cast_mul, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp)) s2_27
       -- 2.29. inequalities
       have s2_29 : a n < 5 / 4 + ε := by linarith only [s2_28]
       -- 2.30. inequalities
       have s2_30 : -ε < -(1 / (n : ℝ)) := by linarith only [s2_27]
       -- 2.31. transitivity, from 2.30, 2.25, 2.8
-      have s2_31 : -ε < a n - 5 / 4 := by exact LT.lt.trans_eq (lt_trans s2_30 (show -(1 / (n : ℝ)) < (2 * (n : ℝ) - 3) / (8 * (n : ℝ) ^ 2 + 4) by have h := (Rat.cast_lt (K := ℝ)).mpr s2_25; simp only [Rat.cast_add, Rat.cast_sub, Rat.cast_mul, Rat.cast_div, Rat.cast_neg, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)) s2_8.symm
+      have s2_31 : -ε < a n - 5 / 4 := by exact LT.lt.trans_eq (lt_trans s2_30 (show -(1 / (n : ℝ)) < (2 * (n : ℝ) - 3) / (8 * (n : ℝ) ^ 2 + 4) by have hyp := (Rat.cast_lt (K := ℝ)).mpr s2_25; simp only [Rat.cast_add, Rat.cast_sub, Rat.cast_mul, Rat.cast_div, Rat.cast_neg, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp)) s2_8.symm
       -- 2.32. inequalities
       have s2_32 : 5 / 4 - ε < a n := by linarith only [s2_31]
       -- 2.33. join 2.32, 2.29

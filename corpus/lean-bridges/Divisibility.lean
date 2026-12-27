@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Order.Ring.Star
 public import Mathlib.Algebra.Order.Star.Int
 public import Mathlib.Algebra.Order.Star.Rat
+public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 public import Mathlib.RingTheory.Int.Basic
 
 /-!
@@ -196,5 +197,52 @@ theorem gcd_quotients_coprime (a : ℤ) (b : ℤ) (h3 : b ≠ 0) :
     push_cast
     rfl
   · exact_mod_cast Int.gcd_div_gcd_div_gcd hpos
+
+/-- `def:stdlib/divisibility/legendre-symbol`. -/
+theorem legendre_symbol (p : ℤ) (h1 : 0 < p) (h2 : Nat.Prime p.toNat) (_h3 : p ≠ 2) (a : ℤ)
+    (h5 : ¬ p ∣ a) : jacobiSym a p.toNat = 1 ↔ (∃ b : ℤ, b ^ 2 ≡ a [ZMOD p]) := by
+  lift p to ℕ using h1.le
+  simp only [Int.toNat_natCast] at h2 ⊢
+  haveI := Fact.mk h2
+  have h : (a : ZMod p) ≠ 0 := fun h => h5 ((ZMod.intCast_zmod_eq_zero_iff_dvd a p).mp h)
+  rw [← jacobiSym.legendreSym.to_jacobiSym, legendreSym.eq_one_iff p h]
+  constructor
+  · rintro ⟨r, hr⟩
+    refine ⟨r.val, (ZMod.intCast_eq_intCast_iff _ _ p).mp ?_⟩
+    push_cast
+    rw [ZMod.natCast_zmod_val, hr, sq]
+  · rintro ⟨b, hb⟩
+    refine ⟨b, ?_⟩
+    have hb := (ZMod.intCast_eq_intCast_iff _ _ p).mpr hb
+    push_cast at hb
+    rw [← hb, sq]
+
+/-- `mun:stdlib/divisibility/legendre-symbol-sign`. -/
+theorem legendre_symbol_sign (p : ℤ) (h1 : 0 < p) (h2 : Nat.Prime p.toNat) (a : ℤ)
+    (h4 : ¬ p ∣ a) : jacobiSym a p.toNat = 1 ∨ jacobiSym a p.toNat = -1 := by
+  lift p to ℕ using h1.le
+  simp only [Int.toNat_natCast] at h2 ⊢
+  haveI := Fact.mk h2
+  have h : (a : ZMod p) ≠ 0 := fun h => h4 ((ZMod.intCast_zmod_eq_zero_iff_dvd a p).mp h)
+  rw [← jacobiSym.legendreSym.to_jacobiSym]
+  exact legendreSym.eq_one_or_neg_one p h
+
+/-- `thm:stdlib/divisibility/symbol-of-product`. -/
+theorem symbol_of_product (a m : ℤ) (h2 : 0 < m) (n : ℤ) (h3 : 0 < n) :
+    jacobiSym a (m * n).toNat = jacobiSym a m.toNat * jacobiSym a n.toNat := by
+  rw [Int.toNat_mul h2.le h3.le]
+  exact jacobiSym.mul_right' a (by omega) (by omega)
+
+/-- `thm:stdlib/divisibility/symbol-congruent`. -/
+theorem symbol_congruent (a b n : ℤ) (h3 : 0 < n) (_h4 : True ∧ ¬ (2 : ℤ) ∣ n)
+    (h5 : a ≡ b [ZMOD n]) : jacobiSym a n.toNat = jacobiSym b n.toNat := by
+  lift n to ℕ using h3.le
+  exact jacobiSym.mod_left' h5
+
+/-- `thm:stdlib/divisibility/symbol-of-square`. -/
+theorem symbol_of_square (a n : ℤ) (h2 : 0 < n) (h3 : (Int.gcd a n : ℤ) = 1) :
+    jacobiSym (a ^ 2) n.toNat = 1 := by
+  lift n to ℕ using h2.le
+  exact jacobiSym.sq_one' (by exact_mod_cast h3)
 
 end LeanBridges.Divisibility

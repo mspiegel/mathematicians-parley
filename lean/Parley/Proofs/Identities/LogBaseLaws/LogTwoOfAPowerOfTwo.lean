@@ -38,12 +38,12 @@ namespace Parley.Proofs.Identities.LogBaseLaws.LogTwoOfAPowerOfTwo
 theorem log_two_of_a_power_of_two (n : ℤ) (hH1 : 0 < n) :
     Real.log (2 ^ n.toNat : ℝ) / Real.log (2 : ℝ) = (n : ℝ) := by
   -- 1. mun:ln-power x := 2
-  have s1 : Real.log (2 ^ n.toNat : ℝ) = (n : ℝ) * Real.log (2 : ℝ) := by (have h := (Parley.Items.Stdlib.Logarithms.mun_ln_power (x := (2 : ℝ)) (n := n) (by norm_num)); simp only [parley_zpow_toNat (n := n) (h := le_of_lt hH1)] at h ⊢; exact_mod_cast h)
+  have s1 : Real.log (2 ^ n.toNat : ℝ) = (n : ℝ) * Real.log (2 : ℝ) := by (have hyp := (Parley.Items.Stdlib.Logarithms.mun_ln_power (x := (2 : ℝ)) (n := n) (by norm_num)); simp only [parley_zpow_toNat (n := n) (h := le_of_lt hH1)] at hyp ⊢; exact_mod_cast hyp)
   -- 2. calculation
   have r16_1 : Real.log (2 : ℝ) ≠ 0 := by
     have hf1 : Real.log (2 : ℝ) = Real.log (2 : ℝ) := by rw []
-    intro h
-    exact Real.log_ne_zero_of_pos_of_ne_one (show (0 : ℝ) < 2 by norm_num) (show (2 : ℝ) ≠ 1 by norm_num) (by linear_combination h + hf1)
+    intro hyp
+    exact Real.log_ne_zero_of_pos_of_ne_one (show (0 : ℝ) < 2 by norm_num) (show (2 : ℝ) ≠ 1 by norm_num) (by linear_combination hyp + hf1)
   calc Real.log (2 ^ n.toNat : ℝ) / Real.log (2 : ℝ) = (n : ℝ) * Real.log (2 : ℝ) / Real.log (2 : ℝ) := congrArg (fun t : ℝ => t / Real.log (2 : ℝ)) s1
     _ = (n : ℝ) := by have hz1 : Real.log (2 : ℝ) ≠ 0 := r16_1; field
 

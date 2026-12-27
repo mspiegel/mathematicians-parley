@@ -57,7 +57,7 @@ lemma relation_shrinks (n : ℤ) (hH1 : 0 ≤ n) (a : ℤ → ℤ) (p : ℤ) (hH
     intro hA1
     -- 1.1. mun:sum-single a := 0
     have s1_1 : (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) = (a 0 : ℝ) * Real.exp (0 : ℝ) := by
-      have hI : (∑ b ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((a b : ℝ) * Real.exp (b : ℝ) : ℝ)) = (a 0 : ℝ) * Real.exp (0 : ℝ) := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun k : ℤ => (a k : ℝ) * Real.exp (k : ℝ))) (a := (0 : ℤ)))); push_cast at h ⊢; exact h)
+      have hI : (∑ b ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((a b : ℝ) * Real.exp (b : ℝ) : ℝ)) = (a 0 : ℝ) * Real.exp (0 : ℝ) := by (have hyp := ((Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun k : ℤ => (a k : ℝ) * Real.exp (k : ℝ))) (a := (0 : ℤ)))); push_cast at hyp ⊢; exact hyp)
       exact hI
     -- 1.2. mun:sum-single a := 0
     have s1_2 : (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (abs (a k) : ℤ)) = abs (a 0) := by exact (Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun k : ℤ => abs (a k))) (a := (0 : ℤ)))
@@ -80,12 +80,12 @@ lemma relation_shrinks (n : ℤ) (hH1 : 0 ≤ n) (a : ℤ → ℤ) (p : ℤ) (hH
       calc abs ((a 0 : ℝ) * (A : ℝ) + (p : ℝ) * 0 - (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) * (A : ℝ)) = abs ((a 0 : ℝ) * (A : ℝ) + (p : ℝ) * 0 - (a 0 : ℝ) * Real.exp (0 : ℝ) * (A : ℝ)) := congrArg (fun t : ℝ => abs ((a 0 : ℝ) * (A : ℝ) + (p : ℝ) * 0 - t * (A : ℝ))) s1_1
         _ = abs ((a 0 : ℝ) * (A : ℝ) + (p : ℝ) * 0 - (a 0 : ℝ) * 1 * (A : ℝ)) := congrArg (fun t : ℝ => abs ((a 0 : ℝ) * (A : ℝ) + (p : ℝ) * 0 - (a 0 : ℝ) * t * (A : ℝ))) s1_3
         _ = abs 0 := by
-            have e_w : (a 0 : ℝ) * (A : ℝ) + (p : ℝ) * 0 - (a 0 : ℝ) * 1 * (A : ℝ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s1_6; push_cast at h ⊢; linear_combination h
+            have e_w : (a 0 : ℝ) * (A : ℝ) + (p : ℝ) * 0 - (a 0 : ℝ) * 1 * (A : ℝ) = 0 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s1_6; push_cast at hyp ⊢; linear_combination hyp
             exact congrArg (fun t : ℝ => abs t) e_w
         _ = 0 := by exact_mod_cast Parley.Items.Stdlib.Numbers.mun_abs_zero
         _ ≤ abs (a 0 : ℝ) * E := s1_5
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (abs (a k : ℝ) : ℝ)) * E := by
-            have e_w : abs (a 0 : ℝ) = (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (abs (a k : ℝ) : ℝ)) := by have h := congrArg (fun x : ℤ => (x : ℝ)) s1_2.symm; push_cast at h ⊢; linear_combination h
+            have e_w : abs (a 0 : ℝ) = (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (abs (a k : ℝ) : ℝ)) := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s1_2.symm; push_cast at hyp ⊢; linear_combination hyp
             exact congrArg (fun t : ℝ => t * E) e_w
     -- 1.8. exhibit, from 1.7
     exact ⟨(0 : ℤ), by simpa only [Int.cast_zero] using s1_7⟩
@@ -104,7 +104,7 @@ lemma relation_shrinks (n : ℤ) (hH1 : 0 ≤ n) (a : ℤ → ℤ) (p : ℤ) (hH
     have r2299_2 : m + 1 ≤ n := by exact hA2
     have s6 : m + 1 ∈ Finset.Icc (1 : ℤ) n := ((Parley.Items.Stdlib.Sums.def_range_between (k := m + 1) (a := (1 : ℤ)) (b := n))).mpr ⟨r2299_1, r2299_2⟩
     -- 7. instantiate k := m + 1 in H7, from 6
-    have s7 : ∃ N : ℤ, abs ((p : ℝ) * (N : ℝ) - Real.exp ((m : ℝ) + 1) * (A : ℝ)) ≤ E := by (have h := (hH7 (m + 1) s6); push_cast at h ⊢; exact h)
+    have s7 : ∃ N : ℤ, abs ((p : ℝ) * (N : ℝ) - Real.exp ((m : ℝ) + 1) * (A : ℝ)) ≤ E := by (have hyp := (hH7 (m + 1) s6); push_cast at hyp ⊢; exact hyp)
     -- 8. obtain N from line 7
     obtain ⟨N, s8⟩ := s7
     set S : ℝ := ∑ k ∈ Finset.Icc (0 : ℤ) m, ((a k : ℝ) * Real.exp (k : ℝ) : ℝ) with hD3
@@ -113,7 +113,7 @@ lemma relation_shrinks (n : ℤ) (hH1 : 0 ≤ n) (a : ℤ → ℤ) (p : ℤ) (hH
     -- 9. calculation
     have s9 : (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) = S + (b : ℝ) * Real.exp ((m : ℝ) + 1) := by
       calc (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) + (a (m + 1) : ℝ) * Real.exp ((m : ℝ) + 1) := by
-            have hI : (∑ b ∈ Finset.Icc (0 : ℤ) (m + 1), ((a b : ℝ) * Real.exp (b : ℝ) : ℝ)) = (∑ b ∈ Finset.Icc (0 : ℤ) m, ((a b : ℝ) * Real.exp (b : ℝ) : ℝ)) + (a (m + 1) : ℝ) * Real.exp ((m : ℝ) + 1) := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_last (t := (fun k : ℤ => (a k : ℝ) * Real.exp (k : ℝ))) (n := m) hK)); push_cast at h ⊢; exact h)
+            have hI : (∑ b ∈ Finset.Icc (0 : ℤ) (m + 1), ((a b : ℝ) * Real.exp (b : ℝ) : ℝ)) = (∑ b ∈ Finset.Icc (0 : ℤ) m, ((a b : ℝ) * Real.exp (b : ℝ) : ℝ)) + (a (m + 1) : ℝ) * Real.exp ((m : ℝ) + 1) := by (have hyp := ((Parley.Items.Stdlib.Sums.mun_sum_last (t := (fun k : ℤ => (a k : ℝ) * Real.exp (k : ℝ))) (n := m) hK)); push_cast at hyp ⊢; exact hyp)
             exact hI
         _ = S + (b : ℝ) * Real.exp ((m : ℝ) + 1) := by simp only [hD3, hD5] at ⊢
     -- 10. calculation
@@ -156,6 +156,6 @@ lemma relation_shrinks (n : ℤ) (hH1 : 0 ≤ n) (a : ℤ → ℤ) (p : ℤ) (hH
         _ = (W + abs (b : ℝ)) * E := by ring1
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), (abs (a k : ℝ) : ℝ)) * E := congrArg (fun t : ℝ => t * E) s10.symm
     -- 20. exhibit, from 19
-    exact ⟨Z + b * N, by (have h := s19; push_cast at h ⊢; exact h)⟩
+    exact ⟨Z + b * N, by (have hyp := s19; push_cast at hyp ⊢; exact hyp)⟩
 
 end Parley.Proofs.Wiedijk.ETranscendental.RelationShrinks

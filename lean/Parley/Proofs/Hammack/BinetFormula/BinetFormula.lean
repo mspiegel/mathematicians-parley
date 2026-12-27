@@ -50,8 +50,8 @@ theorem binet_formula (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ → ℤ
   -- 1. real arithmetic
   have s1 : Real.sqrt (5 : ℝ) ≠ 0 := by
     have hr5 : Real.sqrt (5 : ℝ) ^ 2 = 5 := Real.sq_sqrt (show (0 : ℝ) ≤ 5 by norm_num)
-    intro h
-    have h0 : (-5 : ℝ) = 0 := (show (-5 : ℝ) = 0 by linear_combination (-Real.sqrt (5 : ℝ)) * h + hr5)
+    intro hyp
+    have h0 : (-5 : ℝ) = 0 := (show (-5 : ℝ) = 0 by linear_combination (-Real.sqrt (5 : ℝ)) * hyp + hr5)
     norm_num at h0
   set φ : ℝ := (1 + Real.sqrt (5 : ℝ)) / 2 with hD2
   set ψ : ℝ := (1 - Real.sqrt (5 : ℝ)) / 2 with hD3
@@ -77,9 +77,9 @@ theorem binet_formula (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ → ℤ
     induction j, h_j using LeanBridges.Functions.le_induction with
     | base =>
       -- 4.1. D1
-      have s4_1 : F 0 = 0 := by have h := hD1.1; ring_nf at h ⊢; linarith
+      have s4_1 : F 0 = 0 := by have hyp := hD1.1; ring_nf at hyp ⊢; linarith
       -- 4.2. D1
-      have s4_2 : G 0 = 1 := by have h := hD1.2.1; ring_nf at h ⊢; linarith
+      have s4_2 : G 0 = 1 := by have hyp := hD1.2.1; ring_nf at hyp ⊢; linarith
       -- 4.3. calculation
       have s4_3 : (F 0 : ℝ) = (φ ^ 0 - ψ ^ 0) / Real.sqrt (5 : ℝ) := by
         calc (F 0 : ℝ) = 0 := by exact_mod_cast s4_1
@@ -101,13 +101,13 @@ theorem binet_formula (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ → ℤ
       exact ⟨by simpa only [Int.reduceToNat, Nat.cast_ofNat, Nat.cast_zero, Nat.cast_one, Int.cast_ofNat, Int.cast_zero, Int.cast_one] using s4_5a, by simpa only [Int.reduceAdd, Int.reduceToNat, Nat.reduceAdd, Nat.cast_ofNat, Nat.cast_zero, Nat.cast_one, Int.cast_ofNat, Int.cast_zero, Int.cast_one] using s4_5b⟩
     | succ j hK hIH =>
       -- 4.6. D1
-      have s4_6 : F (j + 1) = G j := by have h := hD1.2.2.1 j hK; ring_nf at h ⊢; linarith
+      have s4_6 : F (j + 1) = G j := by have hyp := hD1.2.2.1 j hK; ring_nf at hyp ⊢; linarith
       -- 4.7. D1
-      have s4_7 : G (j + 1) = F j + G j := by have h := hD1.2.2.2 j hK; ring_nf at h ⊢; linarith
+      have s4_7 : G (j + 1) = F j + G j := by have hyp := hD1.2.2.2 j hK; ring_nf at hyp ⊢; linarith
       -- 4.8. substitute G(j) = (φʲ⁺¹ − ψʲ⁺¹)/√5 (IH) into line 4.6
       have r94_1 : Real.sqrt (5 : ℝ) ≠ 0 := by exact s1
       have s4_8 : (F (j + 1) : ℝ) = (φ ^ (j + 1).toNat - ψ ^ (j + 1).toNat) / Real.sqrt (5 : ℝ) := by
-        have s4_6_w : (F (j + 1) : ℝ) = (G j : ℝ) := by have h := congrArg (fun x : ℤ => (x : ℝ)) s4_6; push_cast at h ⊢; linear_combination h
+        have s4_6_w : (F (j + 1) : ℝ) = (G j : ℝ) := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s4_6; push_cast at hyp ⊢; linear_combination hyp
         exact Eq.subst (motive := (fun t : ℝ => (F (j + 1) : ℝ) = t)) hIH.2 s4_6_w
       -- 4.9. lem:power-recurrence x := φ, k := j, from 2
       have s4_9 : φ ^ (j + 1 + 1).toNat = φ ^ (j + 1).toNat + φ ^ j.toNat := by exact (Parley.Proofs.Hammack.BinetFormula.PowerRecurrence.power_recurrence (x := φ) s2 (k := j) hK)

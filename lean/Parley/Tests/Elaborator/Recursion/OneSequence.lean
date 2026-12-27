@@ -26,9 +26,9 @@ namespace Parley.Tests.Elaborator.Recursion.OneSequence
 theorem one_sequence (c : ℤ → ℤ) (hD1 : c 0 = (1 : ℤ) ∧ (∀ k : ℤ, 0 ≤ k → c (k + 1) = 2 * c k)) :
     c (0 + 1) = 2 := by
   -- 1. D1
-  have s1 : c 0 = 1 := by have h := hD1.1; ring_nf at h ⊢; linarith
+  have s1 : c 0 = 1 := by have hyp := hD1.1; ring_nf at hyp ⊢; linarith
   -- 2. D1
-  have s2 : c (0 + 1) = 2 * c 0 := by have h := hD1.2 (0 : ℤ) (by norm_num); ring_nf at h ⊢; linarith
+  have s2 : c (0 + 1) = 2 * c 0 := by have hyp := hD1.2 (0 : ℤ) (by norm_num); ring_nf at hyp ⊢; linarith
   -- 3. substitute c(0) = 1 (line 1)
   have s3 : 2 * c 0 = 2 * 1 := congrArg (fun t : ℤ => 2 * t) s1
   -- 4. arithmetic

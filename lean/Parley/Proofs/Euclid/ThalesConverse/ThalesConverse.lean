@@ -74,6 +74,6 @@ theorem thales_converse (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (hH5 : LeanBridg
   have s9 : dist A M ≥ 0 := by exact (Parley.Items.Stdlib.Geometry.mun_distance_nonneg (P := A) (Q := M))
   -- 10. mun:square-equal x := |CM|, y := |AM|, from 7, 8, 9
   have s10 : dist C M = dist A M := by exact ((Parley.Items.Stdlib.Numbers.mun_square_equal (x := dist C M) (y := dist A M) s8 s9)).mp s7
-  exact (by (have h := s10; rw [dist_comm C M, dist_comm A M] at h; exact h) : dist M C = dist M A)
+  exact (by (have hyp := s10; rw [dist_comm C M, dist_comm A M] at hyp; exact hyp) : dist M C = dist M A)
 
 end Parley.Proofs.Euclid.ThalesConverse.ThalesConverse

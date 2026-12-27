@@ -59,7 +59,7 @@ lemma next_is_prime (n : ℤ) (hH1 : 0 < n) (hH2 : Nat.Prime (n + 1).toNat) :
     intro (hS1 : n + 1 ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat})
     -- 3.1. def:set-builder u := n + 1, from S1
     have s3_1 : n + 1 ∈ Finset.Icc (1 : ℤ) n ∧ Nat.Prime (n + 1).toNat := ⟨by
-      have hI : n + 1 ∈ Finset.Icc (1 : ℤ) n := by (have h := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun k : ℤ => Nat.Prime k.toNat)) (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (u := n + 1))).mp hS1).1); simp only [Finset.mem_Icc]; exact h)
+      have hI : n + 1 ∈ Finset.Icc (1 : ℤ) n := by (have hyp := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun k : ℤ => Nat.Prime k.toNat)) (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (u := n + 1))).mp hS1).1); simp only [Finset.mem_Icc]; exact hyp)
       exact hI, by
       have hI : Nat.Prime (n + 1).toNat := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun k : ℤ => Nat.Prime k.toNat)) (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (u := n + 1))).mp hS1).2)
       exact hI⟩
@@ -73,7 +73,7 @@ lemma next_is_prime (n : ℤ) (hH1 : 0 < n) (hH2 : Nat.Prime (n + 1).toNat) :
     intro u hK1
     -- 4.1. def:set-builder, from K1
     have s4_1 : u ∈ Finset.Icc (1 : ℤ) (n + 1) ∧ Nat.Prime u.toNat := ⟨by
-      have hI : u ∈ Finset.Icc (1 : ℤ) (n + 1) := by (have h := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun k : ℤ => Nat.Prime k.toNat)) (X := (Set.Icc (1 : ℤ) (n + 1) : Set ℤ)) (u := u))).mp hK1).1); simp only [Finset.mem_Icc]; exact h)
+      have hI : u ∈ Finset.Icc (1 : ℤ) (n + 1) := by (have hyp := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun k : ℤ => Nat.Prime k.toNat)) (X := (Set.Icc (1 : ℤ) (n + 1) : Set ℤ)) (u := u))).mp hK1).1); simp only [Finset.mem_Icc]; exact hyp)
       exact hI, by
       have hI : Nat.Prime u.toNat := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun k : ℤ => Nat.Prime k.toNat)) (X := (Set.Icc (1 : ℤ) (n + 1) : Set ℤ)) (u := u))).mp hK1).2)
       exact hI⟩
@@ -110,7 +110,7 @@ lemma next_is_prime (n : ℤ) (hH1 : 0 < n) (hH2 : Nat.Prime (n + 1).toNat) :
     · skip
       -- 5.2.1. def:set-builder, from C3
       have s5_2_1 : u ∈ Finset.Icc (1 : ℤ) n ∧ Nat.Prime u.toNat := ⟨by
-        have hI : u ∈ Finset.Icc (1 : ℤ) n := by (have h := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun k : ℤ => Nat.Prime k.toNat)) (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (u := u))).mp hC3).1); simp only [Finset.mem_Icc]; exact h)
+        have hI : u ∈ Finset.Icc (1 : ℤ) n := by (have hyp := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun k : ℤ => Nat.Prime k.toNat)) (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (u := u))).mp hC3).1); simp only [Finset.mem_Icc]; exact hyp)
         exact hI, by
         have hI : Nat.Prime u.toNat := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun k : ℤ => Nat.Prime k.toNat)) (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (u := u))).mp hC3).2)
         exact hI⟩
@@ -137,7 +137,7 @@ lemma next_is_prime (n : ℤ) (hH1 : 0 < n) (hH2 : Nat.Prime (n + 1).toNat) :
   have s9 : {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat} ∪ ({n + 1} : Set ℤ) ⊆ {n : ℤ | 0 < n} := Eq.subst (motive := (fun t : Set ℤ => t ⊆ {n : ℤ | 0 < n})) s8 s2.1
   -- 10. mun:sum-add-one X := ℕ, from 1, 3, 9
   have s10 : (∑ᶠ p ∈ ({k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat} ∪ ({n + 1} : Set ℤ)), (1 / (p : ℚ) : ℚ)) = (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) + 1 / ((n : ℚ) + 1) := by
-    have hI : (∑ᶠ x ∈ ({k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat} ∪ ({n + 1} : Set ℤ)), (1 / (x : ℚ) : ℚ)) = (∑ᶠ x ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, (1 / (x : ℚ) : ℚ)) + 1 / ((n : ℚ) + 1) := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_add_one (t := (fun p : ℤ => 1 / (p : ℚ))) (X := {n : ℤ | 0 < n}) (Y := {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}) (a := n + 1) s1.1 s1.2 (add_pos (hH1) (by norm_num)) s3)); push_cast at h ⊢; exact h)
+    have hI : (∑ᶠ x ∈ ({k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat} ∪ ({n + 1} : Set ℤ)), (1 / (x : ℚ) : ℚ)) = (∑ᶠ x ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, (1 / (x : ℚ) : ℚ)) + 1 / ((n : ℚ) + 1) := by (have hyp := ((Parley.Items.Stdlib.Sums.mun_sum_add_one (t := (fun p : ℤ => 1 / (p : ℚ))) (X := {n : ℤ | 0 < n}) (Y := {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}) (a := n + 1) s1.1 s1.2 (add_pos (hH1) (by norm_num)) s3)); push_cast at hyp ⊢; exact hyp)
     exact hI
   -- 11. substitute {k ∈ {1, …, n} : k is prime} ∪ {n + 1} = {k ∈ {1, …, n + 1} : k is prime} (line 8) into line 10
   have s11 : (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (n + 1) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) = (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) + 1 / ((n : ℚ) + 1) := Eq.subst (motive := (fun t : Set ℤ => (∑ᶠ p ∈ t, (1 / (p : ℚ) : ℚ)) = (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) + 1 / ((n : ℚ) + 1))) s8.symm s10

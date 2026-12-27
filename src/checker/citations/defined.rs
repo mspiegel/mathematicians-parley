@@ -16,7 +16,7 @@ use crate::methods::inequalities::{self, Source};
 use crate::methods::membership::{self, Shown, UsedBare};
 use crate::methods::terms::term_of_node;
 use crate::notations::{
-    AT_MOST, DOMAIN, DOMAIN_OF, INTEGER_RANGE, MAP, MATRIX_SIGMA, PRODUCT,
+    AT_MOST, DOMAIN, DOMAIN_OF, INTEGER_RANGE, MAP, MATRIX_SIGMA, PAIR, PRODUCT,
     PRODUCT_OVER, SUM, SUM_OVER, THERE_IS,
 };
 use crate::term::{FloatLabels, Term};
@@ -28,12 +28,40 @@ pub(in crate::checker) struct Defined {
     pub(super) name: String,
     /// The label a line cites it by; None for an import that gives none.
     pub(super) label: Option<String>,
-    /// Each argument's domain, as the define writes it.
+    /// Each argument's domain, as the define writes it; of a function on
+    /// pairs, each coordinate's.
     pub(super) domains: Vec<Written>,
+    /// The product a function on pairs takes its one argument from, X × Y of
+    /// `for (x, y) ∈ X × Y` (`Define::pairs`).
+    pub(super) pairs: Option<Written>,
     /// Defined by recursion, whose domain is its step clause's index: the
     /// clause at k + 1 holds for k in the domain, and the base clause for
     /// its one argument.
     pub(super) recursive: bool,
+}
+
+impl Defined {
+    /// The set each argument the function takes is from: of a function on
+    /// pairs the one product, whose members are its arguments.
+    fn takes(&self) -> &[Written] {
+        match &self.pairs {
+            Some(product) => slice::from_ref(product),
+            None => &self.domains,
+        }
+    }
+
+    /// What an application to `args` asks, each value with the set it is to
+    /// be in: at a written pair (a, b) each coordinate is asked its own set.
+    /// None where the function takes another number of arguments.
+    fn asks<'a>(&'a self, args: &'a [Node]) -> Option<Vec<(&'a Node, &'a Written)>> {
+        let (values, sets) = match args {
+            [pair] if self.pairs.is_some() && pair.notation() == PAIR => {
+                (pair.children(), self.domains.as_slice())
+            }
+            _ => (args, self.takes()),
+        };
+        (values.len() == sets.len()).then(|| values.iter().zip(sets).collect())
+    }
 }
 
 /// A cited item's `let f : D → E` asks nothing of a function the citing
@@ -59,11 +87,19 @@ pub fn check_defined_types(
         let letters = super::super::library::introduced(known, step);
         let at = page.at(&letters);
         if let Some(item) = step.just.cited_item().filter(|_| !under) {
-            for TypeUnsaid { typed, define } in
-                page.step_types_unsaid(step, library, known)
+            for TypeUnsaid {
+                typed,
+                define,
+                itself,
+            } in page.step_types_unsaid(step, library, known)
             {
                 let message = match define {
                     Some(label) => unnamed_define(&step.called(), &item, &typed, &label, known),
+                    None if itself => format!(
+                        "{} cites {item}, which asks for {}, and nothing it cites or requires says it",
+                        step.called(),
+                        known.print(&typed)
+                    ),
                     None => format!(
                         "{} cites {item}, which asks for {}, and nothing it cites or requires says it; a requires line says it, as {}, from a line saying the values on a set holding {}",
                         step.called(),
@@ -87,9 +123,10 @@ pub fn check_defined_types(
                 name: &name,
                 stands: &stood_for(&parts, &name, library),
                 named: req.refs(),
+                step,
             };
             let unsaid = defined_types_unsaid(&parts, &cited, &at, library, known);
-            for TypeUnsaid { typed, define } in unsaid {
+            for TypeUnsaid { typed, define, .. } in unsaid {
                 let reason = thm
                     .defines
                     .iter()
@@ -239,7 +276,7 @@ impl PageDefines {
             // A define whose domain does not read is said where it is
             // written (`check_formulas`).
             .filter_map(|d| {
-                let [domain] = d.domains.as_slice() else {
+                let [domain] = d.takes() else {
                     return None;
                 };
                 let own = DefineOwn {
@@ -271,6 +308,11 @@ impl PageDefines {
             labels.entry(name).or_insert(own);
         }
         PageDefines { defined, labels }
+    }
+
+    /// The name of each function the defines give, a map's among them.
+    pub(super) fn names(&self) -> BTreeSet<String> {
+        self.defined.keys().cloned().collect()
     }
 
     pub(super) fn at<'a>(&'a self, letters: &'a Introduced) -> DefinedAt<'a> {
@@ -311,6 +353,7 @@ impl PageDefines {
                 name: &name,
                 stands: &stands,
                 named: &step.just.refs,
+                step,
             },
             &self.at(&letters),
             library,
@@ -2685,6 +2728,65 @@ pub(super) struct TypeUnsaid {
     /// The define's label, where a line the citation names says the values
     /// and the define is not named beside it.
     pub(super) define: Option<String>,
+    /// Whether the item speaks of the function itself (`speaks_of`), so that
+    /// a line saying its values on a part of its domain does not serve.
+    pub(super) itself: bool,
+}
+
+/// The type a citation asks one of the page's functions to have, read
+/// against the lines typing the function.
+struct TypeWanted<'a> {
+    /// The set the item asks the function on.
+    domain: &'a Node,
+    /// The set the item asks its values in.
+    codomain: &'a Node,
+    /// Whether the domain is the item's own letter, which the citation
+    /// leaves open.
+    domain_open: bool,
+    /// Whether the codomain is, likewise.
+    codomain_open: bool,
+    /// Whether the item speaks of the function itself (`speaks_of`).
+    itself: bool,
+    /// The defines the citation names, read out where two sets differ.
+    unfolds: &'a Unfolds,
+    known: &'a Known<'a>,
+}
+
+impl TypeWanted<'_> {
+    /// Whether the two sets are one, a define the citation names read out.
+    fn same(&self, a: &Node, b: &Node) -> bool {
+        self.known.alike_through(a, b, Some(self.unfolds)).is_some()
+    }
+
+    /// Whether a line typing the function on `own` gives it on the domain:
+    /// the same set; or, where only the function's values are asked, a
+    /// number system the domain lies inside.
+    fn on(&self, own: &Node) -> bool {
+        let inside = match self.domain.notation() {
+            INTEGER_RANGE => range_system(self.domain),
+            NUMBER_SYSTEMS => System::of_sign(&self.domain.text()),
+            _ => None,
+        };
+        self.domain_open
+            || self.same(own, self.domain)
+            || !self.itself
+                && system_named(own)
+                    .zip(inside)
+                    .is_some_and(|(own, asked)| asked.within(own))
+    }
+
+    /// Whether a line putting the function's values in `own` puts them in
+    /// the codomain, as a `let` declaring it does (`citing::codomain_reason`),
+    /// `step` the one whose `let` lines put one set inside another.
+    fn valued(&self, own: &Node, step: &Step) -> bool {
+        self.codomain_open || self.same(own, self.codomain) || {
+            let ask = PageCodomains {
+                known: self.known,
+                parts: parts_in_scope(self.known, step),
+            };
+            codomain_reason(&ask, own, self.codomain).is_some()
+        }
+    }
 }
 
 /// An item a citation names, as `defined_types_unsaid` reads it.
@@ -2695,6 +2797,8 @@ pub(super) struct CitedItem<'a> {
     pub(super) stands: &'a Binding,
     /// The lines the citation names.
     pub(super) named: &'a [String],
+    /// The step the citation is of, or under.
+    pub(super) step: &'a Step,
 }
 
 /// Each type the item named asks of a function `at` defines
@@ -2702,7 +2806,9 @@ pub(super) struct CitedItem<'a> {
 /// `parts` says and that is not said once of its rule. A line saying the
 /// values on the define's own domain gives the type only with the define
 /// named beside it in `item.named`: the values say what f gives on D, and the
-/// define that f is a function on D, with nothing outside it.
+/// define that f is a function on D, with nothing outside it. Of an item
+/// speaking of the function itself (`speaks_of`), values on a part of its
+/// domain give no type.
 pub(super) fn defined_types_unsaid(
     parts: &Parts,
     item: &CitedItem,
@@ -2715,9 +2821,11 @@ pub(super) fn defined_types_unsaid(
         return Vec::new();
     }
     let stands = item.stands;
+    let unfolds = known.unfolds_citing(item.named);
     let mut out = Vec::new();
     for t in &typed {
-        let Some(v) = t.children().first().and_then(|f| stands.get(&f.text())) else {
+        let letter = t.children()[0].text();
+        let Some(v) = stands.get(&letter) else {
             continue;
         };
         if !v.is_name() {
@@ -2727,28 +2835,49 @@ pub(super) fn defined_types_unsaid(
             continue;
         };
         let typed = substitute_apart(t, stands, &library.ctx);
+        let itself = speaks_of(item.name, &letter, library);
+        let own = at.labels.get(v.text().as_str());
+        let on_own = own.is_some_and(|own| {
+            known
+                .alike_through(&own.domain, &typed.children()[1], Some(&unfolds))
+                .is_some()
+        });
+        let open = |set: &Node| set.is_name() && !stands.contains_key(&set.text());
+        let wanted = TypeWanted {
+            domain: &typed.children()[1],
+            codomain: &typed.children()[2],
+            domain_open: open(&t.children()[1]),
+            codomain_open: open(&t.children()[2]),
+            itself,
+            unfolds: &unfolds,
+            known,
+        };
         let said = parts.facts.iter().any(|fact| {
-            TYPING.contains(&fact.notation())
-                && fact
-                    .children()
-                    .first()
-                    .is_some_and(|g| g.text() == v.text())
+            let (true, [f, from, to]) =
+                (TYPING.contains(&fact.notation()), fact.children())
+            else {
+                return false;
+            };
+            f.text() == v.text() && wanted.on(from) && wanted.valued(to, item.step)
         });
-        let once = rule.as_ref().is_some_and(|r| {
-            r.typed_once(
-                &typed.children()[1],
-                &typed.children()[2],
-                at.letters,
-                known,
-            )
-        });
+        let once = (on_own || !itself)
+            && rule.as_ref().is_some_and(|r| {
+                r.typed_once(
+                    &typed.children()[1],
+                    &typed.children()[2],
+                    at.letters,
+                    known,
+                )
+            });
         if said || once {
             continue;
         }
-        if !values_said(&typed, &parts.facts, library) {
+        let on_part = itself && !on_own;
+        if on_part || !values_said(&typed, &parts.facts, library) {
             out.push(TypeUnsaid {
                 typed,
                 define: None,
+                itself,
             });
             continue;
         }
@@ -2756,14 +2885,14 @@ pub(super) fn defined_types_unsaid(
         // define gives; on a part of it, the type stands for the values
         // there, which the line says. An import whose define gives no label
         // is named by none.
-        let Some(own) = at.labels.get(v.text().as_str()) else {
+        let Some(own) = own else {
             continue;
         };
-        let on_own = known.alike(&own.domain, &typed.children()[1]);
         if on_own && !item.named.contains(&own.label) {
             out.push(TypeUnsaid {
                 typed,
                 define: Some(own.label.clone()),
+                itself,
             });
         }
     }
@@ -2867,6 +2996,7 @@ pub(in crate::checker) fn defined_functions(
                             .iter()
                             .map(|a| d.formula(&a.domain))
                             .collect(),
+                        pairs: None,
                         recursive: true,
                     });
                 }
@@ -2876,6 +3006,7 @@ pub(in crate::checker) fn defined_functions(
                     name: s.name.clone(),
                     label: s.label.clone(),
                     domains: one.params.iter().map(|p| d.domain(p)).collect(),
+                    pairs: one.pairs.as_ref().map(|product| d.formula(product)),
                     recursive: false,
                 });
             }
@@ -2893,22 +3024,22 @@ pub(super) fn claims_function_on(req: &Requires, known: &Known) -> bool {
         .is_some_and(|claim| claim.notation() == FUNCTION_ON)
 }
 
-/// Why a requires line `f is a function on A`, from a define it names, is
-/// not given by it: a define gives a function on the one domain it writes,
+/// Why `f is a function on A`, said by a requires line or a step from the
+/// defines `named`, is not given by one of them: a define gives a function on the one domain it writes,
 /// as a map of one argument, which the build proves it on (`define_on`), so
-/// f is to be such a function of a define the line names and A that domain.
-/// None where it is, and for a line claiming anything else.
+/// f is to be such a function of a define named and A that domain. None
+/// where it is, and for a claim of anything else.
 pub(super) fn function_on_unshown(
     thm: &Theorem,
-    req: &Requires,
+    fact: &page::Written,
+    named: &[String],
     known: &Known,
     scopes: &[FileScope],
 ) -> Option<String> {
-    let claim = known.whole_as_written(&req.fact)?;
+    let claim = known.whole_as_written(fact)?;
     let (FUNCTION_ON, [function, on]) = (claim.notation(), claim.children()) else {
         return None;
     };
-    let named = req.lines();
     let defines = proof::in_scope(thm, scopes);
     let given = defined_functions(&defines).into_iter().find_map(|f| {
         let label = f.label.clone()?;
@@ -2922,12 +3053,12 @@ pub(super) fn function_on_unshown(
     };
     // A sequence by recursion is a map of one argument, its index, on the
     // set the index runs over.
-    let [domain] = given.domains.as_slice() else {
+    let [domain] = given.takes() else {
         return Some(format!(
             "{} gives {} of {} arguments, and a function on one domain is a map of one argument",
             label,
             known.print(function),
-            given.domains.len()
+            given.takes().len()
         ));
     };
     let domain = known.read_as_written(&domain.formula().ok()?)?;
@@ -3093,15 +3224,9 @@ pub(super) fn applied(
     let read = |w: &Written| known.read_as_written(&w.formula().ok()?);
     let (g, sorts) = (known.env.g, &known.sorts);
     let mut out = Vec::new();
-    for Defined {
-        name,
-        label,
-        domains,
-        recursive,
-    } in functions
-    {
+    for defined in functions {
         // An import that gives no label is one no line cites.
-        let Some(label) = label else {
+        let Some(label) = &defined.label else {
             continue;
         };
         for node in &nodes {
@@ -3110,15 +3235,14 @@ pub(super) fn applied(
             };
             if !matching::applies(node)
                 || !function.is_name()
-                || &function.text() != name
-                || args.len() != domains.len()
+                || function.text() != defined.name
             {
                 continue;
             }
-            for (arg, domain) in args.iter().zip(domains) {
+            for (arg, domain) in defined.asks(args).into_iter().flatten() {
                 // A recursion's step at m asks m; any other argument is its
                 // value at 0, which asks nothing.
-                let member = if *recursive {
+                let member = if defined.recursive {
                     match (arg.spelling(), arg.children()) {
                         (PLUS, [index, one])
                             if one.notation() == NUMERAL && one.text() == "1" =>
@@ -3331,6 +3455,25 @@ pub fn check_define_domains(
     }
     let needs = |asked: &Applied| known.print(&asked.says);
     for step in &thm.steps {
+        let by_define = step.just.defined.is_some() && step.just.cited_item().is_none();
+        let unshown = match by_define {
+            true => {
+                let mut named = step.just.refs.clone();
+                named.extend(step.just.defined.clone());
+                function_on_unshown(thm, &step.claim, &named, known, scopes)
+            }
+            false => None,
+        };
+        if let Some(why) = unshown {
+            report.say(
+                &thm.path,
+                step.just.line,
+                format!(
+                    "{} claims a function on another domain than its define gives: {why}",
+                    step.called()
+                ),
+            );
+        }
         for (asked, domain) in indices_outside(step, &functions, known, library) {
             report.say(
                 &thm.path,
@@ -3669,41 +3812,6 @@ fn applications_in_statement(
             },
         ));
     }
-    out
-}
-
-/// The applications a step citing a theorem of its own file may read with
-/// the defines that theorem is stated over (`sorts::stated_over`): the
-/// theorem speaks of them by name, as the step's claim and the lines it
-/// cites do, and its statement is the rules written out at the step's
-/// arguments, which holds where each is in its define's domain. A line
-/// saying one of those domains does work: `ballot-recurrence` cited from a
-/// line applying G at m − 1 is read there where m − 1 ∈ ℕ₀. Not every
-/// application is read so, D(f(n), n) passed whole as the argument of a
-/// theorem stated over s asks nothing of f(n), so none is demanded here.
-/// None for a step citing no such theorem.
-pub(super) fn read_over_cited_theorem(
-    thm: &Theorem,
-    step: &Step,
-    scopes: &[FileScope],
-    known: &Known,
-) -> Vec<Applied> {
-    let Some(item) = step.just.cited_item() else {
-        return Vec::new();
-    };
-    let over = sorts::stated_over(thm, scopes, &step.just.item(&item));
-    if over.is_empty() {
-        return Vec::new();
-    }
-    let functions: Vec<Defined> = defined_functions(&proof::in_scope(thm, scopes))
-        .into_iter()
-        .filter(|f| !f.recursive && f.label.as_ref().is_some_and(|l| over.contains(l)))
-        .collect();
-    let Some(claim) = known.whole_as_written(&step.claim) else {
-        return Vec::new(); // `check_formulas` says it does not read
-    };
-    let mut out = applied(&functions, &claim, false, known);
-    out.extend(applied_in_cited(step, &functions, known, known.ctx));
     out
 }
 

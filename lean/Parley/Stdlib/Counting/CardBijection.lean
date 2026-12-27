@@ -39,8 +39,8 @@ theorem card_bijection {α β : Type*} [Nonempty α] [Nonempty β] (X : Set α) 
   have s2 : ((X.ncard : ℕ) : ℕ∞) = Y.encard := by exact (Parley.Items.Stdlib.Counting.mun_card_equal (X := X) (Y := Y) s1 hH5)
   -- 3. calculation
   have s3 : (Y.ncard : ℤ) = m := by
-    calc (Y.ncard : ℤ) = (X.ncard : ℤ) := by (have h := s2.symm; simp only [← Set.Finite.cast_ncard_eq ((Set.finite_of_encard_eq_coe s2.symm : (Y : Set β).Finite))] at h ⊢; exact_mod_cast h)
+    calc (Y.ncard : ℤ) = (X.ncard : ℤ) := by (have hyp := s2.symm; simp only [← Set.Finite.cast_ncard_eq ((Set.finite_of_encard_eq_coe s2.symm : (Y : Set β).Finite))] at hyp ⊢; exact_mod_cast hyp)
       _ = m := by rw [Set.ncard_def, hH4, ENat.toNat_coe, Int.toNat_of_nonneg hH3]
-  show Y.encard = ((m.toNat : ℕ) : ℕ∞); exact by (have h := congrArg Int.toNat (s3); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq ((Set.finite_of_encard_eq_coe s2.symm : (Y : Set β).Finite)), h])
+  show Y.encard = ((m.toNat : ℕ) : ℕ∞); exact by (have hyp := congrArg Int.toNat (s3); rw [Int.toNat_natCast] at hyp; rw [← Set.Finite.cast_ncard_eq ((Set.finite_of_encard_eq_coe s2.symm : (Y : Set β).Finite)), hyp])
 
 end Parley.Stdlib.Counting.CardBijection

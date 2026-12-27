@@ -36,7 +36,7 @@ theorem odd_half (N : ℤ) :
     obtain ⟨k, s1⟩ := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := N))).mp hD1
     -- 2. algebra, from 1
     have s2 : ((N : ℚ) - 1) / 2 = (k : ℚ) := by
-      have s1_w : (N : ℚ) = 2 * (k : ℚ) + 1 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s1; push_cast at h; linear_combination h
+      have s1_w : (N : ℚ) = 2 * (k : ℚ) + 1 := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s1; push_cast at hyp; linear_combination hyp
       linear_combination ((1) / (((2 : ℚ)))) * s1_w
     -- 3. membership, from 2
     exact ⟨k, by exact_mod_cast (s2).symm⟩
@@ -45,6 +45,6 @@ theorem odd_half (N : ℤ) :
     -- 4. algebra
     have s4 : (N : ℚ) = 2 * (((N : ℚ) - 1) / 2) + 1 := by ring1
     -- 5. mun:odd-form n := N, from D2, 4
-    exact ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := N))).mpr ⟨Classical.choose hD2, by have := Classical.choose_spec hD2; exact by (have h := s4; rw [← Classical.choose_spec hD2] at h; exact_mod_cast h)⟩
+    exact ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := N))).mpr ⟨Classical.choose hD2, by have := Classical.choose_spec hD2; exact by (have hyp := s4; rw [← Classical.choose_spec hD2] at hyp; exact_mod_cast hyp)⟩
 
 end Parley.Proofs.Setmm.Parity.OddHalf

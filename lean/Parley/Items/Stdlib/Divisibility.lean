@@ -112,6 +112,7 @@ public import Mathlib.Logic.Embedding.Basic
 public import Mathlib.NumberTheory.ArithmeticFunction.Defs
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import Mathlib.NumberTheory.Divisors
+public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 public import Mathlib.Order.Basic
 public import Mathlib.Order.Defs.Lattice
 public import Mathlib.Order.Defs.LinearOrder
@@ -135,6 +136,7 @@ public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.GCD
 public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.NormNum.IsCoprime
+public import Mathlib.Tactic.NormNum.LegendreSymbol
 public import Mathlib.Tactic.NormNum.ModEq
 public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
@@ -393,6 +395,42 @@ theorem mun_two_prime :
 theorem mun_prime_coprime (p : ℤ) (h1 : 0 < p) (h2 : Nat.Prime p.toNat) (a : ℤ) (h4 : ¬ p ∣ a) :
     (Int.gcd p a : ℤ) = 1 :=
   LeanBridges.Divisibility.prime_coprime p h1 h2 a h4
+
+theorem def_legendre_symbol (p : ℤ) (h1 : 0 < p) (h2 : Nat.Prime p.toNat) (h3 : p ≠ 2) (a : ℤ) (h5 : ¬ p ∣ a) :
+    jacobiSym a p.toNat = 1 ↔ (∃ b : ℤ, b ^ 2 ≡ a [ZMOD p]) :=
+  LeanBridges.Divisibility.legendre_symbol p h1 h2 h3 a h5
+
+theorem mun_legendre_symbol_sign (p : ℤ) (h1 : 0 < p) (h2 : Nat.Prime p.toNat) (a : ℤ) (h4 : ¬ p ∣ a) :
+    jacobiSym a p.toNat = 1 ∨ jacobiSym a p.toNat = -1 :=
+  LeanBridges.Divisibility.legendre_symbol_sign p h1 h2 a h4
+
+theorem mun_legendre_symbol_integer (a : ℤ) (n : ℤ) :
+    True :=
+  trivial
+
+theorem thm_symbol_product (a : ℤ) (b : ℤ) (n : ℤ) (h3 : 0 < n) :
+    jacobiSym (a * b) n.toNat = jacobiSym a n.toNat * jacobiSym b n.toNat :=
+  jacobiSym.mul_left a b n.toNat
+
+theorem thm_symbol_of_product (a : ℤ) (m : ℤ) (h2 : 0 < m) (n : ℤ) (h3 : 0 < n) :
+    jacobiSym a (m * n).toNat = jacobiSym a m.toNat * jacobiSym a n.toNat :=
+  LeanBridges.Divisibility.symbol_of_product a m h2 n h3
+
+theorem thm_symbol_congruent (a : ℤ) (b : ℤ) (n : ℤ) (h3 : 0 < n) (h4 : True ∧ ¬ (2 : ℤ) ∣ n) (h5 : a ≡ b [ZMOD n]) :
+    jacobiSym a n.toNat = jacobiSym b n.toNat :=
+  LeanBridges.Divisibility.symbol_congruent a b n h3 h4 h5
+
+theorem thm_symbol_of_square (a : ℤ) (n : ℤ) (h2 : 0 < n) (h3 : (Int.gcd a n : ℤ) = 1) :
+    jacobiSym (a ^ 2) n.toNat = 1 :=
+  LeanBridges.Divisibility.symbol_of_square a n h2 h3
+
+theorem mun_symbol_over_one (a : ℤ) :
+    jacobiSym a (1 : ℤ).toNat = 1 :=
+  jacobiSym.one_right a
+
+theorem mun_symbol_of_one (n : ℤ) (h1 : 0 < n) :
+    jacobiSym (1 : ℤ) n.toNat = 1 :=
+  jacobiSym.one_left n.toNat
 
 theorem def_sigma (n : ℤ) (h1 : 0 < n) :
     (ArithmeticFunction.sigma 1 n.toNat : ℤ) = (∑ᶠ d ∈ {d : ℤ | 0 < d ∧ d ∣ n}, (d : ℤ)) :=

@@ -63,7 +63,7 @@ lemma three_divides_sum_of_squares (p : ℤ) (q : ℤ) (hH3 : (3 : ℤ) ∣ p ^ 
       -- 4.3. substitute
       have s4_3 : (3 : ℤ) ∣ (1 : ℤ) := by
         have c1 : p ^ 2 + q ^ 2 - (p ^ 2 - 1 + q ^ 2) = 1 := by ring1
-        have row1 : (3 : ℤ) ∣ (1 : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => (3 : ℤ) ∣ t)) c1 s4_2; revert h; norm_num)
+        have row1 : (3 : ℤ) ∣ (1 : ℤ) := by (have hyp := Eq.subst (motive := (fun t : ℤ => (3 : ℤ) ∣ t)) c1 s4_2; revert hyp; norm_num)
         exact row1
       -- 4.4. lem:three-divides-no-small r := 1
       have s4_4 : ¬ (3 : ℤ) ∣ (1 : ℤ) := by exact (Parley.Proofs.Hammack.RationalSquaresSumNotThree.ThreeDividesNoSmall.three_divides_no_small (r := (1 : ℤ)) (by norm_num) (by norm_num))
@@ -76,7 +76,7 @@ lemma three_divides_sum_of_squares (p : ℤ) (q : ℤ) (hH3 : (3 : ℤ) ∣ p ^ 
       -- 4.7. substitute
       have s4_7 : (3 : ℤ) ∣ (2 : ℤ) := by
         have c1 : p ^ 2 + q ^ 2 - (p ^ 2 - 1 + (q ^ 2 - 1)) = 2 := by ring1
-        have row1 : (3 : ℤ) ∣ (2 : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => (3 : ℤ) ∣ t)) c1 s4_6; revert h; norm_num)
+        have row1 : (3 : ℤ) ∣ (2 : ℤ) := by (have hyp := Eq.subst (motive := (fun t : ℤ => (3 : ℤ) ∣ t)) c1 s4_6; revert hyp; norm_num)
         exact row1
       -- 4.8. lem:three-divides-no-small r := 2
       have s4_8 : ¬ (3 : ℤ) ∣ (2 : ℤ) := by exact (Parley.Proofs.Hammack.RationalSquaresSumNotThree.ThreeDividesNoSmall.three_divides_no_small (r := (2 : ℤ)) (by norm_num) (by norm_num))

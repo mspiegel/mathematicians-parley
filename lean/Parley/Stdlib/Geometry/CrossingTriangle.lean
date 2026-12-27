@@ -46,11 +46,11 @@ theorem crossing_triangle (D : ℂ) (E : ℂ) (F : ℂ) (G : ℂ) (X : ℂ) (hH6
   -- 3. mun:triangle-off-line P := D, Q := E, R := X, from H9, 2
   have s3 : LeanBridges.Geometry.Triangle D E X := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := D) (Q := E) (R := X) (Ne.symm hH9) s2)
   -- 4. mun:triangle-not-on-line P := X, Q := D, R := E, from 3
-  have s4 : ¬ Collinear ℝ {D, E, X} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := X) (Q := D) (R := E) (by (have h := s3; rw [LeanBridges.Geometry.triangle_rot_312 D E X] at h; exact h) : LeanBridges.Geometry.Triangle X D E))
+  have s4 : ¬ Collinear ℝ {D, E, X} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := X) (Q := D) (R := E) (by (have hyp := s3; rw [LeanBridges.Geometry.triangle_rot_312 D E X] at hyp; exact hyp) : LeanBridges.Geometry.Triangle X D E))
   -- 5. mun:on-line-ends A := D, B := E, from H6
   have s5 : Collinear ℝ {D, E, D} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := D) (B := E) hH6.1)
   -- 6. mun:segment-beyond-off-line A := D, B := E, P := G, Q := D, from H6, H8, 4, 5
-  have s6 : 0 < Complex.im ((G - D) / (E - D)) * Complex.im ((X - D) / (E - D)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_beyond_off_line (A := D) (B := E) (P := G) (Q := D) (X := X) hH6.1 s5 s4 (by (have h := hH8; rw [sbtw_comm (x := D) (y := X) (z := G)] at h; exact h) : Sbtw ℝ G X D))
+  have s6 : 0 < Complex.im ((G - D) / (E - D)) * Complex.im ((X - D) / (E - D)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_beyond_off_line (A := D) (B := E) (P := G) (Q := D) (X := X) hH6.1 s5 s4 (by (have hyp := hH8; rw [sbtw_comm (x := D) (y := X) (z := G)] at hyp; exact hyp) : Sbtw ℝ G X D))
   -- 7. mun:same-side-off-line A := D, B := E, P := G, Q := X, from 6
   have s7 : ¬ Collinear ℝ {D, E, G} := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_2 (A := D) (B := E) (P := G) (Q := X) s6)
   -- 8. mun:between-ends-apart R := X, S := D, T := G, from H8
@@ -59,6 +59,6 @@ theorem crossing_triangle (D : ℂ) (E : ℂ) (F : ℂ) (G : ℂ) (X : ℂ) (hH6
   have s9 : ¬ Collinear ℝ {D, G, E} := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := E) (Q := G) (R := D) hH6.1 s8 s7)
   -- 10. mun:triangle-off-line P := E, Q := D, R := G, from 8, 9
   have s10 : LeanBridges.Geometry.Triangle E D G := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := E) (Q := D) (R := G) s8 s9)
-  exact (by (have h := s10; rw [LeanBridges.Geometry.triangle_rot_231 E D G] at h; exact h) : LeanBridges.Geometry.Triangle D G E)
+  exact (by (have hyp := s10; rw [LeanBridges.Geometry.triangle_rot_231 E D G] at hyp; exact hyp) : LeanBridges.Geometry.Triangle D G E)
 
 end Parley.Stdlib.Geometry.CrossingTriangle

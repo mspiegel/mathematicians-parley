@@ -241,7 +241,9 @@ pub fn check_from_lines(
                     && claims_function_on(req, known);
             if !read_off(&[]) {
                 if define_gives_function_on {
-                    if let Some(why) = function_on_unshown(thm, req, known, scopes) {
+                    if let Some(why) =
+                        function_on_unshown(thm, &req.fact, req.lines(), known, scopes)
+                    {
                         report.say(
                             &thm.path,
                             req.line,
@@ -434,30 +436,6 @@ pub(super) fn member_in(
                 && (known.alike_through(over, set, Some(&known.unfolds_step(step))).is_some()
                     || citing::set_within(over, set))
     )
-}
-
-/// Whether the line `r` says that a function the proof defines is applied
-/// inside its domain (`in_domain`, from `domains_asked`): `m − 1 ∈ ℕ₀` for
-/// G(m − 1, n) of a G defined for m ∈ ℕ₀. The checker reads the name as its
-/// rule without asking, so the item's search never needs the line, and the
-/// kernel does. A membership the page says once at `step`, `m ∈ ℕ₀` of
-/// `let m ∈ ℕ₀`, is no such work: it goes without citing.
-pub(in crate::checker) fn says_domain(
-    step: &Step,
-    r: &str,
-    in_domain: &DomainsAsked,
-    known: &Known,
-) -> bool {
-    known
-        .scope(step)
-        .get(r)
-        .map(|s| known.writes_with_members(s))
-        .unwrap_or_default()
-        .iter()
-        .any(|part| {
-            in_domain.holds(part, known)
-                && membership_said_once(part, step, known).is_none()
-        })
 }
 
 /// Whether a requires line below the step's `i`-th states a bound on the term

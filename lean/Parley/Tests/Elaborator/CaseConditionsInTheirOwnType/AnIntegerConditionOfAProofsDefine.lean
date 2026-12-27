@@ -33,6 +33,6 @@ theorem an_integer_condition_of_a_proofs_define (n : ℤ) (hH2 : n = 0) :
   -- 2. algebra, from 1
   have s2 : f n + 1 / 2 = 1 := by linear_combination ((4) / (((2 : ℚ)) * ((2 : ℚ)))) * s1
   -- 3. substitute f(n) = 1/2 (line 1) into line 2
-  (have h := Eq.subst (motive := (fun t : ℚ => t + 1 / 2 = 1)) s1 s2; revert h; norm_num)
+  (have hyp := Eq.subst (motive := (fun t : ℚ => t + 1 / 2 = 1)) s1 s2; revert hyp; norm_num)
 
 end Parley.Tests.Elaborator.CaseConditionsInTheirOwnType.AnIntegerConditionOfAProofsDefine

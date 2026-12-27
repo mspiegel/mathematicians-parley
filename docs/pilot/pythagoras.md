@@ -1,6 +1,6 @@
 # Pilot: the Pythagorean theorem
 
-Theorem 22 of `SELECTION.md`, Wiedijk #4:
+Wiedijk #4:
 
   in a triangle with a right angle at C, |AB|² = |AC|² + |BC|².
 

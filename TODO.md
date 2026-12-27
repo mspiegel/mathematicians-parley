@@ -4,12 +4,13 @@
 
 A pair is the only tuple the page has: `pair of α and β`, written `(x, y)`,
 with `A × B` the set of pairs and f(x, y) applying a function on pairs
-(`application-to-pair`). No notation reads `(x, y, z)`, and `A × B × C`
+(`application-to-pair`). A define gives such a function by its two
+coordinates, `let v(x, y) = …, for (x, y) ∈ X × Y`. No notation reads `(x, y, z)`, and `A × B × C`
 groups to the left, so its members are `((x, y), z)`.
 
 To do: an n-tuple sort, `(x, y, z)` a tuple of three, `A × B × C` the set
 of triples, and f(x, y, z) applying a function on triples where f's sort
-says so. The arrow form of a map then takes both spellings, each meaning
+says so, with defines on triples. The arrow form of a map then takes both spellings, each meaning
 what it says: `x ∈ A, y ∈ B ↦ e` a function of two arguments, and
 `(x, y) ∈ A × B ↦ e` a function on pairs.
 
@@ -143,3 +144,14 @@ To do:
 - Prove in Lean, as tests, that Parley's defines of the calculus say what
   Mathlib's definitions do: a limit, continuity, `f has derivative L at c`
   and `HasDerivAt`, a series, the integral. No Parley proof rests on them.
+
+## Which power an exponent makes
+
+We cannot rely only on the types to determine which kind of exponent is
+being applied. `x^y` is read as a product of copies or as the principal power
+e^(y·ln x) by what the types of the exponent's parts say (`GRAMMAR.md`,
+"Powers and roots"). An exponent holding a division is read as the principal
+power, and a line proving it whole does not change that. So
+`(−1)^((p − 1)/2·((q − 1)/2))`, for odd p and q, is not read as the textbook's
+product of copies, though the exponent is a whole number. Quadratic reciprocity
+is stated with p = 2h + 1, q = 2k + 1 and `(−1)^(h·k)` instead.

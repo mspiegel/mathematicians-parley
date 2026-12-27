@@ -89,18 +89,18 @@ theorem liouville (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ
   have hD1_f : ∀ x : ℝ, (f x : ℂ) = F (x : ℂ) := fun x => (s2_eq x).trans (by simp only [hD1])
   -- 3. mun:function-into, from 2
   -- 4. thm:polynomial-on-the-reals, from H2, 1, 3
-  have s4a : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) ∧ (∀ c : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - c) < δ → abs (f x - f c) < ε))) := by exact (Parley.Stdlib.Polynomials.PolynomialOnTheReals.polynomial_on_the_reals (F := F) hH2 (f := f) (show ∀ x : ℝ, (f x : ℂ) = F (x : ℂ) by have h := s1; simp only [← s2_eq] at h; exact_mod_cast h)).1
-  have s4b : ∀ c : ℝ, ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)) := by exact (Parley.Stdlib.Polynomials.PolynomialOnTheReals.polynomial_on_the_reals (F := F) hH2 (f := f) (show ∀ x : ℝ, (f x : ℂ) = F (x : ℂ) by have h := s1; simp only [← s2_eq] at h; exact_mod_cast h)).2.1
-  have s4c : LeanBridges.Functions.HasType (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))} (Set.univ : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Stdlib.Polynomials.PolynomialOnTheReals.polynomial_on_the_reals (F := F) hH2 (f := f) (show ∀ x : ℝ, (f x : ℂ) = F (x : ℂ) by have h := s1; simp only [← s2_eq] at h; exact_mod_cast h)).2.2.1
-  have s4d : (Set.univ : Set ℝ) ⊆ {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))} ∧ (∀ c : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - c) < δ → abs ((fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) x - (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) c) < ε))) := by exact (Parley.Stdlib.Polynomials.PolynomialOnTheReals.polynomial_on_the_reals (F := F) hH2 (f := f) (show ∀ x : ℝ, (f x : ℂ) = F (x : ℂ) by have h := s1; simp only [← s2_eq] at h; exact_mod_cast h)).2.2.2
+  have s4a : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) ∧ (∀ c : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - c) < δ → abs (f x - f c) < ε))) := by exact (Parley.Stdlib.Polynomials.PolynomialOnTheReals.polynomial_on_the_reals (F := F) hH2 (f := f) (show ∀ x : ℝ, (f x : ℂ) = F (x : ℂ) by have hyp := s1; simp only [← s2_eq] at hyp; exact_mod_cast hyp)).1
+  have s4b : ∀ c : ℝ, ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)) := by exact (Parley.Stdlib.Polynomials.PolynomialOnTheReals.polynomial_on_the_reals (F := F) hH2 (f := f) (show ∀ x : ℝ, (f x : ℂ) = F (x : ℂ) by have hyp := s1; simp only [← s2_eq] at hyp; exact_mod_cast hyp)).2.1
+  have s4c : LeanBridges.Functions.HasType (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))} (Set.univ : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Stdlib.Polynomials.PolynomialOnTheReals.polynomial_on_the_reals (F := F) hH2 (f := f) (show ∀ x : ℝ, (f x : ℂ) = F (x : ℂ) by have hyp := s1; simp only [← s2_eq] at hyp; exact_mod_cast hyp)).2.2.1
+  have s4d : (Set.univ : Set ℝ) ⊆ {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))} ∧ (∀ c : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - c) < δ → abs ((fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) x - (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) c) < ε))) := by exact (Parley.Stdlib.Polynomials.PolynomialOnTheReals.polynomial_on_the_reals (F := F) hH2 (f := f) (show ∀ x : ℝ, (f x : ℂ) = F (x : ℂ) by have hyp := s1; simp only [← s2_eq] at hyp; exact_mod_cast hyp)).2.2.2
   -- 5. D1
   have s5 : (f α : ℂ) = F (α : ℂ) := by simp (disch := omega) only [hD1_f]
   -- 6. calculation
   have s6 : f α = 0 := by
-    have h := by
+    have hyp := by
       calc (f α : ℂ) = F (α : ℂ) := s5
         _ = 0 := hH6
-    exact_mod_cast h
+    exact_mod_cast hyp
   -- 7. obtain δ: thm:roots-isolated, from H2, H4, H6
   obtain ⟨δ, ⟨s7a, s7b⟩⟩ := (Parley.Items.Stdlib.Polynomials.thm_roots_isolated (F := F) hH2 (N := (LeanBridges.Polynomials.degree F : ℤ)) (lt_of_lt_of_eq (hH3) (hH4).symm) rfl (α := α) hH6)
   -- 8. mun:interval-real
@@ -173,7 +173,7 @@ theorem liouville (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ
     have s28_1 : abs (α - (p : ℝ) / (q : ℝ)) ≤ min 1 δ ∨ ¬ abs (α - (p : ℝ) / (q : ℝ)) ≤ min 1 δ := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := abs (α - (p : ℝ) / (q : ℝ)) ≤ min 1 δ))
     -- 28.2. mun:power-positive a := q, m := N
     have r667_1 : q > 0 := by linarith only [hK4]
-    have s28_2 : q ^ N.toNat > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (q : ℚ)) (m := N) (by exact_mod_cast r667_1)); simp only [parley_zpow_toNat (n := N) (h := le_of_lt hH3)] at h ⊢; exact_mod_cast h)
+    have s28_2 : q ^ N.toNat > 0 := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (q : ℚ)) (m := N) (by exact_mod_cast r667_1)); simp only [parley_zpow_toNat (n := N) (h := le_of_lt hH3)] at hyp ⊢; exact_mod_cast hyp)
     -- 28.3. cases, from 28.1
     rcases s28_1 with hC1 | hC4
     · skip
@@ -187,7 +187,7 @@ theorem liouville (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ
       rcases s28_3_3 with hC2 | hC3
       · skip
         -- 28.3.4.1. instantiate r := p/q in line 7, from C2, 28.3.2
-        have s28_3_4_1 : (p : ℝ) / (q : ℝ) = α := by exact (s7b ((p : ℝ) / (q : ℝ)) ⟨s28_3_2, by (have h := hC2; push_cast at h ⊢; exact h)⟩)
+        have s28_3_4_1 : (p : ℝ) / (q : ℝ) = α := by exact (s7b ((p : ℝ) / (q : ℝ)) ⟨s28_3_2, by (have hyp := hC2; push_cast at hyp ⊢; exact hyp)⟩)
         -- 28.3.4.2. mun:or-left, from 28.3.4.1
         exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := α = (p : ℝ) / (q : ℝ)) (Q := c / (q : ℝ) ^ N.toNat < abs (α - (p : ℝ) / (q : ℝ))) s28_3_4_1.symm)
       · skip
@@ -203,7 +203,7 @@ theorem liouville (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ
           exact Eq.subst (motive := (fun t : ℂ => ‖t‖ ≤ K * abs (α - (p : ℝ) / (q : ℝ)))) s28_3_4_4 e_line
         -- 28.3.4.7. transitivity, from 28.3.4.3, 28.3.4.6
         have r715_1 : ∃ m : ℝ, (m : ℂ) = F ((p : ℂ) / (q : ℂ)) := by
-          have hI : ∃ m : ℝ, (m : ℂ) = F ((p : ℂ) / (q : ℂ)) := by (have h := ((Parley.Items.Stdlib.Polynomials.mun_integer_polynomial_real (F := F) hH2 (x := (p : ℝ) / (q : ℝ)))); push_cast at h ⊢; exact h)
+          have hI : ∃ m : ℝ, (m : ℂ) = F ((p : ℂ) / (q : ℂ)) := by (have hyp := ((Parley.Items.Stdlib.Polynomials.mun_integer_polynomial_real (F := F) hH2 (x := (p : ℝ) / (q : ℝ)))); push_cast at hyp ⊢; exact hyp)
           exact hI
         have s28_3_4_7 : 1 / (q : ℝ) ^ N.toNat ≤ K * abs (α - (p : ℝ) / (q : ℝ)) := by exact le_trans s28_3_4_3 s28_3_4_6
         -- 28.3.4.8. mun:divide-le x := 1/qᴺ, y := K·|α − p/q|, c := K, from 18, 28.3.4.7
@@ -220,7 +220,7 @@ theorem liouville (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ
         -- 28.3.4.12. mun:reciprocal-positive x := qᴺ, from 28.2
         have s28_3_4_12 : 1 / (q : ℚ) ^ N.toNat > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (q : ℚ) ^ N.toNat) (by exact_mod_cast s28_2))
         -- 28.3.4.13. mun:quotient-positive x := 1/qᴺ, y := K, from 18, 28.3.4.12
-        have s28_3_4_13 : 1 / (q : ℝ) ^ N.toNat / K > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := 1 / (q : ℝ) ^ N.toNat) (y := K) (show 1 / (q : ℝ) ^ N.toNat > 0 by have h := (Rat.cast_lt (K := ℝ)).mpr s28_3_4_12; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_zero, Rat.cast_one, Rat.cast_intCast] at h; exact h) s18)
+        have s28_3_4_13 : 1 / (q : ℝ) ^ N.toNat / K > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := 1 / (q : ℝ) ^ N.toNat) (y := K) (show 1 / (q : ℝ) ^ N.toNat > 0 by have hyp := (Rat.cast_lt (K := ℝ)).mpr s28_3_4_12; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_zero, Rat.cast_one, Rat.cast_intCast] at hyp; exact hyp) s18)
         -- 28.3.4.14. inequalities
         have r740_1 : K ≠ 0 := ne_of_gt (by linarith only [s18])
         have s28_3_4_14 : 1 / (q : ℝ) ^ N.toNat / K / 2 < 1 / (q : ℝ) ^ N.toNat / K := by linarith only [s28_3_4_13]

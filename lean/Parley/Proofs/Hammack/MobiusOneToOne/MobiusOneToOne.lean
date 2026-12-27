@@ -51,15 +51,15 @@ theorem mobius_one_to_one (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.univ : Set
       have hI : t ≠ 2 := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.univ : Set ℝ)) (a := (2 : ℝ)) (u := t))).mp hK2).2)
       exact hI
     -- 3. calculation
-    have r25_1 : s - 2 ≠ 0 := fun h => s1 (by linarith only [h])
-    have r25_2 : t - 2 ≠ 0 := fun h => s2 (by linarith only [h])
+    have r25_1 : s - 2 ≠ 0 := fun hyp => s1 (by linarith only [hyp])
+    have r25_2 : t - 2 ≠ 0 := fun hyp => s2 (by linarith only [hyp])
     have s3 : (5 * s + 1) / (s - 2) = (5 * t + 1) / (t - 2) := by
       calc (5 * s + 1) / (s - 2) = f s := by exact (hH2 s hK1).symm
         _ = f t := hA1
         _ = (5 * t + 1) / (t - 2) := by exact (hH2 t hK2)
     -- 4. algebra, from 3
-    have r33_1 : s - 2 ≠ 0 := fun h => s1 (by linarith only [h])
-    have r33_2 : t - 2 ≠ 0 := fun h => s2 (by linarith only [h])
+    have r33_1 : s - 2 ≠ 0 := fun hyp => s1 (by linarith only [hyp])
+    have r33_2 : t - 2 ≠ 0 := fun hyp => s2 (by linarith only [hyp])
     have hz1 : s - 2 ≠ 0 := r33_1; have hz2 : t - 2 ≠ 0 := r33_2; linear_combination (norm := (field)) (-((1 / 11 : ℝ) * s * t) + (2 / 11 : ℝ) * s + (2 / 11 : ℝ) * t - (4 / 11 : ℝ)) * s3
   -- the suffices line. def:one-to-one, from G, H1
   exact ((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.univ : Set ℝ) \ ({(2 : ℝ)} : Set ℝ)) (Y := (Set.univ : Set ℝ)) (f := f) (Set.mapsTo_univ _ _))).mpr ⟨Set.mapsTo_univ _ _, hG⟩

@@ -1,0 +1,37 @@
+import mundane theorem    stdlib/sets/set-builder-subset
+
+theorem a-function-on-a-named-range
+  let h ∈ ℕ                                                           (H1)
+  let X = {1, …, h}                                                   (D1)
+         reads the first h numbers
+  let v(x) = 5·x − 7, for x ∈ X                                       (D2)
+         reads a value
+  let L = {z ∈ X : v(z) < 0}                                          (D3)
+         reads those below 0
+  then L ⊆ X
+
+1.  L ⊆ X
+    mun:set-builder-subset, from D3
+
+theorem a-part-of-a-named-range
+  let h ∈ ℕ                                                           (H1)
+  let X = {1, …, h}                                                   (D1)
+         reads the first h numbers
+  let L = {z ∈ X : z < 3}                                             (D2)
+         reads those below 3
+  then L ⊆ X
+
+1.  L ⊆ X
+    mun:set-builder-subset, from D2
+
+theorem a-value-on-a-named-range
+  let h ∈ ℕ                                                           (H1)
+  let X = {1, …, h}                                                   (D1)
+         reads the first h numbers
+  let v(x) = 5·x − 7, for x ∈ X                                       (D2)
+         reads a value
+  let a ∈ X                                                           (H2)
+  then v(a) = 5·a − 7
+
+1.  v(a) = 5·a − 7
+    D2, from H2

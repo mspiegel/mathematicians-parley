@@ -55,7 +55,7 @@ theorem sqrt6_irrational :
     obtain ⟨p, q, ⟨⟨s2_1a, s2_1b⟩, s2_1c⟩⟩ := (Parley.Proofs.Wiedijk.Sqrt2Irrational.LowestTerms.lowest_terms (x := (Classical.choose hS)))
     replace s2_1b : Real.sqrt (6 : ℝ) = (p : ℝ) / (q : ℝ) := by rw [← Classical.choose_spec hS]; exact_mod_cast s2_1b
     -- 2.2. substitute √6 = p/q (line 2.1) into line 1
-    have s2_2 : ((p : ℚ) / (q : ℚ)) ^ 2 = 6 := by (have h := Eq.subst (motive := (fun t : ℝ => t ^ 2 = 6)) s2_1b s1; push_cast at h ⊢; exact_mod_cast h)
+    have s2_2 : ((p : ℚ) / (q : ℚ)) ^ 2 = 6 := by (have hyp := Eq.subst (motive := (fun t : ℝ => t ^ 2 = 6)) s2_1b s1; push_cast at hyp ⊢; exact_mod_cast hyp)
     -- 2.3. algebra, from 2.2
     have r29_1 : q ≠ 0 := ne_of_gt (by linarith only [s2_1a])
     have s2_3 : p ^ 2 = 6 * q ^ 2 := by qify at *; have hz1 : (q : ℚ) ≠ 0 := (by exact_mod_cast r29_1); linear_combination (norm := (field)) ((q : ℚ) ^ 2) * s2_2

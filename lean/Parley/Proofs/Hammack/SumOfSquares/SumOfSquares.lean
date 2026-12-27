@@ -56,10 +56,10 @@ theorem sum_of_squares (n : ℤ) (hH1 : 0 < n) :
       have s1_1 : (S 1 : ℚ) = 1 * (1 + 1) * (2 * 1 + 1) / 6 := by
         calc (S 1 : ℚ) = (∑ j ∈ Finset.Icc (1 : ℤ) (1 : ℤ), ((j : ℚ) ^ 2 : ℚ)) := by simp (disch := omega) only [hD1]; push_cast; norm_num
           _ = 1 ^ 2 := by
-              have hI : (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), ((k : ℚ) ^ 2 : ℚ)) = 1 ^ 2 := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun j : ℤ => (j : ℚ) ^ 2)) (a := (1 : ℤ)))); push_cast at h ⊢; exact h)
+              have hI : (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), ((k : ℚ) ^ 2 : ℚ)) = 1 ^ 2 := by (have hyp := ((Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun j : ℤ => (j : ℚ) ^ 2)) (a := (1 : ℤ)))); push_cast at hyp ⊢; exact hyp)
               exact hI
           _ = 1 * (1 + 1) * (2 * 1 + 1) / 6 := by norm_num
-      (have h := s1_1; push_cast at h ⊢; exact h)
+      (have hyp := s1_1; push_cast at hyp ⊢; exact hyp)
     | succ k hK hIH =>
       -- 1.2. calculation
       have r27_1 : k ≥ 1 := by exact lt_of_lt_of_le zero_lt_one hK
@@ -72,7 +72,7 @@ theorem sum_of_squares (n : ℤ) (hH1 : 0 < n) :
         calc (S (k + 1) : ℚ) = (S k : ℚ) + ((k : ℚ) + 1) ^ 2 := by exact_mod_cast s1_2
           _ = (k : ℚ) * ((k : ℚ) + 1) * (2 * (k : ℚ) + 1) / 6 + ((k : ℚ) + 1) ^ 2 := congrArg (fun t : ℚ => t + ((k : ℚ) + 1) ^ 2) hIH
           _ = ((k : ℚ) + 1) * ((k : ℚ) + 1 + 1) * (2 * ((k : ℚ) + 1) + 1) / 6 := by ring1
-      (have h := s1_3; push_cast at h ⊢; exact h)
+      (have hyp := s1_3; push_cast at hyp ⊢; exact hyp)
   -- 2. calculation
   calc (∑ k ∈ Finset.Icc (1 : ℤ) n, ((k : ℚ) ^ 2 : ℚ)) = (S n : ℚ) := by simp (disch := omega) only [hD1]; push_cast; norm_num
     _ = (n : ℚ) * ((n : ℚ) + 1) * (2 * (n : ℚ) + 1) / 6 := by exact (s1 n hH1)

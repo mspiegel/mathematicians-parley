@@ -1,5 +1,6 @@
 //! Proof methods: a recorded substitution written out.
 
+use crate::lean::names::{outside_label, HELD};
 use std::collections::{BTreeMap, BTreeSet};
 use std::{iter, mem};
 
@@ -154,7 +155,8 @@ impl<'a> Proof<'a> {
     /// another order (`Substituted::meeting`), is no motive's: the claim is
     /// not the line with the equation put in. Another spelling of the same
     /// notation, `0 < x` of `x > 0`, is one Lean writes alike or unfolds
-    /// (`Meeting::respells`). `natural_put_whole` is whether a natural
+    /// (`Meeting::respells`), and a bound letter named otherwise, `∏ k ∈ s, k`
+    /// of `∏ x ∈ s, x`, is no difference to it. `natural_put_whole` is whether a natural
     /// number is put for a letter written by its `toNat`.
     pub(super) fn put_closing(
         &self,
@@ -170,7 +172,7 @@ impl<'a> Proof<'a> {
         // claim by the notation's swap lemmas (`PutClosing::made`).
         let turnable =
             !m.flips.is_empty() && super::terms::flips_turned(&self.writer, m);
-        if (m.permuted && !turnable) || m.renamed {
+        if m.permuted && !turnable {
             return Route::no("a putting that meets the claim other than as written");
         }
         let turn =
@@ -309,14 +311,29 @@ impl<'a> Proof<'a> {
         let natural_put = form(now) == NaturalForm::AsItIs && now.notation() != NUMERAL;
         let now_to_nat =
             form(now) == NaturalForm::ToNat || now.notation() == NUMERAL || natural_put;
-        let whole_was = exponent
-            && !natural_exponent
-            && form(was) == NaturalForm::ToNat
-            && now_to_nat;
+        // Put inside an exponent, 0 for j in (−1)^(j·k), where the exponent is
+        // written as its `toNat` at both values: the motive's letter is said
+        // whole, which makes its exponent one too where its build keeps a
+        // whole number whole, j·k and not j − 1.
+        let put = mark_places(&rec.start, &rec.put.places, now);
+        let whole_inside = !rec.put.places.is_empty()
+            && rec.put.places.iter().all(|p| {
+                exponent_around(p, &rec.start).is_some_and(|up| {
+                    [&rec.start, &put].into_iter().all(|at| {
+                        at_path(at, up).is_some_and(|e| form(e) == NaturalForm::ToNat)
+                    })
+                })
+            });
+        let whole_was = whole_inside
+            || exponent
+                && !natural_exponent
+                && form(was) == NaturalForm::ToNat
+                && now_to_nat;
         PutExponents {
             cast_to_nat,
             natural_exponent,
-            natural_put,
+            // Inside an exponent the `toNat` is of more than the term put.
+            natural_put: natural_put && !whole_inside,
             whole_was,
             int_exponent: exponent && !natural_exponent && !whole_was,
         }
@@ -464,7 +481,10 @@ impl<'a> Proof<'a> {
                 })
             }
             (None, None) => {
-                let Some(proof) = self.own_function_equation(rec) else {
+                let proof = self
+                    .own_function_equation(rec)
+                    .or_else(|| self.outside_equation(rec));
+                let Some(proof) = proof else {
                     return Route::no("an equation the record takes from no line");
                 };
                 let part = super::super::algebra::Cited {
@@ -476,6 +496,15 @@ impl<'a> Proof<'a> {
                 Route::Built(PuttingEquation { part, equation })
             }
         }
+    }
+
+    /// The recorded equation of a name a define of the theorem's file gives,
+    /// `b = 1` of `define b := 1`, which stands on no line: the equation
+    /// `define_outside` names. None where the equation is of no such name.
+    fn outside_equation(&self, rec: &Substituted) -> Option<Printed> {
+        let name = rec.equation.children().first().filter(|n| n.is_name())?;
+        let (given, _) = self.rec.outside.iter().find(|(n, _)| **n == *name.text())?;
+        Some(t::hyp(&outside_label(given)))
     }
 
     /// The recorded equation of a function the proof's own `let` gives by a
@@ -1237,8 +1266,21 @@ impl<'a> Proof<'a> {
         );
         if let Some(whole) = witnessed {
             if int_exponent {
-                return Route::no(
-                    "a substitution into an exponent of a whole number's line",
+                // The motive at the new term says it of an integer power, and
+                // the claim of the natural one.
+                let said = inner
+                    .number_fixed(now, place_type)
+                    .built()
+                    .map(|n| super::super::doc::forms::substituted(&body, letter, &n));
+                let shown =
+                    || self.exponents_whole_in(&[claim, &rec.start, was, now], &[]);
+                let (Some(said), Some(claimed)) = (said, claimed.as_ref()) else {
+                    return Route::no(
+                        "a substitution into an exponent of a whole number's line",
+                    );
+                };
+                return self.powers_of_witness(&put_in, &said, claimed, shown).map(
+                    |proof| haves_then(haves, doc::Proof::By(Tactic::Exact(proof))),
                 );
             }
             let w = match inner.number_fixed(now, whole) {
@@ -2685,7 +2727,7 @@ impl<'a> Proof<'a> {
     /// equation is faced so the other side is its left, ↑w = t. Where a
     /// line states the other side's membership, or another equation
     /// carries the other side on (`Besides::other_beside`), that witness is
-    /// carried along it, `s3.imp (fun _ h => h.trans s2.symm)`; otherwise
+    /// carried along it, `s3.imp (fun _ hyp => h.trans s2.symm)`; otherwise
     /// the other side, which Lean writes in n, is the witness itself,
     /// `⟨w, by exact_mod_cast s2.symm⟩`. None where a line it rests on is
     /// not among `cited`, or Lean writes the other side wider than n.
@@ -2733,9 +2775,9 @@ impl<'a> Proof<'a> {
         };
         let carried = Printed::of(
             super::super::doc::TermKind::Lambda {
-                letters: vec!["_".to_string(), "h".to_string()],
+                letters: vec!["_".to_string(), HELD.to_string()],
                 body: Box::new(applied_to(
-                    fields(super::super::tactics::hyp("h"), &["trans"]),
+                    fields(super::super::tactics::hyp(HELD), &["trans"]),
                     to_term,
                 )),
             },

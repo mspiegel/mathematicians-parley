@@ -472,7 +472,7 @@ impl<'a> Known<'a> {
             let mut all = statement_definitions(self.thm, self.env, &self.sorts);
             all.extend(cited_defines(self.thm, self.env, &self.sorts, &labels));
             all.iter()
-                .filter_map(|(name, d)| system_named(name, d, &all))
+                .filter_map(|(name, d)| system_named(name, d, &all, self.ctx))
                 .collect()
         })
     }
@@ -651,7 +651,7 @@ impl<'a> Known<'a> {
     /// application, for its value, and otherwise as the page spells it:
     /// `valued` before the standard spelling.
     pub fn written_out(&self, node: &Node, defined: &Definitions) -> Node {
-        expand(node, defined)
+        expand(node, defined, &self.ctx.binders)
     }
 
     /// The sentence read with its defined names kept, as a message prints
@@ -690,7 +690,7 @@ impl<'a> Known<'a> {
     pub(in crate::checker) fn systems_read(&self, node: Node) -> Node {
         match self.systems().is_empty() {
             true => node,
-            false => expand(&node, self.systems()),
+            false => expand(&node, self.systems(), &self.ctx.binders),
         }
     }
 
@@ -769,7 +769,10 @@ impl<'a> Known<'a> {
         definitions
             .into_iter()
             .map(|(name, d)| match d {
-                Defined::Term(t) => (name, Defined::Term(expand(&t, self.systems()))),
+                Defined::Term(t) => (
+                    name,
+                    Defined::Term(expand(&t, self.systems(), &self.ctx.binders)),
+                ),
                 Defined::Rule(r) => (name, Defined::Rule(r)),
             })
             .collect()
@@ -1060,18 +1063,6 @@ impl<'a> Known<'a> {
                     SaidFrom::Pair { .. } | SaidFrom::Implied(_) | SaidFrom::Members(_)
                 )
             })
-            .map(|s| s.written.clone())
-            .collect()
-    }
-
-    /// What a line writes (`writes`) and a subset it writes as "for all" of
-    /// its members, as the page has it: what an item's search may be handed
-    /// by the line beyond what the search reads of it itself, as a define's
-    /// argument in its domain (`citations::says_domain`).
-    pub fn writes_with_members(&self, stated: &Stated) -> Vec<Node> {
-        self.says(stated)
-            .iter()
-            .filter(|s| !matches!(s.from, SaidFrom::Pair { .. } | SaidFrom::Implied(_)))
             .map(|s| s.written.clone())
             .collect()
     }
@@ -2120,10 +2111,11 @@ fn system_named(
     name: &str,
     d: &Defined,
     all: &Definitions,
+    ctx: &Context,
 ) -> Option<(String, Defined)> {
     let Defined::Term(value) = d else {
         return None;
     };
-    let out = expand(value, all);
+    let out = expand(value, all, &ctx.binders);
     (out.notation() == NUMBER_SYSTEMS).then(|| (name.to_string(), Defined::Term(out)))
 }

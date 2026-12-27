@@ -31,7 +31,7 @@ theorem a_define_whose_body_the_reading_rewrites (r : ℝ) (a : ℝ) (hH3 : abs 
     a ∈ {x : ℝ | abs x = r} := by
   set C : Set ℝ := {x : ℝ | abs x = r} with hD1
   -- 1. def:set-builder u := a, from D1, H3
-  have hI : a ∈ {t : ℝ | abs t = r} := by (have h := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun x : ℝ => abs x = r)) (X := (Set.univ : Set ℝ)) (u := a))).mpr ⟨Set.mem_univ _, hH3⟩); simp only [Set.mem_univ, true_and] at h; exact h)
+  have hI : a ∈ {t : ℝ | abs t = r} := by (have hyp := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun x : ℝ => abs x = r)) (X := (Set.univ : Set ℝ)) (u := a))).mpr ⟨Set.mem_univ _, hH3⟩); simp only [Set.mem_univ, true_and] at hyp; exact hyp)
   exact hI
 
 end Parley.Tests.Elaborator.ADefineWhoseBodyTheReadingRewrites.ADefineWhoseBodyTheReadingRewrites

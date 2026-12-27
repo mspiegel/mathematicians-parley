@@ -26,6 +26,6 @@ namespace Parley.Tests.Elaborator.APhraseWhoseSlotsCommute.AsFarEitherWay
 theorem as_far_either_way (A : ℂ) (B : ℂ) (M : ℂ) (hH4 : dist A M = dist B M) :
     dist B M = dist A M := by
   -- 1. restate H4
-  exact (by (have h := hH4; rw [(eq_comm : dist A M = dist B M ↔ dist B M = dist A M)] at h; exact h) : dist B M = dist A M)
+  exact (by (have hyp := hH4; rw [(eq_comm : dist A M = dist B M ↔ dist B M = dist A M)] at hyp; exact hyp) : dist B M = dist A M)
 
 end Parley.Tests.Elaborator.APhraseWhoseSlotsCommute.AsFarEitherWay

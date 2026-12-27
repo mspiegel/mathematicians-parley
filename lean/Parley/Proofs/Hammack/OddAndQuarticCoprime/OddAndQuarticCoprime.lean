@@ -53,7 +53,7 @@ theorem odd_and_quartic_coprime (n : ℤ) :
   -- 7. substitute
   have s7 : (Int.gcd (2 * n + 1) (4 * n ^ 2 + 1) : ℤ) ∣ (2 : ℤ) := by
     have c1 : 4 * n ^ 2 + 1 - (2 * n + 1) * (2 * n - 1) = 2 := by ring1
-    have row1 : (Int.gcd (2 * n + 1) (4 * n ^ 2 + 1) : ℤ) ∣ (2 : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => (Int.gcd (2 * n + 1) (4 * n ^ 2 + 1) : ℤ) ∣ t)) c1 s6; push_cast at h ⊢; exact_mod_cast h)
+    have row1 : (Int.gcd (2 * n + 1) (4 * n ^ 2 + 1) : ℤ) ∣ (2 : ℤ) := by (have hyp := Eq.subst (motive := (fun t : ℤ => (Int.gcd (2 * n + 1) (4 * n ^ 2 + 1) : ℤ) ∣ t)) c1 s6; push_cast at hyp ⊢; exact_mod_cast hyp)
     exact row1
   -- 8. mun:divides-combination e := gcd(2n + 1, 4n² + 1), a := 2n + 1, b := 2, x := 1, y := −n, from 4, 7
   have s8 : (Int.gcd (2 * n + 1) (4 * n ^ 2 + 1) : ℤ) ∣ (2 * n + 1) * 1 + 2 * -n := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_combination (e := (Int.gcd (2 * n + 1) (4 * n ^ 2 + 1) : ℤ)) (a := 2 * n + 1) (b := (2 : ℤ)) (x := (1 : ℤ)) (y := -n) s4b s7)
@@ -62,7 +62,7 @@ theorem odd_and_quartic_coprime (n : ℤ) :
     have c1 : (2 * n + 1) * 1 + 2 * -n = 1 := by
       refine (show (2 * n + 1) * 1 + 2 * -n = 1 ↔ 2 * n + 1 + 2 * -n = 1 by simp only [mul_one]).mpr ?_
       ring1
-    have row1 : (Int.gcd (2 * n + 1) (4 * n ^ 2 + 1) : ℤ) ∣ (1 : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => (Int.gcd (2 * n + 1) (4 * n ^ 2 + 1) : ℤ) ∣ t)) c1 s8; push_cast at h ⊢; exact_mod_cast h)
+    have row1 : (Int.gcd (2 * n + 1) (4 * n ^ 2 + 1) : ℤ) ∣ (1 : ℤ) := by (have hyp := Eq.subst (motive := (fun t : ℤ => (Int.gcd (2 * n + 1) (4 * n ^ 2 + 1) : ℤ) ∣ t)) c1 s8; push_cast at hyp ⊢; exact_mod_cast hyp)
     exact row1
   -- 10. mun:divides-one d := gcd(2n + 1, 4n² + 1), from 4, 9
   exact (Parley.Items.Stdlib.Divisibility.mun_divides_one (d := (Int.gcd (2 * n + 1) (4 * n ^ 2 + 1) : ℤ)) s4a s9)

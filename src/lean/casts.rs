@@ -800,7 +800,7 @@ fn relations_cross(says: &Term, claim: &Term) -> bool {
 /// inside each side and never through the relation, which the table says it
 /// does not, and the closers it serves compare the sides so pushed:
 /// `linear_combination` takes their difference, `a - b - (c - d) = 0`, and
-/// `push_cast at h ⊢; exact h` the two relations side by side.
+/// `push_cast at hyp ⊢; exact hyp` the two relations side by side.
 pub fn push_cast_moves_all_in_sides(term: &Term) -> bool {
     match &term.kind {
         TermKind::Paren(inner) | TermKind::Not(inner) => {

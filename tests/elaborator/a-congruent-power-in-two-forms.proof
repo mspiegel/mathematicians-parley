@@ -1,0 +1,50 @@
+import mundane theorem    stdlib/numbers/nat-minus-one
+
+theorem a-power-congruent-to-one
+  note        Nothing the statement says shows p − 1 at least 0, so Lean
+              states it of the integer that the rational power is.
+  let p ∈ ℕ                                                           (H1)
+  let a ∈ ℤ                                                           (H2)
+  assume for all n ∈ ℕ₀, aⁿ ≡ 1 (mod p)                               (H3)
+  then aᵖ⁻¹ ≡ 1 (mod p)
+
+1.  aᵖ⁻¹ ≡ 1 (mod p)
+    instantiate n := p − 1 in H3
+    requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p
+
+theorem the-power-cited-as-a-natural-one
+  note        A line shows p − 1 at least 0, and Lean writes the claim with a
+              natural power, which the cited statement is taken to.
+  let p ∈ ℕ                                                           (H1)
+  let a ∈ ℤ                                                           (H2)
+  assume for all n ∈ ℕ₀, aⁿ ≡ 1 (mod p)                               (H3)
+  then there is n ∈ ℕ₀ with aⁿ ≡ 1 (mod p)
+
+1.  p − 1 ∈ ℕ₀
+    mun:nat-minus-one n := p
+
+2.  aᵖ⁻¹ ≡ 1 (mod p)
+    thm:a-power-congruent-to-one, from H3, 1
+
+3.  There is n ∈ ℕ₀ with aⁿ ≡ 1 (mod p).
+    exhibit, from 1, 2
+
+theorem the-power-put-at-another-exponent
+  note        The cited power is an integer one, and the exponent put into it
+              is shown at least 0.
+  let p ∈ ℕ                                                           (H1)
+  let h ∈ ℕ                                                           (H2)
+  assume p = 2·h + 1                                                  (H3)
+  let a ∈ ℤ                                                           (H4)
+  assume for all n ∈ ℕ₀, aⁿ ≡ 1 (mod p)                               (H5)
+  then a²ʰ ≡ 1 (mod p)
+
+1.  aᵖ⁻¹ ≡ 1 (mod p)
+    thm:a-power-congruent-to-one, from H5
+    requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p
+
+2.  p − 1 = 2·h
+    algebra, from H3
+
+3.  a²ʰ ≡ 1 (mod p)
+    substitute p − 1 = 2·h (line 2) into line 1

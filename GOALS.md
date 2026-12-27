@@ -197,14 +197,17 @@ Decision 1 puts all growth above the kernel, so the elaborator is where the
 system grows. The decisions above say what the elaborator must produce. The
 three below say how it may grow.
 
-15. **A rule is stated as mathematics before it is code.** Every rule the
-    elaborator follows is written in `METAMATH.md` or `METHODS.md` in terms
-    of the shape of the claim, the lines and the lemmas, and never in terms of
-    a particular proof or a particular label. "A lemma's term that only its
-    hypotheses name is worked out backwards from the claim" is a rule; "for
-    `telfsum`, read A from B" is not. Decision 6 depends on this: a second
-    elaborator is written from the documents, and a rule that exists only in
-    the code cannot be reimplemented, only copied.
+15. **A rule is stated as mathematics before it is code.** A rule about what
+    a step may conclude, and from what, is written in `METHODS.md`,
+    `SYNTAX.md` or `ELABORATION.md` in terms of the shape of the claim and
+    the lines, and never in terms of a particular proof or a particular
+    backend. "`1 − a ≠ 0` and `a ≠ 1` deny the same number, so `algebra`
+    takes either from the other" is a rule; "for this step, apply `subeq0`"
+    is not. Decision 6 depends on this: the mathematics a second elaborator
+    follows is in the documents. How a backend represents that mathematics in
+    its library is not such a rule. `METAMATH.md` and `LEAN.md` each give an
+    overview of their backend and what is not plain from its source, and the
+    source says the rest.
 
 16. **A rule comes with the proof that needed it.** A rule is added because
     a proof in the corpus reached a place the elaborator could not go, and
@@ -405,14 +408,13 @@ Before a candidate is chosen, its set.mm proof is checked for what the up
 direction will have to hide: deduction form, class variables, set-existence
 hypotheses, disjointness conditions, and its essential step count. The
 Metamath 100 page lists which of the hundred set.mm proves and under which
-labels. The chosen ten, with the measurements and the alternatives
-considered, are in `SELECTION.md`.
+labels.
 
-All ten are written. The proof skeletons are in `proofs/`, the definitions,
-theorems, notation and methods they cite are in `corpus/db/`, and `DATABASE.md`
-describes both formats and records what merging the ten pilots' item tables
-decided. `docs/pilot/` keeps the design commentary for each, which is the record
-of why each syntax decision was taken.
+The first ten are written. The proof skeletons are in `proofs/`, the
+definitions, theorems, notation and methods they cite are in `corpus/db/`, and
+`DATABASE.md` describes both formats and records what merging the ten pilots'
+item tables decided. `docs/pilot/` keeps the design commentary for each, which
+is the record of why each syntax decision was taken.
 
 ## Open questions
 

@@ -27,9 +27,9 @@ namespace Parley.Tests.Elaborator.FunctionsAndRecursionsOfSeveralArguments.ARecu
 theorem a_recursion_with_a_parameter_over_the_naturals (S : ℤ → ℤ → ℤ) (hD1 : (∀ m : ℤ, 0 ≤ m → S m 0 = m) ∧ (∀ m : ℤ, 0 ≤ m → (∀ k : ℤ, 0 ≤ k → S m (k + 1) = S m k + 1))) (n : ℤ) (hH1 : 0 ≤ n) :
     S n 1 = n + 1 := by
   -- 1. D1
-  have s1 : S n 1 = S n 0 + 1 := by have h := hD1.2 n hH1 (0 : ℤ) (by norm_num); ring_nf at h ⊢; linarith
+  have s1 : S n 1 = S n 0 + 1 := by have hyp := hD1.2 n hH1 (0 : ℤ) (by norm_num); ring_nf at hyp ⊢; linarith
   -- 2. D1
-  have s2 : S n 0 = n := by have h := hD1.1 n hH1; ring_nf at h ⊢; linarith
+  have s2 : S n 0 = n := by have hyp := hD1.1 n hH1; ring_nf at hyp ⊢; linarith
   -- 3. algebra, from 1, 2
   linear_combination s1 + s2
 

@@ -1,0 +1,13 @@
+import mundane theorem    stdlib/counting/card-finite
+
+theorem a-letter-named-h
+  note        The page's h is h in Lean too, and no name the writer gives a
+              fact of its own hides it.
+  let X ⊆ ℤ                                                           (H1)
+  let h ∈ ℕ                                                           (H2)
+  let k ∈ ℕ                                                           (H3)
+  assume |X| = h·k                                                    (H4)
+  then X is finite
+
+1.  X is finite
+    mun:card-finite m := h·k, from H4

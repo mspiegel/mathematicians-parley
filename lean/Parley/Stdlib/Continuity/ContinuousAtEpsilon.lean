@@ -82,7 +82,7 @@ theorem continuous_at_epsilon (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
       exact Eq.trans_lt s4_4_3_2 hK2
     · skip
       -- 4.4.3.4. algebra, from C2, 4.4.1
-      have s4_4_3_4 : x - c ≠ 0 := by intro h; exact hC2 (by linear_combination h)
+      have s4_4_3_4 : x - c ≠ 0 := by intro hyp; exact hC2 (by linear_combination hyp)
       -- 4.4.3.5. mun:abs-positive x := x − c, from 4.4.1, 4.4.3.4
       have s4_4_3_5 : 0 < abs (x - c) := by
         have hI : abs (x - c) > 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (x : ℂ) - (c : ℂ)))).mp (by exact_mod_cast s4_4_3_4))

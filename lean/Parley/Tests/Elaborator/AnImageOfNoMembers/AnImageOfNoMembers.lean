@@ -53,7 +53,7 @@ theorem an_image_of_no_members {α β : Type*} [Nonempty α] [Nonempty β] (X : 
   -- 5. mun:card-empty
   have s5 : ((∅ : Set α).ncard : ℤ) = 0 := by exact Parley.Items.Stdlib.Counting.mun_card_empty
   -- 6. mun:card-finite m := 0, from 5
-  have s6 : (∅ : Set α).Finite := by exact (Parley.Items.Stdlib.Counting.mun_card_finite (X := ∅) (m := (0 : ℤ)) (by norm_num) (by (have h := s5; rw [← Set.Finite.cast_ncard_eq (Set.finite_empty)]; exact_mod_cast h)))
+  have s6 : (∅ : Set α).Finite := by exact (Parley.Items.Stdlib.Counting.mun_card_finite (X := ∅) (m := (0 : ℤ)) (by norm_num) (by (have hyp := s5; rw [← Set.Finite.cast_ncard_eq (Set.finite_empty)]; exact_mod_cast hyp)))
   -- 7. substitute f[∅] = ∅ (line 4) into line 6
   have s7 : (f '' (X ∩ ∅)).Finite := Eq.subst (motive := (fun t : Set β => t.Finite)) s4.symm Set.finite_empty
   -- 8. substitute f[∅] = ∅ (line 4)

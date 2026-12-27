@@ -22,6 +22,6 @@ namespace Parley.Tests.Elaborator.ADisequalityMovedByRows.ATermAdded
 theorem a_term_added (d : ℝ) (x : ℝ) (hH3 : d - x ≠ 0) :
     d ≠ x := by
   -- 1. inequalities
-  exact fun h => hH3 (by linarith only [h])
+  exact fun hyp => hH3 (by linarith only [hyp])
 
 end Parley.Tests.Elaborator.ADisequalityMovedByRows.ATermAdded

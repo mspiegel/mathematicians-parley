@@ -98,7 +98,7 @@ theorem power_of_a_point (A : ℂ) (B : ℂ) (P : ℂ) (O : ℂ) (hH5 : Sbtw ℝ
       -- 8.9. mun:right-angle-triangle P := O, Q := M, R := A, from C2, 4, 8.3, 8.8
       have s8_9 : LeanBridges.Geometry.Triangle O M A := by exact (Parley.Items.Stdlib.Geometry.mun_right_angle_triangle (P := O) (Q := M) (R := A) hC2 s4a s8_8 (Ne.symm s8_3))
       -- 8.10. thm:pythagoras A := O, B := A, C := M, from 8.8, 8.9
-      have s8_10 : dist O A ^ 2 = dist O M ^ 2 + dist A M ^ 2 := by exact (Parley.Stdlib.Geometry.Pythagoras.pythagoras (A := O) (B := A) (C := M) (by (have h := s8_9; rw [LeanBridges.Geometry.triangle_swap_23 O M A] at h; exact h) : LeanBridges.Geometry.Triangle O A M) s8_8)
+      have s8_10 : dist O A ^ 2 = dist O M ^ 2 + dist A M ^ 2 := by exact (Parley.Stdlib.Geometry.Pythagoras.pythagoras (A := O) (B := A) (C := M) (by (have hyp := s8_9; rw [LeanBridges.Geometry.triangle_swap_23 O M A] at hyp; exact hyp) : LeanBridges.Geometry.Triangle O A M) s8_8)
       -- 8.11. axi:excluded-middle P := P = M
       have s8_11 : P = M ∨ P ≠ M := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := P = M))
       -- 8.12. cases, from 8.11
@@ -118,11 +118,11 @@ theorem power_of_a_point (A : ℂ) (B : ℂ) (P : ℂ) (O : ℂ) (hH5 : Sbtw ℝ
           -- 8.12.4. mun:between-collinear R := M, S := A, T := B, from 3
           have s8_12_4 : Collinear ℝ {B, M, A} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := M) (S := A) (T := B) s3a)
           -- 8.12.5. D4 P := M, from 8.12.4
-          have s8_12_5 : Collinear ℝ {A, B, M} := (by (have h := s8_12_4; rw [LeanBridges.Geometry.collinear_rot_312 B M A] at h; exact h) : Collinear ℝ {A, B, M})
+          have s8_12_5 : Collinear ℝ {A, B, M} := (by (have hyp := s8_12_4; rw [LeanBridges.Geometry.collinear_rot_312 B M A] at hyp; exact hyp) : Collinear ℝ {A, B, M})
           -- 8.12.6. mun:between-collinear R := P, S := A, T := B, from H5
           have s8_12_6 : Collinear ℝ {B, P, A} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := P) (S := A) (T := B) hH5)
           -- 8.12.7. D4, from 8.12.6
-          have s8_12_7 : Collinear ℝ {A, B, P} := (by (have h := s8_12_6; rw [LeanBridges.Geometry.collinear_rot_312 B P A] at h; exact h) : Collinear ℝ {A, B, P})
+          have s8_12_7 : Collinear ℝ {A, B, P} := (by (have hyp := s8_12_6; rw [LeanBridges.Geometry.collinear_rot_312 B P A] at hyp; exact hyp) : Collinear ℝ {A, B, P})
           -- 8.12.8. mun:on-line-ends, from 1
           have s8_12_8a : Collinear ℝ {A, B, A} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := A) (B := B) s1)
           have s8_12_8b : Collinear ℝ {A, B, B} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := A) (B := B) s1)
@@ -142,8 +142,8 @@ theorem power_of_a_point (A : ℂ) (B : ℂ) (P : ℂ) (O : ℂ) (hH5 : Sbtw ℝ
           -- 8.12.15. mun:right-angle-triangle P := O, Q := M, R := P, from C2, C4, 8.12.12, 8.12.14
           have s8_12_15 : LeanBridges.Geometry.Triangle O M P := by exact (Parley.Items.Stdlib.Geometry.mun_right_angle_triangle (P := O) (Q := M) (R := P) hC2 hC4 s8_12_14 (Ne.symm s8_12_12))
           -- 8.12.16. thm:pythagoras A := O, B := P, C := M, from 8.12.14, 8.12.15
-          have s8_12_16 : dist O P ^ 2 = dist O M ^ 2 + dist P M ^ 2 := by exact (Parley.Stdlib.Geometry.Pythagoras.pythagoras (A := O) (B := P) (C := M) (by (have h := s8_12_15; rw [LeanBridges.Geometry.triangle_swap_23 O M P] at h; exact h) : LeanBridges.Geometry.Triangle O P M) s8_12_14)
-          exact (by (have h := s8_12_16; rw [dist_comm O P] at h; exact h) : dist P O ^ 2 = dist O M ^ 2 + dist P M ^ 2)
+          have s8_12_16 : dist O P ^ 2 = dist O M ^ 2 + dist P M ^ 2 := by exact (Parley.Stdlib.Geometry.Pythagoras.pythagoras (A := O) (B := P) (C := M) (by (have hyp := s8_12_15; rw [LeanBridges.Geometry.triangle_swap_23 O M P] at hyp; exact hyp) : LeanBridges.Geometry.Triangle O P M) s8_12_14)
+          exact (by (have hyp := s8_12_16; rw [dist_comm O P] at hyp; exact hyp) : dist P O ^ 2 = dist O M ^ 2 + dist P M ^ 2)
       -- 8.13. algebra, from 8.10, 8.12
       rw [dist_comm O A, dist_comm O M] at s8_10
       rw [dist_comm P O, dist_comm O M, dist_comm P M] at s8_12

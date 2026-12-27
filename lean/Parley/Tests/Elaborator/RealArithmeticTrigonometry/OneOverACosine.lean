@@ -38,8 +38,8 @@ theorem one_over_a_cosine :
   -- 1. real arithmetic
   have r75_1 : Real.cos Real.pi ≠ 0 := by
     have hv1 : Real.cos Real.pi = -(1) := by rw [congrArg Real.cos (show Real.pi = 0 + Real.pi by ring1), Real.cos_add_pi, Real.cos_zero]
-    intro h
-    have h0 : (-1 : ℝ) = 0 := (show (-1 : ℝ) = 0 by linear_combination (1) * h + (-1) * hv1)
+    intro hyp
+    have h0 : (-1 : ℝ) = 0 := (show (-1 : ℝ) = 0 by linear_combination (1) * hyp + (-1) * hv1)
     norm_num at h0
   have hv1 : Real.cos Real.pi = -(1) := by rw [congrArg Real.cos (show Real.pi = 0 + Real.pi by ring1), Real.cos_add_pi, Real.cos_zero]
   have hv2 : Real.cos Real.pi ^ (-1 : ℤ) = -1 := by rw [zpow_neg, zpow_one]; exact inv_eq_of_mul_eq_one_left (show -1 * Real.cos Real.pi = 1 by linear_combination (-1) * hv1)

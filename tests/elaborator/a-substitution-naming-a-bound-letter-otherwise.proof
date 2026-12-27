@@ -1,0 +1,13 @@
+theorem a-substitution-naming-a-bound-letter-otherwise
+  note        The line writes its product over x and the claim over k, which
+              are one product.
+  let n ∈ ℕ                                                           (H1)
+  let a ∈ ℤ                                                           (H2)
+  let m ∈ ℕ₀                                                          (H3)
+  let h ∈ ℕ₀                                                          (H4)
+  assume m = h                                                        (H5)
+  assume ∏(x ∈ {1, …, n}) x ≡ a^m (mod 7)                             (H6)
+  then ∏(k = 1 to n) k ≡ a^h (mod 7)
+
+1.  ∏(k = 1 to n) k ≡ a^h (mod 7)
+    substitute m = h (H5) into H6

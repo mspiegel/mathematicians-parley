@@ -1,0 +1,61 @@
+theorem a-chain-of-nine-defines
+  note        A citation reads each define written out, down to the first.
+  let b = 1                                                           (D1)
+         reads number 1
+  let c = b + 1                                                       (D2)
+         reads number 2
+  let d = c + 1                                                       (D3)
+         reads number 3
+  let f = d + 1                                                       (D4)
+         reads number 4
+  let g = f + 1                                                       (D5)
+         reads number 5
+  let m = g + 1                                                       (D6)
+         reads number 6
+  let n = m + 1                                                       (D7)
+         reads number 7
+  let p = n + 1                                                       (D8)
+         reads number 8
+  let q = p + 1                                                       (D9)
+         reads number 9
+  then q = 9
+
+1.  q = 9
+    calculation
+      q = p + 1    D9
+        = n + 1 + 1    substitute D8
+        = m + 1 + 1 + 1    substitute D7
+        = g + 1 + 1 + 1 + 1    substitute D6
+        = f + 1 + 1 + 1 + 1 + 1    substitute D5
+        = d + 1 + 1 + 1 + 1 + 1 + 1    substitute D4
+        = c + 1 + 1 + 1 + 1 + 1 + 1 + 1    substitute D3
+        = b + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1    substitute D2
+        = 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1    substitute D1
+        = 9    arithmetic
+
+theorem a-chain-of-nine-defines-cited
+  then 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 = 9
+
+1.  1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 = 9
+    thm:a-chain-of-nine-defines
+
+theorem a-define-of-a-letter-bound-again
+  note        M is the header's k and one more, and the k of "there is" is
+              another letter.
+  let k ∈ ℤ                                                           (H1)
+  let M = k + 1                                                       (D1)
+         reads the next
+  then there is k ∈ ℤ with k = M
+
+1.  k + 1 = M
+    D1
+
+2.  There is k ∈ ℤ with k = M.
+    exhibit, from 1
+
+theorem a-define-of-a-letter-bound-again-cited
+  let j ∈ ℤ                                                           (H1)
+  then there is n ∈ ℤ with n = j + 1
+
+1.  There is n ∈ ℤ with n = j + 1.
+    thm:a-define-of-a-letter-bound-again k := j

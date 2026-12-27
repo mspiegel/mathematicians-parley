@@ -110,7 +110,7 @@ theorem a_map_over_a_set_binding_its_letter (g : ℝ → ℝ) (hD2 : ∀ x : ℝ
       have s3_4_6 : c = 0 := by
         calc c = Real.sqrt c ^ 2 := s3_3b.symm
           _ = 0 ^ 2 := s3_4_4
-          _ = 0 := by (have h := s3_4_5; revert h; norm_num)
+          _ = 0 := by (have hyp := s3_4_5; revert hyp; norm_num)
       -- 3.4.7. inequalities
       have s3_4_7 : c ≤ 0 := by linarith only [s3_4_6]
       -- 3.4.8. inequalities, from 3.4.7

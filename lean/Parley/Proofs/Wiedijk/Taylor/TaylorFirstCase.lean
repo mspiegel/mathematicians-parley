@@ -120,7 +120,7 @@ theorem taylor_first_case (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a 
       _ = g c + K / (LeanBridges.Counting.factorial (0 + 1 : ℤ) : ℝ) * (z - c) ^ (0 + 1) := congrArg (fun t : ℝ => t + K / (LeanBridges.Counting.factorial (0 + 1 : ℤ) : ℝ) * (z - c) ^ (0 + 1)) s6
       _ = g c + K / (LeanBridges.Counting.factorial (1 : ℤ) : ℝ) * (z - c) ^ 1 := by norm_num
       _ = g c + K / 1 * (z - c) ^ 1 := by
-          have e_w : (LeanBridges.Counting.factorial (1 : ℤ) : ℝ) = 1 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s13; push_cast at h ⊢; linear_combination h
+          have e_w : (LeanBridges.Counting.factorial (1 : ℤ) : ℝ) = 1 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s13; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun t : ℝ => g c + K / t * (z - c) ^ 1) e_w
       _ = K * z + (g c - K * c) := by
           refine (show g c + K / 1 * (z - c) ^ 1 = K * z + (g c - K * c) ↔ g c + K * (z - c) = K * z + (g c - K * c) by simp only [div_one, pow_one]).mpr ?_

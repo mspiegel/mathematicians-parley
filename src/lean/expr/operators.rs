@@ -2,8 +2,8 @@
 
 use super::*;
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_SEVERAL, COMMA_CONJUNCTION,
-    CONDITIONAL, IMPLICATION, MAP, MINUS,
+    APPLICATION, APPLICATION_TO_SEVERAL, COMMA_CONJUNCTION, CONDITIONAL, IMPLICATION,
+    MAP, MINUS,
 };
 
 impl Writer<'_> {
@@ -386,9 +386,7 @@ impl Writer<'_> {
                 _ => Route::no(format!("{} has no Lean number type", node.text())),
             },
             NUMERAL => Route::Built(Printed::numeral(&*node.text(), self.num_type(at))),
-            APPLICATION | APPLICATION_TO_PAIR
-                if self.library_function(node).is_none() =>
-            {
+            APPLICATION if self.library_function(node).is_none() => {
                 if let Some(value) = self.map_value(node) {
                     return match self.writer_at_argument(node) {
                         Some(writer) => writer.number(&value, at),
@@ -399,22 +397,10 @@ impl Writer<'_> {
                     Route::Built(t) => t,
                     Route::Declined(d) => return Route::Declined(d),
                 };
-                // f(x, y) of a function on pairs applies it to the pair
-                // (x, y), each part in what f's domain holds there.
+                // A pair (x, y) has each part in what f's domain holds there.
                 let arg = match (&node.children()[1..], &applied.takes) {
-                    ([x, y], Members::Pairs { first, second })
-                        if node.notation() == APPLICATION_TO_PAIR =>
-                    {
-                        self.pair_term([x, y], &[(**first).clone(), (**second).clone()])
-                    }
-                    ([_, _], _) => {
-                        return Route::no(format!(
-                            "{} applied to a pair is no function on pairs",
-                            node.children()[0].text()
-                        ))
-                    }
                     ([arg], Members::Numbers(from)) => self.number(arg, *from),
-                    ([arg], _) => self.set_term(arg),
+                    ([arg], takes) => self.element_term(arg, takes),
                     _ => return Route::no("an application with no argument"),
                 };
                 let arg = match arg {

@@ -47,13 +47,13 @@ theorem parallel_between (P : ℂ) (Q : ℂ) (R : ℂ) (X : ℂ) (Y : ℂ) (hH6 
   have s2a : Collinear ℝ {P, Q, P} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := P) (B := Q) hH6.1)
   have s2b : Collinear ℝ {P, Q, Q} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := P) (B := Q) hH6.1)
   -- 3. mun:triangle-on-side P := R, R := P, S := X, from H6, H7
-  have s3 : LeanBridges.Geometry.Triangle R Q X := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := R) (Q := Q) (R := P) (S := X) (by (have h := hH6; rw [LeanBridges.Geometry.triangle_swap_13 P Q R] at h; exact h) : LeanBridges.Geometry.Triangle R Q P) (by (have h := hH7; rw [sbtw_comm (x := P) (y := X) (z := Q)] at h; exact h) : Sbtw ℝ Q X P))
+  have s3 : LeanBridges.Geometry.Triangle R Q X := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := R) (Q := Q) (R := P) (S := X) (by (have hyp := hH6; rw [LeanBridges.Geometry.triangle_swap_13 P Q R] at hyp; exact hyp) : LeanBridges.Geometry.Triangle R Q P) (by (have hyp := hH7; rw [sbtw_comm (x := P) (y := X) (z := Q)] at hyp; exact hyp) : Sbtw ℝ Q X P))
   -- 4. mun:triangle-not-on-line P := X, from 3
-  have s4 : ¬ Collinear ℝ {Q, R, X} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := X) (Q := Q) (R := R) (by (have h := s3; rw [LeanBridges.Geometry.triangle_swap_13 R Q X] at h; exact h) : LeanBridges.Geometry.Triangle X Q R))
+  have s4 : ¬ Collinear ℝ {Q, R, X} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := X) (Q := Q) (R := R) (by (have hyp := s3; rw [LeanBridges.Geometry.triangle_swap_13 R Q X] at hyp; exact hyp) : LeanBridges.Geometry.Triangle X Q R))
   -- 5. mun:between-collinear R := X, S := P, T := Q, from H7
   have s5 : Collinear ℝ {Q, X, P} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := X) (S := P) (T := Q) hH7)
   -- 6. D4 P := X, A := P, B := Q, from 5
-  have s6 : Collinear ℝ {P, Q, X} := (by (have h := s5; rw [LeanBridges.Geometry.collinear_rot_312 Q X P] at h; exact h) : Collinear ℝ {P, Q, X})
+  have s6 : Collinear ℝ {P, Q, X} := (by (have hyp := s5; rw [LeanBridges.Geometry.collinear_rot_312 Q X P] at hyp; exact hyp) : Collinear ℝ {P, Q, X})
   -- 7. mun:on-off-apart A := P, B := Q, from H6, 1, 6
   have s7 : X ≠ Y := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := P) (B := Q) (X := X) (Y := Y) hH6.1 s6 s1)
   -- 8. mun:on-line-ends A := X, B := Y, from 7
@@ -69,7 +69,7 @@ theorem parallel_between (P : ℂ) (Q : ℂ) (R : ℂ) (X : ℂ) (Y : ℂ) (hH6 
   -- 12. mun:same-side-off-line A := X, B := Q, P := Y, Q := R, from 11
   have s12 : ¬ Collinear ℝ {X, Q, Y} := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_2 (A := X) (B := Q) (P := Y) (Q := R) s11)
   -- 13. D4 A := X, B := Q, from 5
-  have s13 : Collinear ℝ {X, Q, P} := (by (have h := s5; rw [LeanBridges.Geometry.collinear_swap_12 Q X P] at h; exact h) : Collinear ℝ {X, Q, P})
+  have s13 : Collinear ℝ {X, Q, P} := (by (have hyp := s5; rw [LeanBridges.Geometry.collinear_swap_12 Q X P] at hyp; exact hyp) : Collinear ℝ {X, Q, P})
   -- 14. mun:off-line-along A := X, B := Q, X := P, P := Y, from 10, 12, 13
   have s14 : ¬ Collinear ℝ {X, P, Y} := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := X) (B := Q) (X := P) (P := Y) (Ne.symm s10b) s13 s10a s12)
   -- 15. mun:off-line-swap R := X, Q := Y, from 7, 10, 14
@@ -82,7 +82,7 @@ theorem parallel_between (P : ℂ) (Q : ℂ) (R : ℂ) (X : ℂ) (Y : ℂ) (hH6 
   rcases s17 with (((hC1 | hC2) | hC3) | hC4) | hC5
   · skip
     -- 18.1. substitute Y = P (C1) into line 1
-    have s18_1 : ¬ Collinear ℝ {P, Q, P} := by (have h := Eq.subst (motive := (fun t : ℂ => ¬ t ∈ LeanBridges.Geometry.line P Q)) hC1 s1; push_cast at h ⊢; exact_mod_cast h)
+    have s18_1 : ¬ Collinear ℝ {P, Q, P} := by (have hyp := Eq.subst (motive := (fun t : ℂ => ¬ t ∈ LeanBridges.Geometry.line P Q)) hC1 s1; push_cast at hyp ⊢; exact_mod_cast hyp)
     exact absurd s2a s18_1
   · skip
     -- 18.2. restate C2
@@ -91,7 +91,7 @@ theorem parallel_between (P : ℂ) (Q : ℂ) (R : ℂ) (X : ℂ) (Y : ℂ) (hH6 
     -- 18.3. mun:on-line-ends A := Q, B := R, from H6
     have s18_3 : Collinear ℝ {Q, R, R} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := Q) (B := R) hH6.2.1)
     -- 18.4. substitute Y = R (C3) into line 9
-    have s18_4 : ¬ Collinear ℝ {Q, R, R} := by (have h := Eq.subst (motive := (fun t : ℂ => ¬ t ∈ LeanBridges.Geometry.line Q R)) hC3 s9; push_cast at h ⊢; exact_mod_cast h)
+    have s18_4 : ¬ Collinear ℝ {Q, R, R} := by (have hyp := Eq.subst (motive := (fun t : ℂ => ¬ t ∈ LeanBridges.Geometry.line Q R)) hC3 s9; push_cast at hyp ⊢; exact_mod_cast hyp)
     exact absurd s18_3 s18_4
   · skip
     -- 18.5. restate 8
@@ -105,7 +105,7 @@ theorem parallel_between (P : ℂ) (Q : ℂ) (R : ℂ) (X : ℂ) (Y : ℂ) (hH6 
     -- 18.9. mun:between-collinear R := Z, S := R, T := Q, from 18.8
     have s18_9 : Collinear ℝ {Q, Z, R} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := Z) (S := R) (T := Q) s18_8c)
     -- 18.10. D4 P := Z, A := Q, B := R, from 18.9
-    have s18_10 : Collinear ℝ {Q, R, Z} := (by (have h := s18_9; rw [LeanBridges.Geometry.collinear_swap_23 Q Z R] at h; exact h) : Collinear ℝ {Q, R, Z})
+    have s18_10 : Collinear ℝ {Q, R, Z} := (by (have hyp := s18_9; rw [LeanBridges.Geometry.collinear_swap_23 Q Z R] at hyp; exact hyp) : Collinear ℝ {Q, R, Z})
     -- 18.11. mun:parallel-off A := X, B := Y, C := Q, D := R, X := Z, from H6, H10, 4, 7, 18.8
     have s18_11 : ¬ Collinear ℝ {Q, R, Z} := by exact (Parley.Stdlib.Geometry.ParallelOff.parallel_off (A := X) (B := Y) (C := Q) (D := R) (X := Z) s7 hH6.2.1 hH10 s4 s18_8b)
     exact absurd s18_10 s18_11

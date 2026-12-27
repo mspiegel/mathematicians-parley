@@ -26,6 +26,6 @@ namespace Parley.Tests.Elaborator.InspectionCasesOfARange.OneOfARangeOfOne
 theorem one_of_a_range_of_one (k : ℤ) (hH1 : k ∈ Finset.Icc (2 : ℤ) (2 : ℤ)) :
     2 = k := by
   -- 1. inspection, from H1
-  (have h := hH1; simp only [Finset.mem_Icc, Set.mem_Icc] at h; omega)
+  (have hyp := hH1; simp only [Finset.mem_Icc, Set.mem_Icc] at hyp; omega)
 
 end Parley.Tests.Elaborator.InspectionCasesOfARange.OneOfARangeOfOne

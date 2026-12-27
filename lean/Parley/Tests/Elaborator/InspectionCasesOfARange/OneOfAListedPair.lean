@@ -25,6 +25,6 @@ namespace Parley.Tests.Elaborator.InspectionCasesOfARange.OneOfAListedPair
 theorem one_of_a_listed_pair (a : ℝ) (b : ℝ) (x : ℝ) (hH3 : x ∈ ({a, b} : Set ℝ)) :
     (x = b ∨ a = x) := by
   -- 1. inspection, from H3
-  (have h := hH3; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h; tauto)
+  (have hyp := hH3; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hyp; tauto)
 
 end Parley.Tests.Elaborator.InspectionCasesOfARange.OneOfAListedPair

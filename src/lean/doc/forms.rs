@@ -887,7 +887,10 @@ pub fn meets(given: &Term, line: &Term, values: &Values) -> Option<Meets> {
         renamed_bound(&unfolded, &mut 0).untyped()
     };
     let (given, line) = (read(given_written), read(line_written));
-    if given == line {
+    // An ascription of a term to its own type is dropped beside a bound
+    // letter named otherwise as well.
+    let bare = |t: &Term| read(&ascriptions_dropped(t));
+    if given == line || bare(given_written) == bare(line_written) {
         return in_one_type(Meets::Unfolded);
     }
     match (&given.kind, &line.kind) {
@@ -1857,8 +1860,10 @@ pub fn alike_once_set(a: &Term, b: &Term, values: &Values) -> bool {
 /// type Lean fills in where an item is cited, its α, agrees with any.
 pub fn one_term_once_set(a: &Term, b: &Term, values: &Values) -> bool {
     // An integer's `toNat` of a natural number cast up is that number, which
-    // Lean computes so: `((↑a * ↑b : ℤ)).toNat` is `a * b`.
-    let (a, b) = (&naturals_read(a), &naturals_read(b));
+    // Lean computes so: `((↑a * ↑b : ℤ)).toNat` is `a * b`, and `N.toNat` is
+    // |S| of a letter N set to be |S| in ℤ.
+    let read = |t: &Term| naturals_read(&with_values(t, values, 8));
+    let (a, b) = (&read(a), &read(b));
     if !alike_once_set(a, b, values) {
         return false;
     }

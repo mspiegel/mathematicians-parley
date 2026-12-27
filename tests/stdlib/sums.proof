@@ -13,6 +13,7 @@ import mundane theorem   stdlib/sums/sum-difference
 import mundane theorem   stdlib/sums/product-extended
 import mundane theorem   stdlib/sums/product-empty-range
 import mundane theorem   stdlib/sums/sum-add-one
+import mundane theorem   stdlib/sums/product-of-ones
 
 theorem sum-empty-range
   then Σ(k = 1 to 0) (2k − 1) = 0
@@ -143,3 +144,11 @@ theorem a-real-sum-add-one
 
 1.  Σ(x ∈ Y ∪ {a}) t(x) = Σ(x ∈ Y) t(x) + t(a)
     mun:sum-add-one, from H2, H3, H4, H5
+
+theorem a-product-of-ones
+  let X be a set                                                      (H1)
+  assume X is finite                                                  (H2)
+  then ∏(x ∈ X) 1 = 1
+
+1.  ∏(x ∈ X) 1 = 1
+    mun:product-of-ones, from H2

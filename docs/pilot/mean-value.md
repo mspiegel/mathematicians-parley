@@ -1,6 +1,6 @@
 # Pilot: the mean value theorem
 
-Theorem 19 of `SELECTION.md`, set.mm's `mvth`, Wiedijk #75:
+set.mm's `mvth`, Wiedijk #75:
 
   for a < b and f : [a, b] → ℝ continuous on [a, b] and differentiable on
   (a, b), there is c ∈ (a, b) with f′(c) = (f(b) − f(a))/(b − a).

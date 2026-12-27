@@ -1,0 +1,13 @@
+theorem zero-put-inside-an-exponent
+  note        0 is put for j in the exponent j·k, which is a whole number at
+              both, so the power is one of whole numbers throughout.
+  let j ∈ ℕ₀                                                          (H1)
+  let k ∈ ℕ₀                                                          (H2)
+  assume j = 0                                                        (H3)
+  assume (−1)^(0·k) = 1                                               (H4)
+  then (−1)^(j·k) = 1
+
+1.  (−1)^(j·k) = 1
+    calculation
+      (−1)^(j·k) = (−1)^(0·k)      substitute H3
+                 = 1               H4

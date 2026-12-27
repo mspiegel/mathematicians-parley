@@ -54,7 +54,7 @@ theorem mobius_inverse (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.univ : Set �
     have hI : x ≠ 2 := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.univ : Set ℝ)) (a := (2 : ℝ)) (u := x))).mp s4_2a).2)
     exact hI
   -- 4.4. calculation
-  have r37_1 : x - 2 ≠ 0 := fun h => s4_3 (by linarith only [h])
+  have r37_1 : x - 2 ≠ 0 := fun hyp => s4_3 (by linarith only [hyp])
   have s4_4 : y = (5 * x + 1) / (x - 2) := by
     calc y = f x := s4_2b
       _ = (5 * x + 1) / (x - 2) := by exact (hH2 x s4_2a)
@@ -63,8 +63,8 @@ theorem mobius_inverse (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.univ : Set �
   -- 4.6. substitute y = f(x) (line 4.2) into line 4.5
   have s4_6 : (LeanBridges.Functions.inverse f ((Set.univ : Set ℝ) \ ({(2 : ℝ)} : Set ℝ))) y = x := Eq.subst (motive := (fun t : ℝ => (LeanBridges.Functions.inverse f ((Set.univ : Set ℝ) \ ({(2 : ℝ)} : Set ℝ))) t = x)) s4_2b.symm s4_5
   -- 4.7. calculation
-  have r49_1 : x - 2 ≠ 0 := fun h => s4_3 (by linarith only [h])
-  have r49_2 : y - 5 ≠ 0 := fun h => s4_1 (by linarith only [h])
+  have r49_1 : x - 2 ≠ 0 := fun hyp => s4_3 (by linarith only [hyp])
+  have r49_2 : y - 5 ≠ 0 := fun hyp => s4_1 (by linarith only [hyp])
   calc (LeanBridges.Functions.inverse f ((Set.univ : Set ℝ) \ ({(2 : ℝ)} : Set ℝ))) y = x := s4_6
     _ = (2 * y + 1) / (y - 5) := by have hz1 : y - 5 ≠ 0 := r49_2; have hz2 : x - 2 ≠ 0 := r49_1; linear_combination (norm := (field)) ((x - 2) / ((y - 5))) * s4_4
 

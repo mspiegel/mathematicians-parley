@@ -26,9 +26,9 @@ namespace Parley.Tests.Elaborator.RecursionsOfSeveralArguments.ARecursionNested
 theorem a_recursion_nested (A : ℤ → ℤ → ℤ) (hD1 : (∀ n : ℤ, 0 ≤ n → A 0 n = n + 1) ∧ (∀ m : ℤ, 0 ≤ m → A (m + 1) 0 = A m 1) ∧ (∀ m : ℤ, 0 ≤ m → (∀ n : ℤ, 0 ≤ n → A (m + 1) (n + 1) = A m (A (m + 1) n)))) :
     A 1 0 = 2 := by
   -- 1. D1
-  have s1 : A (0 + 1) 0 = A 0 1 := by have h := hD1.2.1 (0 : ℤ) (by norm_num); ring_nf at h ⊢; linarith
+  have s1 : A (0 + 1) 0 = A 0 1 := by have hyp := hD1.2.1 (0 : ℤ) (by norm_num); ring_nf at hyp ⊢; linarith
   -- 2. D1
-  have s2 : A 0 1 = 1 + 1 := by have h := hD1.1 (1 : ℤ) (by norm_num); ring_nf at h ⊢; linarith
+  have s2 : A 0 1 = 1 + 1 := by have hyp := hD1.1 (1 : ℤ) (by norm_num); ring_nf at hyp ⊢; linarith
   -- 3. calculation
   calc A 1 0 = A (0 + 1) 0 := by norm_num
     _ = A 0 1 := s1

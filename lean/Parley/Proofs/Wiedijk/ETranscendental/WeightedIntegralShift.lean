@@ -108,7 +108,7 @@ lemma weighted_integral_shift (f : ℝ → ℝ) (g : ℝ → ℝ) (k : ℤ) (hH3
     have s12_6 : Real.exp (-(x + (k : ℝ))) = Real.exp (-x) * q := by
       calc Real.exp (-(x + (k : ℝ))) = Real.exp (-x + -(k : ℝ)) := by rw [show Real.exp (-x + -(k : ℝ)) = Real.exp (-(x + (k : ℝ))) by ring_nf]
         _ = Real.exp (-x) * Real.exp (-(k : ℝ)) := by
-            have hI : Real.exp (-x + -(k : ℝ)) = Real.exp (-x) * Real.exp (-(k : ℝ)) := by (have h := ((Parley.Items.Stdlib.Logarithms.mun_exp_sum (a := -(x : ℂ)) (b := -(k : ℂ)))); simp only [← Complex.ofReal_exp, ← Complex.ofReal_mul, ← Complex.ofReal_add, ← Complex.ofReal_neg, ← Complex.ofReal_intCast] at h; exact_mod_cast h)
+            have hI : Real.exp (-x + -(k : ℝ)) = Real.exp (-x) * Real.exp (-(k : ℝ)) := by (have hyp := ((Parley.Items.Stdlib.Logarithms.mun_exp_sum (a := -(x : ℂ)) (b := -(k : ℂ)))); simp only [← Complex.ofReal_exp, ← Complex.ofReal_mul, ← Complex.ofReal_add, ← Complex.ofReal_neg, ← Complex.ofReal_intCast] at hyp; exact_mod_cast hyp)
             exact hI
         _ = Real.exp (-x) * q := by simp (disch := omega) only [hD3]
     -- 12.7. calculation

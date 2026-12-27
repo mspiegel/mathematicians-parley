@@ -56,7 +56,7 @@ theorem open_without_point (U : Set ℝ) (hH1 : U ⊆ (Set.univ : Set ℝ)) (hH2
     -- 5.4. obtain p from line 5.3
     obtain ⟨p, ⟨s5_4a, s5_4b⟩⟩ := s5_3
     -- 5.5. algebra, from 4, 5.1, 5.2
-    have s5_5 : c - x ≠ 0 := by intro h; exact s5_1.2 (by linear_combination (-1) * h)
+    have s5_5 : c - x ≠ 0 := by intro hyp; exact s5_1.2 (by linear_combination (-1) * hyp)
     -- 5.6. mun:abs-positive x := c − x, from 4, 5.2, 5.5
     have s5_6 : abs (c - x) > 0 := by
       have hI : abs (c - x) > 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (c : ℂ) - (x : ℂ)))).mp (by exact_mod_cast s5_5))

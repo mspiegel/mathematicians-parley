@@ -1,6 +1,6 @@
 # Pilot: the number of combinations
 
-Theorem 39 of `SELECTION.md`, Wiedijk #58, set.mm's `hashbc`:
+Wiedijk #58, set.mm's `hashbc`:
 
   a set with n elements has C(n, k) parts with k elements, for every k ∈ ℤ.
 

@@ -23,6 +23,6 @@ namespace Parley.Tests.Elaborator.PairsCompared.PairsApartByAlgebra
 theorem pairs_apart_by_algebra (a : ℝ) (b : ℝ) (c : ℝ) (d : ℝ) (hH5 : a ≠ c) :
     ¬ ((a, b) : ℝ × ℝ) = (c, d) := by
   -- 1. algebra, from H5
-  exact fun h => (show a ≠ c by intro h; exact hH5 (by linear_combination h)) (congrArg Prod.fst h)
+  exact fun hyp => (show a ≠ c by intro hyp; exact hH5 (by linear_combination hyp)) (congrArg Prod.fst hyp)
 
 end Parley.Tests.Elaborator.PairsCompared.PairsApartByAlgebra

@@ -52,7 +52,7 @@ theorem divisors_of_k_divide_k_squared (k : ℤ) :
     -- 4. def:divides d := t, n := k², from 1, 3
     have s4 : t ∣ k ^ 2 := ((Parley.Items.Stdlib.Divisibility.def_divides (d := t) (n := k ^ 2))).mpr ⟨c * k, s3⟩
     -- 5. def:set-builder, from 1, 4
-    have hI : t ∈ {a : ℤ | a ∣ k ^ 2} := by (have h := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun n : ℤ => n ∣ k ^ 2)) (X := (Set.univ : Set ℤ)) (u := t))).mpr ⟨Set.mem_univ _, s4⟩); simp only [Set.mem_univ, true_and] at h; exact h)
+    have hI : t ∈ {a : ℤ | a ∣ k ^ 2} := by (have hyp := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun n : ℤ => n ∣ k ^ 2)) (X := (Set.univ : Set ℤ)) (u := t))).mpr ⟨Set.mem_univ _, s4⟩); simp only [Set.mem_univ, true_and] at hyp; exact hyp)
     exact hI
   -- the suffices line. def:subset, from G
   exact ((Parley.Items.Stdlib.Sets.def_subset (X := {n : ℤ | n ∣ k}) (Y := {n : ℤ | n ∣ k ^ 2}))).mpr hG

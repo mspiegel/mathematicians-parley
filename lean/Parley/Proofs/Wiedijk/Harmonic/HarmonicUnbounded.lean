@@ -67,9 +67,9 @@ theorem harmonic_unbounded (M : ℝ) :
       have s1_1 : (2 ^ 0 : ℤ) = 1 := by norm_num
       -- 1.2. calculation
       have s1_2 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ 0 : ℤ), (1 / (k : ℚ) : ℚ)) = 1 := by
-        calc (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ 0 : ℤ), (1 / (k : ℚ) : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / (k : ℚ) : ℚ)) := by (have h := congrArg (fun t : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) t, (1 / (k : ℚ) : ℚ)) s1_1; push_cast at h ⊢; exact_mod_cast h)
+        calc (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ 0 : ℤ), (1 / (k : ℚ) : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / (k : ℚ) : ℚ)) := by (have hyp := congrArg (fun t : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) t, (1 / (k : ℚ) : ℚ)) s1_1; push_cast at hyp ⊢; exact_mod_cast hyp)
           _ = 1 := by
-              have hI : (∑ b ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / (b : ℚ) : ℚ)) = 1 / 1 := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun k : ℤ => 1 / (k : ℚ))) (a := (1 : ℤ)))); push_cast at h ⊢; exact h)
+              have hI : (∑ b ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / (b : ℚ) : ℚ)) = 1 / 1 := by (have hyp := ((Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun k : ℤ => 1 / (k : ℚ))) (a := (1 : ℤ)))); push_cast at hyp ⊢; exact hyp)
               simpa only [div_one, Int.cast_one] using hI
       -- 1.3. arithmetic
       have s1_3 : (1 : ℚ) ≥ 0 / 2 := by norm_num
@@ -83,7 +83,7 @@ theorem harmonic_unbounded (M : ℝ) :
       have s1_6 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ m.toNat : ℤ), (1 / (k : ℚ) : ℚ)) + 1 / 2 ≥ ((m : ℚ) + 1) / 2 := by linarith only [hIH]
       -- 1.7. transitivity, from 1.5, 1.6
       have s1_7 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ (m + 1).toNat : ℤ), (1 / (k : ℚ) : ℚ)) ≥ ((m : ℚ) + 1) / 2 := by exact le_trans s1_6 s1_5
-      (have h := s1_7; push_cast at h ⊢; exact h)
+      (have hyp := s1_7; push_cast at hyp ⊢; exact hyp)
   -- 2. obtain N: thm:archimedean-natural x := 2M
   obtain ⟨N, s2a, s2b⟩ := (Parley.Items.Stdlib.Numbers.thm_archimedean_natural (x := 2 * M))
   -- 3. instantiate m := N in line 1
@@ -91,7 +91,7 @@ theorem harmonic_unbounded (M : ℝ) :
   -- 4. inequalities
   have s4 : (N : ℝ) / 2 > M := by linarith only [s2b]
   -- 5. transitivity, from 3, 4
-  have s5 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ N.toNat : ℤ), (1 / (k : ℝ) : ℝ)) > M := by exact lt_of_lt_of_le s4 (show (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ N.toNat : ℤ), (1 / (k : ℝ) : ℝ)) ≥ (N : ℝ) / 2 by have h := (Rat.cast_le (K := ℝ)).mpr s3; simp only [Rat.cast_sum, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)
+  have s5 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ N.toNat : ℤ), (1 / (k : ℝ) : ℝ)) > M := by exact lt_of_lt_of_le s4 (show (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ N.toNat : ℤ), (1 / (k : ℝ) : ℝ)) ≥ (N : ℝ) / 2 by have hyp := (Rat.cast_le (K := ℝ)).mpr s3; simp only [Rat.cast_sum, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp)
   -- 6. exhibit, from 5
   exact ⟨(2 ^ N.toNat : ℤ), pow_pos (by norm_num) _, s5⟩
 

@@ -45,7 +45,7 @@ theorem a_quotient_named_as_the_polynomial_binds (p : ℂ → ℂ) (hH1b : ∃ n
   have s2 : ∀ x : ℂ, p x = (x - a) * n x := by
     intro x
     -- 2.1. substitute p(a) = 0 (H3) into line 1
-    (have h := Eq.subst (motive := (fun t : ℂ => p x = (x - a) * n x + t)) hH3 (s1b x); push_cast [add_zero] at h ⊢; exact_mod_cast h)
+    (have hyp := Eq.subst (motive := (fun t : ℂ => p x = (x - a) * n x + t)) hH3 (s1b x); push_cast [add_zero] at hyp ⊢; exact_mod_cast hyp)
   -- 3. exhibit, from 1, 2
   exact ⟨n, Set.mapsTo_univ _ _, ⟨s1a, s2⟩⟩
 

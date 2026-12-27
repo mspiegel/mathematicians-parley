@@ -28,9 +28,9 @@ namespace Parley.Tests.Elaborator.ARecursionValueWithoutItsZero.ARecursionValueW
 theorem a_recursion_value_without_its_zero (F : ℤ → ℤ) (hD1 : F 0 = (0 : ℤ) ∧ (∀ k : ℤ, 0 ≤ k → F (k + 1) = F k + 2)) :
     F (0 + 1) = 2 := by
   -- 1. D1
-  have s1 : F 0 = 0 := by have h := hD1.1; ring_nf at h ⊢; linarith
+  have s1 : F 0 = 0 := by have hyp := hD1.1; ring_nf at hyp ⊢; linarith
   -- 2. D1
-  have s2 : F 1 = F 0 + 2 := by have h := hD1.2 (0 : ℤ) (by norm_num); ring_nf at h ⊢; linarith
+  have s2 : F 1 = F 0 + 2 := by have hyp := hD1.2 (0 : ℤ) (by norm_num); ring_nf at hyp ⊢; linarith
   -- 3. algebra, from 1, 2
   refine (show F (0 + 1) = 2 ↔ F 1 = 2 by simp only [zero_add]).mpr ?_
   linear_combination s1 + s2

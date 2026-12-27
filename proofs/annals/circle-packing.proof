@@ -1,0 +1,1340 @@
+import lemma              proofs/annals/marked-circles/coprime-divisors
+import lemma              proofs/annals/marked-circles/coprime-factor
+import lemma              proofs/annals/marked-circles/first-two-exchanged
+import lemma              proofs/annals/marked-circles/further-marked
+import lemma              proofs/annals/marked-circles/last-replaced
+import lemma              proofs/annals/marked-circles/last-two-exchanged
+import lemma              proofs/annals/marked-circles/marked-by-squares
+import theorem            proofs/annals/marked-circles/marked-from-value
+import theorem            proofs/annals/marked-circles/marked-value
+import definition         proofs/annals/marked-circles/marking
+import lemma              proofs/annals/marked-circles/multiple-of-congruent
+import lemma              proofs/annals/marked-circles/positive-side
+import lemma              proofs/annals/marked-circles/size-odd
+import theorem            proofs/annals/marked-circles/symbols-agree
+import lemma              proofs/annals/quadratic-avoids/odd-prime-divisor
+import theorem            proofs/annals/quadratic-avoids/quadratic-avoids
+import theorem            proofs/annals/touching-circles/ends-exchanged
+import theorem            proofs/annals/touching-circles/first-circles
+import theorem            proofs/annals/touching-circles/first-swapped
+import theorem            proofs/annals/touching-circles/further-neighbour
+import theorem            proofs/annals/touching-circles/gap-square
+import lemma              proofs/annals/touching-circles/side-not-zero
+import theorem            proofs/annals/touching-circles/sides-exchanged
+import theorem            proofs/annals/touching-circles/sides-sum
+import theorem            proofs/annals/touching-circles/third-swapped
+import definition         proofs/annals/touching-circles/touching
+import theorem            proofs/hammack/eight-divides-odd-square/eight-divides-odd-square
+import lemma              proofs/wiedijk/perfect-numbers/odd-part
+import lemma              proofs/wiedijk/quadratic-reciprocity/congruent-by-multiple
+import lemma              proofs/wiedijk/quadratic-reciprocity/odd-natural-form
+import theorem            proofs/wiedijk/quadratic-reciprocity/symbol-of-two-at-three
+import mundane theorem    stdlib/divisibility/coprime-power
+import mundane theorem    stdlib/divisibility/coprime-product
+import theorem            stdlib/divisibility/coprime-square
+import definition         stdlib/divisibility/divides
+import mundane theorem    stdlib/divisibility/divides-difference
+import mundane theorem    stdlib/divisibility/divides-multiple
+import mundane theorem    stdlib/divisibility/divides-one
+import mundane theorem    stdlib/divisibility/divides-self
+import mundane theorem    stdlib/divisibility/divides-sum
+import mundane theorem    stdlib/divisibility/divides-transitive
+import definition         stdlib/divisibility/even
+import mundane theorem    stdlib/divisibility/even-form
+import mundane theorem    stdlib/divisibility/even-or-odd
+import definition         stdlib/divisibility/gcd
+import mundane theorem    stdlib/divisibility/gcd-commutes
+import mundane theorem    stdlib/divisibility/gcd-integer
+import mundane theorem    stdlib/divisibility/gcd-natural
+import definition         stdlib/divisibility/odd
+import mundane theorem    stdlib/divisibility/odd-form
+import mundane theorem    stdlib/divisibility/odd-not-divisible
+import mundane theorem    stdlib/divisibility/prime-coprime
+import theorem            stdlib/divisibility/prime-divides-power
+import theorem            stdlib/divisibility/prime-divides-product
+import theorem            stdlib/divisibility/prime-factor
+import theorem            stdlib/divisibility/symbol-of-square
+import mundane theorem    stdlib/divisibility/two-prime
+import mundane theorem    stdlib/numbers/integer-sign
+import mundane theorem    stdlib/numbers/le-cases
+import mundane theorem    stdlib/numbers/nat0-nonzero
+import mundane theorem    stdlib/numbers/product-nonzero
+import mundane theorem    stdlib/numbers/square-positive
+import mundane theorem    stdlib/reasoning/disjunctive-syllogism-left
+import mundane theorem    stdlib/reasoning/or-left
+import mundane theorem    stdlib/reasoning/or-right
+
+lemma congruent-modulo-size
+  note        A multiple of a is a multiple of n when a is n or −n.
+  let a ∈ ℤ                                                           (H1)
+  let n ∈ ℕ                                                           (H2)
+  assume a = n or a = −n                                              (H3)
+  let x ∈ ℤ                                                           (H4)
+  let y ∈ ℤ                                                           (H5)
+  let k ∈ ℤ                                                           (H6)
+  assume x − y = a·k                                                  (H7)
+  then x ≡ y (mod n)
+
+1.  x ≡ y (mod n)
+    cases, from H3
+
+    case
+    assume a = n                                                      (C1)
+
+    1.1.  x − y = n·k
+          substitute a = n (C1) into H7
+
+    1.2.  x ≡ y (mod n)
+          lem:congruent-by-multiple t := k, from 1.1
+
+    case
+    assume a = −n                                                     (C2)
+
+    1.3.  x − y = (−n)·k
+          substitute a = −n (C2) into H7
+
+    1.4.  x ≡ y (mod n)
+          lem:congruent-by-multiple t := −k
+          requires x − y = n·(−k): algebra, from 1.3
+
+lemma divides-size
+  let a ∈ ℤ                                                           (H1)
+  let n ∈ ℕ                                                           (H2)
+  assume a = n or a = −n                                              (H3)
+  let p ∈ ℤ                                                           (H4)
+  assume p divides n                                                  (H5)
+  then p divides a
+
+1.  p divides a
+    cases, from H3
+
+    case
+    assume a = n                                                      (C1)
+
+    1.1.  p divides a
+          substitute a = n (C1) into H5
+
+    case
+    assume a = −n                                                     (C2)
+
+    1.2.  p divides n·(−1)
+          mun:divides-multiple, from H5
+
+    1.3.  p divides a
+          substitute
+            p divides n·(−1)      1.2
+            p divides a           algebra, from C2
+
+lemma divides-times
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  then m divides n·m
+
+1.  m divides m·n
+    mun:divides-multiple
+    requires m divides m: mun:divides-self
+
+2.  m divides n·m
+    substitute
+      m divides m·n      1
+      m divides n·m      algebra
+
+lemma common-neighbour
+  note        The circles that touch both a and b have the curvatures
+              (a + b)·x² − (a + b + c − d)·x + c. A prime that divides a or b
+              and all three coefficients would divide a, b, c and d. So one
+              of these curvatures shares no factor with a or b.
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  let d ∈ ℤ                                                           (H4)
+  assume a touches b between c and d                                  (H5)
+  let n ∈ ℕ                                                           (H6)
+  assume a = n or a = −n                                              (H7)
+  let m ∈ ℕ                                                           (H8)
+  assume b = m or b = −m                                              (H9)
+  then there is x ∈ ℤ with gcd((a + b)·x² + (−(a + b + c − d))·x + c, n·m) = 1
+
+1.  8 divides a − 5
+    def:touching, from H5
+
+2.  8 divides b − 5
+    def:touching, from H5
+
+3.  n is odd
+    lem:size-odd, from H7, 1
+
+4.  m is odd
+    lem:size-odd a := b, n := m, from H9, 2
+
+5.  h ∈ ℕ₀. n = 2·h + 1.
+    obtain h: lem:odd-natural-form, from 3
+
+6.  k ∈ ℕ₀. m = 2·k + 1.
+    obtain k: lem:odd-natural-form n := m, from 4
+
+7.  n·m = 2·(2·h·k + h + k) + 1
+    calculation
+      n·m = (2·h + 1)·m                  substitute line 5
+          = (2·h + 1)·(2·k + 1)          substitute line 6
+          = 2·(2·h·k + h + k) + 1        algebra
+
+8.  n·m is odd
+    mun:odd-form, from 7
+
+9.  There is no p ∈ ℕ with p is prime and p divides a and p divides b and p divides c and p divides d.
+    def:touching, from H5
+
+10. For all p ∈ ℕ with p is prime and p divides n·m, not (p divides a + b and p divides −(a + b + c − d) and p divides c).
+    proof
+    let p ∈ ℕ                                                         (K1)
+    assume p is prime and p divides n·m                               (A1)
+
+    10.1.  not (p divides a + b and p divides −(a + b + c − d) and p divides c)
+           contradiction
+           suppose p divides a + b and p divides −(a + b + c − d) and p divides c  (S)
+
+           10.1.1.  p divides n or p divides m
+                    thm:prime-divides-product, from A1
+
+           10.1.2.  p divides a and p divides b
+                    cases, from 10.1.1
+
+                    case
+                    assume p divides n                                (C1)
+
+                    10.1.2.1.  p divides a
+                               lem:divides-size, from C1, H7
+
+                    10.1.2.2.  p divides (a + b) − a
+                               mun:divides-difference, from S, 10.1.2.1
+
+                    10.1.2.3.  p divides b
+                               substitute
+                                 p divides (a + b) − a      10.1.2.2
+                                 p divides b                algebra
+
+                    10.1.2.4.  p divides a and p divides b
+                               join 10.1.2.1, 10.1.2.3
+
+                    case
+                    assume p divides m                                (C2)
+
+                    10.1.2.5.  p divides b
+                               lem:divides-size a := b, n := m, from C2, H9
+
+                    10.1.2.6.  p divides (a + b) − b
+                               mun:divides-difference, from S, 10.1.2.5
+
+                    10.1.2.7.  p divides a
+                               substitute
+                                 p divides (a + b) − b      10.1.2.6
+                                 p divides a                algebra
+
+                    10.1.2.8.  p divides a and p divides b
+                               join 10.1.2.5, 10.1.2.7
+
+           10.1.3.  p divides (a + b) + c
+                    mun:divides-sum, from S
+
+           10.1.4.  p divides ((a + b) + c) + (−(a + b + c − d))
+                    mun:divides-sum, from S, 10.1.3
+
+           10.1.5.  p divides d
+                    substitute
+                      p divides ((a + b) + c) + (−(a + b + c − d))      10.1.4
+                      p divides d                                       algebra
+
+           10.1.6.  There is p ∈ ℕ with p is prime and p divides a and p divides b and p divides c and p divides d.
+                    exhibit, from A1, S, 10.1.2, 10.1.5, contradicting 9
+
+11. there is x ∈ ℤ with gcd((a + b)·x² + (−(a + b + c − d))·x + c, n·m) = 1
+    thm:quadratic-avoids N := n·m, A := a + b, B := −(a + b + c − d), C := c, from 8, 10
+
+theorem mark-passes
+  note        Take a circle e that touches both a and b and shares no factor
+              with either. The mark of b gives e the symbol −1 over b. By
+              symbols-agree e has the symbol −1 over a, and that marks a.
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  let d ∈ ℤ                                                           (H4)
+  assume a touches b between c and d                                  (H5)
+  let n ∈ ℕ                                                           (H6)
+  assume a = n or a = −n                                              (H7)
+  let m ∈ ℕ                                                           (H8)
+  assume b = m or b = −m                                              (H9)
+  assume m marks a and c and d                                        (H10)
+  then n marks b and c and d
+
+1.  8 divides a − 5
+    def:touching, from H5
+
+2.  8 divides b − 5
+    def:touching, from H5
+
+3.  n is odd
+    lem:size-odd, from H7, 1
+
+4.  m is odd
+    lem:size-odd a := b, n := m, from H9, 2
+
+5.  x ∈ ℤ. gcd((a + b)·x² + (−(a + b + c − d))·x + c, n·m) = 1.
+    obtain x: lem:common-neighbour, from H5, H7, H9
+
+let e = (a + b)·x² + (−(a + b + c − d))·x + c, an integer             (D1)
+    membership
+    reads the curvature of a circle that touches both a and b
+
+6.  gcd(e, n·m) = 1
+    substitute e = (a + b)·x² + (−(a + b + c − d))·x + c (D1) into line 5
+
+7.  gcd(e, m) = 1
+    lem:coprime-divisors x := e, y := e, n := n·m, from 6
+    requires e divides e: mun:divides-self
+    requires m divides n·m: lem:divides-times
+
+8.  n divides n·m
+    mun:divides-multiple
+    requires n divides n: mun:divides-self
+
+9.  gcd(e, n) = 1
+    lem:coprime-divisors x := e, y := e, n := n·m, m := n, from 6, 8
+    requires e divides e: mun:divides-self
+
+10. e − (a·x² − (a + c − d)·x + c) = b·(x² − x)
+    algebra, from D1
+
+11. e ≡ a·x² − (a + c − d)·x + c (mod m)
+    lem:congruent-modulo-size a := b, n := m, x := e, y := a·x² − (a + c − d)·x + c, k := x² − x, from H9, 10
+
+12. (e | m) = −1
+    thm:marked-value n := m, b := a, from H10, 4, 7, 11
+
+13. 2·(a² + b² + c² + d²) = (a + b + c + d)²
+    def:touching, from H5
+
+14. 2²·((a + b)·e) + 2²·(a·b) = (2·(a + b)·x − (a + b + c − d))²
+    calculation
+      2²·((a + b)·e) + 2²·(a·b) = 2²·((a + b)·((a + b)·x² + (−(a + b + c − d))·x + c)) + 2²·(a·b)      substitute D1
+                                = (2·(a + b)·x − (a + b + c − d))²                                     algebra, from 13
+
+15. a + b > 0
+    thm:sides-sum, from H5
+
+16. (e | n) = (e | m)
+    thm:symbols-agree z := 2·(a + b)·x − (a + b + c − d), from H7, H9, 1, 2, 7, 9, 14, 15
+
+17. (e | n) = −1
+    transitivity, from 16, 12
+
+18. e − (b·x² − (b + c − d)·x + c) = a·(x² − x)
+    algebra, from D1
+
+19. e ≡ b·x² − (b + c − d)·x + c (mod n)
+    lem:congruent-modulo-size x := e, y := b·x² − (b + c − d)·x + c, k := x² − x, from H7, 18
+
+20. (b + c − d)² − 4·(b·c) = a·(2·(b + c + d) − a)
+    thm:gap-square, from H5
+
+21. (b + c − d)² ≡ 4·(b·c) (mod n)
+    lem:congruent-modulo-size x := (b + c − d)², y := 4·(b·c), k := 2·(b + c + d) − a, from H7, 20
+
+22. r ∈ ℤ. (b + c − d)² − 4·(b·c) = n·r.
+    obtain r: lem:multiple-of-congruent, from 21
+
+23. (b + c − d)² − 2²·(b·c) = n·r
+    algebra, from 22
+
+24. n marks b and c and d
+    thm:marked-from-value, from 3, 9, 17, 19, 23
+
+lemma size-of-integer
+  let a ∈ ℤ                                                           (H1)
+  assume a ≠ 0                                                        (H2)
+  then there is n ∈ ℕ with a = n or a = −n
+
+1.  a ∈ ℕ₀ or −a ∈ ℕ₀
+    mun:integer-sign
+
+2.  there is n ∈ ℕ with a = n or a = −n
+    cases, from 1
+
+    case
+    assume a ∈ ℕ₀                                                     (C1)
+
+    2.1.  a ∈ ℕ
+          mun:nat0-nonzero, from C1, H2
+
+    2.2.  a = a
+          algebra
+
+    2.3.  a = a or a = −a
+          mun:or-left, from 2.2
+
+    2.4.  There is n ∈ ℕ with a = n or a = −n.
+          exhibit, from 2.1, 2.3
+
+    case
+    assume −a ∈ ℕ₀                                                    (C2)
+
+    2.5.  −a ≠ 0
+          contradiction
+          suppose −a = 0                                              (S)
+
+          2.5.1.  a = 0
+                  algebra, from S, contradicting H2
+
+    let n = −a, a positive integer                                    (D1)
+        mun:nat0-nonzero, from C2, 2.5
+        reads the size of a
+
+    2.6.  a = −n
+          algebra, from D1
+
+    2.7.  a = n or a = −n
+          mun:or-right, from 2.6
+
+    2.8.  There is n ∈ ℕ with a = n or a = −n.
+          exhibit, from 2.7
+
+theorem five-more-not-square
+  note        If w is even, w² is a multiple of 4. If w is odd, w² is 1 more
+              than a multiple of 8. Neither is 5 more than a multiple of 8.
+  let a ∈ ℤ                                                           (H1)
+  assume 8 divides a − 5                                              (H2)
+  let w ∈ ℤ                                                           (H3)
+  then a ≠ w²
+  by          contradiction
+
+suppose a = w²                                                        (S)
+
+1.  i ∈ ℤ. a − 5 = 8·i.
+    obtain i: def:divides, from H2
+
+2.  w is even or w is odd
+    mun:even-or-odd
+
+3.  There is k ∈ ℤ with 1 = 2·k.
+    cases, from 2
+
+    case
+    assume w is even                                                  (C1)
+
+    3.1.  u ∈ ℤ. w = 2u.
+          obtain u: mun:even-form, from C1
+
+    3.2.  1 = 2·(2·u² − 4·i − 2)
+          calculation
+            1 = (w² − 5 − 8·i) + 1               algebra, from S, 1
+              = ((2u)² − 5 − 8·i) + 1            substitute line 3.1
+              = 2·(2·u² − 4·i − 2)               algebra
+
+    3.3.  There is k ∈ ℤ with 1 = 2·k.
+          exhibit, from 3.2
+
+    case
+    assume w is odd                                                   (C2)
+
+    3.4.  8 divides w² − 1
+          thm:eight-divides-odd-square, from C2
+
+    3.5.  m ∈ ℤ. w² − 1 = 8·m.
+          obtain m: def:divides, from 3.4
+
+    3.6.  1 = 2·(m − i)
+          algebra, from S, 1, 3.5
+
+    3.7.  There is k ∈ ℤ with 1 = 2·k.
+          exhibit, from 3.6
+
+4.  2 divides 1
+    def:divides, from 3
+
+5.  2 = 1, which is impossible
+    mun:divides-one, from 4
+
+lemma sides-coprime
+  note        If c is 0, then 4·a·b is the square of a + b − d. A prime that
+              divides a and b divides that square, so it divides d too.
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  let d ∈ ℤ                                                           (H4)
+  assume a touches b between c and d                                  (H5)
+  assume c = 0                                                        (H6)
+  then gcd(a, b) = 1
+
+1.  8 divides a − 5
+    def:touching, from H5
+
+2.  a ≠ 0
+    lem:side-not-zero, from 1
+
+3.  not (a = 0 and b = 0)
+    contradiction
+    suppose a = 0 and b = 0                                           (S)
+
+    3.1.  a = 0
+          restate S, contradicting 2
+
+let g = gcd(a, b), a positive integer                                 (D1)
+    mun:gcd-natural, from 3
+    reads the greatest common divisor of a and b
+
+4.  2·(a² + b² + c² + d²) = (a + b + c + d)²
+    def:touching, from H5
+
+5.  2·(a² + b² + 0² + d²) = (a + b + 0 + d)²
+    substitute c = 0 (H6) into line 4
+
+6.  (a + b − d)² = 2²·(a·b)
+    algebra, from 5
+
+7.  There is no p ∈ ℕ with p is prime and p divides a and p divides b and p divides c and p divides d.
+    def:touching, from H5
+
+8.  not (1 < g)
+    contradiction
+    suppose 1 < g                                                     (S1)
+
+    8.1.  p ∈ ℕ. p is prime. p divides g.
+          obtain p: thm:prime-factor, from S1
+
+    8.2.  p divides a
+          mun:divides-transitive, from 8.1
+          requires g divides a: mun:gcd-integer, from D1
+
+    8.3.  p divides b
+          mun:divides-transitive, from 8.1
+          requires g divides b: mun:gcd-integer, from D1
+
+    8.4.  p divides a·(2²·b)
+          mun:divides-multiple, from 8.2
+
+    8.5.  p divides (a + b − d)²
+          substitute
+            p divides a·(2²·b)           8.4
+            p divides (a + b − d)²       algebra, from 6
+
+    8.6.  p divides a + b − d
+          thm:prime-divides-power, from 8.1, 8.5
+
+    8.7.  p divides a + b
+          mun:divides-sum, from 8.2, 8.3
+
+    8.8.  p divides (a + b) − (a + b − d)
+          mun:divides-difference, from 8.6, 8.7
+
+    8.9.  p divides d
+          substitute
+            p divides (a + b) − (a + b − d)      8.8
+            p divides d                          algebra
+
+    8.10. p divides a·0
+          mun:divides-multiple, from 8.2
+
+    8.11. p divides c
+          substitute
+            p divides a·0      8.10
+            p divides c        algebra, from H6
+
+    8.12. There is p ∈ ℕ with p is prime and p divides a and p divides b and p divides c and p divides d.
+          exhibit, from 8.1, 8.2, 8.3, 8.9, 8.11, contradicting 7
+
+9.  1 < g or 1 = g
+    mun:le-cases
+    requires 1 ≤ g: inequalities, from D1
+
+10. 1 = g
+    mun:disjunctive-syllogism-left, from 8, 9
+
+11. gcd(a, b) = 1
+    transitivity, from D1, 10
+
+lemma size-squared
+  let a ∈ ℤ                                                           (H1)
+  let n ∈ ℕ                                                           (H2)
+  assume a = n or a = −n                                              (H3)
+  then a² = n²
+
+1.  a² = n²
+    cases, from H3
+
+    case
+    assume a = n                                                      (C1)
+
+    1.1.  a² = n²
+          substitute C1
+
+    case
+    assume a = −n                                                     (C2)
+
+    1.2.  a² = n²
+          calculation
+            a² = (−n)²      substitute C2
+               = n²         algebra
+
+theorem end-not-zero
+  note        If c is 0, then a·b is a square, and a and b are positive and
+              share no factor. So a is a square itself, which a number 5
+              more than a multiple of 8 never is.
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  let d ∈ ℤ                                                           (H4)
+  assume a touches b between c and d                                  (H5)
+  then c ≠ 0
+  by          contradiction
+
+suppose c = 0                                                         (S)
+
+1.  gcd(a, b) = 1
+    lem:sides-coprime, from H5, S
+
+2.  8 divides a − 5
+    def:touching, from H5
+
+3.  8 divides b − 5
+    def:touching, from H5
+
+4.  a ≠ 0
+    lem:side-not-zero, from 2
+
+5.  b ≠ 0
+    lem:side-not-zero, from 3
+
+6.  i ∈ ℤ. a − 5 = 8·i.
+    obtain i: def:divides, from 2
+
+7.  j ∈ ℤ. b − 5 = 8·j.
+    obtain j: def:divides, from 3
+
+8.  4 divides d
+    def:touching, from H5
+
+9.  k ∈ ℤ. d = 4·k.
+    obtain k: def:divides, from 8
+
+10. 2·(a² + b² + c² + d²) = (a + b + c + d)²
+    def:touching, from H5
+
+11. 2·(a² + b² + 0² + d²) = (a + b + 0 + d)²
+    substitute c = 0 (S) into line 10
+
+12. a·b = ((a + b − d)/2)²
+    algebra, from 11
+
+13. a·b = (4·i + 4·j + 5 − 2·k)²
+    calculation
+      a·b = ((a + b − d)/2)²                                    12
+          = (((a − 5) + (b − 5) + 10 − d)/2)²                   algebra
+          = ((8·i + (b − 5) + 10 − d)/2)²                       substitute line 6
+          = ((8·i + 8·j + 10 − d)/2)²                           substitute line 7
+          = ((8·i + 8·j + 10 − 4·k)/2)²                         substitute line 9
+          = (4·i + 4·j + 5 − 2·k)²                              algebra
+
+14. a·b ≠ 0
+    mun:product-nonzero, from 4, 5
+
+15. 4·i + 4·j + 5 − 2·k ≠ 0
+    contradiction
+    suppose 4·i + 4·j + 5 − 2·k = 0                                   (S1)
+
+    15.1.  a·b = 0²
+           substitute 4·i + 4·j + 5 − 2·k = 0 (S1) into line 13
+
+    15.2.  a·b = 0
+           algebra, from 15.1, contradicting 14
+
+16. (4·i + 4·j + 5 − 2·k)² > 0
+    mun:square-positive, from 15
+
+17. a·b > 0
+    substitute
+      (4·i + 4·j + 5 − 2·k)² > 0      16
+      a·b > 0                         substitute line 13
+
+18. a + b > 0
+    thm:sides-sum, from H5
+
+19. n ∈ ℕ. a = n or a = −n.
+    obtain n: lem:size-of-integer, from 4
+
+20. a = n
+    lem:positive-side, from 17, 18, 19
+
+21. m ∈ ℕ. b = m or b = −m.
+    obtain m: lem:size-of-integer, from 5
+
+22. b + a > 0
+    substitute
+      a + b > 0      18
+      b + a > 0      algebra
+
+23. b·a > 0
+    substitute
+      a·b > 0      17
+      b·a > 0      algebra
+
+24. b = m
+    lem:positive-side a := b, b := a, n := m, from 21, 22, 23
+
+25. r ∈ ℕ. 4·i + 4·j + 5 − 2·k = r or 4·i + 4·j + 5 − 2·k = −r.
+    obtain r: lem:size-of-integer, from 15
+
+26. (4·i + 4·j + 5 − 2·k)² = r²
+    lem:size-squared, from 25
+
+27. gcd(n, m) = 1
+    calculation
+      gcd(n, m) = gcd(a, m)      substitute line 20
+                = gcd(a, b)      substitute line 24
+                = 1              1
+
+28. r² = n·m
+    calculation
+      r² = (4·i + 4·j + 5 − 2·k)²      26
+         = a·b                         13
+         = n·b                         substitute line 20
+         = n·m                         substitute line 24
+
+29. n = gcd(n, r)²
+    thm:coprime-square, from 27, 28
+
+30. a = gcd(n, r)²
+    transitivity, from 20, 29
+
+31. a ≠ gcd(n, r)²
+    thm:five-more-not-square, from 2, contradicting 30
+
+lemma odd-neighbour
+  note        The circles that touch both a and c have the curvatures
+              (a + c)·i² − (a + c + b − d)·i + b, and those with i even are
+              odd. Put i = 2k. A prime factor of q divides c, so if it
+              divided all three coefficients in k it would divide a, b, c
+              and d. So one of these curvatures shares no factor with q.
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  let d ∈ ℤ                                                           (H4)
+  assume a touches b between c and d                                  (H5)
+  let q ∈ ℕ                                                           (H6)
+  assume q is odd                                                     (H7)
+  assume q divides c                                                  (H8)
+  then there is k ∈ ℤ with gcd((a + c)·(2·k)² − (a + c + b − d)·(2·k) + b, q) = 1
+
+1.  There is no p ∈ ℕ with p is prime and p divides a and p divides b and p divides c and p divides d.
+    def:touching, from H5
+
+2.  For all p ∈ ℕ with p is prime and p divides q, not (p divides 2²·(a + c) and p divides 2·(−(a + c + b − d)) and p divides b).
+    proof
+    let p ∈ ℕ                                                         (K1)
+    assume p is prime and p divides q                                 (A1)
+
+    2.1.  not (p divides 2)
+          lem:odd-prime-divisor N := q, from A1, H7
+
+    2.2.  p divides c
+          mun:divides-transitive, from A1, H8
+
+    2.3.  not (p divides 2²·(a + c) and p divides 2·(−(a + c + b − d)) and p divides b)
+          contradiction
+          suppose p divides 2²·(a + c) and p divides 2·(−(a + c + b − d)) and p divides b  (S)
+
+          2.3.1.  p divides 2² or p divides a + c
+                  thm:prime-divides-product, from A1, S
+
+          2.3.2.  not (p divides 2²)
+                  contradiction
+                  suppose p divides 2²                                (S1)
+
+                  2.3.2.1.  p divides 2
+                            thm:prime-divides-power, from A1, S1, contradicting 2.1
+
+          2.3.3.  p divides a + c
+                  mun:disjunctive-syllogism-left, from 2.3.1, 2.3.2
+
+          2.3.4.  p divides (a + c) − c
+                  mun:divides-difference, from 2.2, 2.3.3
+
+          2.3.5.  p divides a
+                  substitute
+                    p divides (a + c) − c      2.3.4
+                    p divides a                algebra
+
+          2.3.6.  p divides 2 or p divides −(a + c + b − d)
+                  thm:prime-divides-product, from A1, S
+
+          2.3.7.  p divides −(a + c + b − d)
+                  mun:disjunctive-syllogism-left, from 2.1, 2.3.6
+
+          2.3.8.  p divides (a + c) + b
+                  mun:divides-sum, from S, 2.3.3
+
+          2.3.9.  p divides ((a + c) + b) + (−(a + c + b − d))
+                  mun:divides-sum, from 2.3.7, 2.3.8
+
+          2.3.10. p divides d
+                  substitute
+                    p divides ((a + c) + b) + (−(a + c + b − d))      2.3.9
+                    p divides d                                       algebra
+
+          2.3.11. There is p ∈ ℕ with p is prime and p divides a and p divides b and p divides c and p divides d.
+                  exhibit, from A1, S, 2.2, 2.3.5, 2.3.10, contradicting 1
+
+3.  k ∈ ℤ. gcd(2²·(a + c)·k² + 2·(−(a + c + b − d))·k + b, q) = 1.
+    obtain k: thm:quadratic-avoids N := q, A := 2²·(a + c), B := 2·(−(a + c + b − d)), C := b, from H7, 2
+
+4.  gcd((a + c)·(2·k)² − (a + c + b − d)·(2·k) + b, q) = 1
+    substitute
+      gcd(2²·(a + c)·k² + 2·(−(a + c + b − d))·k + b, q) = 1      3
+      gcd((a + c)·(2·k)² − (a + c + b − d)·(2·k) + b, q) = 1      algebra
+
+5.  there is k ∈ ℤ with gcd((a + c)·(2·k)² − (a + c + b − d)·(2·k) + b, q) = 1
+    exhibit, from 4
+
+lemma coprime-to-size
+  let c ∈ ℕ                                                           (H1)
+  let i ∈ ℕ₀                                                          (H2)
+  let q ∈ ℕ                                                           (H3)
+  assume c = 2^i·q                                                    (H4)
+  let g ∈ ℤ                                                           (H5)
+  assume gcd(g, q) = 1                                                (H6)
+  let l ∈ ℕ                                                           (H7)
+  assume l is odd                                                     (H8)
+  assume l divides g                                                  (H9)
+  then gcd(c, l) = 1
+
+1.  gcd(l, q) = 1
+    lem:coprime-divisors x := g, y := l, n := q, m := q, from H6, H9
+    requires q divides q: mun:divides-self
+
+2.  gcd(q, l) = 1
+    calculation
+      gcd(q, l) = gcd(l, q)      mun:gcd-commutes
+                = 1              1
+
+3.  gcd(2, l) = 1
+    mun:prime-coprime
+    requires 2 is prime: mun:two-prime
+    requires not (2 divides l): mun:odd-not-divisible, from H8
+
+4.  gcd(2^i, l) = 1
+    mun:coprime-power, from 3
+
+5.  gcd(2^i·q, l) = 1
+    mun:coprime-product, from 2, 4
+
+6.  gcd(c, l) = 1
+    substitute c = 2^i·q (H4) into line 5
+
+theorem end-not-square
+  note        Go from a to a circle g that touches a and c, is odd and shares
+              no factor with c. The mark passes from a to g, and it gives c
+              the symbol −1 over g. A square has the symbol 1.
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  let d ∈ ℤ                                                           (H4)
+  assume a touches b between c and d                                  (H5)
+  let n ∈ ℕ                                                           (H6)
+  assume a = n or a = −n                                              (H7)
+  assume n marks b and c and d                                        (H8)
+  let w ∈ ℤ                                                           (H9)
+  then c ≠ w²
+  by          contradiction
+
+suppose c = w²                                                        (S)
+
+1.  c ≠ 0
+    thm:end-not-zero, from H5
+
+2.  w ≠ 0
+    contradiction
+    suppose w = 0                                                     (S1)
+
+    2.1.  c = 0²
+          substitute w = 0 (S1) into S
+
+    2.2.  c = 0
+          algebra, from 2.1, contradicting 1
+
+3.  r ∈ ℕ. w = r or w = −r.
+    obtain r: lem:size-of-integer, from 2
+
+4.  c = r²
+    calculation
+      c = w²      S
+        = r²      lem:size-squared, from 3
+
+5.  c ∈ ℕ
+    membership, from 4
+
+6.  i ∈ ℕ₀. There is q ∈ ℕ with q is odd and c = 2^i·q.
+    obtain i: lem:odd-part n := c, from 5
+
+7.  q ∈ ℕ. q is odd. c = 2^i·q.
+    obtain q from line 6
+
+8.  q divides q·2^i
+    mun:divides-multiple
+    requires q divides q: mun:divides-self
+
+9.  q divides c
+    substitute
+      q divides q·2^i      8
+      q divides c          algebra, from 7
+
+10. k ∈ ℤ. gcd((a + c)·(2·k)² − (a + c + b − d)·(2·k) + b, q) = 1.
+    obtain k: lem:odd-neighbour, from H5, 7, 9
+
+let g = (a + c)·(2·k)² − (a + c + b − d)·(2·k) + b, an integer        (D1)
+    membership
+    reads the curvature of an odd circle that touches both a and c
+
+let y = (a + c)·(2·k − 1)² − (a + c + b − d)·(2·k − 1) + b, an integer  (D2)
+    membership
+    reads the curvature of a circle that touches a, c and g
+
+11. gcd(g, q) = 1
+    substitute g = (a + c)·(2·k)² − (a + c + b − d)·(2·k) + b (D1) into line 10
+
+12. a touches g between c and y
+    thm:further-neighbour, from D1, D2, H5
+
+13. g − (c·(2·k)² − (c + b − d)·(2·k) + b) = a·((2·k)² − 2·k)
+    algebra, from D1
+
+14. g ≡ c·(2·k)² − (c + b − d)·(2·k) + b (mod n)
+    lem:congruent-modulo-size x := g, y := c·(2·k)² − (c + b − d)·(2·k) + b, k := (2·k)² − 2·k, from H7, 13
+
+15. y − (c·(2·k − 1)² − (c + b − d)·(2·k − 1) + b) = a·((2·k − 1)² − (2·k − 1))
+    algebra, from D2
+
+16. y ≡ c·(2·k − 1)² − (c + b − d)·(2·k − 1) + b (mod n)
+    lem:congruent-modulo-size x := y, y := c·(2·k − 1)² − (c + b − d)·(2·k − 1) + b, k := (2·k − 1)² − (2·k − 1), from H7, 15
+
+17. n marks g and c and y
+    lem:further-marked x := 2·k, from H8, 14, 16
+
+18. g touches a between c and y
+    thm:sides-exchanged, from 12
+
+19. 8 divides g − 5
+    def:touching, from 18
+
+20. g ≠ 0
+    lem:side-not-zero, from 19
+
+21. l ∈ ℕ. g = l or g = −l.
+    obtain l: lem:size-of-integer, from 20
+
+22. l is odd
+    lem:size-odd, from 19, 21
+
+23. l divides g
+    lem:divides-size a := g, n := l, p := l, from 21
+    requires l divides l: mun:divides-self
+
+24. l marks a and c and y
+    thm:mark-passes a := g, b := a, d := y, n := l, m := n, from H7, 17, 18, 21
+
+25. gcd(c, l) = 1
+    lem:coprime-to-size, from 7, 11, 22, 23
+
+26. c − (a·0² − (a + c − y)·0 + c) = g·0
+    algebra
+
+27. c ≡ a·0² − (a + c − y)·0 + c (mod l)
+    lem:congruent-modulo-size a := g, n := l, x := c, y := a·0² − (a + c − y)·0 + c, k := 0, from 21, 26
+
+28. (c | l) = −1
+    thm:marked-value n := l, b := a, d := y, x := 0, e := c, from 22, 24, 25, 27
+
+29. gcd(w·w, l) = 1
+    substitute
+      gcd(c, l) = 1        25
+      gcd(w·w, l) = 1      algebra, from S
+
+30. gcd(w, l) = 1
+    lem:coprime-factor x := w, y := w, from 29
+
+31. −1 = 1, which is impossible
+    calculation
+      −1 = (c | l)       28
+         = (w² | l)      substitute S
+         = 1             thm:symbol-of-square, from 30
+
+define barred: a bars b between c and d means
+       (a touches b between c and d) and there is n ∈ ℕ with (a = n or a = −n) and (n marks b and c and d)  (D3)
+       reads four circles that touch each other have these curvatures, and the size of a marks the other three
+
+lemma sides-exchanged-barred
+  note        The mark passes from a to b by mark-passes.
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  let d ∈ ℤ                                                           (H4)
+  assume a bars b between c and d                                     (H5)
+  then b bars a between c and d
+
+1.  a touches b between c and d
+    D3, from H5
+
+2.  There is n ∈ ℕ with (a = n or a = −n) and (n marks b and c and d).
+    D3, from H5
+
+3.  n ∈ ℕ. a = n or a = −n. n marks b and c and d.
+    obtain n from line 2
+
+4.  b touches a between c and d
+    thm:sides-exchanged, from 1
+
+5.  8 divides b − 5
+    def:touching, from 1
+
+6.  b ≠ 0
+    lem:side-not-zero, from 5
+
+7.  m ∈ ℕ. b = m or b = −m.
+    obtain m: lem:size-of-integer, from 6
+
+8.  m marks a and c and d
+    thm:mark-passes a := b, b := a, n := m, m := n, from 3, 4, 7
+
+9.  There is n ∈ ℕ with (b = n or b = −n) and (n marks a and c and d).
+    exhibit, from 7, 8
+
+10. b bars a between c and d
+    D3, from 4, 9
+
+lemma ends-exchanged-barred
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  let d ∈ ℤ                                                           (H4)
+  assume a bars b between c and d                                     (H5)
+  then a bars b between d and c
+
+1.  a touches b between c and d
+    D3, from H5
+
+2.  There is n ∈ ℕ with (a = n or a = −n) and (n marks b and c and d).
+    D3, from H5
+
+3.  n ∈ ℕ. a = n or a = −n. n marks b and c and d.
+    obtain n from line 2
+
+4.  a touches b between d and c
+    thm:ends-exchanged, from 1
+
+5.  n marks b and d and c
+    lem:last-two-exchanged, from 3
+
+6.  There is n ∈ ℕ with (a = n or a = −n) and (n marks b and d and c).
+    exhibit, from 3, 5
+
+7.  a bars b between d and c
+    D3, from 4, 6
+
+lemma end-swapped-barred
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  let d ∈ ℤ                                                           (H4)
+  assume a bars b between c and d                                     (H5)
+  then a bars b between 2·(a + b + d) − c and d
+
+1.  a touches b between c and d
+    D3, from H5
+
+2.  There is n ∈ ℕ with (a = n or a = −n) and (n marks b and c and d).
+    D3, from H5
+
+3.  n ∈ ℕ. a = n or a = −n. n marks b and c and d.
+    obtain n from line 2
+
+4.  a touches b between 2·(a + b + d) − c and d
+    thm:third-swapped, from 1
+
+5.  n marks b and d and c
+    lem:last-two-exchanged, from 3
+
+6.  (2·(a + b + d) − c) − (2·(b + d) − c) = a·2
+    algebra
+
+7.  2·(a + b + d) − c ≡ 2·(b + d) − c (mod n)
+    lem:congruent-modulo-size x := 2·(a + b + d) − c, y := 2·(b + d) − c, k := 2, from 3, 6
+
+8.  n marks b and d and 2·(a + b + d) − c
+    lem:last-replaced, from 5, 7
+
+9.  n marks b and 2·(a + b + d) − c and d
+    lem:last-two-exchanged, from 8
+
+10. There is n ∈ ℕ with (a = n or a = −n) and (n marks b and 2·(a + b + d) − c and d).
+    exhibit, from 3, 9
+
+11. a bars b between 2·(a + b + d) − c and d
+    D3, from 4, 10
+
+lemma second-side-swapped-barred
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  let d ∈ ℤ                                                           (H4)
+  assume a bars b between c and d                                     (H5)
+  then a bars 2·(a + c + d) − b between c and d
+
+1.  a touches b between c and d
+    D3, from H5
+
+2.  There is n ∈ ℕ with (a = n or a = −n) and (n marks b and c and d).
+    D3, from H5
+
+3.  n ∈ ℕ. a = n or a = −n. n marks b and c and d.
+    obtain n from line 2
+
+4.  b touches a between c and d
+    thm:sides-exchanged, from 1
+
+5.  2·(a + c + d) − b touches a between c and d
+    thm:first-swapped a := b, b := a, from 4
+
+6.  a touches 2·(a + c + d) − b between c and d
+    thm:sides-exchanged, from 5
+
+7.  n marks c and b and d
+    lem:first-two-exchanged, from 3
+
+8.  n marks c and d and b
+    lem:last-two-exchanged, from 7
+
+9.  (2·(a + c + d) − b) − (2·(c + d) − b) = a·2
+    algebra
+
+10. 2·(a + c + d) − b ≡ 2·(c + d) − b (mod n)
+    lem:congruent-modulo-size x := 2·(a + c + d) − b, y := 2·(c + d) − b, k := 2, from 3, 9
+
+11. n marks c and d and 2·(a + c + d) − b
+    lem:last-replaced, from 8, 10
+
+12. n marks c and 2·(a + c + d) − b and d
+    lem:last-two-exchanged, from 11
+
+13. n marks 2·(a + c + d) − b and c and d
+    lem:first-two-exchanged, from 12
+
+14. There is n ∈ ℕ with (a = n or a = −n) and (n marks 2·(a + c + d) − b and c and d).
+    exhibit, from 3, 13
+
+15. a bars 2·(a + c + d) − b between c and d
+    D3, from 6, 14
+
+lemma first-circles-barred
+  then −3 bars 5 between 8 and 8
+
+1.  −3 touches 5 between 8 and 8
+    thm:first-circles
+
+2.  (2 | 3) = −1
+    thm:symbol-of-two-at-three n := 3, j := 0
+
+3.  5 ≡ 2·1² (mod 3)
+    arithmetic
+
+4.  8 ≡ 2·1² (mod 3)
+    arithmetic
+
+5.  8 ≡ 2·(1 + 1)² (mod 3)
+    arithmetic
+
+6.  3 marks 5 and 8 and 8
+    lem:marked-by-squares v := 2, s := 1, t := 1, from 2, 3, 4, 5
+
+7.  −3 = 3 or −3 = −3
+    mun:or-right
+
+8.  There is n ∈ ℕ with (−3 = n or −3 = −n) and (n marks 5 and 8 and 8).
+    exhibit, from 6, 7
+
+9.  −3 bars 5 between 8 and 8
+    D3, from 1, 8
+
+lemma barred-renamed
+  let p ∈ ℤ                                                           (H1)
+  let q ∈ ℤ                                                           (H2)
+  let r ∈ ℤ                                                           (H3)
+  let s ∈ ℤ                                                           (H4)
+  assume p bars q between r and s                                     (H5)
+  let a ∈ ℤ                                                           (H6)
+  let b ∈ ℤ                                                           (H7)
+  let c ∈ ℤ                                                           (H8)
+  let d ∈ ℤ                                                           (H9)
+  assume a = p and b = q and c = r and d = s                          (H10)
+  then a bars b between c and d
+
+1.  a bars q between r and s
+    substitute a = p (H10) into H5
+
+2.  a bars b between r and s
+    substitute b = q (H10) into line 1
+
+3.  a bars b between c and s
+    substitute c = r (H10) into line 2
+
+4.  a bars b between c and d
+    substitute d = s (H10) into line 3
+
+lemma no-square-of-four
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  let d ∈ ℤ                                                           (H4)
+  assume a bars b between c and d                                     (H5)
+  let w ∈ ℤ                                                           (H6)
+  then a ≠ w² and b ≠ w² and c ≠ w² and d ≠ w²
+
+1.  a touches b between c and d
+    D3, from H5
+
+2.  There is n ∈ ℕ with (a = n or a = −n) and (n marks b and c and d).
+    D3, from H5
+
+3.  n ∈ ℕ. a = n or a = −n. n marks b and c and d.
+    obtain n from line 2
+
+4.  8 divides a − 5
+    def:touching, from 1
+
+5.  8 divides b − 5
+    def:touching, from 1
+
+6.  a ≠ w²
+    thm:five-more-not-square, from 4
+
+7.  b ≠ w²
+    thm:five-more-not-square, from 5
+
+8.  c ≠ w²
+    thm:end-not-square, from 1, 3
+
+9.  a touches b between d and c
+    thm:ends-exchanged, from 1
+
+10. n marks b and d and c
+    lem:last-two-exchanged, from 3
+
+11. d ≠ w²
+    thm:end-not-square, from 3, 9, 10
+
+12. a ≠ w² and b ≠ w² and c ≠ w² and d ≠ w²
+    join 6, 7, 8, 11
+
+lemma barred-after-swap
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  let d ∈ ℤ                                                           (H4)
+  assume a bars b between c and d                                     (H5)
+  let p ∈ ℤ                                                           (H6)
+  let q ∈ ℤ                                                           (H7)
+  let r ∈ ℤ                                                           (H8)
+  let s ∈ ℤ                                                           (H9)
+  assume (p = 2·(b + c + d) − a and q = b and r = c and s = d) or (p = a and q = 2·(a + c + d) − b and r = c and s = d) or (p = a and q = b and r = 2·(a + b + d) − c and s = d) or (p = a and q = b and r = c and s = 2·(a + b + c) − d)  (H10)
+  then p bars q between r and s
+
+1.  p bars q between r and s
+    cases, from H10
+
+    case
+    assume p = 2·(b + c + d) − a and q = b and r = c and s = d  (C1)
+
+    1.1.  b bars a between c and d
+          lem:sides-exchanged-barred, from H5
+
+    1.2.  b bars 2·(b + c + d) − a between c and d
+          lem:second-side-swapped-barred a := b, b := a, from 1.1
+
+    1.3.  2·(b + c + d) − a bars b between c and d
+          lem:sides-exchanged-barred, from 1.2
+
+    1.4.  p bars q between r and s
+          lem:barred-renamed p := 2·(b + c + d) − a, q := b, r := c, s := d, a := p, b := q, c := r, d := s, from C1, 1.3
+
+    case
+    assume p = a and q = 2·(a + c + d) − b and r = c and s = d  (C2)
+
+    1.5.  a bars 2·(a + c + d) − b between c and d
+          lem:second-side-swapped-barred, from H5
+
+    1.6.  p bars q between r and s
+          lem:barred-renamed p := a, q := 2·(a + c + d) − b, r := c, s := d, a := p, b := q, c := r, d := s, from C2, 1.5
+
+    case
+    assume p = a and q = b and r = 2·(a + b + d) − c and s = d  (C3)
+
+    1.7.  a bars b between 2·(a + b + d) − c and d
+          lem:end-swapped-barred, from H5
+
+    1.8.  p bars q between r and s
+          lem:barred-renamed p := a, q := b, r := 2·(a + b + d) − c, s := d, a := p, b := q, c := r, d := s, from C3, 1.7
+
+    case
+    assume p = a and q = b and r = c and s = 2·(a + b + c) − d  (C4)
+
+    1.9.  a bars b between d and c
+          lem:ends-exchanged-barred, from H5
+
+    1.10. a bars b between 2·(a + b + c) − d and c
+          lem:end-swapped-barred c := d, d := c, from 1.9
+
+    1.11. a bars b between c and 2·(a + b + c) − d
+          lem:ends-exchanged-barred, from 1.10
+
+    1.12. p bars q between r and s
+          lem:barred-renamed p := a, q := b, r := c, s := 2·(a + b + c) − d, a := p, b := q, c := r, d := s, from C4, 1.11
+
+theorem no-square-curvature
+  note        Four circles that touch each other have the curvatures a(n),
+              b(n), c(n) and d(n). Each step swaps one for the other circle
+              that touches the remaining three. No curvature reached from
+              −3, 5, 8 and 8 is a square. By induction the size of a(n)
+              marks the other three, so c(n) and d(n) are no squares, and
+              a(n) and b(n) are 5 more than a multiple of 8. The circles
+              are geometry, and only the numbers are proved here.
+  let a : ℕ₀ → ℤ                                                      (H1)
+  let b : ℕ₀ → ℤ                                                      (H2)
+  let c : ℕ₀ → ℤ                                                      (H3)
+  let d : ℕ₀ → ℤ                                                      (H4)
+  assume a(0) = −3 and b(0) = 5 and c(0) = 8 and d(0) = 8             (H5)
+  assume for all n ∈ ℕ₀, (a(n + 1) = 2·(b(n) + c(n) + d(n)) − a(n) and b(n + 1) = b(n) and c(n + 1) = c(n) and d(n + 1) = d(n)) or (a(n + 1) = a(n) and b(n + 1) = 2·(a(n) + c(n) + d(n)) − b(n) and c(n + 1) = c(n) and d(n + 1) = d(n)) or (a(n + 1) = a(n) and b(n + 1) = b(n) and c(n + 1) = 2·(a(n) + b(n) + d(n)) − c(n) and d(n + 1) = d(n)) or (a(n + 1) = a(n) and b(n + 1) = b(n) and c(n + 1) = c(n) and d(n + 1) = 2·(a(n) + b(n) + c(n)) − d(n))  (H6)
+  then for all n ∈ ℕ₀, for all w ∈ ℤ, a(n) ≠ w² and b(n) ≠ w² and c(n) ≠ w² and d(n) ≠ w²
+
+1.  For all n ∈ ℕ₀, a(n) bars b(n) between c(n) and d(n).
+    induction on n starting at 0
+
+    base
+
+    1.1.  a(0) bars b(0) between c(0) and d(0)
+          lem:barred-renamed p := −3, q := 5, r := 8, s := 8, from H5
+          requires −3 bars 5 between 8 and 8: lem:first-circles-barred
+
+    step
+    let n ∈ ℕ₀                                                        (K1)
+    assume step 1 is true for n, the induction hypothesis             (IH)
+
+    1.2.  a(n + 1) bars b(n + 1) between c(n + 1) and d(n + 1)
+          lem:barred-after-swap a := a(n), b := b(n), c := c(n), d := d(n), from H1, H2, H3, H4, H6, IH
+
+2.  for all n ∈ ℕ₀, for all w ∈ ℤ, a(n) ≠ w² and b(n) ≠ w² and c(n) ≠ w² and d(n) ≠ w²
+    proof
+    let n ∈ ℕ₀                                                        (K2)
+    let w ∈ ℤ                                                         (K3)
+
+    2.1.  a(n) bars b(n) between c(n) and d(n)
+          instantiate n := n in line 1
+
+    2.2.  a(n) ≠ w² and b(n) ≠ w² and c(n) ≠ w² and d(n) ≠ w²
+          lem:no-square-of-four, from H1, H2, H3, H4, 2.1

@@ -21,7 +21,7 @@ namespace Parley.Items.Tests.Elaborator.ASymbolRecursionOverASetBuilder
 
 theorem repeatedLift_exists (f : ℝ → ℝ) (D_f : Set ℝ) :
     ∃ F : ℤ → (ℝ → ℝ) × Set ℝ, F 0 = (f, D_f) ∧ (∀ k : ℤ, 0 ≤ k → F (k + 1) = ((fun c : ℝ => (F k).1 c + 1), {c : ℝ | c > 0})) := by
-  obtain ⟨H, hH⟩ := LeanBridges.Functions.recursion_exists (R := (ℝ → ℝ) × Set ℝ) LeanBridges.Functions.below_wf (fun i : ℤ => i) (fun i F => if h : i = 0 then (f, D_f) else (if h : 1 ≤ i then ((fun c : ℝ => (F (i - 1) (LeanBridges.Functions.below (by omega) (by omega))).1 c + 1), {c : ℝ | c > 0}) else default))
+  obtain ⟨H, hH⟩ := LeanBridges.Functions.recursion_exists (R := (ℝ → ℝ) × Set ℝ) LeanBridges.Functions.below_wf (fun i : ℤ => i) (fun i F => if hyp : i = 0 then (f, D_f) else (if hyp : 1 ≤ i then ((fun c : ℝ => (F (i - 1) (LeanBridges.Functions.below (by omega) (by omega))).1 c + 1), {c : ℝ | c > 0}) else default))
   refine ⟨H, ?_, ?_⟩
   · rw [hH 0]; dsimp only; rw [dite_eq_left (show (0 : ℤ) = 0 by omega)]
   · intro k hk; rw [hH (k + 1)]; dsimp only; rw [dite_eq_right (show ¬ k + 1 = 0 by omega), dite_eq_left (show 1 ≤ k + 1 by omega)]; simp only [add_sub_cancel_right]

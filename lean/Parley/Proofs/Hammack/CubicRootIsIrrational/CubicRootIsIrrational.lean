@@ -50,7 +50,7 @@ theorem cubic_root_is_irrational (x : ℝ) (hH2 : x ^ 3 + x + 3 = 0) :
     obtain ⟨p, q, ⟨⟨s1a, s1b⟩, s1c⟩⟩ := (Parley.Proofs.Wiedijk.Sqrt2Irrational.LowestTerms.lowest_terms (x := (Classical.choose hS)))
     replace s1b : x = (p : ℝ) / (q : ℝ) := by rw [← Classical.choose_spec hS]; exact_mod_cast s1b
     -- 2. substitute x = p/q (line 1) into H2
-    have s2 : ((p : ℚ) / (q : ℚ)) ^ 3 + (p : ℚ) / (q : ℚ) + 3 = 0 := by (have h := Eq.subst (motive := (fun t : ℝ => t ^ 3 + t + 3 = 0)) s1b hH2; push_cast at h ⊢; exact_mod_cast h)
+    have s2 : ((p : ℚ) / (q : ℚ)) ^ 3 + (p : ℚ) / (q : ℚ) + 3 = 0 := by (have hyp := Eq.subst (motive := (fun t : ℝ => t ^ 3 + t + 3 = 0)) s1b hH2; push_cast at hyp ⊢; exact_mod_cast hyp)
     -- 3. algebra, from 2
     have r32_1 : q ≠ 0 := ne_of_gt (by linarith only [s1a])
     have s3 : p ^ 3 + p * q ^ 2 + 3 * q ^ 3 = 0 := by qify at *; have hz1 : (q : ℚ) ≠ 0 := (by exact_mod_cast r32_1); linear_combination (norm := (field)) ((q : ℚ) ^ 3) * s2

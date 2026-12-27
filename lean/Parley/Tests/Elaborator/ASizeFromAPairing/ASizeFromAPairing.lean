@@ -37,13 +37,13 @@ namespace Parley.Tests.Elaborator.ASizeFromAPairing.ASizeFromAPairing
 theorem a_size_from_a_pairing {α β : Type*} [Nonempty α] [Nonempty β] (X : Set α) (Y : Set β) (m : ℤ) (hH3 : 0 ≤ m) (hH4 : (X.ncard : ℤ) = m + 1) (hH5 : ∃ g : α → β, Set.BijOn g X Y) :
     Y.encard = (((m + 1).toNat : ℕ) : ℕ∞) := by
   -- 1. mun:card-finite m := m + 1, from H4
-  have s1 : X.Finite := by exact (Parley.Items.Stdlib.Counting.mun_card_finite (X := X) (m := m + 1) (add_nonneg (hH3) (by norm_num)) (by (have h := congrArg Int.toNat (hH4); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq ((Set.finite_of_ncard_ne_zero (fun h0 => by have h := hH4; rw [h0] at h; exact ne_of_lt ((by linarith only [hH3] : 0 < m + 1)) (by exact_mod_cast h)) : (X : Set α).Finite)), h])))
+  have s1 : X.Finite := by exact (Parley.Items.Stdlib.Counting.mun_card_finite (X := X) (m := m + 1) (add_nonneg (hH3) (by norm_num)) (by (have hyp := congrArg Int.toNat (hH4); rw [Int.toNat_natCast] at hyp; rw [← Set.Finite.cast_ncard_eq ((Set.finite_of_ncard_ne_zero (fun h0 => by have hyp := hH4; rw [h0] at hyp; exact ne_of_lt ((by linarith only [hH3] : 0 < m + 1)) (by exact_mod_cast hyp)) : (X : Set α).Finite)), hyp])))
   -- 2. mun:card-equal, from H5, 1
   have s2 : ((X.ncard : ℕ) : ℕ∞) = Y.encard := by exact (Parley.Items.Stdlib.Counting.mun_card_equal (X := X) (Y := Y) s1 hH5)
   -- 3. calculation
   have s3 : (Y.ncard : ℤ) = m + 1 := by
-    calc (Y.ncard : ℤ) = (X.ncard : ℤ) := by (have h := s2.symm; simp only [← Set.Finite.cast_ncard_eq ((Set.finite_of_encard_eq_coe s2.symm : (Y : Set β).Finite))] at h ⊢; exact_mod_cast h)
+    calc (Y.ncard : ℤ) = (X.ncard : ℤ) := by (have hyp := s2.symm; simp only [← Set.Finite.cast_ncard_eq ((Set.finite_of_encard_eq_coe s2.symm : (Y : Set β).Finite))] at hyp ⊢; exact_mod_cast hyp)
       _ = m + 1 := hH4
-  show Y.encard = (((m + 1).toNat : ℕ) : ℕ∞); exact by (have h := congrArg Int.toNat (s3); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq ((Set.finite_of_encard_eq_coe s2.symm : (Y : Set β).Finite)), h])
+  show Y.encard = (((m + 1).toNat : ℕ) : ℕ∞); exact by (have hyp := congrArg Int.toNat (s3); rw [Int.toNat_natCast] at hyp; rw [← Set.Finite.cast_ncard_eq ((Set.finite_of_encard_eq_coe s2.symm : (Y : Set β).Finite)), hyp])
 
 end Parley.Tests.Elaborator.ASizeFromAPairing.ASizeFromAPairing

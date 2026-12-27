@@ -35,7 +35,7 @@ lemma shifted_square_positive (x : ℝ) (hH1 : x ∈ (Set.univ : Set ℝ) \ ({(1
     have hI : x ≠ 1 := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.univ : Set ℝ)) (a := (1 : ℝ)) (u := x))).mp hH1).2)
     exact hI
   -- 2. mun:square-positive x := x − 1
-  have r22_1 : x - 1 ≠ 0 := fun h => s1 (by linarith only [h])
+  have r22_1 : x - 1 ≠ 0 := fun hyp => s1 (by linarith only [hyp])
   have s2 : (x - 1) ^ 2 > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_positive (x := x - 1) r22_1)
   -- 3. calculation
   calc x ^ 2 - 2 * x + 1 = (x - 1) ^ 2 := by ring1

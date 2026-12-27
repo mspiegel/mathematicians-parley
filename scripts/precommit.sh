@@ -44,9 +44,10 @@
 # built and kernel-checked as it is built (and committed, below), the
 # checker over the corpus, and the remaining tests, the planted checks among
 # them. What it does not hold is the gate's fresh rebuild compared with the
-# tree, its label, testing and requires-line stages, the respellings of
-# every proof, and the planted defects of the elaborator and the gate. The
-# full level runs all of them, so a branch is run at it before it is merged.
+# tree, its other stages, set.mm's labels and the verifiers among them, the
+# respellings of every proof, and the planted defects of the elaborator and
+# the gate. The full level runs all of them, so a branch is run at it before
+# it is merged.
 #
 # The tests elaborate proofs and load set.mm, and run several times faster
 # built with optimisations. nextest runs the tests of every binary in one

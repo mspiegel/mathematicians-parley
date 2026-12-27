@@ -1,5 +1,5 @@
 //! Which of a theorem's sets hold things of one type, as the checker records
-//! it (`docs/CHECKER.md`, `thing_types`) and the Lean writer gives each its
+//! it (`CheckedTheorem::thing_types`) and the Lean writer gives each its
 //! type variable: a product's two sides, and a pair's, are of two types
 //! where nothing the page says joins them, as a map's sides are.
 

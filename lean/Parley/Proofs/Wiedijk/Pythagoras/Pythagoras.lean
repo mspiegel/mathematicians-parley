@@ -53,24 +53,24 @@ theorem pythagoras (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : LeanBridges.Geometry.Tri
   -- 2. calculation
   have s2 : EuclideanGeometry.angle D A C = EuclideanGeometry.angle C A B := by
     calc EuclideanGeometry.angle D A C = EuclideanGeometry.angle B A C := by exact (Parley.Items.Stdlib.Geometry.mun_angle_along_segment (P := A) (Q := B) (R := C) (S := D) s1b (Ne.symm s1c.2.2.1) (Ne.symm s1c.2.1) (Ne.symm s1d.2.2.1))
-      _ = EuclideanGeometry.angle C A B := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := B) (Q := A) (R := C) (by (have h := hH4; rw [LeanBridges.Geometry.triangle_swap_12 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B A C))
+      _ = EuclideanGeometry.angle C A B := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := B) (Q := A) (R := C) (by (have hyp := hH4; rw [LeanBridges.Geometry.triangle_swap_12 A B C] at hyp; exact hyp) : LeanBridges.Geometry.Triangle B A C))
   -- 3. calculation
   have s3 : EuclideanGeometry.angle A D C = EuclideanGeometry.angle A C B := by
     calc EuclideanGeometry.angle A D C = (90 : ℝ) * Real.pi / 180 := s1e
       _ = EuclideanGeometry.angle A C B := hH5.symm
   -- 4. thm:similar-triangles P := A, Q := D, R := C, P′ := A, Q′ := C, R′ := B, from H4, 1, 2, 3
-  have s4 : dist A D * dist A B = dist A C * dist A C := by exact (Parley.Proofs.Wiedijk.Pythagoras.SimilarTriangles.similar_triangles (P := A) (Q := D) (R := C) (P' := A) (Q' := C) (R' := B) s1c (by (have h := hH4; rw [LeanBridges.Geometry.triangle_swap_23 A B C] at h; exact h) : LeanBridges.Geometry.Triangle A C B) s2 s3)
+  have s4 : dist A D * dist A B = dist A C * dist A C := by exact (Parley.Proofs.Wiedijk.Pythagoras.SimilarTriangles.similar_triangles (P := A) (Q := D) (R := C) (P' := A) (Q' := C) (R' := B) s1c (by (have hyp := hH4; rw [LeanBridges.Geometry.triangle_swap_23 A B C] at hyp; exact hyp) : LeanBridges.Geometry.Triangle A C B) s2 s3)
   -- 5. calculation
   have s5 : EuclideanGeometry.angle D B C = EuclideanGeometry.angle C B A := by
-    calc EuclideanGeometry.angle D B C = EuclideanGeometry.angle A B C := by exact (Parley.Items.Stdlib.Geometry.mun_angle_along_segment (P := B) (Q := A) (R := C) (S := D) (by (have h := s1b; rw [sbtw_comm (x := A) (y := D) (z := B)] at h; exact h) : Sbtw ℝ B D A) (Ne.symm s1d.2.2.1) (Ne.symm s1c.2.1) (Ne.symm s1c.2.2.1))
+    calc EuclideanGeometry.angle D B C = EuclideanGeometry.angle A B C := by exact (Parley.Items.Stdlib.Geometry.mun_angle_along_segment (P := B) (Q := A) (R := C) (S := D) (by (have hyp := s1b; rw [sbtw_comm (x := A) (y := D) (z := B)] at hyp; exact hyp) : Sbtw ℝ B D A) (Ne.symm s1d.2.2.1) (Ne.symm s1c.2.1) (Ne.symm s1c.2.2.1))
       _ = EuclideanGeometry.angle C B A := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := A) (Q := B) (R := C) hH4)
   -- 6. calculation
   have s6 : EuclideanGeometry.angle B D C = EuclideanGeometry.angle B C A := by
     calc EuclideanGeometry.angle B D C = (90 : ℝ) * Real.pi / 180 := s1f
       _ = EuclideanGeometry.angle A C B := hH5.symm
-      _ = EuclideanGeometry.angle B C A := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := B) (Q := C) (R := A) (by (have h := hH4; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B C A)).symm
+      _ = EuclideanGeometry.angle B C A := by exact (Parley.Items.Stdlib.Geometry.mun_angle_symmetric (P := B) (Q := C) (R := A) (by (have hyp := hH4; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at hyp; exact hyp) : LeanBridges.Geometry.Triangle B C A)).symm
   -- 7. thm:similar-triangles P := B, Q := D, R := C, P′ := B, Q′ := C, R′ := A, from H4, 1, 5, 6
-  have s7 : dist B D * dist B A = dist B C * dist B C := by exact (Parley.Proofs.Wiedijk.Pythagoras.SimilarTriangles.similar_triangles (P := B) (Q := D) (R := C) (P' := B) (Q' := C) (R' := A) s1d (by (have h := hH4; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B C A) s5 s6)
+  have s7 : dist B D * dist B A = dist B C * dist B C := by exact (Parley.Proofs.Wiedijk.Pythagoras.SimilarTriangles.similar_triangles (P := B) (Q := D) (R := C) (P' := B) (Q' := C) (R' := A) s1d (by (have hyp := hH4; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at hyp; exact hyp) : LeanBridges.Geometry.Triangle B C A) s5 s6)
   -- 8. mun:segment-addition P := A, Q := B, S := D, from 1
   have s8 : dist A D + dist D B = dist A B := by exact (Parley.Items.Stdlib.Geometry.mun_segment_addition (P := A) (Q := B) (S := D) s1b)
   -- 9. algebra, from 4, 7, 8

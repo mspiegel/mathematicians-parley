@@ -1,6 +1,6 @@
 # Pilot: Königsberg bridges
 
-Theorem 29 of `SELECTION.md`, set.mm's `konigsberg`, Wiedijk #54:
+set.mm's `konigsberg`, Wiedijk #54:
 
   the multigraph of Königsberg's four land masses and seven bridges has no
   walk that crosses every bridge exactly once.
@@ -113,6 +113,6 @@ has at most two. ∎
    than the order they rest on one another (`rested_first`); ∅ read as a
    number by `inspection`; and others in reading citations, hypotheses and
    facts. This is why a pilot bringing what no proof writes now has it
-   tested first (`SELECTION.md`).
+   tested first (`CLAUDE.md`).
 5. **One fault only Metamath saw:** citing odd-vertices left a set-builder's
    letter unfilled, which the elaborator accepted and the verifier refused.

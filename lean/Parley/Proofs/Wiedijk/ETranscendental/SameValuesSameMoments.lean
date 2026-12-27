@@ -48,7 +48,7 @@ lemma same_values_same_moments (g : ℝ → ℝ) (hH2 : (∃ m : ℤ, (m : ℝ) 
   -- 3. instantiate x := 0 in H4
   have s3 : h 0 = g 0 := by exact (hH4 (0 : ℝ))
   -- 4. membership, from 1, 3
-  have s4 : ∃ m : ℤ, (m : ℝ) = h 0 := s1.1.imp (fun _ h => h.trans (s3).symm)
+  have s4 : ∃ m : ℤ, (m : ℝ) = h 0 := s1.1.imp (fun _ hyp => hyp.trans (s3).symm)
   -- 5. proof
   have s5 : ∀ q : ℤ, 0 ≤ q → (∀ p : ℝ → ℝ, Set.MapsTo p (Set.univ : Set ℝ) (Set.univ : Set ℝ) → (∀ x : ℝ, p x = x ^ q.toNat * h x) → (∃ N : ℤ, True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (LeanBridges.Counting.factorial q : ℝ) * h 0 + (LeanBridges.Counting.factorial (q + 1) : ℝ) * (N : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(p x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))))) := by
     intro q hK1
@@ -63,7 +63,7 @@ lemma same_values_same_moments (g : ℝ → ℝ) (hH2 : (∃ m : ℤ, (m : ℝ) 
     -- 5.2. instantiate p := p in line 2, from K2, 5.1
     have s5_2 : ∃ N : ℤ, True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (LeanBridges.Counting.factorial q : ℝ) * g 0 + (LeanBridges.Counting.factorial (q + 1) : ℝ) * (N : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(p x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))) := by exact ((s2 q hK1) p (Set.mapsTo_univ _ _) s5_1)
     -- 5.3. substitute h(0) = g(0) (line 3) into line 5.2
-    (have h := Eq.subst (motive := (fun t : ℝ => ∃ N : ℤ, True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (LeanBridges.Counting.factorial q : ℝ) * t + (LeanBridges.Counting.factorial (q + 1) : ℝ) * (N : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(p x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ a : ℤ, 0 < a ∧ (∀ n : ℤ, 0 < n → n ≥ a → abs (u (n : ℝ) - 0) < ε))))))) s3.symm s5_2; push_cast at h ⊢; exact_mod_cast h)
+    (have hyp := Eq.subst (motive := (fun t : ℝ => ∃ N : ℤ, True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (LeanBridges.Counting.factorial q : ℝ) * t + (LeanBridges.Counting.factorial (q + 1) : ℝ) * (N : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(p x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ a : ℤ, 0 < a ∧ (∀ n : ℤ, 0 < n → n ≥ a → abs (u (n : ℝ) - 0) < ε))))))) s3.symm s5_2; push_cast at hyp ⊢; exact_mod_cast hyp)
   -- 6. D2 g := h, from 4, 5
   exact ⟨s4, s5⟩
 

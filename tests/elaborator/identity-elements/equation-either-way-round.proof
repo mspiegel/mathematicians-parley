@@ -1,0 +1,39 @@
+import definition         stdlib/divisibility/congruent-mod
+import definition         stdlib/divisibility/divides
+
+lemma congruent-by-multiple
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let n ∈ ℕ                                                           (H3)
+  let t ∈ ℤ                                                           (H4)
+  assume a − b = n·t                                                  (H5)
+  then a ≡ b (mod n)
+
+1.  There is k ∈ ℤ with a − b = n·k.
+    exhibit, from H5
+
+2.  n divides a − b
+    def:divides, from 1
+
+3.  a ≡ b (mod n)
+    def:congruent-mod, from 2
+
+theorem straight
+  let m ∈ ℕ                                                           (H1)
+  let n ∈ ℕ                                                           (H2)
+  assume n + 1 = 2²·m                                                 (H3)
+  then 2²·m ≡ 1 (mod n)
+
+1.  2²·m ≡ 1 (mod n)
+    lem:congruent-by-multiple a := 2²·m, b := 1, t := 1
+    requires 2²·m − 1 = n·1: algebra, from H3
+
+theorem turned
+  let m ∈ ℕ                                                           (H1)
+  let n ∈ ℕ                                                           (H2)
+  assume n + 1 = 2²·m                                                 (H3)
+  then 2²·m ≡ 1 (mod n)
+
+1.  2²·m ≡ 1 (mod n)
+    lem:congruent-by-multiple a := 2²·m, b := 1, t := 1
+    requires n·1 = 2²·m − 1: algebra, from H3

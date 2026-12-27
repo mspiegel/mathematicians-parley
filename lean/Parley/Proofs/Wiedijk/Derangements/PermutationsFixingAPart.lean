@@ -41,10 +41,10 @@ namespace Parley.Proofs.Wiedijk.Derangements.PermutationsFixingAPart
 lemma permutations_fixing_a_part {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.Finite) (S : Set α) (hH3 : S ⊆ A) :
     ({σ ∈ LeanBridges.Functions.functions_from A A | (Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S, σ x = x)}.ncard : ℤ) = (LeanBridges.Counting.factorial ((A \ S).ncard : ℤ) : ℤ) := by
   set J : Set (α → α) := {σ ∈ LeanBridges.Functions.functions_from A A | Set.MapsTo σ A A ∧ Set.InjOn σ A} with hD1
-  have hD1_finite : J.Finite := by rw [hD1]; exact (LeanBridges.Functions.functions_from_finite (hH2) (hH2)).subset (fun _ h => h.1)
+  have hD1_finite : J.Finite := by rw [hD1]; exact (LeanBridges.Functions.functions_from_finite (hH2) (hH2)).subset (fun _ hyp => hyp.1)
   set i : α → α := fun x : α => x with hD2
   set P : Set (α → α) := {σ ∈ LeanBridges.Functions.functions_from A A | (Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S, σ x = x)} with hD3
-  have hD3_finite : P.Finite := by rw [hD3]; exact (LeanBridges.Functions.functions_from_finite (hH2) (hH2)).subset (fun _ h => h.1)
+  have hD3_finite : P.Finite := by rw [hD3]; exact (LeanBridges.Functions.functions_from_finite (hH2) (hH2)).subset (fun _ hyp => hyp.1)
   -- 1. def:set-builder, from D1
   have s1 : ∀ σ ∈ J, σ ∈ LeanBridges.Functions.functions_from A A ∧ Set.MapsTo σ A A ∧ Set.InjOn σ A := by intro σ h_σ; (exact ((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun σ : α → α => Set.MapsTo σ A A ∧ Set.InjOn σ A)) (X := LeanBridges.Functions.functions_from A A) (u := σ))).mp h_σ)
   -- 2. proof
@@ -61,7 +61,7 @@ lemma permutations_fixing_a_part {α : Type*} [Nonempty α] (A : Set α) (hH2 : 
     intro w hK2
     intro hA1
     set G : Set (α → α) := {σ ∈ J | ∀ x ∈ A, σ x = w x} with hD4
-    have hD4_finite : G.Finite := by rw [hD4]; exact (hD1_finite).subset (fun _ h => h.1)
+    have hD4_finite : G.Finite := by rw [hD4]; exact (hD1_finite).subset (fun _ hyp => hyp.1)
     -- 4.1. lem:function-among-the-functions
     have s4_1 : Set.MapsTo w A A := by exact (Parley.Proofs.Wiedijk.Derangements.FunctionAmongTheFunctions.function_among_the_functions (A := A) (w := w) hK2)
     -- 4.2. def:set-builder u := w, from A1, D1, 4.1

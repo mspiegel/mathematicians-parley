@@ -63,9 +63,9 @@ theorem power_of_a_point (A : ℂ) (B : ℂ) (P : ℂ) (O : ℂ) (hH5 : Sbtw ℝ
     -- 2.1. mun:distance-zero Q := O, from C1
     have s2_1 : dist P O = 0 := ((Parley.Items.Stdlib.Geometry.mun_distance_zero (P := P) (Q := O))).mpr hC1.symm
     -- 2.2. substitute P = O (C1)
-    have s2_2 : dist P A * dist P B = dist O A * dist O B := by (have h := congrArg (fun t : ℂ => (dist t A : ℂ) * (dist t B : ℂ)) hC1.symm; push_cast at h ⊢; exact_mod_cast h)
+    have s2_2 : dist P A * dist P B = dist O A * dist O B := by (have hyp := congrArg (fun t : ℂ => (dist t A : ℂ) * (dist t B : ℂ)) hC1.symm; push_cast at hyp ⊢; exact_mod_cast hyp)
     -- 2.3. substitute |BO| = |AO| (H6) into line 2.2
-    have s2_3 : dist P A * dist P B = dist A O * dist A O := by (have h := (by (have h := Eq.subst (motive := (fun t : ℝ => dist P A * dist P B = dist O A * t)) hH6.symm (by (have h := s2_2; rw [dist_comm O B] at h; exact h) : dist P A * dist P B = dist O A * dist B O); rw [dist_comm O A] at h; exact h) : dist P A * dist P B = dist A O * dist A O); push_cast at h ⊢; exact_mod_cast h)
+    have s2_3 : dist P A * dist P B = dist A O * dist A O := by (have hyp := (by (have hyp := Eq.subst (motive := (fun t : ℝ => dist P A * dist P B = dist O A * t)) hH6.symm (by (have hyp := s2_2; rw [dist_comm O B] at hyp; exact hyp) : dist P A * dist P B = dist O A * dist B O); rw [dist_comm O A] at hyp; exact hyp) : dist P A * dist P B = dist A O * dist A O); push_cast at hyp ⊢; exact_mod_cast hyp)
     -- 2.4. algebra, from 2.1, 2.3
     linear_combination (dist P O) * s2_1 + s2_3
   · skip
@@ -91,7 +91,7 @@ theorem power_of_a_point (A : ℂ) (B : ℂ) (P : ℂ) (O : ℂ) (hH5 : Sbtw ℝ
       calc Real.cos (EuclideanGeometry.angle O P B) = Real.cos ((180 : ℝ) * Real.pi / 180 - EuclideanGeometry.angle A P O) := congrArg (fun t : ℝ => Real.cos t) s2_11
         _ = -Real.cos (EuclideanGeometry.angle A P O) := by exact (Parley.Items.Stdlib.Trigonometry.mun_cos_supplement (x := EuclideanGeometry.angle A P O))
     -- 2.13. substitute |BO| = |AO| (H6) into line 2.9
-    have s2_13 : dist A O ^ 2 = dist P O ^ 2 + dist P B ^ 2 - 2 * (dist P O * dist P B * Real.cos (EuclideanGeometry.angle O P B)) := by (have h := (by (have h := Eq.subst (motive := (fun t : ℝ => t ^ 2 = dist O P ^ 2 + dist P B ^ 2 - 2 * (dist O P * dist P B * Real.cos (EuclideanGeometry.angle O P B)))) hH6.symm s2_9; rw [dist_comm O P] at h; exact h) : dist A O ^ 2 = dist P O ^ 2 + dist P B ^ 2 - 2 * (dist P O * dist P B * Real.cos (EuclideanGeometry.angle O P B))); push_cast at h ⊢; exact_mod_cast h)
+    have s2_13 : dist A O ^ 2 = dist P O ^ 2 + dist P B ^ 2 - 2 * (dist P O * dist P B * Real.cos (EuclideanGeometry.angle O P B)) := by (have hyp := (by (have hyp := Eq.subst (motive := (fun t : ℝ => t ^ 2 = dist O P ^ 2 + dist P B ^ 2 - 2 * (dist O P * dist P B * Real.cos (EuclideanGeometry.angle O P B)))) hH6.symm s2_9; rw [dist_comm O P] at hyp; exact hyp) : dist A O ^ 2 = dist P O ^ 2 + dist P B ^ 2 - 2 * (dist P O * dist P B * Real.cos (EuclideanGeometry.angle O P B))); push_cast at hyp ⊢; exact_mod_cast hyp)
     -- 2.14. substitute cos(∠OPB) = −cos(∠APO) (line 2.12) into line 2.13
     have s2_14 : dist A O ^ 2 = dist P O ^ 2 + dist P B ^ 2 - 2 * (dist P O * dist P B * -Real.cos (EuclideanGeometry.angle A P O)) := Eq.subst (motive := (fun t : ℝ => dist A O ^ 2 = dist P O ^ 2 + dist P B ^ 2 - 2 * (dist P O * dist P B * t))) s2_12 s2_13
     -- 2.15. axi:distance-positive Q := A, from 2.5
@@ -105,7 +105,7 @@ theorem power_of_a_point (A : ℂ) (B : ℂ) (P : ℂ) (O : ℂ) (hH5 : Sbtw ℝ
       calc (dist P A ^ 2 + dist P O ^ 2 - dist A O ^ 2) / dist P A = 2 * (dist P O * Real.cos (EuclideanGeometry.angle A P O)) := by
             rw [dist_comm O A, dist_comm P O] at s2_8
             rw [dist_comm P A, dist_comm P O]
-            exact (by have hz1 : dist A P ≠ 0 := (by (have h := r92_1; rw [dist_comm P A] at h; exact h) : dist A P ≠ 0); linear_combination (norm := (field)) ((-1) / ((dist A P))) * s2_8)
+            exact (by have hz1 : dist A P ≠ 0 := (by (have hyp := r92_1; rw [dist_comm P A] at hyp; exact hyp) : dist A P ≠ 0); linear_combination (norm := (field)) ((-1) / ((dist A P))) * s2_8)
         _ = (dist A O ^ 2 - dist P O ^ 2 - dist P B ^ 2) / dist P B := by have hz1 : dist P B ≠ 0 := r92_2; linear_combination (norm := (field)) ((-1) / ((dist P B))) * s2_14
     -- 2.18. algebra, from 2.17
     have r99_1 : dist P A ≠ 0 := ne_of_gt (by linarith only [s2_15])

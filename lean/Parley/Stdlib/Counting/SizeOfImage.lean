@@ -63,7 +63,7 @@ theorem size_of_image {α β : Type*} [Nonempty α] [Nonempty β] (X : Set α) (
       -- 1.5. mun:card-empty
       have s1_5 : ((∅ : Set α).ncard : ℤ) = 0 := by exact (Parley.Items.Stdlib.Counting.mun_card_empty (α := α))
       -- 1.6. mun:card-finite m := 0, from 1.5
-      have s1_6 : (∅ : Set α).Finite := by exact (Parley.Items.Stdlib.Counting.mun_card_finite (X := ∅) (m := (0 : ℤ)) (by norm_num) (by (have h := s1_5; rw [← Set.Finite.cast_ncard_eq ((hH4).subset s1_1)]; exact_mod_cast h)))
+      have s1_6 : (∅ : Set α).Finite := by exact (Parley.Items.Stdlib.Counting.mun_card_finite (X := ∅) (m := (0 : ℤ)) (by norm_num) (by (have hyp := s1_5; rw [← Set.Finite.cast_ncard_eq ((hH4).subset s1_1)]; exact_mod_cast hyp)))
       -- 1.7. substitute f[∅] = ∅ (line 1.4) into line 1.6
       have s1_7 : (f '' (X ∩ ∅)).Finite := Eq.subst (motive := (fun t : Set β => t.Finite)) s1_4.symm Set.finite_empty
       -- 1.8. substitute f[∅] = ∅ (line 1.4)
@@ -110,7 +110,7 @@ theorem size_of_image {α β : Type*} [Nonempty α] [Nonempty β] (X : Set α) (
       -- 1.16. mun:card-singleton
       have s1_16 : (({f a} : Set β).ncard : ℤ) = 1 := by exact (Parley.Items.Stdlib.Counting.mun_card_singleton (x := f a))
       -- 1.17. mun:card-finite, from 1.16
-      have s1_17 : ({f a} : Set β).Finite := by exact (Parley.Items.Stdlib.Counting.mun_card_finite (X := ({f a} : Set β)) (m := (({f a} : Set β).ncard : ℤ)) (Nat.cast_nonneg _) (by rw [Int.toNat_natCast, Set.Finite.cast_ncard_eq ((Set.finite_of_ncard_ne_zero (fun h0 => by have h := s1_16; rw [h0] at h; exact ne_of_lt ((by norm_num : 0 < 1)) (by exact_mod_cast h)) : (({f a} : Set β) : Set β).Finite))]))
+      have s1_17 : ({f a} : Set β).Finite := by exact (Parley.Items.Stdlib.Counting.mun_card_finite (X := ({f a} : Set β)) (m := (({f a} : Set β).ncard : ℤ)) (Nat.cast_nonneg _) (by rw [Int.toNat_natCast, Set.Finite.cast_ncard_eq ((Set.finite_of_ncard_ne_zero (fun h0 => by have hyp := s1_16; rw [h0] at hyp; exact ne_of_lt ((by norm_num : 0 < 1)) (by exact_mod_cast hyp)) : (({f a} : Set β) : Set β).Finite))]))
       -- 1.18. restate IH
       have s1_18a : (f '' (X ∩ Y)).Finite := by exact hIH.1
       have s1_18b : ((f '' (X ∩ Y)).ncard : ℤ) ≤ (Y.ncard : ℤ) := by exact hIH.2
@@ -138,7 +138,7 @@ theorem size_of_image {α β : Type*} [Nonempty α] [Nonempty β] (X : Set α) (
           have r206_1 : 0 ≤ ((f '' (X ∩ Y)).ncard : ℤ) := by exact s1_22
           have s1_24_4 : ((f '' (X ∩ Y)).ncard : ℤ) ≤ ((f '' (X ∩ Y)).ncard : ℤ) + 1 := by linarith
           -- 1.24.5. calculation
-          calc ((f '' (X ∩ Y) ∪ ({f a} : Set β)).ncard : ℤ) ≤ ((f '' (X ∩ Y)).ncard : ℤ) := by (have h := (Parley.Items.Stdlib.Counting.mun_card_subset (A := f '' (X ∩ Y) ∪ ({f a} : Set β)) (B := f '' (X ∩ Y)) s1_24_3); simp only [← Set.Finite.cast_ncard_eq ((s1_19 : (f '' (X ∩ Y) ∪ ({f a} : Set β) : Set β).Finite)), ← Set.Finite.cast_ncard_eq ((s1_18a : (f '' (X ∩ Y) : Set β).Finite))] at h ⊢; exact_mod_cast h)
+          calc ((f '' (X ∩ Y) ∪ ({f a} : Set β)).ncard : ℤ) ≤ ((f '' (X ∩ Y)).ncard : ℤ) := by (have hyp := (Parley.Items.Stdlib.Counting.mun_card_subset (A := f '' (X ∩ Y) ∪ ({f a} : Set β)) (B := f '' (X ∩ Y)) s1_24_3); simp only [← Set.Finite.cast_ncard_eq ((s1_19 : (f '' (X ∩ Y) ∪ ({f a} : Set β) : Set β).Finite)), ← Set.Finite.cast_ncard_eq ((s1_18a : (f '' (X ∩ Y) : Set β).Finite))] at hyp ⊢; exact_mod_cast hyp)
             _ ≤ ((f '' (X ∩ Y)).ncard : ℤ) + 1 := s1_24_4
         · skip
           -- 1.24.6. mun:card-add-one, from C4, 1.18
@@ -152,7 +152,7 @@ theorem size_of_image {α β : Type*} [Nonempty α] [Nonempty β] (X : Set α) (
       have s1_25 : ((f '' (X ∩ Y)).ncard : ℤ) + 1 ≤ (Y.ncard : ℤ) + 1 := by linarith only [s1_18b]
       -- 1.26. calculation
       have s1_26 : ((f '' (X ∩ (Y ∪ ({a} : Set α)))).ncard : ℤ) ≤ ((Y ∪ ({a} : Set α)).ncard : ℤ) := by
-        calc ((f '' (X ∩ (Y ∪ ({a} : Set α)))).ncard : ℤ) ≤ ((f '' (X ∩ Y) ∪ ({f a} : Set β)).ncard : ℤ) := by (have h := (Parley.Items.Stdlib.Counting.mun_card_subset (A := f '' (X ∩ (Y ∪ ({a} : Set α)))) (B := f '' (X ∩ Y) ∪ ({f a} : Set β)) s1_15); simp only [← Set.Finite.cast_ncard_eq ((s1_20 : (f '' (X ∩ (Y ∪ ({a} : Set α))) : Set β).Finite)), ← Set.Finite.cast_ncard_eq ((s1_19 : (f '' (X ∩ Y) ∪ ({f a} : Set β) : Set β).Finite))] at h ⊢; exact_mod_cast h)
+        calc ((f '' (X ∩ (Y ∪ ({a} : Set α)))).ncard : ℤ) ≤ ((f '' (X ∩ Y) ∪ ({f a} : Set β)).ncard : ℤ) := by (have hyp := (Parley.Items.Stdlib.Counting.mun_card_subset (A := f '' (X ∩ (Y ∪ ({a} : Set α)))) (B := f '' (X ∩ Y) ∪ ({f a} : Set β)) s1_15); simp only [← Set.Finite.cast_ncard_eq ((s1_20 : (f '' (X ∩ (Y ∪ ({a} : Set α))) : Set β).Finite)), ← Set.Finite.cast_ncard_eq ((s1_19 : (f '' (X ∩ Y) ∪ ({f a} : Set β) : Set β).Finite))] at hyp ⊢; exact_mod_cast hyp)
           _ ≤ ((f '' (X ∩ Y)).ncard : ℤ) + 1 := s1_24
           _ ≤ (Y.ncard : ℤ) + 1 := s1_25
           _ = ((Y ∪ ({a} : Set α)).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_add_one (X := Y) (a := a) s1_21 s1_11b).symm

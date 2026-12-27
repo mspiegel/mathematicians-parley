@@ -25,6 +25,6 @@ namespace Parley.Tests.Elaborator.InspectionCasesOfARange.OneOfASingletonOfALett
 theorem one_of_a_singleton_of_a_letter (a : ℝ) (x : ℝ) (hH2 : x ∈ ({a} : Set ℝ)) :
     x = a := by
   -- 1. inspection, from H2
-  (have h := hH2; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h; tauto)
+  (have hyp := hH2; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hyp; tauto)
 
 end Parley.Tests.Elaborator.InspectionCasesOfARange.OneOfASingletonOfALetter

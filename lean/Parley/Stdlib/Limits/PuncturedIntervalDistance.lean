@@ -42,7 +42,7 @@ theorem punctured_interval_distance (a : ℝ) (δ : ℝ) (x : ℝ) (hH3 : x ∈ 
   -- 3. mun:abs-difference-lt c := a, from 2
   have s3 : abs (x - a) < δ := ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x) (c := a) (δ := δ))).mpr ⟨s2.1, s2.2⟩
   -- 4. algebra, from 1
-  have s4 : x - a ≠ 0 := by intro h; exact s1b (by linear_combination h)
+  have s4 : x - a ≠ 0 := by intro hyp; exact s1b (by linear_combination hyp)
   -- 5. mun:abs-positive x := x − a, from 4
   have s5 : 0 < abs (x - a) := by
     have hI : abs (x - a) > 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (x : ℂ) - (a : ℂ)))).mp (by exact_mod_cast s4))

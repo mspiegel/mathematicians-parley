@@ -32,6 +32,6 @@ theorem a_proof_define_condition_held_turned (x : ℝ) (hH2 : 0 = x) :
   -- 2. algebra, from 1
   have s2 : f x + 1 = 2 := by linear_combination s1
   -- 3. substitute f(x) = 1 (line 1) into line 2
-  (have h := Eq.subst (motive := (fun t : ℝ => t + 1 = 2)) s1 s2; revert h; norm_num)
+  (have hyp := Eq.subst (motive := (fun t : ℝ => t + 1 = 2)) s1 s2; revert hyp; norm_num)
 
 end Parley.Tests.Elaborator.CaseConditionsAsTheirLinesSayThem.AProofDefineConditionHeldTurned

@@ -1,6 +1,6 @@
 # Pilot: the intersecting chords theorem
 
-Theorem 45 of `SELECTION.md`, set.mm's `chordthm`, Metamath 100 #55:
+set.mm's `chordthm`, Metamath 100 #55:
 
   if chords AB and CD of a circle meet at P, then |PA|·|PB| = |PC|·|PD|.
 

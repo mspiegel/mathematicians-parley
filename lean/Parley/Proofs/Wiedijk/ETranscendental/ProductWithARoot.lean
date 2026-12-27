@@ -73,7 +73,7 @@ lemma product_with_a_root (p : ℤ) (hH1 : 0 ≤ p) (k : ℤ) (hH2 : 0 < k) :
       intro x
       -- 2.1. mun:product-extended a := 1, n := m
       have r1434_1 : 1 ≤ m + 1 := by linarith only [hK]
-      have hI : (∏ b ∈ Finset.Icc (1 : ℤ) (m + 1), ((x + (k : ℝ) - (b : ℝ)) ^ p.toNat : ℝ)) = (∏ b ∈ Finset.Icc (1 : ℤ) m, ((x + (k : ℝ) - (b : ℝ)) ^ p.toNat : ℝ)) * (x + (k : ℝ) - ((m : ℝ) + 1)) ^ p.toNat := by (have h := ((Parley.Items.Stdlib.Sums.mun_product_extended (t := (fun i : ℤ => (x + (k : ℝ) - (i : ℝ)) ^ p.toNat)) (a := (1 : ℤ)) (n := m) r1434_1)); push_cast at h ⊢; exact h)
+      have hI : (∏ b ∈ Finset.Icc (1 : ℤ) (m + 1), ((x + (k : ℝ) - (b : ℝ)) ^ p.toNat : ℝ)) = (∏ b ∈ Finset.Icc (1 : ℤ) m, ((x + (k : ℝ) - (b : ℝ)) ^ p.toNat : ℝ)) * (x + (k : ℝ) - ((m : ℝ) + 1)) ^ p.toNat := by (have hyp := ((Parley.Items.Stdlib.Sums.mun_product_extended (t := (fun i : ℤ => (x + (k : ℝ) - (i : ℝ)) ^ p.toNat)) (a := (1 : ℤ)) (n := m) r1434_1)); push_cast at hyp ⊢; exact hyp)
       exact hI
     -- 3. mun:le-cases x := k, y := m + 1, from A2
     have s3 : k < m + 1 ∨ k = m + 1 := by exact ((Parley.Items.Stdlib.Numbers.mun_le_cases (x := k) (y := m + 1))).mp hA2
@@ -128,7 +128,7 @@ lemma product_with_a_root (p : ℤ) (hH1 : 0 ≤ p) (k : ℤ) (hH2 : 0 < k) :
         intro x
         -- 4.17.1. algebra, from C2
         have s4_17_1 : x + (k : ℝ) - ((m : ℝ) + 1) = x := by
-          have hC2_w : (k : ℝ) = (m : ℝ) + 1 := by have h := congrArg (fun x : ℤ => (x : ℝ)) hC2; push_cast at h; linear_combination h
+          have hC2_w : (k : ℝ) = (m : ℝ) + 1 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) hC2; push_cast at hyp; linear_combination hyp
           linear_combination hC2_w
         -- 4.17.2. calculation
         calc (∏ i ∈ Finset.Icc (1 : ℤ) (m + 1), ((x + (k : ℝ) - (i : ℝ)) ^ p.toNat : ℝ)) = (∏ i ∈ Finset.Icc (1 : ℤ) m, ((x + (k : ℝ) - (i : ℝ)) ^ p.toNat : ℝ)) * (x + (k : ℝ) - ((m : ℝ) + 1)) ^ p.toNat := by exact (s2 x)

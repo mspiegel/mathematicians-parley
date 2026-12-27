@@ -106,7 +106,7 @@ theorem taylor_step (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ �
     calc f c = P c := hH17.symm
       _ = P c + K / (LeanBridges.Counting.factorial (n + 1 + 1) : ℝ) * 0 := by have hz1 : (LeanBridges.Counting.factorial (n + 1 + 1) : ℝ) ≠ 0 := (by positivity); field
       _ = P c + K / (LeanBridges.Counting.factorial (n + 1 + 1) : ℝ) * 0 ^ (n + 1 + 1).toNat := by
-          have e_w : (0 : ℝ) = 0 ^ (n + 1 + 1).toNat := by have h := congrArg (fun x : ℤ => (x : ℝ)) s11.symm; push_cast at h; linear_combination h
+          have e_w : (0 : ℝ) = 0 ^ (n + 1 + 1).toNat := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s11.symm; push_cast at hyp; linear_combination hyp
           exact congrArg (fun t : ℝ => P c + K / (LeanBridges.Counting.factorial (n + 1 + 1) : ℝ) * t) e_w
       _ = P c + K / (LeanBridges.Counting.factorial (n + 1 + 1) : ℝ) * (c - c) ^ (n + 1 + 1).toNat := congrArg (fun t : ℝ => P c + K / (LeanBridges.Counting.factorial (n + 1 + 1) : ℝ) * t ^ (n + 1 + 1).toNat) s12.symm
       _ = P c + r c := by simp (disch := omega) only [hD1]

@@ -13,23 +13,23 @@ A method's specification has six parts:
    to elaborate rather than being waved through.
 5. **Hypotheses.** What the method requires of the terms, and how those are
    discharged.
-6. **Expansion.** The kernel steps it targets.
+6. **Why it ends.** That the procedure always finishes with an answer, which
+   decision 5 of `GOALS.md` asks of every expansion. It is given where it is
+   not plain from the procedure.
 
-The expansion language of open question 4 in `GOALS.md` is not designed, so
-part 6 names the set.mm lemma families rather than giving the expansion.
-Everything else is fixed here.
+The lemmas and tactics that prove what a method decides are each backend's:
+`src/metamath/` and `src/lean/`, with an overview in `METAMATH.md` and
+`LEAN.md`.
 
-Eight methods are specified below: the five closure methods (`inequalities`,
-`algebra`, `arithmetic`, `real arithmetic`, `membership`), `inspection`,
-`join`, and `contradiction`. So are the reasons a chain line or a
-substitute row gives (below, "A reason on a chain line, and substitute
-rows"). The rest
-are not yet: the citation form, the block methods `proof`, `cases`,
-`both directions` and `induction`, and `substitute`, `instantiate`, `obtain`
-and `exhibit`. None is
-a decision procedure, so each should be shorter than the closure methods
-were. What each does is in `SYNTAX.md`, and what the elaborator builds for it
-in `METAMATH.md`.
+Ten methods are specified below: the five closure methods (`inequalities`,
+`algebra`, `arithmetic`, `real arithmetic`, `membership`), `transitivity`,
+`antisymmetry`, `inspection`, `join`, and `contradiction`. So are the reasons
+a chain line or a substitute row gives (below, "A reason on a chain line, and
+substitute rows"). The rest are not yet: the citation form, the block methods
+`proof`, `cases`, `both directions` and `induction`, and `substitute`,
+`instantiate`, `obtain` and `exhibit`. None is a decision procedure, so each
+should be shorter than the closure methods were. What each does is in
+`SYNTAX.md`, and what the elaborator builds for it in `METAMATH.md`.
 
 Each method's procedure is in `src/methods`, and the checker runs it on
 every step that names the method, without set.mm: a step the procedure
@@ -37,6 +37,13 @@ finds false is refused, and one it settles neither way is too ("step N names
 inequalities, which does not decide what it claims"). No step is taken
 without being examined. The build runs the same procedure before it writes
 the proof.
+
+`tests/oracle.rs` holds the procedures to this document. It draws claims at
+random from the forms given here, works each out by code of its own that
+shares nothing with the method, and asks that every true claim is proved and
+verified, every false one refused as false, and every refusal given in its
+own words. So a change to what a method accepts or refuses is a change here
+and there. It does not run with the other tests; the full precommit runs it.
 
 ## Two rules every expansion obeys
 
@@ -87,10 +94,9 @@ compares them as it compares any two points: not at all.
 
 ## inequalities
 
-`inequalities` decides **linear arithmetic over an ordered field**. It is the
-heaviest of the four closure methods, carrying 25 of the 61 steps that rest on
-one, and it is the only one that needs a decision procedure rather than a
-table of named laws.
+`inequalities` decides **linear arithmetic over an ordered field**. It is
+the closure method whose claims are settled by eliminating atoms rather than
+by a table of named laws.
 
 ### Atoms
 
@@ -248,13 +254,13 @@ each once (What a step does). Concretely this is Fourier–Motzkin elimination
 over the atoms, with two additions:
 
 - **A negation is a fact, not a special case.** `not (a ≤ b)` is `b < a` and
-  `not (a = b)` is `a < b or b < a`. Eight of the 25 steps do nothing but move
+  `not (a = b)` is `a < b or b < a`. Some steps do nothing but move
   between a relation and the negation of its complement, a cost the
   literal-negation rule of `SYNTAX.md` imposes on every proof that reaches a
   contradiction through an order relation.
 - **A disequality splits.** Using `not (e = 0)` means solving twice, once with
-  `e < 0` and once with `0 < e`, and both must fail. Two steps need this, each
-  turning `≤` together with `≠` into `<`.
+  `e < 0` and once with `0 < e`, and both must fail. It is what turns `≤`
+  together with `≠` into `<`.
 
 An equation is not two inequalities to a step. `x ≤ |x|` from `|x| = x` is
 written as rows, `|x| = x`, then `x = |x|` by `restate`, then `x ≤ |x|` by
@@ -367,40 +373,11 @@ what `inequalities` takes from it. The checker and the elaborator read which
 lines are above from one place (`Step::requires_above`), and neither counts
 a disequality above as asked for by an `inequalities` line below it.
 
-### Expansion
+### Why it ends
 
-The target families in set.mm are the transitivity and ordering lemmas below.
-`lelttr`, `ltletr`, `letr`, `lttr` for chaining; `ltnle`, `lenlt`, `ltne`,
-`leloe` for the negation and disequality moves; `leadd1`, `ltadd1`, `subge0`,
-`ltsub23` and their relatives for rearrangement; `le2add` and `lt2add` for
-adding two inequalities; `letri3` for antisymmetry.
-
-Elimination over a fixed set of atoms terminates, so the expansion is total,
-which decision 5 of `GOALS.md` requires. Its size grows with the number of
-atoms and cited facts, both of which are small: the largest step in the corpus
-has four atoms and two cited facts.
-
-Four steps are written out, in `corpus/elaboration/abs-bounds.mm`, and all four are
-easy. Two turn an equation into a non-strict inequality with `leid` and
-`breqtrd`; two chain through zero with `le0neg1` or `le0neg2`, then `letrd`,
-then `breqtrd`. They follow the same order `algebra` does — atoms into ℝ, the
-ordering lemma the shape calls for, then the rewrite — and none searched. What
-they establish is the lemma order for those shapes. None of them needs the
-elimination procedure above, so the method's hard half is still unwritten;
-`intermediate-value` is where its heaviest steps are.
-
-### Held to an oracle
-
-`tests/oracle.rs` draws claims around a point. The letters are given whole
-values, and each cited fact is a linear fact true there: at most, below,
-equal, or at most and not equal. A claim made true is a positive sum of
-the cited facts, an equation by a number of either sign, less a number 0
-or more, which is Farkas's certificate itself. A claim made false fails at
-the point, where every cited fact holds, so nothing it cites gives it. Each
-cited fact has a letter of its own that the claim holds, so a true claim
-uses every line it cites, and a cited disequality is drawn only where it
-is what makes the claim strict. The method must prove each true claim and
-refuse each false one as not following.
+Elimination over a fixed set of atoms terminates. Its size grows with the
+number of atoms and cited facts, both of which are small in a step a reader
+can follow.
 
 ---
 
@@ -616,60 +593,23 @@ work out from its parts but the page does not say once, as `Σ(k = 1 to n)
 The checker asks both of each `algebra` step that holds
 (`checker::formulas::algebra_unsaid`).
 
-### Expansion
+### Why it ends
 
-set.mm's ring and field lemmas are over ℂ, so the expansion carries the atoms
-from ℝ to ℂ itself and the text never mentions ℂ, which is what `READERS.md`
-requires of it. The families are `addcom`, `addass`, `mulcom`, `mulass`,
-`adddi` for normalisation; `mulcl`, `addcl`, `subcl`, `divcl` for closure;
-`divcan`, `divmul`, `divass` for the divisions; and `subeq0` for the
-disequality case.
+Ideal membership over a fixed set of atoms is decidable. With at most one
+`pᵢ` a polynomial, no Gröbner basis is needed: each cited equation in turn is
+the one a term may multiply, and dividing by one polynomial leaves a
+remainder that is nought exactly for its multiples. The remainder of a sum is
+the sum of the remainders, so the numbers the other equations are taken by
+solve a linear system, and the polynomial is the quotient of what is left.
 
-Ideal membership over a fixed set of atoms is decidable, so the expansion is
-total. With at most one `pᵢ` a polynomial, no Gröbner basis is needed: each
-cited equation in turn is the one a term may multiply, and dividing by one
-polynomial leaves a remainder that is nought exactly for its multiples. The
-remainder of a sum is the sum of the remainders, so the numbers the other
-equations are taken by solve a linear system, and the polynomial is the
-quotient of what is left. A cited equation that divides is read with its
-denominators multiplied across, and its multiplier in the proof carries
-them. So does the claim: a divisor it writes that every multiplier carries
-is divided out of them, and the claim's two sides are multiplied by each
-other divisor and the product taken off at the end, that it is not 0 being
-what the page says of the divisors as written. Each cited equation is
-written into the proof once, times its whole multiplier, in the order the
-step cites them.
+A cited equation that divides is read with its denominators multiplied
+across, and its multiplier carries them. So does the claim: a divisor it
+writes that every multiplier carries is divided out of them, and the claim's
+two sides are multiplied by each other divisor, that it is not 0 being what
+the page says of the divisors as written.
 
-Six steps are written out in `corpus/elaboration/`, and `METAMATH.md` measures
-them. Five come from the three elaborated proofs; the sixth is step 2 of
-`thm:proofs/wiedijk/bezout/least-combination-divides`, the only step in the corpus whose
-coefficients are not constants, and it is in `corpus/elaboration/algebra.mm`.
-
-Each follows one order — carry the atoms into ℂ, apply the structural lemma
-the shape calls for, then reduce the numerals — and none of them searched,
-including the one with three cited equations and coefficients −1, 1 and −q.
-The lemmas they used are `binom2`, `sqmul`, `sqdiv`, `mulass`, `mul12`,
-`adddi`, `subdi`, `addsub4`, `subadd`, `mulcom`, `mulrid`, `mulcand` and
-`divmuld`, with `sqcl`, `mulcld`, `addcld` and `subcld` for closure and `sq1`,
-`sq2` and `2t2e4` for the numerals.
-
-What an expansion costs is set by how many atoms it must place in ℂ rather
-than by how hard the identity is. The Bezout step has ten atoms and is three
-times the size of the others once written compressed; in normal format it
-looks twenty times larger, because that ten-conjunct antecedent is rewritten
-into every line.
-
-### Held to an oracle
-
-`tests/oracle.rs` draws three kinds of claim and expands each with a
-polynomial arithmetic of its own. Identities of letters and numerals by
-sums, products, powers and division by a numeral, and those one
-coefficient away. Claims made of one or two cited equations, one times a
-polynomial of any degree and the other times a number, each equation's
-value at a point taken off, and one more on a side to make the claim
-false. And claims divided by a term in the letters, which a line says is
-not 0, from up to two cited equations. Two equations each multiplied by a
-term, in letters they do not share, are drawn as the refusal above.
+What a step costs to prove is set by how many atoms it has rather than by how
+hard the identity is (`METAMATH.md`, "What algebra costs").
 
 ### Matrices
 
@@ -708,7 +648,7 @@ stands inside a longer one, it is taken out as a number: (u·uᵀ)·v =
 (uᵀ·v)·u. An equation of numbers that writes a 1 × 1 product is decided
 this way, so (x + y)·(x + y) = x·x + 2·(x·y) + y·y and xᵀ·(A + B)·y = xᵀ·A·y
 + xᵀ·B·y are steps. The record says which products were turned and which
-were taken out (`CHECKER.md`), and both backends follow it.
+were taken out (`CheckedTheorem::one_by_one`), and both backends follow it.
 
 **Cited equations.** A claim L = R holds when L − R is a sum of cited
 equations lᵢ − rᵢ, each times a number. At most one of them is also
@@ -736,21 +676,6 @@ the other cited equations of numbers, as any `algebra` step does: (xᵀ·y)·(x�
 nonzero, as above. A matrix atom's entries are in the system its `let`
 lines give, said once. A matrix over a number, A/c, asks c ≠ 0 of a line
 the step cites or requires, as a quotient of numbers does.
-
-**Expansion.** In Metamath, by set.mm's laws of `maMul` at each product's
-own sizes:
-
-- `mamuass` for associativity;
-- `mamudi` and `mamudir` for distributing over a sum;
-- `mamuvs1` and `mamuvs2` for a number times a product;
-- `mamulid` and `mamurid` for the identity, which is `mat1`'s map;
-- `mamutpos`, `oftpos` and set.mm's `tpos` laws for a transpose, and the
-  bridges `gmcamu1l` and `gmcamu1r` for a 1 × 1 product taken out as a
-  number;
-- and the laws of `oF +` and `oF x.` entry by entry, for sums and numbers
-  times matrices.
-
-In Lean, as `LEAN.md` says.
 
 ---
 
@@ -861,12 +786,9 @@ divides 9.
   so a false one is reported as false.
 
 `arithmetic` never takes a step as stated. What it cannot prove is reported:
-as false, as one of the refusals above, or, should the expansion below not
-reach a claim it has worked out as true, with the instruction to cite a
-theorem that states it. `tests/oracle.rs` draws claims of every form above,
-works each out with an oracle of its own, and requires each true one to be
-proved and verified; on thousands of claims it finds none the expansion
-does not reach.
+as false, as one of the refusals above, or, should a backend not reach a
+claim it has worked out as true, with the instruction to cite a theorem that
+states it.
 
 ### Hypotheses
 
@@ -899,91 +821,6 @@ it uses of it as it would of a letter.
 Denials of an order are `arithmetic`'s with the rest: not a ≤ b is b < a, and
 not a < b is b ≤ a, each turned by the law that says so (`ltnled`, `lenltd`).
 
-### Expansion
-
-set.mm's numeral lemmas: `2re`, `2z`, `0z`, `1z`, `1nn`, `2pos`, `2ne0`,
-`1lt2` for a digit. A numeral of more than one digit is set.mm's decimal
-`; A B`, A the number its digits before the last make and B the last digit,
-and the methods read it as its value wherever they read a digit. Its
-membership of a number system is built from its digits by `deccl` and
-carried on by `nn0zi`, `nn0rei` or `nn0cni`.
-
-A sum, product or order of whole numbers of any length is worked the way it
-is worked on paper (`elab/numerals.rs`): the last digits from set.mm's
-tables of digits (`9p3e12`, `6t3e18`, `3lt7`), the digits before them by the
-same procedure, and a carry where the last digits pass nine (`decadd`,
-`decaddc`, `decmul1`, `decmul1c`, `declt`, `decltc`). The tables state a
-result past nine only with the larger digit first, and the other order is
-turned round by `addcomi` or `mulcomi`. So 10 − 1 = 9 is proved, and so is
-the −6·3 = −18 a cut into thirds asks of `inequalities`.
-
-An order whose sides are sums, differences, products and whole powers of
-whole numbers, and products over a range of numerals,
-2·∏(k ∈ {0, …, 22}) (365 − k) < 365^23, has each side worked to its numeral
-first: a power is its base times one power less (`numexpp1`), a difference
-is worked only where it is not negative (`subaddrii`), a product over a
-range has its last factor taken off (`fprodp1`) down to its first alone
-(`fprod1`), and each part is replaced by its value (`oveq12i`). A side that
-divides is a fraction of two such values, and a whole number w on the other
-side is w/1 (`div1i`): A/D < C/B is A·B < C·D (`lt2mul2div`), and
-A/D ≤ C/B is that C/B < A/D does not hold (`lenlt`), so
-(∏(k ∈ {0, …, 22}) (365 − k))/365^23 < 1/2 is decided by its cross
-products. The order between the two numerals is proved digit by digit, and
-`breq12i` carries it back to the sides as written. A membership of such a
-term, ∏(k ∈ {0, …, 22}) (365 − k) ∈ ℝ, is its numeral's, carried back by
-`eqeltrrd`. The numbers are held as big integers, so a side of sixty digits
-is worked as exactly as a digit.
-
-A remainder of whole numbers, x mod n with x = q·n + r and 0 ≤ r < n, is r
-by `modcyc`, which takes the q·n away, and `modid`, which says a number below
-n is its own remainder; where q is 0 `modid` alone says it.
-
-A factorial of a whole number is 0! = 1 (`fac0`) and (m + 1)! = m!·(m + 1)
-(`facp1`), each product worked out as above.
-
-A divisibility of whole numbers is proved at their values and carried back to
-the terms as written by `breq12d`. That d divides n, with n = d·q, is
-`dvdsmul1` at d and q, the product worked out (`breqtri`). That it does not,
-with n = d·q + r and 0 < r < d, is `ndvdsi` from the quotient, the remainder
-and the sum and order the numeral lemmas prove: 5 is odd because 2·2 + 1 = 5
-and 1 < 2. A divisibility with a side below 0 is proved at the sizes of its
-values, and each sign turned by `dvdsnegb` or `negdvdsb`, which say a
-divisibility holds exactly where it does with a side negated: 2 divides −8
-because 2 divides 8.
-
-Any other claim of closed numeral expressions is said of its sides' values:
-a value below 0, a fraction inside a sum, a power of a negative base, a
-remainder inside an order, a membership of ℚ. Each side is worked to its
-value written plainly, a numeral, its negation, a fraction of two numerals
-or the negation of one. The normaliser works a side whole where it reaches
-it. Otherwise the side is worked part by part from the inside out: a
-remainder or a product over a range by the steps above, the rest by the
-normaliser, each part's equation carried up through the operation above it
-(`oveq12d`, `negeqd`), a division by a value below 0 as the negation of
-one by its opposite (`divneg2d`), and a power to an exponent below 0 as
-one over the power (`expnegd`), which the normaliser would hold as an atom
-it has no membership for. A membership of a term holding such a power is
-its value's, carried back by `eleq1d`. The claim is proved of the values and
-carried back to the sides as written (`breq12d`, `eqeq12d`, `eleq1d`).
-
-Between values, two that differ are apart because the lower is below the
-higher (`ltne`). A whole number is rational by way of ℤ (`zq`), a fraction
-of whole numbers by `znq`, and a negation as what it negates (`qnegcl`); a
-value is real or complex by way of ℚ (`qre`, `qcn`). A value strictly
-between a whole number and the next is in no system of whole numbers
-(`btwnnz`, with `nnz` and `nn0z` for ℕ and ℕ₀). A denominator of closed
-numerals is shown not zero the same way, without a line saying it, as a
-closed numeral fact is taken anywhere.
-
-### Held to an oracle
-
-`tests/oracle.rs` draws relations, memberships, divisibilities, parities
-and congruences of numeral terms up to three deep, of every operation,
-powers to exponents from −2 to 3 among them, and works each out in exact
-rationals of its own. Each refusal above is drawn
-and expected in its own words; a claim with several parts refused may be
-refused for any of them.
-
 ---
 
 ## real arithmetic
@@ -1003,9 +840,9 @@ there. The checker refuses it, as it refuses `arithmetic`, for a fact with a
 letter in it.
 
 It is a method of its own, and not more of `arithmetic`, so that what
-`arithmetic` decides stays small enough to read and its procedure and
-expansion stay as they are. `real arithmetic` reads a part with no root in
-it by `arithmetic`'s procedure; `arithmetic` reads nothing of this one.
+`arithmetic` decides stays small enough to read and its procedure stays as it
+is. `real arithmetic` reads a part with no root in it by `arithmetic`'s
+procedure; `arithmetic` reads nothing of this one.
 
 ### Facts in
 
@@ -1215,7 +1052,7 @@ a theorem that states it; nothing is taken as stated.
 
 None. That a radicand is at least 0, a logarithm's argument above 0 and a
 divisor not 0 are closed facts of their own, which the procedure works out
-with the claim, and which the expansion proves (below).
+with the claim.
 
 ### Boundary with arithmetic, algebra and inequalities
 
@@ -1242,156 +1079,6 @@ A square root, π, e, a logarithm, a sine or a cosine this method works out
 is in ℝ, and so is what the field's operations build from them; that is said
 once (`READERS.md`), as a numeral's membership is: `requires √2 ∈ ℝ`,
 `requires π + ln 2 ∈ ℝ` and `requires sin(π/6) ∈ ℝ` are not written.
-
-### Expansion
-
-The claim is worked out first, and the proof follows what the procedure
-found. Each term is proved equal to the **canon** of its value: an
-expression in roots of primes, its parts added from the left, the rational
-part first and then by the product under the root, each part a whole
-coefficient times a product of roots of primes, and the whole over the
-least common denominator of the coefficients where they are not whole. Two
-terms of one value have one canon, so an equation is each side proved
-equal to it. The normaliser adds fractions without cancelling, so a canon
-of eight parts each over N would be read over N⁸; written over N once, it
-is read over N.
-
-- **A root.** For √x with x of value r = c²·(p₁·(p₂·…)), `arithmetic` proves
-  x equals that product, `fveq2d` carries the equation under the root, the
-  root of a product is the product of the roots (`sqrtmuld`, its four side
-  conditions facts of numerals), and the root of c² is c (`sqrtsqd`). So √x
-  is c·(√p₁·(√p₂·…)).
-- **An operation.** Each operand is proved equal to its expression, and the
-  equations are carried up through the operation (`oveq12d`, `negeqd`). A
-  part with no root is left as written, except a remainder, a factorial or a
-  product over a range, which `arithmetic` works to its value first.
-- **A power** is built a step at a time, each step the base times one power
-  less (`expp1d`) and each product brought back to an expression of the
-  value's parts before the next, so a power never expands whole. A negative
-  exponent is one over the power (`expnegd`).
-- **An identity.** Two expressions with one value, times d, the least
-  whole number that makes the coefficients of their difference whole,
-  differ by a sum of whole multiples of (√p)² − p, one for each prime: the
-  procedure reduces the difference by (√p)² = p, and the multiples are what
-  it takes away. Each (√p)² = p is `sqsqrtd`, each multiple of a difference
-  that is 0 is 0 (`subeq0ad`, `mul01d`), and the normaliser proves the sum of
-  the multiples is the difference itself; `subeq0ad` again, and d is
-  cancelled (`mulcanad`). The normaliser is the one `algebra` uses, given
-  √p ∈ ℂ for each prime (`sqrtcld`).
-- **A value not zero.** For a value D with cofactor C and norm N, the
-  identity D·C = N is proved as above, N ≠ 0 by `arithmetic`, and D ≠ 0
-  follows (`mulne0bad`). A disequality L ≠ R is L − R not zero (`subne0ad`).
-- **A division** A/B is a quotient Q where B·Q = A and B ≠ 0 (`divmuld`).
-- **A membership** of a rational value is proved of the value by
-  `arithmetic` and carried back to the term as written (`eleq1d`). A
-  membership of ℝ is the expression's, built from √p ∈ ℝ
-  (`resqrtcld`), π ∈ ℝ (`pire`), e ∈ ℝ (`ere`), ln p ∈ ℝ (`relogcld`) and
-  the field's closure (`remulcld`, `readdcld`).
-
-With π, e and logarithms, a canon's part is its coefficient times its roots
-times its atoms' powers, the parts in the order of their atoms, π first,
-then e, then ln 2, ln 3 and on. The identity above is unchanged: it reduces
-(√p)² = p and nothing else, and to the normaliser π, e and each ln p are
-atoms like √p, given π ∈ ℂ (`picn`), e ∈ ℂ and ln p ∈ ℂ.
-
-- **A logarithm.** For ln x with x of value Π p^nₚ·eᵏ, x is proved equal to
-  that product, by `arithmetic` where k is 0 and by an identity where it is
-  not, and `fveq2d` carries the equation under the logarithm. The logarithm
-  of a product of positive reals is the sum of the logarithms (`relogmul`,
-  each factor in ℝ⁺ by `elrpd` or `rpexpcld`), of a power to a whole
-  exponent the exponent times the logarithm (`relogexp`), of e is 1
-  (`loge`), and of 1 is 0 (`log1`).
-- **An exponential.** For exp x with x of value k + Σ nₚ·ln p, x is proved
-  equal to k + ln r, r = Π p^nₚ, by an identity and the logarithm above;
-  exp(k + ln r) is exp k · exp(ln r) (`efadd`), exp(ln r) is r (`reeflog`),
-  and exp k is (exp 1)ᵏ (`efexp`), which is eᵏ by `df-e`.
-- **Degrees.** x° is (x·π)/180 by its notation's `metamath-builds`, an operation like
-  any other.
-- **A sine or a cosine.** For sin x with x of value q·π, q = 2k + r and
-  0 ≤ r < 2, x is proved equal to a(r) + k·(2·π), or to a(r) where k is 0,
-  by an identity, a(r) being 0, π/6, π/4 or π/3 below π/2, (π/2) + a(r − 1/2)
-  from π/2 to π, and a(r − 1) + π from π to 2π; `fveq2d` carries it under
-  the sine. sin(t + k·(2·π)) = sin t (`sinper`, `cosper`); sin(t + π) =
-  −sin t (`sinppi`, `cosppi`); sin(π/2 + t) = cos t and cos(π/2 + t) =
-  −sin t (`sinhalfpip`, `coshalfpip`); and the values at 0, π/6, π/4, π/3
-  and π/2 are set.mm's (`sin0`, `cos0`, `sincos6thpi`, `sincos4thpi`,
-  `sincos3rdpi`, `sinhalfpi`, `coshalfpi`). What a value lemma says,
-  1/√2 for sin(π/4), is brought to the canon as any term is.
-- **A logarithm difference not zero.** For D = Σ qₚ·ln p, N·D = ln P − ln Q,
-  N the least whole number making each N·qₚ whole and P and Q whole
-  numbers, is an identity; ln P − ln Q is ln(P/Q) (`relogdiv`), which is not
-  zero because P/Q is not 1 (`logne0`, P/Q ≠ 1 by `arithmetic`); and D is
-  not zero because N·D is not (`mulne0bad`).
-- **An order.** L < R is 0 < R − L (`posdifd`, each side in ℝ as said
-  once), and R − L is proved equal to the canon of D, its value, as for a
-  disequality. 0 < D is then shown as the procedure found it:
-  - D rational: by `arithmetic`.
-  - D logarithms of primes: n·D = ln r is an identity and the logarithm
-    above, ln r is above 0 because r is above 1 (`loggt0b`, r > 1 by
-    `arithmetic`), and so is D, n being above 0.
-  - D by brackets: each factor's bracket is proved. l < √p is l² < p by
-    `arithmetic`, then √(l²) < √p (`sqrtltd`) and √(l²) = l (`sqrtsqd`),
-    and √p < u likewise; 3 < π < 4 is `pigt3` and `pigt2lt4`, 2 < e < 3
-    `egt2lt3`; and a/b < ln p is a < ln(pᵇ), ln(pᵇ) = b·ln p by the
-    logarithm above, from eᵃ < 3ᵃ (`ltexp1dd`), 3ᵃ ≤ pᵇ by `arithmetic`,
-    ln(eᵃ) = a, and `logltb`, and ln p < a′/b′ likewise. A product's
-    bracket is its factors' (`ltmul12ad`), a power's its base's
-    (`ltexp1dd`), a part's its coefficient's times its product's
-    (`ltmul2dd`, and `ltnegd` where the coefficient is below 0), and the
-    sum's its parts' added (`lt2addd`, `leltaddd`, `leidd` for the
-    rational part). The sum of the lower ends is at least 0 by
-    `arithmetic`, so D's whole part is above 0 (`lelttrd`), and D, over a
-    denominator above 0, is too (`divgt0d`).
-
-  L ≤ R is L < R weakened (`ltled`), or L = R where D is 0 (`eqled`); the
-  denial of L < R is R ≤ L (`lenltd`), and of L ≤ R is R < L (`ltnled`).
-
-### Held to an oracle
-
-`tests/oracle.rs` draws claims of every form above, true by construction
-and one coefficient away: √(s²·m) and s·√m, a value and its conjugate, one
-over a + √p, products of roots, squares of sums of roots; equations,
-disequalities and orders of terms three deep over the roots of two primes;
-memberships of rational values and of values that are not; and each
-refusal. It judges them with an evaluator of its own that shares nothing
-with the procedure: exact rationals where there is no root, and otherwise
-intervals with rational ends 1024 bits fine around each value, a value
-being 0 where its interval holds 0 and is narrower than 2⁻⁵¹², and
-rational where a fraction of denominator at most 10¹² lies inside it.
-Each true claim must be proved and verified, and each refusal given in its
-own words. The terms drawn stay inside the method's limits, and a claim
-past them is drawn on purpose; on three seeds of 1500 claims it finds no
-answer that differs from the judge's.
-
-For π, e and logarithms the judge works by construction rather than by
-intervals, since an interval cannot tell a false claim from one the method
-does not decide. It draws polynomials in π, e and logarithms of primes and
-expands them with polynomial arithmetic of its own, so an equation of a
-polynomial and its expansion is true; logarithms and exponentials of
-rationals whose values it knows from its own factoring; and each one moved
-by a known amount, which is false where the move is rational or rational
-multiples of logarithms, and not decided where it holds π or e. A third of
-the claims are drawn so (`tests/oracle/atoms.rs`), and on three seeds of
-1500 it finds no answer that differs from the judge's.
-
-Sines and cosines of angles written in radians and in degrees are judged
-from a table of their own, sin(n·π/12) for each n from 0 to 23 written out
-as a value of roots, and not by the reduction above; the values are then
-held to the method's answers as any value of roots is. A sine or cosine is
-drawn into a claim over √2 and √3 only, which keeps the claim within the
-limits; on three seeds of 1500 the answers agree with the judge's.
-
-An order of values of roots is judged by the sign of the interval around
-the difference of its sides, a gap narrower than 2⁻⁴⁰ taken as too large to
-work out. An order holding π, e or a logarithm is judged by the rule of
-Order written again over the judge's own polynomials: equal sides, a
-rational difference, logarithms of primes by their ratio, and otherwise
-the brackets above, set.mm's bounds on π and e and the logarithms' from
-e's; and each sign the rule finds is held to the value worked out from π,
-e and the logarithms to 35 digits. π and e are drawn against rationals near
-their bounds, against each other, and logarithms against rationals and
-against multiples of each other; on three seeds of 1500 the answers agree
-with the judge's.
 
 ---
 
@@ -1524,29 +1211,6 @@ type, so the claim is `True` once the term is written at that type.
 
 None beyond its facts in: a divisor's disequality and an atom's membership
 are the lines the method reads, not conditions it asks of the step.
-
-### Expansion
-
-The closure lemmas the table names, `divcld`, `redivcld` and `qdivcl` for
-quotients (set.mm states ℚ's in closed form, `qaddcl` and the rest, and
-`syl2anc` discharges them), `gt0ne0d` and `lt0ne0d` for a divisor's
-disequality said as a sign, `rspcv` for a sum's term read off the line saying
-it at every point, and where the claim
-names a define, the claim read as its rule and carried back by the equation
-the define gives (`mpbid`).
-
-### Held to an oracle
-
-`tests/oracle.rs` draws terms of function values, powers to a letter,
-remainders, letters and numerals, built by the operations of the table.
-It works out the least of ℕ, ℕ₀, ℤ, ℚ, ℝ and ℂ the table puts each in, a
-term of numerals alone at its value, and claims the term in one of the
-six. The method proves a claim of that system or a larger one, and refuses
-one smaller.
-
-`tests/oracle/matrix_member.rs` draws terms of A over ℂ, R over ℝ, B(k),
-B(j) with j in no line's domain, and the identity and zero matrices, built
-by every operation above, and claims each in the matrices over ℝ or over ℂ.
 
 ## inspection
 
@@ -1700,46 +1364,6 @@ says no more than that.
 None beyond its facts in. That the listed things are sets, which the kernel
 asks of a pair and a listed set, is apparatus the page never writes.
 
-### Expansion
-
-A listed set is set.mm's pair, triple or union of singletons. A membership
-is `elpr`, `eltp` or `elun` with `elsng`, and its failure the same with the
-disequalities the facts give (`pm2.65`). A property at each
-element is the cited equation carried in (`eleq2d` and the congruences of
-`substitute`). The set-builder over a listed set is `rabun2` and `rabsnif`
-one element at a time, each element's case decided as above. A size is
-`hashprg`, `hashtpg` or `hashunsng` repeated, each new element absent by
-its distinctness, and one written already leaving the union as it was
-(`ssequn2`); the empty set's is `hash0`. A prime is `2prm`, `3prm`,
-`prmlem1` below 25 or `prmlem2` below 841, each non-division by `ndvdsi`
-at the quotient and remainder; a number that is not prime is `0nprm`,
-`1nprm`, or `nprmi` at its least factor; and the number is carried back to
-the term as written by `eleq1i`, or `eleq1d` where a cited line gives it. A "for all" line is read
-at its element by `rspcdva`. The two sides are joined by `eqtrd` and
-`eqtr4d`, two listings in different orders by `eqssd`.
-
-A range of integers is its ends worked out, each an equation `arithmetic`
-proves (`closed_fact`), carried in (`oveq12i`), and then built up an
-integer at a time: the range of one integer is its singleton (`fzsn`), and
-a longer one the range below its top joined with the top's singleton
-(`fzsuc`, the top ≥ the bottom by `eluz2`); a range whose top is below its
-bottom is empty (`fzn`). What each asks of the integers, that each is one,
-their order, and that one less plus one is the top, is a closed fact of
-numerals `arithmetic` proves, −2 + 1 = −1 as 1 + 1 = 2. A line of "or"s puts t in the union of the
-singletons (`eleqtrd`) and follows from each: t ∈ {s} gives t = s
-(`elsni`), turned to the equation as the line writes it (`eqeq2d` with a
-closed numeral fact, `eqcom`), and the equation widens to the whole line
-(`orc`, `olc`). The singletons are joined by `elun` and `jaod`, and the
-line drawn by `mpd`.
-
-### Held to an oracle
-
-`tests/oracle.rs` draws sets of numerals a claim writes, with a
-membership, a size, two listings compared, and the members "is even" or
-"is odd" holds of and how many; and a multigraph a `let` line lists, with
-the edges at a vertex, how many, and memberships. It works out each set
-itself, and the method proves what holds and refuses the rest.
-
 ## join
 
 `join` decides nothing. It puts together what the cited lines already say.
@@ -1765,24 +1389,23 @@ it is not a `join`, and the step needs a theorem or another method.
 
 None.
 
-### Expansion
+### Why it ends
 
-`jca` for the joining, together with the projection lemmas wherever a cited
-line contributes one of several sentences. Matching terminates.
+Matching each part of the claim against the cited lines terminates.
 
 ### Why this is not called `lines`
 
 It was, until it was specified, and the name is the reason the specification
-was needed. Of the fourteen methods, five are named for what you do, three for
-a body of knowledge, four for the shape of the argument, and one for its
-arguments. The last was this one, because the entry in `READERS.md` that it
-grew from is "by ⟨earlier line⟩ and ⟨earlier line⟩", a form rather than a name,
-so there was nothing in it to take a name from.
+was needed. The other methods are named for what you do, for a body of
+knowledge, or for the shape of the argument, and this one was named for its
+arguments, because the entry in `READERS.md` that it grew from is "by ⟨earlier
+line⟩ and ⟨earlier line⟩", a form rather than a name, so there was nothing in
+it to take a name from.
 
 A method named for its inputs makes no claim about what it does, so nothing
 resisted when four unrelated jobs collected under it: joining, eliminating a
 double negation, a disjunctive syllogism, and restating a case assumption. The
-other thirteen names would each have refused something, as `algebra` refused
+other names would each have refused something, as `algebra` refused
 the exponent law once its boundary was written down.
 
 ### Which propositional moves get a pointer
@@ -1834,7 +1457,7 @@ The step's claim.
 ### The procedure
 
 Compare the supposition with the claim, as trees. Exactly one of two things
-holds, and which one decides the expansion:
+holds, and which one decides how the block proves its claim:
 
 - the supposition is the claim with a negation in front, which is reductio;
 - the claim is the supposition with a negation in front, which is how a
@@ -1877,17 +1500,14 @@ justifies it, not something the method does on the way in.
 
 None. The method is propositional and asks nothing of the terms.
 
-### Expansion
+### Which blocks are classical
 
-Both shapes target set.mm's `pm2.65`, which is negation introduction: from
-`φ → ψ` and `φ → ¬ψ` conclude `¬φ`. The block's supposition is the antecedent,
-and its last step and the line that step contradicts are the two consequents.
-
-That is the whole expansion when the claim is a negation. When the claim is
-positive the expansion needs `notnotr` on top of it, and that is the classical
-step. So the logic each block depends on falls out of which shape it is, rather
-than being something the text has to announce. Of the corpus's twelve blocks,
-three are reductio and nine prove a negation directly.
+A block proves a negation directly: from the supposition both a fact and its
+denial follow, so the supposition fails. That is the whole proof when the
+claim is a negation. When the claim is positive, what the block proves is
+the claim denied twice, and taking the two negations off is the classical
+step. So the logic each block depends on falls out of which shape it is,
+rather than being something the text has to announce.
 
 ### Why the method accepts two shapes
 
@@ -1936,9 +1556,8 @@ of its own would be:
 - A later row whose reason is a bare line number or label. It is written
   `substitute line L`, or `substitute H3`.
 
-**Expansion.** Each reason is built as its step would be. Each row is
-reached from the row above by putting in its "was = now" (`congruence`,
-then `mpbid`). `METAMATH.md` has the detail.
+Each reason is checked and built as its step would be, and each row is reached
+from the row above by putting in its "was = now".
 
 ## What specifying both larger methods cost the corpus
 

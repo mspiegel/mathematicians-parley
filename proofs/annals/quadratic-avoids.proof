@@ -1,0 +1,429 @@
+import theorem            proofs/setmm/gcd-add-multiple/gcd-add-multiple
+import lemma              proofs/wiedijk/prime-factorisation/prime-taken-out
+import theorem            stdlib/divisibility/coprime-divides
+import mundane theorem    stdlib/divisibility/divides-difference
+import theorem            stdlib/divisibility/divides-gcd
+import mundane theorem    stdlib/divisibility/divides-le
+import mundane theorem    stdlib/divisibility/divides-multiple
+import mundane theorem    stdlib/divisibility/divides-one
+import mundane theorem    stdlib/divisibility/divides-self
+import mundane theorem    stdlib/divisibility/divides-sum
+import mundane theorem    stdlib/divisibility/divides-transitive
+import definition         stdlib/divisibility/gcd
+import mundane theorem    stdlib/divisibility/gcd-commutes
+import mundane theorem    stdlib/divisibility/gcd-integer
+import mundane theorem    stdlib/divisibility/gcd-natural
+import mundane theorem    stdlib/divisibility/gcd-one
+import definition         stdlib/divisibility/odd
+import mundane theorem    stdlib/divisibility/odd-not-divisible
+import definition         stdlib/divisibility/prime
+import mundane theorem    stdlib/divisibility/prime-coprime
+import theorem            stdlib/divisibility/prime-divides-product
+import mundane theorem    stdlib/numbers/integer-step
+import mundane theorem    stdlib/numbers/le-cases
+import mundane theorem    stdlib/reasoning/disjunctive-syllogism-left
+import axiom              stdlib/reasoning/excluded-middle
+import definition         stdlib/sums/range-between
+
+lemma odd-prime-divisor
+  note        A prime that divides 2 is 2, and 2 does not divide an odd
+              number.
+  let N ∈ ℕ                                                           (H1)
+  assume N is odd                                                     (H2)
+  let p ∈ ℕ                                                           (H3)
+  assume p is prime                                                   (H4)
+  assume p divides N                                                  (H5)
+  then not (p divides 2)
+  by          contradiction
+
+suppose p divides 2                                                   (S)
+
+1.  p ≤ 2
+    mun:divides-le, from S
+
+2.  p > 1
+    def:prime, from H4
+
+3.  1 + 1 ≤ p
+    mun:integer-step m := 1, n := p, from 2
+
+4.  2 ≤ p
+    substitute
+      1 + 1 ≤ p      3
+      2 ≤ p          arithmetic
+
+5.  p = 2
+    antisymmetry, from 1, 4
+
+6.  2 divides N
+    substitute p = 2 (line 5) into H5
+
+7.  not (2 divides N)
+    mun:odd-not-divisible, from H2, contradicting 6
+
+lemma coprime-one-prime-more
+  note        Let g be the gcd of a and p·M. As p does not divide a, it does
+              not divide g, so g divides M. Then g divides both a and M,
+              whose gcd is 1.
+  let p ∈ ℕ                                                           (H1)
+  assume p is prime                                                   (H2)
+  let M ∈ ℕ                                                           (H3)
+  let a ∈ ℤ                                                           (H4)
+  assume not (p divides a)                                            (H5)
+  assume gcd(a, M) = 1                                                (H6)
+  then gcd(a, p·M) = 1
+
+1.  not (a = 0 and p·M = 0)
+    contradiction
+    suppose a = 0 and p·M = 0                                         (S1)
+
+    1.1.  p·M ∈ ℕ
+          membership
+
+    1.2.  p·M ≠ 0
+          inequalities, from 1.1, contradicting S1
+
+let g = gcd(a, p·M), a positive integer                               (D1)
+    mun:gcd-natural, from 1
+    reads the greatest common divisor of a and p·M
+
+2.  g divides a
+    mun:gcd-integer, from D1
+
+3.  g divides p·M
+    mun:gcd-integer, from D1
+
+4.  not (p divides g)
+    contradiction
+    suppose p divides g                                               (S2)
+
+    4.1.  p divides a
+          mun:divides-transitive, from S2, 2, contradicting H5
+
+5.  gcd(p, g) = 1
+    mun:prime-coprime, from H2, 4
+
+6.  g divides M·p
+    substitute
+      g divides p·M      3
+      g divides M·p      algebra
+
+7.  g divides M
+    thm:coprime-divides, from 5, 6
+
+8.  g divides gcd(a, M)
+    thm:divides-gcd, from 2, 7
+
+9.  g divides 1
+    substitute gcd(a, M) = 1 (H6) into line 8
+
+10. gcd(a, p·M) = 1
+    mun:divides-one, from D1, 9
+
+lemma prime-divides-three-values
+  note        Write f(x) = A·x² + B·x + C. Then f(y + M) + f(y − M) − 2·f(y)
+              is 2·M²·A, so p divides A. And f(y + M) − f(y) is B·M and a
+              multiple of A, so p divides B. What is left of f(y) is C.
+  let p ∈ ℕ                                                           (H1)
+  assume p is prime                                                   (H2)
+  assume not (p divides 2)                                            (H3)
+  let M ∈ ℕ                                                           (H4)
+  assume not (p divides M)                                            (H5)
+  let A ∈ ℤ                                                           (H6)
+  let B ∈ ℤ                                                           (H7)
+  let C ∈ ℤ                                                           (H8)
+  let y ∈ ℤ                                                           (H9)
+  assume p divides A·y² + B·y + C                                     (H10)
+  assume p divides A·(y + M)² + B·(y + M) + C                         (H11)
+  assume p divides A·(y − M)² + B·(y − M) + C                         (H12)
+  then p divides A and p divides B and p divides C
+
+1.  p divides (A·(y + M)² + B·(y + M) + C) − (A·y² + B·y + C)
+    mun:divides-difference, from H10, H11
+
+2.  p divides (A·(y − M)² + B·(y − M) + C) − (A·y² + B·y + C)
+    mun:divides-difference, from H10, H12
+
+3.  p divides ((A·(y + M)² + B·(y + M) + C) − (A·y² + B·y + C)) + ((A·(y − M)² + B·(y − M) + C) − (A·y² + B·y + C))
+    mun:divides-sum, from 1, 2
+
+4.  p divides 2·(M·(M·A))
+    substitute
+      p divides ((A·(y + M)² + B·(y + M) + C) − (A·y² + B·y + C)) + ((A·(y − M)² + B·(y − M) + C) − (A·y² + B·y + C))      3
+      p divides 2·(M·(M·A))                                                                                                algebra
+
+5.  p divides 2 or p divides M·(M·A)
+    thm:prime-divides-product, from H2, 4
+
+6.  p divides M·(M·A)
+    mun:disjunctive-syllogism-left, from H3, 5
+
+7.  p divides M or p divides M·A
+    thm:prime-divides-product, from H2, 6
+
+8.  p divides M·A
+    mun:disjunctive-syllogism-left, from H5, 7
+
+9.  p divides M or p divides A
+    thm:prime-divides-product, from H2, 8
+
+10. p divides A
+    mun:disjunctive-syllogism-left, from H5, 9
+
+11. p divides A·(2·y·M + M²)
+    mun:divides-multiple, from 10
+
+12. p divides ((A·(y + M)² + B·(y + M) + C) − (A·y² + B·y + C)) − A·(2·y·M + M²)
+    mun:divides-difference, from 1, 11
+
+13. p divides M·B
+    substitute
+      p divides ((A·(y + M)² + B·(y + M) + C) − (A·y² + B·y + C)) − A·(2·y·M + M²)      12
+      p divides M·B                                                                     algebra
+
+14. p divides M or p divides B
+    thm:prime-divides-product, from H2, 13
+
+15. p divides B
+    mun:disjunctive-syllogism-left, from H5, 14
+
+16. p divides A·y²
+    mun:divides-multiple, from 10
+
+17. p divides B·y
+    mun:divides-multiple, from 15
+
+18. p divides A·y² + B·y
+    mun:divides-sum, from 16, 17
+
+19. p divides (A·y² + B·y + C) − (A·y² + B·y)
+    mun:divides-difference, from H10, 18
+
+20. p divides C
+    substitute
+      p divides (A·y² + B·y + C) − (A·y² + B·y)      19
+      p divides C                                    algebra
+
+21. p divides A and p divides B and p divides C
+    join 10, 15, 20
+
+lemma quadratic-shifted
+  note        The values of A·x² + B·x + C at y and at y + k·M differ by a
+              multiple of M, so they have the same gcd with M.
+  let M ∈ ℕ                                                           (H1)
+  let A ∈ ℤ                                                           (H2)
+  let B ∈ ℤ                                                           (H3)
+  let C ∈ ℤ                                                           (H4)
+  let y ∈ ℤ                                                           (H5)
+  assume gcd(A·y² + B·y + C, M) = 1                                   (H6)
+  let k ∈ ℤ                                                           (H7)
+  then gcd(A·(y + k·M)² + B·(y + k·M) + C, M) = 1
+
+1.  A·(y + k·M)² + B·(y + k·M) + C = (A·y² + B·y + C) + (A·(2·y·k + k²·M) + B·k)·M
+    algebra
+
+2.  gcd(A·(y + k·M)² + B·(y + k·M) + C, M) = 1
+    calculation
+      gcd(A·(y + k·M)² + B·(y + k·M) + C, M) = gcd(M, A·(y + k·M)² + B·(y + k·M) + C)                     mun:gcd-commutes
+                                             = gcd(M, (A·y² + B·y + C) + (A·(2·y·k + k²·M) + B·k)·M)      substitute line 1
+                                             = gcd(M, A·y² + B·y + C)                                     thm:gcd-add-multiple
+                                             = gcd(A·y² + B·y + C, M)                                     mun:gcd-commutes
+                                             = 1                                                          H6
+
+lemma quadratic-one-prime-more
+  note        If p does not divide the value at y, then y serves for p·M as
+              well. If it does, it does not divide M, and it cannot divide
+              the values at y + M and y − M as well, so one of these serves.
+  let p ∈ ℕ                                                           (H1)
+  assume p is prime                                                   (H2)
+  assume not (p divides 2)                                            (H3)
+  let A ∈ ℤ                                                           (H4)
+  let B ∈ ℤ                                                           (H5)
+  let C ∈ ℤ                                                           (H6)
+  assume not (p divides A and p divides B and p divides C)            (H7)
+  let M ∈ ℕ                                                           (H8)
+  let y ∈ ℤ                                                           (H9)
+  assume gcd(A·y² + B·y + C, M) = 1                                   (H10)
+  then there is x ∈ ℤ with gcd(A·x² + B·x + C, p·M) = 1
+
+1.  p divides A·y² + B·y + C or not (p divides A·y² + B·y + C)
+    axi:excluded-middle P := p divides A·y² + B·y + C
+
+2.  There is x ∈ ℤ with gcd(A·x² + B·x + C, p·M) = 1.
+    cases, from 1
+
+    case
+    assume p divides A·y² + B·y + C                                   (C1)
+
+    2.1.  not (p divides M)
+          contradiction
+          suppose p divides M                                         (S)
+
+          2.1.1.  p divides gcd(A·y² + B·y + C, M)
+                  thm:divides-gcd, from C1, S
+
+          2.1.2.  p divides 1
+                  substitute gcd(A·y² + B·y + C, M) = 1 (H10) into line 2.1.1
+
+          2.1.3.  p = 1
+                  mun:divides-one, from 2.1.2
+
+          2.1.4.  p > 1
+                  def:prime, from H2
+
+          2.1.5.  p ≠ 1
+                  inequalities, contradicting 2.1.3
+                    p > 1      2.1.4
+                    p ≠ 1      weakening
+
+    2.2.  p divides A·(y + M)² + B·(y + M) + C or not (p divides A·(y + M)² + B·(y + M) + C)
+          axi:excluded-middle P := p divides A·(y + M)² + B·(y + M) + C
+
+    2.3.  There is x ∈ ℤ with gcd(A·x² + B·x + C, p·M) = 1.
+          cases, from 2.2
+
+          case
+          note y − M serves
+          assume p divides A·(y + M)² + B·(y + M) + C                 (C2)
+
+          2.3.1.  not (p divides A·(y − M)² + B·(y − M) + C)
+                  contradiction
+                  suppose p divides A·(y − M)² + B·(y − M) + C        (S1)
+
+                  2.3.1.1.  p divides A and p divides B and p divides C
+                            lem:prime-divides-three-values, from C1, C2, H2, H3, S1, 2.1, contradicting H7
+
+          2.3.2.  gcd(A·(y + (−1)·M)² + B·(y + (−1)·M) + C, M) = 1
+                  lem:quadratic-shifted, from H10
+
+          2.3.3.  gcd(A·(y − M)² + B·(y − M) + C, M) = 1
+                  substitute
+                    gcd(A·(y + (−1)·M)² + B·(y + (−1)·M) + C, M) = 1      2.3.2
+                    gcd(A·(y − M)² + B·(y − M) + C, M) = 1                algebra
+
+          2.3.4.  gcd(A·(y − M)² + B·(y − M) + C, p·M) = 1
+                  lem:coprime-one-prime-more, from H2, 2.3.1, 2.3.3
+
+          2.3.5.  There is x ∈ ℤ with gcd(A·x² + B·x + C, p·M) = 1.
+                  exhibit, from 2.3.4
+
+          case
+          note y + M serves
+          assume not (p divides A·(y + M)² + B·(y + M) + C)           (C3)
+
+          2.3.6.  gcd(A·(y + M)² + B·(y + M) + C, M) = 1
+                  lem:quadratic-shifted k := 1, from H10
+
+          2.3.7.  gcd(A·(y + M)² + B·(y + M) + C, p·M) = 1
+                  lem:coprime-one-prime-more, from C3, H2, 2.3.6
+
+          2.3.8.  There is x ∈ ℤ with gcd(A·x² + B·x + C, p·M) = 1.
+                  exhibit, from 2.3.7
+
+    case
+    note y serves
+    assume not (p divides A·y² + B·y + C)                             (C4)
+
+    2.4.  gcd(A·y² + B·y + C, p·M) = 1
+          lem:coprime-one-prime-more, from C4, H2, H10
+
+    2.5.  There is x ∈ ℤ with gcd(A·x² + B·x + C, p·M) = 1.
+          exhibit, from 2.4
+
+theorem quadratic-avoids
+  note        Some value of A·x² + B·x + C shares no factor with N, if N is
+              odd and no prime factor of N divides all of A, B and C. It is
+              shown for every divisor m of N, by induction: m is 1, or it is
+              p·r for a prime p, and an x that serves for r gives one that
+              serves for p·r.
+  let N ∈ ℕ                                                           (H1)
+  assume N is odd                                                     (H2)
+  let A ∈ ℤ                                                           (H3)
+  let B ∈ ℤ                                                           (H4)
+  let C ∈ ℤ                                                           (H5)
+  assume for all p ∈ ℕ with p is prime and p divides N, not (p divides A and p divides B and p divides C)  (H6)
+  then there is x ∈ ℤ with gcd(A·x² + B·x + C, N) = 1
+
+1.  gcd(A·0² + B·0 + C, 1) = 1
+    mun:gcd-one
+
+2.  There is x ∈ ℤ with gcd(A·x² + B·x + C, 1) = 1.
+    exhibit, from 1
+
+3.  For all K ∈ ℕ, for all m ∈ {1, …, K}, if m divides N then there is x ∈ ℤ with gcd(A·x² + B·x + C, m) = 1.
+    induction on K starting at 1
+
+    base
+    by          proof
+    let m ∈ {1, …, 1}                                                 (K1)
+    assume m divides N                                                (A1)
+
+    3.1.  m = 1
+          inequalities, from K1
+
+    3.2.  There is x ∈ ℤ with gcd(A·x² + B·x + C, m) = 1.
+          substitute m = 1 (line 3.1) into line 2
+
+    step
+    let K ∈ ℕ                                                         (K2)
+    assume step 3 is true for K, the induction hypothesis             (IH)
+    by          proof
+    let m ∈ {1, …, K + 1}                                             (K3)
+    assume m divides N                                                (A2)
+
+    3.3.  1 < m or 1 = m
+          mun:le-cases, from K3
+
+    3.4.  There is x ∈ ℤ with gcd(A·x² + B·x + C, m) = 1.
+          cases, from 3.3
+
+          case
+          assume 1 < m                                                (C1)
+
+          3.4.1.  p ∈ ℕ. p is prime. p divides m. There is r ∈ {1, …, K} with r divides m and m = p·r.
+                  obtain p: lem:prime-taken-out, from C1, K3
+
+          3.4.2.  r ∈ {1, …, K}. r divides m. m = p·r.
+                  obtain r from line 3.4.1
+
+          3.4.3.  r divides N
+                  mun:divides-transitive, from A2, 3.4.2
+
+          3.4.4.  There is x ∈ ℤ with gcd(A·x² + B·x + C, r) = 1.
+                  instantiate m := r in IH, from 3.4.2, 3.4.3
+
+          3.4.5.  y ∈ ℤ. gcd(A·y² + B·y + C, r) = 1.
+                  obtain y from line 3.4.4
+
+          3.4.6.  p divides N
+                  mun:divides-transitive, from A2, 3.4.1
+
+          3.4.7.  not (p divides A and p divides B and p divides C)
+                  instantiate p := p in H6, from 3.4.1, 3.4.6
+
+          3.4.8.  not (p divides 2)
+                  lem:odd-prime-divisor, from H2, 3.4.1, 3.4.6
+
+          3.4.9.  There is x ∈ ℤ with gcd(A·x² + B·x + C, p·r) = 1.
+                  lem:quadratic-one-prime-more, from 3.4.1, 3.4.5, 3.4.7, 3.4.8
+
+          3.4.10. There is x ∈ ℤ with gcd(A·x² + B·x + C, m) = 1.
+                  substitute m = p·r (line 3.4.2) into line 3.4.9
+
+          case
+          assume 1 = m                                                (C2)
+
+          3.4.11. There is x ∈ ℤ with gcd(A·x² + B·x + C, m) = 1.
+                  substitute 1 = m (C2) into line 2
+
+4.  For all m ∈ {1, …, N}, if m divides N then there is x ∈ ℤ with gcd(A·x² + B·x + C, m) = 1.
+    instantiate K := N in line 3
+
+5.  N ∈ {1, …, N}
+    def:range-between k := N, a := 1, b := N
+    requires 1 ≤ N: inequalities, from H1
+    requires N ≤ N: inequalities
+
+6.  there is x ∈ ℤ with gcd(A·x² + B·x + C, N) = 1
+    instantiate m := N in line 4, from 5
+    requires N divides N: mun:divides-self

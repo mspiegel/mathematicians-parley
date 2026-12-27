@@ -14,6 +14,7 @@
 //! the checker took (`CheckedTheorem::recursion_steps`), its two halves
 //! giving the step's equation of functions on their domains.
 
+use crate::lean::names::HELD;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::super::doc::file::{Command, Declaration, FunctionDef, Step as DocStep};
@@ -568,7 +569,7 @@ fn existence(
         chain = match rule_condition(rule, r, &at_x) {
             Some(cond) => Printed {
                 kind: TermKind::DependentIf {
-                    proof: "h".to_string(),
+                    proof: HELD.to_string(),
                     cond: Box::new(cond),
                     yes: Box::new(value),
                     no: Box::new(chain),

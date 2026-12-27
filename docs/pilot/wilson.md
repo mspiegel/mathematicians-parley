@@ -1,6 +1,6 @@
 # Pilot: Wilson's theorem
 
-Theorem 44 of `SELECTION.md`, Wiedijk #51:
+Wiedijk #51:
 
   if p is prime then (p − 1)! ≡ −1 (mod p).
 
@@ -18,7 +18,9 @@ and their product is 1. (p − 1)! is that product times 1 and p − 1.
 
 The proof is `proofs/wiedijk/wilson.proof`, three theorems:
 
-- `paired-product` (26 numbered steps, 58 with those inside blocks).
+- `paired-product-power` (29 numbered steps, 58 with those inside blocks).
+  Euler's criterion in `proofs/wiedijk/quadratic-reciprocity.proof` cites it
+  too.
 - `coprime-below-prime` (4 steps): gcd(a, p) = 1 for a natural number a
   below a prime p.
 - `wilson` (5 steps, 110 with those inside blocks).
@@ -33,17 +35,17 @@ from `proofs/wiedijk/divisibility-by-three`.
 ## Rendered view
 
 **Theorem (pairing).** Let X ⊆ ℤ be finite, n ∈ ℕ, and f : X → X, with
-f(f(x)) = x, f(x) ≠ x and x·f(x) ≡ 1 (mod n) for every x ∈ X. Then
-∏(x ∈ X) x ≡ 1 (mod n).
+f(f(x)) = x, f(x) ≠ x and x·f(x) ≡ a (mod n) for every x ∈ X. Then
+|X| = 2m for some m, and ∏(x ∈ X) x ≡ aᵐ (mod n).
 
 *Proof.* Let L be the x ∈ X with x < f(x), and U the rest. X is L ∪ U, and
 the two share nothing. For x ∈ L, f(f(x)) = x < f(x), so f(x) ∈ U. Let g
 be f on L. g is one-to-one, since f undoes itself. g is also onto U: for
 u ∈ U, f(u) ≠ u and not u < f(u), so f(u) < u = f(f(u)). Then f(u) ∈ L
-and g(f(u)) = u. So
+and g(f(u)) = u. So L and U have the same size m, and
 
   ∏(x ∈ X) x = ∏(x ∈ L) x · ∏(x ∈ U) x = ∏(x ∈ L) x · ∏(x ∈ L) f(x)
-             = ∏(x ∈ L) x·f(x) ≡ ∏(x ∈ L) 1 = 1 (mod n). ∎
+             = ∏(x ∈ L) x·f(x) ≡ ∏(x ∈ L) a = aᵐ (mod n). ∎
 
 **Lemma (coprime-below-prime).** Let p be prime and a ∈ ℕ with a < p. Then
 gcd(a, p) = 1.
@@ -67,7 +69,8 @@ Let p ≥ 3, and for a ∈ {2, …, p − 2} let f(a) = a^(p − 2) mod p.
 4. f(f(a)) = a. We have f(f(a))·f(a) ≡ 1 ≡ a·f(a). f(a) is coprime to p
    and cancels, and two congruent remainders are equal.
 
-By the pairing theorem, ∏(a ∈ {2, …, p − 2}) a ≡ 1 (mod p), and
+By the pairing theorem with 1 for a, ∏(a ∈ {2, …, p − 2}) a ≡ 1ᵐ = 1
+(mod p), and
 
   (p − 1)! = ∏(k = 1 to p − 1) k = (∏(k = 2 to p − 2) k)·(p − 1)
            ≡ p − 1 ≡ −1 (mod p). ∎
@@ -111,7 +114,7 @@ In `corpus/stdlib/sums.records`, each mundane:
 - `product-split` (`fprodsplit`)
 - `product-reindex` (`fprodf1o`, through `gfprodf1o` in `proved.mm`)
 - `product-of-products` (`fprodmul`)
-- `product-of-ones` (`prod1`)
+- `product-of-ones` (`prod1`), which the proof no longer cites
 - `range-inside` (`fzss1` and `fzss2`, joined as `gfzss` in `proved.mm`)
 
 In `corpus/stdlib/counting.records`, mundane: `factorial-product`

@@ -86,7 +86,7 @@ theorem sequence_misses_real (f : ℤ → ℝ) :
         -- 7.2.2. substitute D(x, n) = s(e(n)) (C2) into line 2
         exact Eq.subst (motive := (fun t : ℤ => t ≠ ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ))) hC2.symm (s2 n hK5).2
     -- 7.3. substitute f(n) = x (S)
-    have s7_3 : ⌊10 ^ n.toNat * x⌋ % (10 : ℤ) = ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) := by (have h := congrArg (fun t : ℝ => ((⌊10 ^ n.toNat * t⌋ % (10 : ℤ) : ℤ) : ℝ)) hS.symm; push_cast at h ⊢; exact_mod_cast h)
+    have s7_3 : ⌊10 ^ n.toNat * x⌋ % (10 : ℤ) = ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) := by (have hyp := congrArg (fun t : ℝ => ((⌊10 ^ n.toNat * t⌋ % (10 : ℤ) : ℤ) : ℝ)) hS.symm; push_cast at hyp ⊢; exact_mod_cast hyp)
     exact s7_2 s7_3
   -- 8. exhibit, from 7
   exact ⟨x, s7⟩

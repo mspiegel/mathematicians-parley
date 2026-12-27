@@ -62,7 +62,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Setmm/HalvesSeries/HalvesSeries.lean",
         step: "2.2.5",
-        holds: "have h := (Rat.cast_le (K := ℝ)).mpr s2_2_4; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h",
+        holds: "have hyp := (Rat.cast_le (K := ℝ)).mpr s2_2_4; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp",
         list: false,
         why: "a link of ℚ taken to ℝ: the relation cast whole, then pushed down by ℚ's cast lemmas, never through ℕ as exact_mod_cast would",
     },
@@ -132,7 +132,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Wiedijk/Harmonic/HarmonicBlock.lean",
         step: "13",
-        holds: "push_cast at h ⊢; exact h)",
+        holds: "push_cast at hyp ⊢; exact hyp)",
         list: false,
         why: "a citation whose item, at its values, casts a compound term the step's lines write pushed down, ((2 ^ (j + 1).toNat : ℤ) : ℚ) beside 2 ^ (j + 1).toNat in ℚ: the casts pushed, then the item (`spelling::casts_pushed`)",
     },
@@ -153,7 +153,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Setmm/ChooseOneLess/ChooseOneLess.lean",
         step: "1",
-        holds: "simp only [Int.cast_id, exists_eq_right] at h; exact h)",
+        holds: "simp only [Int.cast_id, exists_eq_right] at hyp; exact hyp)",
         list: false,
         why: "a definition over any ring taken at ℤ, ∃ m : ℤ, 0 < m ∧ (m : ℤ) = N, beside the writer's 0 < N: read by the two facts that join the forms, Int.cast_id and exists_eq_right (`spelling`)",
     },
@@ -167,7 +167,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Tests/Notations/Powers/EToARealPower.lean",
         step: "1",
-        holds: "simp (disch := positivity) only [← Complex.ofReal_cpow, ← Complex.ofReal_exp] at h; exact_mod_cast h",
+        holds: "simp (disch := positivity) only [← Complex.ofReal_cpow, ← Complex.ofReal_exp] at hyp; exact_mod_cast hyp",
         list: false,
         why: "an item worked in ℂ, e ^ y at (y : ℂ), cited for a claim in ℝ: each complex operation read as the real one cast, the power's base shown not below 0 by positivity (`spelling::read_from_complex`)",
     },
@@ -181,14 +181,14 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Hammack/BinomialSumWithPowersOfTwo/BinomialSumWithPowersOfTwo.lean",
         step: "3",
-        holds: "rify; exact_mod_cast h)",
+        holds: "rify; exact_mod_cast hyp)",
         list: false,
         why: "an item in ℝ cited at a step in ℚ alone: the step lifted to ℝ, then the item's casts moved to meet it",
     },
     Site {
         file: "lean/Parley/Proofs/Setmm/RemainderMore/WholePlusSmall.lean",
         step: "2",
-        holds: "norm_cast at h; simp (disch := omega) only [LeanBridges.Divisibility.mod_intCast] at h; exact_mod_cast h)",
+        holds: "norm_cast at hyp; simp (disch := omega) only [LeanBridges.Divisibility.mod_intCast] at hyp; exact_mod_cast hyp)",
         list: false,
         why: "the reals' mod of a sum of casts beside the step's % of integers: the casts lifted out, the mod read as % with its divisor not below 0 by omega, then the casts met",
     },
@@ -202,7 +202,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Wiedijk/Ballot/BallotRecurrence.lean",
         step: "37",
-        holds: "have h := by",
+        holds: "have hyp := by",
         list: false,
         why: "a calculation worked in ℚ for a claim in ℤ that counts a set built by a condition, which qify would rewrite under its binder: the chain built as written, then met with the claim by exact_mod_cast",
     },
@@ -232,7 +232,7 @@ const SITES: &[Site] = &[
         step: "3",
         holds: "push_cast at",
         list: false,
-        why: "casts push_cast moves and norm_cast does not, in one type: push_cast at h ⊢; exact h",
+        why: "casts push_cast moves and norm_cast does not, in one type: push_cast at hyp ⊢; exact hyp",
     },
     Site {
         file: "lean/Parley/Proofs/Setmm/Parity/OddSquareOverEight.lean",
@@ -258,7 +258,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Hammack/SumOfCubes/SumOfCubes.lean",
         step: "1.1",
-        holds: "push_cast at h ⊢; exact h)",
+        holds: "push_cast at hyp ⊢; exact hyp)",
         list: false,
         why: "a calculation row citing an item's equation in the row's type, (fun j => (j : ℚ) ^ 3) 1 beside 1 ^ 3: the numeral the item casts pushed down, then the item (`spelling::casts_pushed`)",
     },
@@ -356,14 +356,14 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Tests/Elaborator/ADividesFoldWithItsWitness/ADividesFoldWithItsWitness.lean",
         step: "2",
-        holds: "have h := s1; rw [← this] at h; exact_mod_cast h",
+        holds: "have hyp := s1; rw [← this] at hyp; exact_mod_cast hyp",
         list: false,
         why: "the same in ℝ of a witness whose spec is put in scope as `this` (`with_known`)",
     },
     Site {
         file: "lean/Parley/Tests/Elaborator/ReadingDefines/ADefineReadInAnUnfoldedDefinition.lean",
         step: "2",
-        holds: "simp only [hD1] at h; exact_mod_cast h",
+        holds: "simp only [hD1] at hyp; exact_mod_cast hyp",
         list: false,
         why: "a line in ℝ about a define's letter, e = 2b, for a fact in ℤ of its value, a + 1 = 2b: the value put in, then the casts taken down",
     },
@@ -377,7 +377,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Tests/Notations/Functions/AValueInAnImage.lean",
         step: "3",
-        holds: "have h := s1; revert h; norm_num",
+        holds: "have hyp := s1; revert hyp; norm_num",
         list: false,
         why: "a membership of numerals in a listed set in ℤ for one in ℝ: numerals alone, the line put in the goal and worked out",
     },
@@ -475,7 +475,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Setmm/TwoElements/TwoElements.lean",
         step: "11",
-        holds: "simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h ⊢; tauto",
+        holds: "simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hyp ⊢; tauto",
         list: false,
         why: "a listed set the checker met in another order (`Supplied::meeting`): each read as its members' equations",
     },
@@ -545,14 +545,14 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Hammack/CubeCongruentModThree/ResidueModThree.lean",
         step: "2",
-        holds: "norm_num [Finset.mem_Icc, Set.mem_Icc] at h; norm_cast at h; omega",
+        holds: "norm_num [Finset.mem_Icc, Set.mem_Icc] at hyp; norm_cast at hyp; omega",
         list: false,
         why: "inspection, one of a range (`Inspection::OneOf`, range): the range's bounds worked out and taken to ℤ",
     },
     Site {
         file: "lean/Parley/Tests/Elaborator/InspectionCasesOfARange/OneOfAListedPair.lean",
         step: "1",
-        holds: "simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h; tauto",
+        holds: "simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hyp; tauto",
         list: false,
         why: "inspection, one of a listed set (`Inspection::OneOf`): its members' equations",
     },
@@ -629,7 +629,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Setmm/OddSquareLessOneOverEight/OddSquareLessOneOverEight.lean",
         step: "4",
-        holds: "s3.imp (fun _ h => h.trans (s2).symm)",
+        holds: "s3.imp (fun _ hyp => hyp.trans (s2).symm)",
         list: false,
         why: "a membership beside an equation whose other side a cited \"there is\" states: carried along under the binder",
     },
@@ -649,8 +649,8 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/PrimeFactorisation/PrimeFactorisation.lean",
-        step: "1.18.7",
-        holds: "by rw [hD3]; exact s1_7a",
+        step: "1.10.7",
+        holds: "by rw [hD2]; exact s1_7a",
         list: false,
         why: "a define's value, the define put in and the value's bound (`ShownBy::Define`)",
     },
@@ -671,7 +671,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Tests/Elaborator/ReadingCongruence/ACongruenceTheOtherWaySubstitutedInto.lean",
         step: "1",
-        holds: "symm; (have h := Eq.subst (motive := (fun t : ℤ => b ≡ t [ZMOD n])) hH6 hH5",
+        holds: "symm; (have hyp := Eq.subst (motive := (fun t : ℤ => b ≡ t [ZMOD n])) hH6 hH5",
         list: false,
         why: "a putting that meets the claim turned round (`Meeting::turned`): the goal turned first",
     },
@@ -741,7 +741,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Tests/Elaborator/ListedSetsInAnyOrder/FiveSubstituted.lean",
         step: "1",
-        holds: "Set.insert_subset_iff, Set.singleton_subset_iff] at h ⊢; tauto",
+        holds: "Set.insert_subset_iff, Set.singleton_subset_iff] at hyp ⊢; tauto",
         list: false,
         why: "a listed set the putting leaves in another order (`Meeting::permuted`, `reordered`)",
     },
@@ -762,7 +762,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Setmm/BinomialBasics/ChooseTwo.lean",
         step: "2.19",
-        holds: "e_arith s2_18; revert h; norm_num",
+        holds: "e_arith s2_18; revert hyp; norm_num",
         list: false,
         why: "a putting into a claim of numerals alone, worked out (`no_letter`)",
     },
@@ -783,7 +783,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Wiedijk/Wilson/Wilson.lean",
         step: "5.7.2",
-        holds: "have e_nat : Nat.totient p.toNat = (p - 1).toNat := by (have h := c1; omega)",
+        holds: "have e_nat : Nat.totient p.toNat = (p - 1).toNat := by (have hyp := c1; omega)",
         list: false,
         why: "an equation stated in ℕ with a side the step's requires line shows at least 0, by omega",
     },
@@ -846,7 +846,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Tests/Elaborator/ClosedValues/AFractionNotNatural.lean",
         step: "1",
-        holds: "rintro ⟨m, _, h⟩; field_simp at h; norm_cast at h; omega",
+        holds: "rintro ⟨m, _, hyp⟩; field_simp at hyp; norm_cast at hyp; omega",
         list: false,
         why: "a fraction denied to be a natural number: the number taken, its equation cleared to integers, refuted (`worked_out`)",
     },
@@ -874,7 +874,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Tests/Elaborator/RealArithmetic/TwoRootsThatDiffer.lean",
         step: "1",
-        holds: "linear_combination (-Real.sqrt (2 : ℝ) - Real.sqrt (3 : ℝ)) * h + hr2 + (-1) * hr3",
+        holds: "linear_combination (-Real.sqrt (2 : ℝ) - Real.sqrt (3 : ℝ)) * hyp + hr2 + (-1) * hr3",
         list: false,
         why: "two roots that differ: the difference times its cofactor a rational not 0, as `surd_apart` (`reals::apart_proof`)",
     },
@@ -951,7 +951,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Wiedijk/LiouvilleNumber/TailBound.lean",
         step: "4",
-        holds: "push_cast [Int.toNat_natCast] at h ⊢",
+        holds: "push_cast [Int.toNat_natCast] at hyp ⊢",
         list: false,
         why: "a natural number put for a letter written by its toNat: the toNat of its cast is it",
     },
@@ -975,7 +975,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Tests/Stdlib/Limits/AFunctionBoundedNearItsLimit.lean",
         step: "1",
-        holds: "simp only [Set.mem_univ, true_implies] at h; exact h)",
+        holds: "simp only [Set.mem_univ, true_implies] at hyp; exact hyp)",
         list: false,
         why: "an item over a set taken at the whole type, ∀ x ∈ Set.univ beside the step's ∀ x: read by Set.mem_univ and true_implies (`spelling`)",
     },

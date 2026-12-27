@@ -27,6 +27,6 @@ namespace Parley.Tests.Elaborator.DistanceOrder.ADistanceTheSubstitutionLeavesWr
 theorem a_distance_the_substitution_leaves_written_the_other_way (A : ℂ) (B : ℂ) (x : ℝ) (hH4 : x = 3) (hH5 : dist A B + x = 5) :
     dist B A + 3 = 5 := by
   -- 1. substitute x = 3 (H4) into H5
-  (have h := (by (have h := Eq.subst (motive := (fun t : ℝ => dist A B + t = 5)) hH4 hH5; rw [dist_comm A B] at h; exact h) : dist B A + 3 = 5); push_cast at h ⊢; exact_mod_cast h)
+  (have hyp := (by (have hyp := Eq.subst (motive := (fun t : ℝ => dist A B + t = 5)) hH4 hH5; rw [dist_comm A B] at hyp; exact hyp) : dist B A + 3 = 5); push_cast at hyp ⊢; exact_mod_cast hyp)
 
 end Parley.Tests.Elaborator.DistanceOrder.ADistanceTheSubstitutionLeavesWrittenTheOtherWay

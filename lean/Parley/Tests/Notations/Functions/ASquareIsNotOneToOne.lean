@@ -44,7 +44,7 @@ theorem a_square_is_not_one_to_one (f : ℝ → ℝ) (hD1 : ∀ x : ℝ, f x = x
   intro hS
   -- 4.1. def:one-to-one, from S
   have s4_1 : ∀ s : ℝ, ∀ t : ℝ, f s = f t → s = t := by
-    have hI : ∀ s : ℝ, ∀ t : ℝ, f s = f t → s = t := by (have h := ((((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.univ : Set ℝ)) (Y := (Set.univ : Set ℝ)) (f := f) (Set.mapsTo_univ _ _))).mp hS).2); simp only [Set.mem_univ, true_implies] at h; exact_mod_cast h)
+    have hI : ∀ s : ℝ, ∀ t : ℝ, f s = f t → s = t := by (have hyp := ((((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.univ : Set ℝ)) (Y := (Set.univ : Set ℝ)) (f := f) (Set.mapsTo_univ _ _))).mp hS).2); simp only [Set.mem_univ, true_implies] at hyp; exact_mod_cast hyp)
     exact hI
   -- 4.2. instantiate s := −1, t := 1 in line 4.1, from 3
   have s4_2 : (-1 : ℝ) = 1 := by exact (s4_1 (-1 : ℝ) (1 : ℝ) s3)

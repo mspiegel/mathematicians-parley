@@ -39,7 +39,7 @@ namespace Parley.Tests.Stdlib.Divisibility.MultiplesOfThreeCounted
 theorem multiples_of_three_counted (n : ℤ) (hH1 : 0 ≤ n) :
     ({k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | (3 : ℤ) ∣ k}.ncard : ℤ) = ⌊(n : ℝ) / 3⌋ := by
   -- 1. thm:count-of-multiples x := n, d := 3
-  have hI : ({m ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | (3 : ℤ) ∣ m}.ncard : ℤ) = ⌊(n : ℝ) / 3⌋ := by (have h := ((Parley.Stdlib.Divisibility.CountOfMultiples.count_of_multiples (x := n) hH1 (d := (3 : ℤ)) (by norm_num))); push_cast at h ⊢; exact h)
+  have hI : ({m ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | (3 : ℤ) ∣ m}.ncard : ℤ) = ⌊(n : ℝ) / 3⌋ := by (have hyp := ((Parley.Stdlib.Divisibility.CountOfMultiples.count_of_multiples (x := n) hH1 (d := (3 : ℤ)) (by norm_num))); push_cast at hyp ⊢; exact hyp)
   exact hI
 
 end Parley.Tests.Stdlib.Divisibility.MultiplesOfThreeCounted

@@ -87,7 +87,7 @@ lemma weighted_term (m : ℤ) (hH1 : 0 ≤ m) (k : ℤ) (hH2 : k ∈ Finset.Icc 
   have s15 : (LeanBridges.Counting.choose m (k - 1) : ℚ) = (LeanBridges.Counting.factorial m : ℚ) / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * (LeanBridges.Counting.factorial (k - 1) : ℚ)) := by
     calc (LeanBridges.Counting.choose m (k - 1) : ℚ) = (LeanBridges.Counting.factorial m : ℚ) / ((LeanBridges.Counting.factorial (m - (k - 1)) : ℚ) * (LeanBridges.Counting.factorial (k - 1) : ℚ)) := by exact (Parley.Items.Stdlib.Counting.def_C_2 (n := m) hH1 (k := k - 1)) r69_1
       _ = (LeanBridges.Counting.factorial m : ℚ) / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * (LeanBridges.Counting.factorial (k - 1) : ℚ)) := by
-          have e_w : (LeanBridges.Counting.factorial (m - (k - 1)) : ℚ) = (LeanBridges.Counting.factorial (m + 1 - k) : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s8; push_cast at h ⊢; linear_combination h
+          have e_w : (LeanBridges.Counting.factorial (m - (k - 1)) : ℚ) = (LeanBridges.Counting.factorial (m + 1 - k) : ℚ) := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s8; push_cast at hyp ⊢; linear_combination hyp
           exact congrArg (fun t : ℚ => (LeanBridges.Counting.factorial m : ℚ) / (t * (LeanBridges.Counting.factorial (k - 1) : ℚ))) e_w
   -- 16. calculation
   have r77_1 : 0 < (LeanBridges.Counting.factorial (m + 1 - k) : ℤ) := by exact s13
@@ -95,10 +95,10 @@ lemma weighted_term (m : ℤ) (hH1 : 0 ≤ m) (k : ℤ) (hH2 : k ∈ Finset.Icc 
   qify
   calc (k : ℚ) * (LeanBridges.Counting.choose (m + 1) k : ℚ) = (k : ℚ) * ((LeanBridges.Counting.factorial (m + 1) : ℚ) / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * (LeanBridges.Counting.factorial k : ℚ))) := congrArg (fun t : ℚ => (k : ℚ) * t) s4
     _ = (k : ℚ) * ((LeanBridges.Counting.factorial m : ℚ) * ((m : ℚ) + 1) / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * (LeanBridges.Counting.factorial k : ℚ))) := by
-        have e_w : (LeanBridges.Counting.factorial (m + 1) : ℚ) = (LeanBridges.Counting.factorial m : ℚ) * ((m : ℚ) + 1) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s9; push_cast at h ⊢; linear_combination h
+        have e_w : (LeanBridges.Counting.factorial (m + 1) : ℚ) = (LeanBridges.Counting.factorial m : ℚ) * ((m : ℚ) + 1) := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s9; push_cast at hyp ⊢; linear_combination hyp
         exact congrArg (fun t : ℚ => (k : ℚ) * (t / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * (LeanBridges.Counting.factorial k : ℚ)))) e_w
     _ = (k : ℚ) * ((LeanBridges.Counting.factorial m : ℚ) * ((m : ℚ) + 1) / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * ((LeanBridges.Counting.factorial (k - 1) : ℚ) * (k : ℚ)))) := by
-        have e_w : (LeanBridges.Counting.factorial k : ℚ) = (LeanBridges.Counting.factorial (k - 1) : ℚ) * (k : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s11; push_cast at h ⊢; linear_combination h
+        have e_w : (LeanBridges.Counting.factorial k : ℚ) = (LeanBridges.Counting.factorial (k - 1) : ℚ) * (k : ℚ) := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s11; push_cast at hyp ⊢; linear_combination hyp
         exact congrArg (fun t : ℚ => (k : ℚ) * ((LeanBridges.Counting.factorial m : ℚ) * ((m : ℚ) + 1) / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * t))) e_w
     _ = ((m : ℚ) + 1) * ((LeanBridges.Counting.factorial m : ℚ) / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * (LeanBridges.Counting.factorial (k - 1) : ℚ))) := by have hz1 : (LeanBridges.Counting.factorial (m + 1 - k) : ℚ) ≠ 0 := (by exact_mod_cast r77_1.ne'); have hz2 : (LeanBridges.Counting.factorial (k - 1) : ℚ) ≠ 0 := (by exact_mod_cast r77_2.ne'); have hz3 : (k : ℚ) ≠ 0 := (by exact_mod_cast (lt_of_lt_of_le (by norm_num) (Finset.mem_Icc.mp hH2).1).ne'); field
     _ = ((m : ℚ) + 1) * (LeanBridges.Counting.choose m (k - 1) : ℚ) := congrArg (fun t : ℚ => ((m : ℚ) + 1) * t) s15.symm

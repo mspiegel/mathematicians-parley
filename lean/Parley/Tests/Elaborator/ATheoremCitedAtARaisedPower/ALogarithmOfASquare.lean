@@ -30,7 +30,7 @@ namespace Parley.Tests.Elaborator.ATheoremCitedAtARaisedPower.ALogarithmOfASquar
 theorem a_logarithm_of_a_square (s : ℝ) (hH2 : s > 0) :
     Real.log (s ^ 2) = 2 * Real.log s := by
   -- 1. mun:ln-power x := s, n := 2, from H2
-  have hI : Real.log (s ^ 2) = 2 * Real.log s := by (have h := ((Parley.Items.Stdlib.Logarithms.mun_ln_power (x := s) (n := (2 : ℤ)) hH2)); push_cast at h ⊢; exact h)
+  have hI : Real.log (s ^ 2) = 2 * Real.log s := by (have hyp := ((Parley.Items.Stdlib.Logarithms.mun_ln_power (x := s) (n := (2 : ℤ)) hH2)); push_cast at hyp ⊢; exact hyp)
   exact hI
 
 end Parley.Tests.Elaborator.ATheoremCitedAtARaisedPower.ALogarithmOfASquare

@@ -12,6 +12,13 @@ pub(super) struct DroppedBy {
     pub(super) lemma: &'static str,
 }
 
+/// An application of a map of two (`Elaborator::applied_to_two`).
+struct AppliedToTwo<'t> {
+    first: &'t Term,
+    second: &'t Term,
+    function: &'t Term,
+}
+
 impl<'a> Elaborator<'a> {
     /// Two terms that are one but for the order of a pair in no order, |AB|
     /// and |BA|, carried by the lemma exchanging it (`same`). None where they
@@ -864,7 +871,7 @@ impl<'a> Elaborator<'a> {
     /// spells, bound there or not; where they meet, the rule is read in its
     /// other spelling (`rule_apart`).
     pub(crate) fn applied_body(&mut self, term: &Term) -> Option<Term> {
-        if term.label() == Some("co") {
+        if term.label() == Some("co") || self.map_at_first_two(term).is_some() {
             return self.body_at_first_two(term);
         }
         let f = self.applied_map(term)?;
@@ -914,18 +921,40 @@ impl<'a> Elaborator<'a> {
         }
     }
 
-    /// The map of two arguments or more an application `( A F B )` applies
-    /// to its first two, written as a map or as the name a define gave it;
-    /// else None. A map of three is applied to its third by a `cfv` around
-    /// this (`function_read`).
-    pub(super) fn map_at_first_two(&self, term: &Term) -> Option<Term> {
-        if term.variable().is_some()
-            || term.label() != Some("co")
-            || term.children().len() != 3
-        {
+    /// The two values an application gives a map of two, and the function
+    /// applied: of `( A F B )`, and of a function on pairs at a written pair,
+    /// ( F ` <. A , B >. ), which set.mm makes the same value (`df-ov`). None
+    /// for any other term.
+    fn applied_to_two(term: &Term) -> Option<AppliedToTwo<'_>> {
+        if term.variable().is_some() {
             return None;
         }
-        let mut f = term.children()[2].clone();
+        match (term.label(), term.children()) {
+            (Some("co"), [first, second, function]) => Some(AppliedToTwo {
+                first,
+                second,
+                function,
+            }),
+            (Some("cfv"), [pair, function]) if pair.label() == Some("cop") => {
+                let [first, second] = pair.children() else {
+                    return None;
+                };
+                Some(AppliedToTwo {
+                    first,
+                    second,
+                    function,
+                })
+            }
+            _ => None,
+        }
+    }
+
+    /// The map of two arguments or more an application (`applied_to_two`)
+    /// applies to its first two, written as a map or as the name a define
+    /// gave it; else None. A map of three is applied to its third by a `cfv`
+    /// around this (`function_read`).
+    pub(super) fn map_at_first_two(&self, term: &Term) -> Option<Term> {
+        let mut f = Self::applied_to_two(term)?.function.clone();
         if let Some(named) = self.named_body(&f, &self.binding) {
             f = named;
         }
@@ -945,7 +974,8 @@ impl<'a> Elaborator<'a> {
     /// would be captured.
     pub(super) fn body_at_first_two(&self, term: &Term) -> Option<Term> {
         let f = self.map_at_first_two(term)?;
-        let (first, second) = (term.children()[0].clone(), term.children()[1].clone());
+        let values = Self::applied_to_two(term)?;
+        let (first, second) = (values.first.clone(), values.second.clone());
         let kids = f.children();
         let (x, y, rule) = (kids[0].clone(), kids[1].clone(), kids[4].clone());
         let spelt: BTreeSet<String> = [&first, &second]
@@ -1041,7 +1071,8 @@ impl<'a> Elaborator<'a> {
         (read.label() == Some("cmpt") && read.children().len() == 3).then_some(read)
     }
 
-    /// ( where -> ( A F B ) = S ), S the rule of F's map of two at A and B:
+    /// ( where -> ( A F B ) = S ), or of ( F ` <. A , B >. ) where `cur` is
+    /// written so (`df-ov`), S the rule of F's map of two at A and B:
     /// `ovmpoga` at the map as written, and the define's equation carries it
     /// to the name (`oveqd`), A and B each in its domain as the record places
     /// it (`domain_membership`). A decline where A or B is not shown to be in
@@ -1053,9 +1084,12 @@ impl<'a> Elaborator<'a> {
         where_: &Rpn,
         held: &Facts,
     ) -> Checked<Route<Proof>> {
-        let kids = cur.children();
-        let (a, b, written) =
-            (self.rpn(&kids[0]), self.rpn(&kids[1]), self.rpn(&kids[2]));
+        let applied = Self::applied_to_two(cur).expect("an application to two");
+        let (a, b, written) = (
+            self.rpn(applied.first),
+            self.rpn(applied.second),
+            self.rpn(applied.function),
+        );
         let map = self.map_at_first_two(cur).expect("an applied map of two");
         let m = map.children();
         let (x, y, c, d, r) = (
@@ -1114,7 +1148,7 @@ impl<'a> Elaborator<'a> {
             t!(t!(a, c, "wcel"), t!(b, d, "wcel"), t!(s, "cvv", "wcel"), "w3a"),
             value, three, closed, "syl");
         if written == mapped {
-            return Ok(Built(direct));
+            return Ok(Built(self.at_the_pair(cur, &s, where_, direct)));
         }
         // A defined name is carried to its map first.
         let Some(named) = self.held(held, &t!(written, mapped, "wceq"), where_)? else {
@@ -1125,10 +1159,33 @@ impl<'a> Elaborator<'a> {
             &binds! {"ph" => where_, "A" => &written, "B" => &mapped, "C" => &a, "D" => &b},
             &[&named],
         );
-        Ok(Built(self.b.ap(
+        let named = self.b.ap(
             "eqtrd",
             &binds! {"ph" => where_, "A" => t!(a, b, written, "co"), "B" => t!(a, b, mapped, "co"), "C" => &s},
             &[&via, &direct],
-        )))
+        );
+        Ok(Built(self.at_the_pair(cur, &s, where_, named)))
+    }
+
+    /// `proof`, of ( where -> ( A F B ) = S ), as the value of the application
+    /// `cur` writes: itself of ( A F B ), and through `df-ov` of
+    /// ( F ` <. A , B >. ).
+    fn at_the_pair(&self, cur: &Term, s: &Rpn, where_: &Rpn, proof: Proof) -> Proof {
+        let (Some("cfv"), Some(at)) = (cur.label(), Self::applied_to_two(cur)) else {
+            return proof;
+        };
+        let (a, b, f) = (
+            self.rpn(at.first),
+            self.rpn(at.second),
+            self.rpn(at.function),
+        );
+        let same = self
+            .b
+            .ap("df-ov", &binds! {"A" => &a, "B" => &b, "F" => &f}, &[]);
+        self.b.ap(
+            "eqtr3id",
+            &binds! {"ph" => where_, "A" => self.rpn(cur), "B" => t!(a, b, f, "co"), "C" => s},
+            &[&same, &proof],
+        )
     }
 }

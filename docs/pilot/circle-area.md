@@ -1,6 +1,6 @@
 # Pilot: the area of a circle
 
-Theorem 57 of `SELECTION.md`, Wiedijk #9. For r > 0,
+Wiedijk #9. For r > 0,
 
   ∫(−r to r) 2·√(r² − t²) dt = π·r².
 

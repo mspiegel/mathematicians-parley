@@ -1,0 +1,26 @@
+import mundane theorem    stdlib/sets/in-subset
+import theorem            stdlib/divisibility/product-congruent-termwise
+
+theorem a-product-over-part-of-a-domain
+  note        g is a function on X, and the theorem cited asks for one on M:
+              step 1 says its values there.
+  let X ⊆ ℤ                                                           (H1)
+  let M ⊆ X                                                           (H2)
+  assume M is finite                                                  (H3)
+  let g : X → ℤ                                                       (H4)
+  let f : M → ℤ                                                       (H5)
+  assume for all x ∈ M, f(x) ≡ g(x) (mod 7)                           (H6)
+  then ∏(x ∈ M) f(x) ≡ ∏(x ∈ M) g(x) (mod 7)
+
+1.  For all x ∈ M, g(x) ∈ ℤ.
+    proof
+    let x ∈ M                                                         (K1)
+
+    1.1.  x ∈ X
+          mun:in-subset, from H2, K1
+
+    1.2.  g(x) ∈ ℤ
+          membership, from H4, 1.1
+
+2.  ∏(x ∈ M) f(x) ≡ ∏(x ∈ M) g(x) (mod 7)
+    thm:product-congruent-termwise, from H3, H6, 1

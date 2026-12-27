@@ -45,7 +45,7 @@ lemma nine_power_is_three_power (m : ℤ) :
   -- 3. substitute
   have s3 : (3 ^ (2 * m) : ℚ) = 3 ^ m * 3 ^ m := by
     have c1 : m + m = 2 * m := by ring1
-    have row1 : (3 ^ (2 * m) : ℚ) = 3 ^ m * 3 ^ m := by (have h := Eq.subst (motive := (fun t : ℤ => (3 ^ t : ℚ) = 3 ^ m * 3 ^ m)) c1 s2; push_cast at h ⊢; exact_mod_cast h)
+    have row1 : (3 ^ (2 * m) : ℚ) = 3 ^ m * 3 ^ m := by (have hyp := Eq.subst (motive := (fun t : ℤ => (3 ^ t : ℚ) = 3 ^ m * 3 ^ m)) c1 s2; push_cast at hyp ⊢; exact_mod_cast hyp)
     exact row1
   -- 4. cases, from 1
   have s4 : (9 ^ m : ℚ) = 3 ^ m * 3 ^ m := by
@@ -54,20 +54,20 @@ lemma nine_power_is_three_power (m : ℤ) :
       -- 4.1. mun:nat0-as-int
       have r127_1 : 0 ≤ m := by exact hC1
       have s4_1 : 0 ≤ m := by
-        have hI : 0 ≤ m := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := m))).mpr ⟨⟨_, rfl⟩, r127_1⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
+        have hI : 0 ≤ m := by (have hyp := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := m))).mpr ⟨⟨_, rfl⟩, r127_1⟩); simp only [Int.cast_id, exists_eq_right] at hyp; exact hyp)
         exact hI
       -- 4.2. lem:nine-power-from-zero n := m, from 4.1
-      (have h := (Parley.Proofs.Hammack.NinePowersAndThreePowers.NinePowerFromZero.nine_power_from_zero (n := m) s4_1); simp only [parley_zpow_toNat (n := m) (h := s4_1)] at h ⊢; exact_mod_cast h)
+      (have hyp := (Parley.Proofs.Hammack.NinePowersAndThreePowers.NinePowerFromZero.nine_power_from_zero (n := m) s4_1); simp only [parley_zpow_toNat (n := m) (h := s4_1)] at hyp ⊢; exact_mod_cast hyp)
     · skip
       -- 4.3. inequalities
       have s4_3 : -m > 0 := by linarith only [hC2]
       -- 4.4. mun:nat0-as-int
       have r142_1 : -m ≥ 0 := by linarith only [s4_3]
       have s4_4 : 0 ≤ -m := by
-        have hI : 0 ≤ -m := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := -m))).mpr ⟨⟨_, rfl⟩, r142_1⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
+        have hI : 0 ≤ -m := by (have hyp := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := -m))).mpr ⟨⟨_, rfl⟩, r142_1⟩); simp only [Int.cast_id, exists_eq_right] at hyp; exact hyp)
         exact hI
       -- 4.5. lem:nine-power-from-zero n := −m, from 4.4
-      have s4_5 : (9 ^ (-m) : ℚ) = 3 ^ (-m) * 3 ^ (-m) := by (have h := (Parley.Proofs.Hammack.NinePowersAndThreePowers.NinePowerFromZero.nine_power_from_zero (n := -m) s4_4); simp only [parley_zpow_toNat (n := -m) (h := s4_4)] at h ⊢; exact_mod_cast h)
+      have s4_5 : (9 ^ (-m) : ℚ) = 3 ^ (-m) * 3 ^ (-m) := by (have hyp := (Parley.Proofs.Hammack.NinePowersAndThreePowers.NinePowerFromZero.nine_power_from_zero (n := -m) s4_4); simp only [parley_zpow_toNat (n := -m) (h := s4_4)] at hyp ⊢; exact_mod_cast hyp)
       -- 4.6. lem:positive-power-is-real a := 9
       -- 4.7. lem:positive-power-is-real a := 3
       -- 4.8. mun:power-positive a := 9
@@ -78,14 +78,14 @@ lemma nine_power_is_three_power (m : ℤ) :
       have r161_1 : (9 ^ m : ℚ) > 0 := by exact s4_8
       have s4_10 : (1 / 9 ^ m : ℚ) = 3 ^ (-m) * 3 ^ (-m) := by
         have c1 : (9 ^ (-m) : ℚ) = 1 / 9 ^ m := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_negative (a := (9 : ℚ)) (by norm_num) (m := m))
-        have row1 : (1 / 9 ^ m : ℚ) = 3 ^ (-m) * 3 ^ (-m) := by (have h := Eq.subst (motive := (fun t : ℚ => t = 3 ^ (-m) * 3 ^ (-m))) c1 s4_5; push_cast at h ⊢; exact_mod_cast h)
+        have row1 : (1 / 9 ^ m : ℚ) = 3 ^ (-m) * 3 ^ (-m) := by (have hyp := Eq.subst (motive := (fun t : ℚ => t = 3 ^ (-m) * 3 ^ (-m))) c1 s4_5; push_cast at hyp ⊢; exact_mod_cast hyp)
         exact row1
       -- 4.11. substitute
       have r167_1 : (3 ^ m : ℚ) > 0 := by exact s4_9
       have r167_2 : (9 ^ m : ℚ) > 0 := by exact s4_8
       have s4_11 : (1 / 9 ^ m : ℚ) = 1 / 3 ^ m * (1 / 3 ^ m) := by
         have c1 : (3 ^ (-m) : ℚ) = 1 / 3 ^ m := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_negative (a := (3 : ℚ)) (by norm_num) (m := m))
-        have row1 : (1 / 9 ^ m : ℚ) = 1 / 3 ^ m * (1 / 3 ^ m) := by (have h := Eq.subst (motive := (fun t : ℚ => 1 / 9 ^ m = t * t)) c1 s4_10; push_cast at h ⊢; exact_mod_cast h)
+        have row1 : (1 / 9 ^ m : ℚ) = 1 / 3 ^ m * (1 / 3 ^ m) := by (have hyp := Eq.subst (motive := (fun t : ℚ => 1 / 9 ^ m = t * t)) c1 s4_10; push_cast at hyp ⊢; exact_mod_cast hyp)
         exact row1
       -- 4.12. inequalities
       have s4_12 : (9 ^ m : ℚ) ≠ 0 := ne_of_gt (by linarith only [s4_8])

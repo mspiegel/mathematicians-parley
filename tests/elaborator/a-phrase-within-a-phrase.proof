@@ -1,0 +1,29 @@
+define between: a stands between b and c means
+       b < a and a < c  (D1)
+       reads a is more than b and less than c
+
+define gap: a splits b from c means
+       (a stands between b and c) and there is k ∈ ℤ with a = 2·k  (D2)
+       reads an even number stands between b and c
+
+theorem the-phrase-within
+  note        The meaning of `splits` opens with a phrase, whose own meaning
+              has two parts. Each part of the page's "and" is taken whole.
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  assume a splits b from c                                            (H4)
+  then a stands between b and c
+
+1.  a stands between b and c
+    D2, from H4
+
+theorem the-part-after-it
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  assume a splits b from c                                            (H4)
+  then there is k ∈ ℤ with a = 2·k
+
+1.  there is k ∈ ℤ with a = 2·k
+    D2, from H4

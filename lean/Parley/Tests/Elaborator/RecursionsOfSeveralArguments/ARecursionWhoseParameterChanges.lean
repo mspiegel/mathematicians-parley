@@ -31,9 +31,9 @@ namespace Parley.Tests.Elaborator.RecursionsOfSeveralArguments.ARecursionWhosePa
 theorem a_recursion_whose_parameter_changes (Q : ℝ → ℤ → ℝ) (hD1 : (∀ x : ℝ, Q x 0 = x) ∧ (∀ x : ℝ, ∀ k : ℤ, 0 ≤ k → Q x (k + 1) = Q (x ^ 2) k)) (y : ℝ) :
     Q y 1 = y ^ 2 := by
   -- 1. D1
-  have s1 : Q y 1 = Q (y ^ 2) 0 := by have h := hD1.2 y (0 : ℤ) (by norm_num); ring_nf at h ⊢; linarith
+  have s1 : Q y 1 = Q (y ^ 2) 0 := by have hyp := hD1.2 y (0 : ℤ) (by norm_num); ring_nf at hyp ⊢; linarith
   -- 2. D1
-  have s2 : Q (y ^ 2) 0 = y ^ 2 := by have h := hD1.1 (y ^ 2); ring_nf at h ⊢; linarith
+  have s2 : Q (y ^ 2) 0 = y ^ 2 := by have hyp := hD1.1 (y ^ 2); ring_nf at hyp ⊢; linarith
   -- 3. calculation
   calc Q y 1 = Q (y ^ 2) 0 := s1
     _ = y ^ 2 := s2

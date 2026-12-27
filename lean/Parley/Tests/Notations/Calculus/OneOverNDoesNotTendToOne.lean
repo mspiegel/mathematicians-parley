@@ -43,13 +43,13 @@ theorem one_over_n_does_not_tend_to_one :
   -- 1.2. instantiate ε := 1/2 in line 1.1
   have r142_1 : (0 : ℚ) < 1 / 2 := by norm_num
   have s1_2 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (1 / (n : ℚ) - 1) < 1 / 2) := by
-    have hI : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (1 / (n : ℚ) - 1) < 1 / 2) := by (have h := ((s1_1 (1 / 2 : ℝ) (by norm_num))); rify; exact_mod_cast h)
+    have hI : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (1 / (n : ℚ) - 1) < 1 / 2) := by (have hyp := ((s1_1 (1 / 2 : ℝ) (by norm_num))); rify; exact_mod_cast hyp)
     exact hI
   -- 1.3. obtain N from line 1.2
   obtain ⟨N, s1_3a, s1_3b⟩ := s1_2
   -- 1.4. instantiate n := N + 1 in line 1.3
   have r149_1 : N + 1 ≥ N := by linarith
-  have s1_4 : abs (1 / ((N : ℚ) + 1) - 1) < 1 / 2 := by (have h := (s1_3b (N + 1) (add_pos (s1_3a) (by norm_num)) r149_1); push_cast at h ⊢; exact h)
+  have s1_4 : abs (1 / ((N : ℚ) + 1) - 1) < 1 / 2 := by (have hyp := (s1_3b (N + 1) (add_pos (s1_3a) (by norm_num)) r149_1); push_cast at hyp ⊢; exact hyp)
   -- 1.5. inequalities, from 1.3
   have s1_5 : N + 1 > 0 := by linarith only [s1_3a]
   -- 1.6. mun:abs-difference-lt x := 1/(N + 1), c := 1, δ := 1/2, from 1.4

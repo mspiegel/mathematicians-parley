@@ -29,7 +29,7 @@ theorem a_term_said_whole_in_a_set_named_in_the_proof (x : ℝ) (hH2 : ∃ m : �
   -- 1. substitute W = ℤ (D1) into H2
   -- 2. def:abs, from H3
   have s2 : ((Classical.choose hH2 : ℤ) : ℝ) = x := by
-    have hI : ((Classical.choose hH2 : ℤ) : ℝ) = x := by (have h := (Parley.Items.Stdlib.Numbers.def_abs_1 (x := x)) hH3; rw [← Classical.choose_spec hH2] at h; exact_mod_cast h)
+    have hI : ((Classical.choose hH2 : ℤ) : ℝ) = x := by (have hyp := (Parley.Items.Stdlib.Numbers.def_abs_1 (x := x)) hH3; rw [← Classical.choose_spec hH2] at hyp; exact_mod_cast hyp)
     exact hI
   -- 3. substitute |x| = x (line 2) into line 1
   have s3 : ∃ m : ℤ, (m : ℝ) = x := ⟨(Classical.choose hH2 : ℤ), by exact_mod_cast s2⟩

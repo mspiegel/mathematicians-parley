@@ -36,9 +36,9 @@ namespace Parley.Tests.Elaborator.TextbookExerciseShapes.AOneDroppedFromTheMiddl
 theorem a_one_dropped_from_the_middle (b : ℤ → ℝ) (k : ℤ) (j : ℤ) (hH3 : 0 ≤ j) :
     b k * 1 ^ j.toNat * 1 ^ k = b k * 1 ^ k := by
   -- 1. mun:one-power m := j
-  have s1 : (1 ^ j.toNat : ℤ) = 1 := by (have h := (Parley.Items.Stdlib.Numbers.mun_one_power (m := j)); simp only [parley_zpow_toNat (n := j) (h := hH3)] at h ⊢; exact_mod_cast h)
+  have s1 : (1 ^ j.toNat : ℤ) = 1 := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_one_power (m := j)); simp only [parley_zpow_toNat (n := j) (h := hH3)] at hyp ⊢; exact_mod_cast hyp)
   -- 2. substitute 1^j = 1 (line 1)
-  have e_w : (1 ^ j.toNat : ℝ) = 1 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s1; push_cast at h ⊢; linear_combination h
-  (have h := congrArg (fun t : ℝ => b k * t * 1 ^ k) e_w; push_cast [mul_one] at h ⊢; exact_mod_cast h)
+  have e_w : (1 ^ j.toNat : ℝ) = 1 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s1; push_cast at hyp ⊢; linear_combination hyp
+  (have hyp := congrArg (fun t : ℝ => b k * t * 1 ^ k) e_w; push_cast [mul_one] at hyp ⊢; exact_mod_cast hyp)
 
 end Parley.Tests.Elaborator.TextbookExerciseShapes.AOneDroppedFromTheMiddle

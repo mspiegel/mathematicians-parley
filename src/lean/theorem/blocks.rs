@@ -14,8 +14,8 @@ use crate::formula::symbol::Symbol;
 use crate::matching;
 use crate::matching::{Binding, Meeting};
 use crate::notations::{
-    EMPTY_SET, FOR_ALL, FUNCTION_TYPE, LOGICAL_NOT, MEMBERSHIP, POWERSET, THERE_IS,
-    THERE_IS_SOME,
+    EMPTY_SET, FOR_ALL, FUNCTION_TYPE, INTEGER_RANGE, LOGICAL_NOT, MEMBERSHIP,
+    POWERSET, THERE_IS, THERE_IS_SOME,
 };
 use crate::sorts::introduction::{Form, Introduction};
 
@@ -130,6 +130,7 @@ impl<'a> Proof<'a> {
             pattern.push("_".to_string());
             said = right;
         }
+        let mut ranged: Vec<RangeMember> = Vec::new();
         // Each letter the item's "there is" binds, as the step names it.
         let mut renamed = Binding::new();
         for obtained in &step.just.obtained {
@@ -171,7 +172,24 @@ impl<'a> Proof<'a> {
                     false => "_".to_string(),
                 };
                 let guard = guards.get(obtained).cloned().unwrap_or(unnamed);
-                pattern.push(guard);
+                // The item's x ∈ X at X := {1, …, n}, a range as a set, for
+                // the page's x ∈ {1, …, n}, one of a finite set.
+                let page = claim.iter().zip(&names).find(|(_, n)| **n == guard);
+                let finite = page
+                    .filter(|_| set.is_name() && given.notation() == INTEGER_RANGE)
+                    .filter(|((_, p), _)| range_head(p) == Some("Finset.Icc"));
+                match finite {
+                    Some(((_, prop), _)) => {
+                        let from = format!("{guard}_obtained");
+                        pattern.push(from.clone());
+                        ranged.push(RangeMember {
+                            name: guard,
+                            says: prop.clone(),
+                            from,
+                        });
+                    }
+                    None => pattern.push(guard),
+                }
             }
             said = inner;
         }
@@ -295,6 +313,8 @@ impl<'a> Proof<'a> {
                             lean, says, &values,
                         )
                         .is_some()
+                            || super::super::spelling::ranges_finite(lean, says)
+                                .is_some()
                     }
                     _ => false,
                 };
@@ -335,6 +355,22 @@ impl<'a> Proof<'a> {
             step.line,
             Self::step_spot(step),
         );
+        for r in ranged {
+            let member = applied_to(
+                fields(t::lemma("Finset.mem_Icc"), &["mpr"]),
+                t::hyp(&r.from),
+            );
+            self.push_at(
+                depth,
+                Tactic::Have {
+                    name: r.name,
+                    says: r.says,
+                    proof: Box::new(super::super::doc::Proof::Term(member)),
+                },
+                step.line,
+                Self::step_spot(step),
+            );
+        }
         for r in restated {
             let from = super::super::tactics::hyp(&r.from);
             // A part the record met turned and nothing else is held as Lean

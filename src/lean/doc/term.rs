@@ -567,13 +567,13 @@ pub enum TermKind {
     Postfix { mark: PostfixMark, inner: Box<Term> },
     /// `(g * ·)`: the function the operator makes of its left side.
     Section { op: Op, left: Box<Term> },
-    /// `fun a h => body`: a function of these letters, whose types Lean
+    /// `fun a hyp => body`: a function of these letters, whose types Lean
     /// finds from where it stands, as the proof part of `⟨…⟩` takes them.
     Lambda {
         letters: Vec<String>,
         body: Box<Term>,
     },
-    /// `if h : cond then yes else no`: `proof` names the proof of `cond` in
+    /// `if hyp : cond then yes else no`: `proof` names the proof of `cond` in
     /// `yes` and `no`.
     DependentIf {
         proof: String,

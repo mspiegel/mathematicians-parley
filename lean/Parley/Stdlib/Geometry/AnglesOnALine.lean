@@ -66,9 +66,9 @@ theorem angles_on_a_line (P : ℂ) (Q : ℂ) (R : ℂ) (S : ℂ) (T : ℂ) (hH6 
   -- 7. mun:on-line-ends A := R, B := S, from 1
   have s7 : Collinear ℝ {R, S, S} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := R) (B := S) s1a)
   -- 8. mun:segment-off-line A := R, B := S, P := Q, Q := S, from 1, 6, 7
-  have s8 : 0 < Complex.im ((X - R) / (S - R)) * Complex.im ((Q - R) / (S - R)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_off_line (A := R) (B := S) (P := Q) (Q := S) (X := X) s1a s7 s1c (by (have h := s6c; rw [sbtw_comm (x := S) (y := X) (z := Q)] at h; exact h) : Sbtw ℝ Q X S))
+  have s8 : 0 < Complex.im ((X - R) / (S - R)) * Complex.im ((Q - R) / (S - R)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_off_line (A := R) (B := S) (P := Q) (Q := S) (X := X) s1a s7 s1c (by (have hyp := s6c; rw [sbtw_comm (x := S) (y := X) (z := Q)] at hyp; exact hyp) : Sbtw ℝ Q X S))
   -- 9. mun:same-side-same A := R, B := S, P := X, R := P, from H7, 8
-  have s9 : 0 < Complex.im ((X - R) / (S - R)) * Complex.im ((P - R) / (S - R)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_same (A := R) (B := S) (P := X) (Q := Q) (R := P) s8 (by (have h := hH7; rw [mul_comm (Complex.im ((P - R) / (S - R))) (Complex.im ((Q - R) / (S - R)))] at h; exact h) : 0 < Complex.im ((Q - R) / (S - R)) * Complex.im ((P - R) / (S - R))))
+  have s9 : 0 < Complex.im ((X - R) / (S - R)) * Complex.im ((P - R) / (S - R)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_same (A := R) (B := S) (P := X) (Q := Q) (R := P) s8 (by (have hyp := hH7; rw [mul_comm (Complex.im ((P - R) / (S - R))) (Complex.im ((Q - R) / (S - R)))] at hyp; exact hyp) : 0 < Complex.im ((Q - R) / (S - R)) * Complex.im ((P - R) / (S - R))))
   -- 10. mun:off-line-swap, from 2, 3
   have s10 : ¬ Collinear ℝ {R, Q, P} := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := P) (Q := Q) (R := R) s2a (Ne.symm s3a) s2c)
   -- 11. mun:ray-side-transfer, from 3, 6, 9, 10
@@ -80,9 +80,9 @@ theorem angles_on_a_line (P : ℂ) (Q : ℂ) (R : ℂ) (S : ℂ) (T : ℂ) (hH6 
   -- 14. mun:segment-off-line A := R, B := Q, P := S, from 3, 6, 12, 13
   have s14 : 0 < Complex.im ((X - R) / (Q - R)) * Complex.im ((S - R) / (Q - R)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_off_line (A := R) (B := Q) (P := S) (Q := Q) (X := X) (Ne.symm s3a) s12 s13 s6c)
   -- 15. mun:same-side-same A := R, B := Q, Q := X, R := S, from 11, 14
-  have s15 : 0 < Complex.im ((P - R) / (Q - R)) * Complex.im ((S - R) / (Q - R)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_same (A := R) (B := Q) (P := P) (Q := X) (R := S) (by (have h := s11; rw [mul_comm (Complex.im ((X - R) / (Q - R))) (Complex.im ((P - R) / (Q - R)))] at h; exact h) : 0 < Complex.im ((P - R) / (Q - R)) * Complex.im ((X - R) / (Q - R))) s14)
+  have s15 : 0 < Complex.im ((P - R) / (Q - R)) * Complex.im ((S - R) / (Q - R)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_same (A := R) (B := Q) (P := P) (Q := X) (R := S) (by (have hyp := s11; rw [mul_comm (Complex.im ((X - R) / (Q - R))) (Complex.im ((P - R) / (Q - R)))] at hyp; exact hyp) : 0 < Complex.im ((P - R) / (Q - R)) * Complex.im ((X - R) / (Q - R))) s14)
   -- 16. axi:angle-addition-inside A := R, B := S, C := Q, D := P, from H7, 4, 15
-  have s16 : EuclideanGeometry.angle S R P + EuclideanGeometry.angle P R Q = EuclideanGeometry.angle S R Q := by exact (Parley.Items.Stdlib.Geometry.axi_angle_addition_inside (A := R) (B := S) (C := Q) (D := P) (by (have h := s4; rw [LeanBridges.Geometry.triangle_rot_231 Q R S] at h; exact h) : LeanBridges.Geometry.Triangle R S Q) hH7 s15)
+  have s16 : EuclideanGeometry.angle S R P + EuclideanGeometry.angle P R Q = EuclideanGeometry.angle S R Q := by exact (Parley.Items.Stdlib.Geometry.axi_angle_addition_inside (A := R) (B := S) (C := Q) (D := P) (by (have hyp := s4; rw [LeanBridges.Geometry.triangle_rot_231 Q R S] at hyp; exact hyp) : LeanBridges.Geometry.Triangle R S Q) hH7 s15)
   -- 17. mun:angle-turned P := T, Q := R, R := Q, from H9
   have s17 : EuclideanGeometry.angle T R Q = EuclideanGeometry.angle Q R T := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := T) (Q := R) (R := Q) (Ne.symm hH9.2.1) hH9.1 (Ne.symm hH9.2.2.1))
   -- 18. algebra, from 5, 16, 17

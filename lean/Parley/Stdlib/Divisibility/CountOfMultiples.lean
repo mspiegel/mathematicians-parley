@@ -72,7 +72,7 @@ theorem count_of_multiples (x : ℤ) (hH1 : 0 ≤ x) (d : ℤ) (hH2 : 0 < d) :
   have s5 : 0 ≤ q := by linarith only [(show 1 ≤ q + 1 by simpa only [zero_add] using s4)]
   -- 6. mun:nat0-as-int, from 5
   have s6 : 0 ≤ q := by
-    have hI : 0 ≤ q := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := q))).mpr ⟨⟨_, rfl⟩, s5⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
+    have hI : 0 ≤ q := by (have hyp := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := q))).mpr ⟨⟨_, rfl⟩, s5⟩); simp only [Int.cast_id, exists_eq_right] at hyp; exact hyp)
     exact hI
   set g : ℤ → ℤ := fun j : ℤ => d * j with hD4
   -- 7. proof
@@ -128,7 +128,7 @@ theorem count_of_multiples (x : ℤ) (hH1 : 0 ≤ x) (d : ℤ) (hH2 : 0 < d) :
     intro y hK5
     -- 11.1. def:set-builder, from K5
     have s11_1 : y ∈ Finset.Icc (1 : ℤ) x ∧ d ∣ y := ⟨by
-      have hI : y ∈ Finset.Icc (1 : ℤ) x := by (have h := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun m : ℤ => d ∣ m)) (X := (Set.Icc (1 : ℤ) x : Set ℤ)) (u := y))).mp hK5).1); simp only [Finset.mem_Icc]; exact h)
+      have hI : y ∈ Finset.Icc (1 : ℤ) x := by (have hyp := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun m : ℤ => d ∣ m)) (X := (Set.Icc (1 : ℤ) x : Set ℤ)) (u := y))).mp hK5).1); simp only [Finset.mem_Icc]; exact hyp)
       exact hI, by
       have hI : d ∣ y := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun m : ℤ => d ∣ m)) (X := (Set.Icc (1 : ℤ) x : Set ℤ)) (u := y))).mp hK5).2)
       exact hI⟩
@@ -138,19 +138,19 @@ theorem count_of_multiples (x : ℤ) (hH1 : 0 ≤ x) (d : ℤ) (hH2 : 0 < d) :
     obtain ⟨k, s11_3⟩ := ((Parley.Items.Stdlib.Divisibility.def_divides (d := d) (n := y))).mp s11_1.2
     -- 11.4. algebra, from 11.3
     have s11_4 : (k : ℚ) = (y : ℚ) / (d : ℚ) := by
-      have s11_3_w : (y : ℚ) = (d : ℚ) * (k : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s11_3; push_cast at h; linear_combination h
+      have s11_3_w : (y : ℚ) = (d : ℚ) * (k : ℚ) := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s11_3; push_cast at hyp; linear_combination hyp
       have hz1 : (d : ℚ) ≠ 0 := (by positivity); linear_combination (norm := (field)) ((-1) / (((d : ℚ)))) * s11_3_w
     -- 11.5. mun:quotient-positive, from H2, 11.2
     have s11_5 : (y : ℚ) / (d : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := (y : ℚ)) (y := (d : ℚ)) (by exact_mod_cast s11_2.1) (by exact_mod_cast hH2))
     -- 11.6. substitute y/d = k (line 11.4) into line 11.5
-    have s11_6 : 0 < k := by (have h := Eq.subst (motive := (fun t : ℚ => t > 0)) s11_4.symm s11_5; push_cast at h ⊢; exact_mod_cast h)
+    have s11_6 : 0 < k := by (have hyp := Eq.subst (motive := (fun t : ℚ => t > 0)) s11_4.symm s11_5; push_cast at hyp ⊢; exact_mod_cast hyp)
     -- 11.7. mun:pos-int-nat, from 11.6
     have s11_7 : 0 < k := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := k) s11_6)
     -- 11.8. mun:divide-le, from H2, 11.2
     have s11_8 : (y : ℝ) / (d : ℝ) ≤ (x : ℝ) / (d : ℝ) := by exact (Parley.Items.Stdlib.Numbers.mun_divide_le (x := (y : ℝ)) (y := (x : ℝ)) (c := (d : ℝ)) (by exact_mod_cast s11_2.2) (by exact_mod_cast hH2))
     -- 11.9. substitute y/d = k (line 11.4) into line 11.8
     have s11_9 : (k : ℝ) ≤ (x : ℝ) / (d : ℝ) := by
-      have e_w : (y : ℝ) / (d : ℝ) = (k : ℝ) := by have h := congrArg (fun x : ℚ => (x : ℝ)) s11_4.symm; push_cast at h; linear_combination h
+      have e_w : (y : ℝ) / (d : ℝ) = (k : ℝ) := by have hyp := congrArg (fun x : ℚ => (x : ℝ)) s11_4.symm; push_cast at hyp; linear_combination hyp
       exact Eq.subst (motive := (fun t : ℝ => t ≤ (x : ℝ) / (d : ℝ))) e_w s11_8
     -- 11.10. transitivity, from 11.9, 2
     have s11_10 : k < q + 1 := by exact_mod_cast lt_of_le_of_lt s11_9 s2
@@ -176,7 +176,7 @@ theorem count_of_multiples (x : ℤ) (hH1 : 0 ≤ x) (d : ℤ) (hH2 : 0 < d) :
   -- 15. mun:range-size, from 6
   have s15 : ((Set.Icc (1 : ℤ) q : Set ℤ).ncard : ℤ) = q := by exact (Parley.Items.Stdlib.Counting.mun_range_size (n := q) s6)
   -- 16. mun:card-bijection X := {1, …, q}, from 6, 14, 15
-  have s16 : ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | d ∣ m}.ncard : ℤ) = q := by rw [Set.ncard_def, (Parley.Stdlib.Counting.CardBijection.card_bijection (X := (Set.Icc (1 : ℤ) q : Set ℤ)) (Y := {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | d ∣ m}) (m := q) s6 (by (have h := congrArg Int.toNat (s15); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq ((Set.finite_Icc _ _ : ((Set.Icc (1 : ℤ) q : Set ℤ) : Set ℤ).Finite)), h])) s14), ENat.toNat_coe, Int.toNat_of_nonneg s6]
+  have s16 : ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | d ∣ m}.ncard : ℤ) = q := by rw [Set.ncard_def, (Parley.Stdlib.Counting.CardBijection.card_bijection (X := (Set.Icc (1 : ℤ) q : Set ℤ)) (Y := {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | d ∣ m}) (m := q) s6 (by (have hyp := congrArg Int.toNat (s15); rw [Int.toNat_natCast] at hyp; rw [← Set.Finite.cast_ncard_eq ((Set.finite_Icc _ _ : ((Set.Icc (1 : ℤ) q : Set ℤ) : Set ℤ).Finite)), hyp])) s14), ENat.toNat_coe, Int.toNat_of_nonneg s6]
   -- 17. substitute q = ⌊x/d⌋ (D3) into line 16
   exact Eq.subst (motive := (fun t : ℤ => ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | d ∣ m}.ncard : ℤ) = t)) hD3 s16
 

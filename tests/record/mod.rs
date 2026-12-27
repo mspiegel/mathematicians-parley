@@ -19,7 +19,7 @@ use parley::citing::finite::{FiniteBy, Making};
 use parley::corpus::{Step, Theorem};
 use parley::formula::{page, Grammar, Node};
 use parley::matching::{Meeting, Tree};
-use parley::notations::UNARY_MINUS;
+use parley::notations::{EQUALITY, UNARY_MINUS};
 
 /// What a rewrite of requires lines changes in the record, by the place of
 /// each requires line, `requires line 1 of step 2`.
@@ -31,6 +31,11 @@ pub struct RequiresRewrite<'a> {
     /// fact a line cites is recorded as reading it the other way round
     /// (`OrderRestated::turned`).
     pub flipped: &'a dyn Fn(&str) -> bool,
+    /// Whether each equation an identity element was dropped from is printed
+    /// one way whichever way round it was read, each drop on the side that
+    /// holds it (`faces_back`): what the record of a page and that of the
+    /// page with equations turned round are both printed with to be compared.
+    pub either_way: bool,
 }
 
 /// The record of the theorem `name` in `read`, as `rewrite` leaves it: with
@@ -42,7 +47,11 @@ pub fn printed_but(
     name: &str,
     rewrite: &RequiresRewrite<'_>,
 ) -> String {
-    let RequiresRewrite { omitted, flipped } = *rewrite;
+    let RequiresRewrite {
+        omitted,
+        flipped,
+        either_way,
+    } = *rewrite;
     let thm = read
         .corpus
         .theorems
@@ -497,8 +506,8 @@ pub fn printed_but(
                     }
                 }
             };
-            // A requires line turned round holds each drop on the other side.
-            let turned = matches!(read.read, DroppedIn::Requires { line } if flipped(&reason_at(line)));
+            let turned = either_way && faces_back(&read.formula, g);
+            let mut dropped: Vec<String> = Vec::new();
             for d in &read.drops {
                 let said = format!(
                     "{} reads {formula}, {}, without the {} of {} at {:?}, leaving {} {}",
@@ -512,8 +521,16 @@ pub fn printed_but(
                 );
                 match read.read {
                     DroppedIn::Fact => facts.push(said),
-                    _ => writeln!(out, "{said}").unwrap(),
+                    _ => dropped.push(said),
                 }
+            }
+            // An equation read the other way round drops first what the
+            // other side holds.
+            if either_way {
+                dropped.sort();
+            }
+            for said in dropped {
+                writeln!(out, "{said}").unwrap();
             }
         }
         facts.sort();
@@ -1052,8 +1069,8 @@ fn weighed<F>(found: &Weighed<F>, fact: &dyn Fn(&F) -> String) -> String {
 
 /// How an `algebra` claim is made of the lines it cites
 /// (`record::AlgebraMade`), read as the claim turned round where it is
-/// `flipped`: a disequality turned round is the cited one times the
-/// multiplier's negative.
+/// `flipped`: an equation or a disequality turned round is made of the
+/// cited ones times the multipliers' negatives.
 fn algebra_made(made: &AlgebraMade, flipped: bool, g: &Grammar) -> String {
     match made {
         AlgebraMade::Sum(sum) => {
@@ -1061,7 +1078,8 @@ fn algebra_made(made: &AlgebraMade, flipped: bool, g: &Grammar) -> String {
                 .terms
                 .iter()
                 .map(|t| {
-                    format!("{} times {}", order_fact(&t.fact), g.print(&t.multiplier))
+                    let by = signed(&t.multiplier, flipped, g);
+                    format!("{} times {}", order_fact(&t.fact), g.print(&by))
                 })
                 .collect();
             let terms = match terms.is_empty() {
@@ -1146,6 +1164,20 @@ fn transposed(transposed: bool) -> &'static str {
     match transposed {
         true => " transposed",
         false => "",
+    }
+}
+
+/// Whether `formula` is an equation or a disequality whose sides stand
+/// after one another in the other order than their text does: of an equation
+/// and the same turned round, one faces back, unless its sides are one.
+fn faces_back(formula: &Node, g: &Grammar) -> bool {
+    let equation = match formula.children() {
+        [inside] => inside,
+        _ => formula,
+    };
+    match (equation.notation() == EQUALITY, equation.children()) {
+        (true, [left, right]) => g.print(left) > g.print(right),
+        _ => false,
     }
 }
 

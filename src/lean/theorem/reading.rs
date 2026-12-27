@@ -1,5 +1,6 @@
 //! Proof methods: steps read: names, claims, what a step holds.
 
+use crate::lean::names::HELD;
 use std::collections::BTreeSet;
 use std::{mem, ptr};
 
@@ -1763,7 +1764,7 @@ impl<'a> Proof<'a> {
                 let body = match self.witnessed_parts(
                     inner,
                     side,
-                    super::super::tactics::hyp("h"),
+                    super::super::tactics::hyp(HELD),
                     specs,
                 ) {
                     Route::Built(p) => p,
@@ -1771,7 +1772,7 @@ impl<'a> Proof<'a> {
                 };
                 sides.push(Printed {
                     kind: super::super::doc::TermKind::Lambda {
-                        letters: vec!["h".to_string()],
+                        letters: vec![HELD.to_string()],
                         body: Box::new(body),
                     },
                     ty: None,
@@ -2610,7 +2611,15 @@ impl<'a> Proof<'a> {
         refs: &[String],
         writer: &Writer,
     ) -> Option<Printed> {
-        let i = self.step_now.get()?;
+        // The reason under a `let` rests on the lines it names itself, and
+        // on none of the step it stands before.
+        let (i, mut facts) = match self.kind_before.get() {
+            Some(i) => (i, Vec::new()),
+            None => {
+                let i = self.step_now.get()?;
+                (i, self.step_facts(i))
+            }
+        };
         // The letters in scope, and those the claim's own "for all" binds
         // while its binders are open (`intros_now`): n of "for all n ∈ ℕ, n
         // + k ∈ ℕ", each in the system its guard says.
@@ -2629,7 +2638,6 @@ impl<'a> Proof<'a> {
         let letters = &letters;
         // The step's lines, and those the reason itself names, a requires
         // line's `from 5.13`.
-        let mut facts = self.step_facts(i);
         facts.extend(self.cited_parts(refs));
         let said = |t: &Node, s: rules::System| self.held_reason(t, s, letters, &facts);
         let given = self.writer.said_once_given();

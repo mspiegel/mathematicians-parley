@@ -64,7 +64,7 @@ theorem product_reorder (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (hH2 : 
   -- 9. def:bijection Y := f[X], from 8
   have s9 : ∃ g : ℤ → ℤ, Set.BijOn g X (f '' (X ∩ X)) := by exact (Parley.Items.Stdlib.Functions.def_bijection (X := X) (Y := f '' (X ∩ X)) (f := f) s8)
   -- 10. mun:card-equal Y := f[X], from H2, 9
-  have s10 : (X.ncard : ℤ) = ((f '' (X ∩ X)).ncard : ℤ) := by (have h := (Parley.Items.Stdlib.Counting.mun_card_equal (X := X) (Y := f '' (X ∩ X)) hH2 s9); simp only [← Set.Finite.cast_ncard_eq ((hH2 : (X : Set ℤ).Finite)), ← Set.Finite.cast_ncard_eq (((((hH2).subset (fun _ h => h.2))).image _ : (f '' (X ∩ X) : Set ℤ).Finite))] at h ⊢; exact_mod_cast h)
+  have s10 : (X.ncard : ℤ) = ((f '' (X ∩ X)).ncard : ℤ) := by (have hyp := (Parley.Items.Stdlib.Counting.mun_card_equal (X := X) (Y := f '' (X ∩ X)) hH2 s9); simp only [← Set.Finite.cast_ncard_eq ((hH2 : (X : Set ℤ).Finite)), ← Set.Finite.cast_ncard_eq (((((hH2).subset (fun _ hyp => hyp.2))).image _ : (f '' (X ∩ X) : Set ℤ).Finite))] at hyp ⊢; exact_mod_cast hyp)
   -- 11. mun:image-within W := X, Y := X
   have s11 : f '' (X ∩ X) ⊆ X := by exact (Parley.Items.Stdlib.Functions.mun_image_within (X := X) (W := X) (Y := X) (f := f) hH3.1)
   -- 12. mun:card-difference Y := f[X], from H2, 11
@@ -73,7 +73,7 @@ theorem product_reorder (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (hH2 : 
   have r246_1 : 0 ≤ (X.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := X) hH2)
   have s13 : ((X \ f '' (X ∩ X)).ncard : ℤ) = 0 := by linear_combination s10 + s12
   -- 14. mun:card-zero X := X ∖ f[X], from 13
-  have s14 : X \ f '' (X ∩ X) = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_zero (X := X \ f '' (X ∩ X)) (by (have h := s13; rw [← Set.Finite.cast_ncard_eq (((hH2).subset (fun _ h => h.1) : (X \ f '' (X ∩ X) : Set ℤ).Finite))]; exact_mod_cast h)))
+  have s14 : X \ f '' (X ∩ X) = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_zero (X := X \ f '' (X ∩ X)) (by (have hyp := s13; rw [← Set.Finite.cast_ncard_eq (((hH2).subset (fun _ hyp => hyp.1) : (X \ f '' (X ∩ X) : Set ℤ).Finite))]; exact_mod_cast hyp)))
   -- 15. mun:nothing-left-outside Y := X, X := f[X], from 14
   have s15 : X ⊆ f '' (X ∩ X) := ((Parley.Items.Stdlib.Sets.mun_nothing_left_outside (X := f '' (X ∩ X)) (Y := X))).mpr s14
   -- 16. proof

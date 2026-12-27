@@ -45,7 +45,7 @@ theorem a_telescoping_sum_of_bernoulli_values (m : ℤ) (hH1 : 0 ≤ m) :
   -- what this block shows, Lean's types give
   -- 2. thm:sum-telescopes-up a := 0, b := m, from 1
   have r26_1 : m + 1 ≥ 0 := by linarith only [hH1]
-  have hI : (∑ k ∈ Finset.Icc (0 : ℤ) m, (Polynomial.aeval ((k : ℂ) + 1) (Polynomial.bernoulli 2) - Polynomial.aeval (k : ℂ) (Polynomial.bernoulli 2) : ℂ)) = Polynomial.aeval ((m : ℂ) + 1) (Polynomial.bernoulli 2) - Polynomial.aeval (0 : ℂ) (Polynomial.bernoulli 2) := by (have h := ((Parley.Items.Stdlib.Sums.thm_sum_telescopes_up (t := (fun n : ℤ => Polynomial.aeval (n : ℂ) (Polynomial.bernoulli 2))) (a := (0 : ℤ)) (b := m) r26_1)); push_cast at h ⊢; exact h)
+  have hI : (∑ k ∈ Finset.Icc (0 : ℤ) m, (Polynomial.aeval ((k : ℂ) + 1) (Polynomial.bernoulli 2) - Polynomial.aeval (k : ℂ) (Polynomial.bernoulli 2) : ℂ)) = Polynomial.aeval ((m : ℂ) + 1) (Polynomial.bernoulli 2) - Polynomial.aeval (0 : ℂ) (Polynomial.bernoulli 2) := by (have hyp := ((Parley.Items.Stdlib.Sums.thm_sum_telescopes_up (t := (fun n : ℤ => Polynomial.aeval (n : ℂ) (Polynomial.bernoulli 2))) (a := (0 : ℤ)) (b := m) r26_1)); push_cast at hyp ⊢; exact hyp)
   exact hI
 
 end Parley.Tests.Elaborator.ATelescopingSumReadUpward.ATelescopingSumOfBernoulliValues

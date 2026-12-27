@@ -89,9 +89,9 @@ has, and a subject is one file:
 |---|---|---|
 | `corpus/stdlib/reasoning.records` | the laws of logic a proof cites by name | 15 |
 | `corpus/stdlib/numbers.records` | the number systems, closure, order, powers and real powers, roots, absolute value, Bernoulli's inequality | 134 |
-| `corpus/stdlib/divisibility.records` | even and odd, divisors, primes, gcd, division, congruence, Euler's φ, the sum of divisors σ, the multiples of a number counted, a number as a square times different primes | 86 |
+| `corpus/stdlib/divisibility.records` | even and odd, divisors, primes, gcd, division, congruence, Euler's φ, the sum of divisors σ, the multiples of a number counted, a number as a square times different primes, the symbol (a \| n) and its product rules | 95 |
 | `corpus/stdlib/sums.records` | sums over a range, and the ranges; products over a finite set | 76 |
-| `corpus/stdlib/sets.records` | subsets, set-builder, union, intersection, difference, power set, listed sets | 89 |
+| `corpus/stdlib/sets.records` | subsets, set-builder, union, intersection, difference, power set, listed sets, products | 90 |
 | `corpus/stdlib/functions.records` | functions, their values, images, and inverses, and functions added, subtracted and multiplied at each point | 60 |
 | `corpus/stdlib/counting.records` | the size of a set, factorials, binomial coefficients, counting by parts, the pigeonhole principle | 53 |
 | `corpus/stdlib/calculus.records` | intervals, bounds and completeness | 8 |
@@ -461,6 +461,10 @@ three rather than trusting them.
 
 ## What the merge decided
 
+The first proofs were ten pilots, each with its own table of items, and the
+tables were merged into the database. The pilots' documents (`docs/pilot/`)
+refer to what was decided then.
+
 **`mun:stdlib/functions/function` was two items under one name.** The Cantor pilot stated it as a
 biconditional defining `f : A → B`; the intermediate value pilot stated it as
 the derived fact that a function's values land in its codomain, and cited it
@@ -506,101 +510,57 @@ not apply to them as written, and what it should say instead is open.
 
 ## What the merge found and left alone
 
-These are for the checker to flag or for a later decision. None was silently
-repaired.
+Two of the questions the merge left for a later decision are still open.
 
-- **Three notations collide on the vertical bar.** `|x|` is absolute value,
-  `|A|` is cardinality and `|PQ|` is distance. Settled since: each is its own
-  notation record and they are told apart by the sort of the hole, which
-  `GRAMMAR.md` describes. It is the only overloaded pattern of the 63 declared.
 - **Recursive definitions do not fit the theorem form.** `def:stdlib/counting/factorial` has a
   base sentence with no hypothesis and a step sentence with one, and the form
   puts all hypotheses before all conclusions. It is written with two `then`
-  groups, which no other record uses. The sum of the first m numbers and the
-  sum of the first powers of a were written that way too, as S and G with a
+  groups. The sum of the first m numbers and the sum of the first powers of a
+  were written that way too, as S and G with a
   notation each; they are functions their proofs define now (`let S(m) =
   …, for m ∈ ℕ`), which took two global letters out of the notation file.
-- **`axi:stdlib/geometry/side-angle-side` and its one citation disagree on variable names.** The
-  statement uses P, Q, R, P′, Q′, R′ and the isosceles proof instantiates A, B,
-  C, A′, B′, C′. One of the two must change. Settled since: the proof changed,
-  because every other geometry item names its points P, Q and R.
-- **`thm:triangle-permute`'s conclusion was not a formula.** "Any ordering of P,
-  Q, R forms a triangle" is no item: the `forms-a-triangle` notation says
-  `commutes any order`, so a triangle is one claim in any order of its points, and
-  the elaborator reaches each order by the lemmas `gtriswap` and `gtrirotate`
-  (`GEOMETRY.md`).
 - **Set-existence hypotheses are inconsistent.** `axi:stdlib/numbers/well-ordering` and
-  `axi:stdlib/calculus/completeness` are stated with `assume S ⊆ ℕ` and no `let S be a set`,
+  `axi:stdlib/calculus/completeness` are stated with an `assume`, `S ⊆ ℕ` or
+  `S ⊆ ℝ`, and no `let S be a set`,
   because that is what the pilot tables said and what the proofs discharge.
   Whether the set-existence hypothesis belongs there is open.
   `mun:stdlib/counting/card-bijection` and `mun:stdlib/counting/card-disjoint-union` were the same and now
   carry the `let` lines, because without them their statements could not be
   read: `|Y| = m` fits both cardinality and absolute value.
-- **The isosceles proof had one step that broke the calculation rule.** A chain
-  line cited a theorem where the rule allows only a cited line. It was the
-  checker's first true positive and is repaired: the theorem is now step 2 and
-  the chain cites that number.
-- **`scripts/precommit.sh` is what must be green before a commit.** It runs
-  `cargo fmt --check`, clippy, `cargo test`, `parley build all` and `parley
-  gate`. `cargo test` is whether the tool is right: the planted defects the
-  checker must catch, the planted defects the elaborator must report, the
-  planted defects each of the gate's other stages must catch, and that a
-  compressed proof is the proof it was made from. `parley gate` is whether the
-  corpus is right, in nine stages: the checker over the corpus; every artifact
-  built afresh and compared with the file in the tree, so that a broken
-  elaborator with its old files left in place fails here; every set.mm label
-  the database names; that every library item is cited by a proof or has a
-  test; that no elaborated proof takes a step as stated that `METAMATH.md` does
-  not record; a verifier not written for this project, `metamath-rs`, over
-  every proof the elaborator has written; and every library item with a
-  metamath-proof restated by a theorem citing it, built and verified; every
-  Lean file built afresh and compared with the file in the tree; and Lean
-  accepting every file, each statement read back for the types it computes in
-  and the axioms it rests on (`LEAN.md`, "The gate"). The precommit runs it as
-  `parley gate built`, straight after `parley build all`, which leaves out the
-  three stages that build has just done: the checker over the corpus, and
-  each backend's files built afresh; where the build failed, it runs all nine.
-  set.mm belongs to metamath and is not vendored: it is found by
-  `SET_MM` or by a copy or link at the root, and without it the gate fails and
-  says how to supply it, because a gate that skipped a stage would be saying
-  green about something it had not looked at.
-- **`scripts/precommit.sh --branch` is what must be green before a commit to
-  a branch.** It runs the same with `parley check` in place of the gate and
-  without the slowest tests: invariance's sweep (its sampled mixes stay),
-  planted_elaborate, planted_gate, coverage, build_failures, and the test that
-  checks every planted case twice, against the clean corpus read once and
-  read afresh (`scripts/precommit.sh` names them). It took about 11.5 minutes
-  when last measured. Every artifact is
-  still built, kernel-checked as it is built, and committed. What it leaves
-  out the full run holds, so a branch is run without `--branch` before it is
-  merged to main.
-- **The hypotheses of `algebra` and `inequalities` are written.** Each method
-  record carries a `hypotheses` field — `algebra`'s reads "every atom is a real
-  number, and every denominator is nonzero" — and `SYNTAX.md` has moved the
-  question off its unsettled list: a membership is said once, where a letter
-  is introduced, or written as a `requires` line where the page does not say
-  it once.
-- **Every formula in the corpus parses, and none is ambiguous.** That is 313
-  sentences in the ten proofs and 131 statements and assumptions here, and the
-  checker parses all of them on every run. Getting there took six notations
-  nobody had declared, eight records that never said what their names were, and
-  three defects in the parser itself.
-- **Every citation's claim is what the item it cites concludes.** All 109 of
-  them, under the moves `SYNTAX.md` states: a sentence claimed as it stands, a
-  biconditional read in either direction when a fact gives the other side, a
-  conditional giving its consequent, a claim taking one conjunct, and a "there
-  is" supplied by a fact giving an instance. The set-builder needed one more
-  rule, which is that a property is worked out from the occurrence inside the
-  braces, where the answer is forced, and only checked outside.
-- **Every citation supplies the hypotheses of what it cites.** All 106 of them,
-  checked by matching the item as a pattern against the facts the step names,
-  so the 37 citations that write no instantiation are read like the 69 that do.
-  Eleven citations were short of a hypothesis when the check first ran: six
-  interval citations missing a bound, two recursive definitions missing the
-  line that types their parameter, Bezout's step 14 missing two integer
-  memberships, a disjunctive syllogism whose two spellings of one negation did
-  not match, and a bijection that adds an element without saying it was absent.
-  The last needed a new item, `mun:stdlib/sets/not-in-difference`.
+
+## What must be green before a commit
+
+**`scripts/precommit.sh` is what must be green before a commit to main.** It
+runs `cargo fmt --check`, clippy, `parley build all`, `parley gate built`, the
+tests, the oracle and the mutation test. The tests are whether the tool is
+right: among them, that every defect planted for the checker, the elaborator
+and the gate is caught. The gate is whether the corpus is right.
+
+**`parley gate` has nine stages** (`src/tools/gate.rs`):
+
+1. the checker over the corpus;
+2. every Metamath file built afresh and compared with the file in the tree;
+3. every set.mm label the database names;
+4. every library item cited by a proof or tested;
+5. no step taken as stated that `METAMATH.md` does not record;
+6. `metamath-rs`, a verifier not written for this project, over every proof
+   the elaborator has written;
+7. every library item with a metamath-proof restated by a theorem citing it,
+   built and verified;
+8. every Lean file built afresh and compared with the file in the tree;
+9. Lean over every Lean file, each statement read back for the types it
+   computes in and the axioms it rests on (`LEAN.md`, "The gate").
+
+`parley gate built` leaves out stages 1, 2 and 8, which `parley build all` has
+just done. Where that build failed, the precommit runs all nine. set.mm is
+not vendored: it is found by `SET_MM` or by a copy or link at the root. Without
+it the gate fails and says how to supply it, because a gate that skipped a
+stage would be saying green about something it had not looked at.
+
+**`scripts/precommit.sh --branch` is what must be green before a commit to a
+branch.** It leaves out the gate, the oracle and the slowest tests, which the
+script names. Every artifact is still built, kernel-checked as it is built,
+and committed. A branch is run without `--branch` before it is merged to main.
 
 ## Four open items
 
@@ -835,6 +795,7 @@ not in this table is mundane; every axiom and definition is named.
 | rolle | `theorem` | "by Rolle's theorem", mean-value step 22 |
 | remainder | `theorem` | "by the remainder theorem", factor step 1 |
 | convergent-bounded, archimedean-natural | `theorem` | "a convergent sequence is bounded", harmonic step 1.2; "by the Archimedean property, choose N > 2M", harmonic-unbounded step 3 |
+| symbol-product, symbol-of-product, symbol-congruent, symbol-of-square | `theorem` | "the symbol is multiplicative", "it depends only on a modulo n", "a square has the symbol 1", circle-packing |
 | prime-powers-unique | `theorem` | "by unique factorisation", rationals-countable step 7.6 |
 | pigeonhole | `theorem` | "by the pigeonhole principle", erdos-szekeres step 1.17 |
 | continuous-sum, continuous-linear, derivative-sum, derivative-linear | `theorem` | "a sum of continuous functions is continuous", "the derivative of a sum is the sum of the derivatives", mean-value steps 11 to 16 |
@@ -849,7 +810,7 @@ not in this table is mundane; every axiom and definition is named.
 | bernoulli-difference, sum-telescopes-up | `theorem` | "B(n, x + 1) − B(n, x) = n·x^(n − 1)", "the sum telescopes", sum-of-powers steps 1.1 and 2 |
 | absorption | `theorem` | "by the absorption identity", ballot-recurrence step 22 |
 | bernoulli-inequality | `theorem` | "by Bernoulli's inequality", am-gm-power step 1.2.14.3 |
-| phi-prime, product-congruent-termwise, prime-divides-product | `theorem` | "φ(p) = p − 1 for a prime p", "multiply the congruences factor by factor", "by Euclid's lemma", wilson step 5.7.2, paired-product step 19, wilson step 5.14.1.4 |
+| phi-prime, product-congruent-termwise, prime-divides-product | `theorem` | "φ(p) = p − 1 for a prime p", "multiply the congruences factor by factor", "by Euclid's lemma", wilson step 5.7.2, paired-product-power step 20, wilson step 5.14.1.4 |
 | heron | `theorem` | "by Heron's formula", heron-formula step 1; `proofs/wiedijk/heron.proof` proves it as its own theorem |
 | chord-midpoint-right-angle, intersecting-chords | `theorem` | "the line from the centre to the midpoint of a chord is perpendicular to it", "by the intersecting chords theorem", chord-bisector step 4, chords-through-circle step 1; `proofs/wiedijk/chords.proof` proves intersecting-chords as its own theorem |
 | perpendicular-foot | `theorem` | "drop the perpendicular from P to line QR", law-of-cosines step 1 |

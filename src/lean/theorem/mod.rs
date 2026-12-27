@@ -91,6 +91,10 @@ pub struct Instance {
     /// the value the citation gives it, to be compared with the line it
     /// proves.
     pub statement: super::expr::Printed,
+    /// The label of each function the citing header lets that the citation
+    /// gives the item by name (`Proof::header_given`): the item speaks of it
+    /// as the claim does, and neither is written out.
+    pub headers: Vec<String>,
 }
 
 fn statement(
@@ -463,6 +467,11 @@ struct Proof<'a> {
     /// The index of the step being written, whose lines a witness's whole
     /// number is named from (`witness`).
     step_now: Cell<Option<usize>>,
+    /// The step the `let` whose kind is being proved stands before, by its
+    /// index (`kind_proof`); None while anything else is proved. The letters
+    /// in scope at the reason are that step's, and the lines it may use are
+    /// its own, not the step's.
+    kind_before: Cell<Option<usize>>,
     /// While a requires line is proved, how many of that step's own are
     /// stated above it (`step_facts`); None once they all are.
     requires_now: Cell<Option<usize>>,
@@ -1124,6 +1133,7 @@ fn written(
         named_now: RefCell::new(None),
         held_now: RefCell::new(Vec::new()),
         step_now: Cell::new(None),
+        kind_before: Cell::new(None),
         requires_now: Cell::new(None),
         intros_now: RefCell::new(Vec::new()),
         under_now: RefCell::new(None),

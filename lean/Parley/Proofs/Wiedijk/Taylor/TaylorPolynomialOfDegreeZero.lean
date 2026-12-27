@@ -84,7 +84,7 @@ theorem taylor_polynomial_of_degree_zero (D : Set ℝ) (hH1 : D ⊆ (Set.univ : 
         exact hI
     _ = f c / (LeanBridges.Counting.factorial (0 : ℤ) : ℝ) * (x - c) ^ 0 := congrArg (fun t : ℝ => t / (LeanBridges.Counting.factorial (0 : ℤ) : ℝ) * (x - c) ^ 0) s8
     _ = f c / 1 * (x - c) ^ 0 := by
-        have e_w : (LeanBridges.Counting.factorial (0 : ℤ) : ℝ) = 1 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s11; push_cast at h ⊢; linear_combination h
+        have e_w : (LeanBridges.Counting.factorial (0 : ℤ) : ℝ) = 1 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s11; push_cast at hyp ⊢; linear_combination hyp
         exact congrArg (fun t : ℝ => f c / t * (x - c) ^ 0) e_w
     _ = f c := by
         refine (show f c / 1 * (x - c) ^ 0 = f c ↔ f c * (x - c) ^ 0 = f c by simp only [div_one]).mpr ?_

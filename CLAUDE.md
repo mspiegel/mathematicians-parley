@@ -108,6 +108,35 @@ meaning what it meant, and every proof checking and building as before.
   corpus hits is reported as one, with the rule that governs it, not as a
   fault to fix.
 
+## Defects
+
+**A defect is never worked around.** Parley is the front end a reader trusts
+for what a proof says. "Good enough" is not a standard here, and every defect
+is worth fixing, however small it looks.
+
+- When a check, a test or a build fails, find the cause before changing
+  anything. Do not reword a proof, drop a citation, loosen a test, raise a
+  limit or add an exception so that the report goes away.
+- Read the git history of the code before saying what is wrong with it or
+  proposing a fix, and do not wait for the user to remember it. `git log -S`
+  finds the commit that brought in a rule, an exception or a message, and
+  `git log --format=%B` says why. Then read what changed after it: the reason
+  may be gone. Say which commits you relied on. The history says what was
+  meant, and a test says whether it holds.
+- A valid proof that shows a defect stays as it is written. It is the
+  evidence, and it passes unchanged once the defect is fixed.
+- Before calling a test wrong, show that it is, with an example. A change to
+  what a test accepts is the user's to approve before it is made.
+- The checker refuses nonsense itself. A statement with no meaning, or a
+  citation that does no work, is the checker's to report. That Metamath or
+  Lean would refuse it later is no excuse for the checker passing it.
+- Report a defect when it is found: what happens, what should happen, what is
+  not known. Do not play it down because no false proof was accepted.
+- Then stop, where the defect is in committed code, tests or proofs. The user
+  chooses the fix. Approval to fix what a run finds is not approval to choose
+  between fixes, or to change a test.
+- A fix comes with a test that fails without it.
+
 ## The design documents
 
 Read the one that governs a change before making it.
@@ -118,21 +147,27 @@ Read the one that governs a change before making it.
   Before writing or changing a proof, a notation, or an import.
 - `docs/DATABASE.md`: records, kinds and the mundane mark.
   Before adding or changing a library record.
-- `docs/ELABORATION.md`: what every backend takes from the checker, and
-  the rules every proof it writes is held to (side conditions, facts left
+- `docs/ELABORATION.md`: what is common to both backends: how a build runs,
+  and the rules every proof it writes is held to (side conditions, facts left
   unwritten, R1–R3). Before changing what a backend reads from the record.
 - `docs/METAMATH.md`: what the Metamath elaborator does, renaming of bound
   letters included. Before changing the elaborator, or proposing a lemma
   or rule to close a gap it may already close.
 - `docs/LEAN.md`: what the Lean writer does. Before changing the writer, a
   template or a bridge in `corpus/lean-bridges/`.
-- `docs/CHECKER.md`: what the checker records for each theorem, and which
-  backend reads each fact. Before adding a fact a backend needs (decision 20).
-- `docs/METHODS.md`: what each method expands to.
+- `docs/CHECKER.md`: how to decide whether a fact belongs in the checker's
+  record, and which facts only one backend reads and why. Each field is
+  described in `src/checker/record.rs`. Before adding a fact a backend needs
+  (decision 20).
+- `docs/METHODS.md`: what each method accepts, from which facts, and what it
+  refuses. Before changing what a method decides.
 - `docs/READERS.md`: who the text is for, dull facts and mundane steps.
   Before deciding whether something is named or mundane.
-- `docs/SELECTION.md` and `docs/pilot/`: which theorems come next and how
-  each pilot was done. Before starting a theorem.
+- `docs/pilot/`: how each pilot was done. Before starting a theorem. What a
+  proof brings that no proof yet writes is tested first: each new notation,
+  each library item it needs and each new shape of a method gets a short
+  proof in `tests/stdlib/` or `tests/elaborator/`, which builds and verifies
+  before the theorem's own proof is begun.
 - `docs/GEOMETRY.md`, `docs/LINTER.md`: the geometry encoding and the linter.
 - `docs/RUST_STYLE_GUIDE.md`: how Rust code is laid out and written.
   Before writing or changing Rust code.

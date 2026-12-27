@@ -77,19 +77,19 @@ theorem irrational_between_rationals (r : ℚ) (s : ℚ) (hH3 : r < s) :
   have s9 : 0 < s - r := by linarith only [hH3]
   set u : ℝ := (r : ℝ) + ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) with hD1
   -- 10. mun:product-positive x := s − r, y := (1/2)·√2, from 7, 9
-  have s10 : ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := (s : ℝ) - (r : ℝ)) (y := 1 / 2 * Real.sqrt (2 : ℝ)) (show (s : ℝ) - (r : ℝ) > 0 by have h := (Rat.cast_lt (K := ℝ)).mpr (gt_iff_lt.mpr s9); simp only [Rat.cast_sub, Rat.cast_zero] at h; exact h) s7)
+  have s10 : ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := (s : ℝ) - (r : ℝ)) (y := 1 / 2 * Real.sqrt (2 : ℝ)) (show (s : ℝ) - (r : ℝ) > 0 by have hyp := (Rat.cast_lt (K := ℝ)).mpr (gt_iff_lt.mpr s9); simp only [Rat.cast_sub, Rat.cast_zero] at hyp; exact hyp) s7)
   -- 11. inequalities
   have s11 : (r : ℝ) + ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) > (r : ℝ) := by linarith only [s10]
   -- 12. transitivity, from 11, D1
   have s12 : (r : ℝ) < u := by exact LT.lt.trans_eq s11 hD1.symm
   -- 13. mun:less-scaled x := (1/2)·√2, y := 1, c := s − r, from 8, 9
-  have s13 : ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) < ((s : ℝ) - (r : ℝ)) * 1 := by exact ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := 1 / 2 * Real.sqrt (2 : ℝ)) (y := (1 : ℝ)) (c := (s : ℝ) - (r : ℝ)) (show (s : ℝ) - (r : ℝ) > 0 by have h := (Rat.cast_lt (K := ℝ)).mpr (gt_iff_lt.mpr s9); simp only [Rat.cast_sub, Rat.cast_zero] at h; exact h))).mp s8
+  have s13 : ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) < ((s : ℝ) - (r : ℝ)) * 1 := by exact ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := 1 / 2 * Real.sqrt (2 : ℝ)) (y := (1 : ℝ)) (c := (s : ℝ) - (r : ℝ)) (show (s : ℝ) - (r : ℝ) > 0 by have hyp := (Rat.cast_lt (K := ℝ)).mpr (gt_iff_lt.mpr s9); simp only [Rat.cast_sub, Rat.cast_zero] at hyp; exact hyp))).mp s8
   -- 14. inequalities
   have s14 : (r : ℝ) + ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) < (r : ℝ) + ((s : ℝ) - (r : ℝ)) := by linarith only [(show ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) < (s : ℝ) - (r : ℝ) by simpa only [mul_one] using s13)]
   -- 15. algebra
   have s15 : r + (s - r) = s := by ring1
   -- 16. transitivity, from D1, 14, 15
-  have s16 : u < (s : ℝ) := by exact LT.lt.trans_eq (Eq.trans_lt hD1 s14) (show (r : ℝ) + ((s : ℝ) - (r : ℝ)) = (s : ℝ) by have h := (Rat.cast_inj (α := ℝ)).mpr s15; simp only [Rat.cast_add, Rat.cast_sub] at h; exact h)
+  have s16 : u < (s : ℝ) := by exact LT.lt.trans_eq (Eq.trans_lt hD1 s14) (show (r : ℝ) + ((s : ℝ) - (r : ℝ)) = (s : ℝ) by have hyp := (Rat.cast_inj (α := ℝ)).mpr s15; simp only [Rat.cast_add, Rat.cast_sub] at hyp; exact hyp)
   -- 17. contradiction
   have s17 : ¬ (∃ m : ℚ, (m : ℝ) = u) := by
     intro hS
@@ -129,23 +129,23 @@ theorem irrational_between_rationals (r : ℚ) (s : ℚ) (hH3 : r < s) :
       have row1 : (a : ℝ) / (b : ℝ) - (r : ℝ) = ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) := Eq.subst (motive := (fun t : ℝ => t - (r : ℝ) = ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)))) c1 s17_12
       have c2 : r = (p : ℚ) / (q : ℚ) := congrArg (fun t : ℚ => t) s17_2b
       have row2 : (a : ℝ) / (b : ℝ) - (p : ℝ) / (q : ℝ) = ((s : ℝ) - (p : ℝ) / (q : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) := by
-        have e_w : (r : ℝ) = (p : ℝ) / (q : ℝ) := by have h := congrArg (fun x : ℚ => (x : ℝ)) c2; push_cast at h; linear_combination h
+        have e_w : (r : ℝ) = (p : ℝ) / (q : ℝ) := by have hyp := congrArg (fun x : ℚ => (x : ℝ)) c2; push_cast at hyp; linear_combination hyp
         exact Eq.subst (motive := (fun t : ℝ => (a : ℝ) / (b : ℝ) - t = ((s : ℝ) - t) * (1 / 2 * Real.sqrt (2 : ℝ)))) e_w row1
       have c3 : s = (c : ℚ) / (d : ℚ) := congrArg (fun t : ℚ => t) s17_3b
       have row3 : (a : ℝ) / (b : ℝ) - (p : ℝ) / (q : ℝ) = ((c : ℝ) / (d : ℝ) - (p : ℝ) / (q : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) := by
-        have e_w : (s : ℝ) = (c : ℝ) / (d : ℝ) := by have h := congrArg (fun x : ℚ => (x : ℝ)) c3; push_cast at h; linear_combination h
+        have e_w : (s : ℝ) = (c : ℝ) / (d : ℝ) := by have hyp := congrArg (fun x : ℚ => (x : ℝ)) c3; push_cast at hyp; linear_combination hyp
         exact Eq.subst (motive := (fun t : ℝ => (a : ℝ) / (b : ℝ) - (p : ℝ) / (q : ℝ) = (t - (p : ℝ) / (q : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)))) e_w row2
       exact row3
     -- 17.14. algebra, from 17.13
     have s17_14 : (b : ℝ) * ((c : ℝ) * (q : ℝ) - (p : ℝ) * (d : ℝ)) * Real.sqrt (2 : ℝ) = 2 * (d : ℝ) * ((a : ℝ) * (q : ℝ) - (p : ℝ) * (b : ℝ)) := by have hz1 : (b : ℝ) ≠ 0 := (by positivity); have hz2 : (q : ℝ) ≠ 0 := (by positivity); have hz3 : (d : ℝ) ≠ 0 := (by positivity); linear_combination (norm := (field)) ((-(4 * (b : ℝ) * (d : ℝ) * (q : ℝ))) / (((2 : ℝ)))) * s17_13
     -- 17.15. substitute c·q − p·d = m (D2) into line 17.14
     have s17_15 : (b : ℝ) * (m : ℝ) * Real.sqrt (2 : ℝ) = 2 * (d : ℝ) * ((a : ℝ) * (q : ℝ) - (p : ℝ) * (b : ℝ)) := by
-      have e_w : (c : ℝ) * (q : ℝ) - (p : ℝ) * (d : ℝ) = (m : ℝ) := by have h := congrArg (fun x : ℤ => (x : ℝ)) hD2.symm; push_cast at h; linear_combination h
+      have e_w : (c : ℝ) * (q : ℝ) - (p : ℝ) * (d : ℝ) = (m : ℝ) := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) hD2.symm; push_cast at hyp; linear_combination hyp
       exact Eq.subst (motive := (fun t : ℝ => (b : ℝ) * t * Real.sqrt (2 : ℝ) = 2 * (d : ℝ) * ((a : ℝ) * (q : ℝ) - (p : ℝ) * (b : ℝ)))) e_w s17_14
     -- 17.16. algebra, from 17.15
     have s17_16 : Real.sqrt (2 : ℝ) = 2 * (d : ℝ) * ((a : ℝ) * (q : ℝ) - (p : ℝ) * (b : ℝ)) / ((b : ℝ) * (m : ℝ)) := by have hz1 : (b : ℝ) ≠ 0 := (by positivity); have hz2 : (m : ℝ) ≠ 0 := (by positivity); linear_combination (norm := (field)) ((1) / (((b : ℝ) * (m : ℝ)))) * s17_15
     -- 17.17. def:rational x := √2, from 17.16
-    have s17_17 : ∃ m : ℚ, (m : ℝ) = Real.sqrt (2 : ℝ) := ((Parley.Items.Stdlib.Numbers.def_rational (x := Real.sqrt (2 : ℝ)))).mpr ⟨2 * d * (a * q - p * b), b * m, mul_pos (s17_1a) (hD2_pos), by (have h := s17_16; push_cast at h ⊢; exact h)⟩
+    have s17_17 : ∃ m : ℚ, (m : ℝ) = Real.sqrt (2 : ℝ) := ((Parley.Items.Stdlib.Numbers.def_rational (x := Real.sqrt (2 : ℝ)))).mpr ⟨2 * d * (a * q - p * b), b * m, mul_pos (s17_1a) (hD2_pos), by (have hyp := s17_16; push_cast at hyp ⊢; exact hyp)⟩
     -- 17.18. def:irrational x := √2, from 2
     have s17_18 : ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (2 : ℝ)) := s2.2
     exact s17_18 s17_17

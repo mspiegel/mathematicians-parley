@@ -39,14 +39,14 @@ theorem a_congruence_swapped_between_range_members (n : ℤ) (hH1 : 0 < n) :
   intro hK3
   -- 1.1. def:set-builder u := s, from K1
   have s1_1a : s ∈ Finset.Icc (0 : ℤ) (n - 1) := by
-    have hI : s ∈ Finset.Icc (0 : ℤ) (n - 1) := by (have h := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun r : ℤ => (Int.gcd r n : ℤ) = 1)) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (u := s))).mp hK1).1); simp only [Finset.mem_Icc]; exact h)
+    have hI : s ∈ Finset.Icc (0 : ℤ) (n - 1) := by (have hyp := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun r : ℤ => (Int.gcd r n : ℤ) = 1)) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (u := s))).mp hK1).1); simp only [Finset.mem_Icc]; exact hyp)
     exact hI
   have s1_1b : (Int.gcd s n : ℤ) = 1 := by
     have hI : (Int.gcd s n : ℤ) = 1 := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun r : ℤ => (Int.gcd r n : ℤ) = 1)) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (u := s))).mp hK1).2)
     exact hI
   -- 1.2. def:set-builder u := t, from K2
   have s1_2a : t ∈ Finset.Icc (0 : ℤ) (n - 1) := by
-    have hI : t ∈ Finset.Icc (0 : ℤ) (n - 1) := by (have h := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun r : ℤ => (Int.gcd r n : ℤ) = 1)) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (u := t))).mp hK2).1); simp only [Finset.mem_Icc]; exact h)
+    have hI : t ∈ Finset.Icc (0 : ℤ) (n - 1) := by (have hyp := ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun r : ℤ => (Int.gcd r n : ℤ) = 1)) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (u := t))).mp hK2).1); simp only [Finset.mem_Icc]; exact hyp)
     exact hI
   have s1_2b : (Int.gcd t n : ℤ) = 1 := by
     have hI : (Int.gcd t n : ℤ) = 1 := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun r : ℤ => (Int.gcd r n : ℤ) = 1)) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (u := t))).mp hK2).2)

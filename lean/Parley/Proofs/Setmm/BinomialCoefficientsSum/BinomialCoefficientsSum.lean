@@ -56,21 +56,21 @@ theorem binomial_coefficients_sum (N : ℤ) (hH1 : 0 ≤ N) :
     -- 1.1. mun:one-power m := N − k
     have s1_1 : (1 ^ (N - k) : ℚ) = 1 := by exact (Parley.Items.Stdlib.Numbers.mun_one_power (m := N - k))
     -- 1.2. mun:one-power m := k
-    have s1_2 : (1 ^ k.toNat : ℤ) = 1 := by (have h := (Parley.Items.Stdlib.Numbers.mun_one_power (m := k)); simp only [parley_zpow_toNat (n := k) (h := le_trans (by norm_num) (Finset.mem_Icc.mp hJ).1)] at h ⊢; exact_mod_cast h)
+    have s1_2 : (1 ^ k.toNat : ℤ) = 1 := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_one_power (m := k)); simp only [parley_zpow_toNat (n := k) (h := le_trans (by norm_num) (Finset.mem_Icc.mp hJ).1)] at hyp ⊢; exact_mod_cast hyp)
     -- 1.3. calculation
     calc (LeanBridges.Counting.choose N k : ℚ) * 1 ^ (N - k) * 1 ^ k.toNat = (LeanBridges.Counting.choose N k : ℚ) * 1 ^ k.toNat := by linear_combination (1 ^ k.toNat * (LeanBridges.Counting.choose N k : ℚ)) * s1_1
       _ = (LeanBridges.Counting.choose N k : ℚ) := by
-          have s1_2_w : (1 ^ k.toNat : ℚ) = 1 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s1_2; push_cast at h ⊢; linear_combination h
+          have s1_2_w : (1 ^ k.toNat : ℚ) = 1 := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s1_2; push_cast at hyp ⊢; linear_combination hyp
           linear_combination ((LeanBridges.Counting.choose N k : ℚ)) * s1_2_w
   -- 2. arithmetic
   have s2 : (1 + 1 : ℤ) = 2 := by norm_num
   -- 3. calculation
   qify
   calc (2 ^ N.toNat : ℚ) = (1 + 1) ^ N.toNat := by
-        have e_w : (2 : ℚ) = 1 + 1 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s2.symm; push_cast at h; linear_combination h
-        (have h := congrArg (fun t : ℚ => t ^ N.toNat) e_w; push_cast at h ⊢; exact_mod_cast h)
+        have e_w : (2 : ℚ) = 1 + 1 := by have hyp := congrArg (fun x : ℤ => (x : ℚ)) s2.symm; push_cast at hyp; linear_combination hyp
+        (have hyp := congrArg (fun t : ℚ => t ^ N.toNat) e_w; push_cast at hyp ⊢; exact_mod_cast hyp)
     _ = (∑ k ∈ Finset.Icc (0 : ℤ) N, ((LeanBridges.Counting.choose N k : ℚ) * 1 ^ (N - k) * 1 ^ k.toNat : ℚ)) := by
-        have hI : (1 + 1) ^ N.toNat = (∑ k ∈ Finset.Icc (0 : ℤ) N, ((LeanBridges.Counting.choose N k : ℚ) * 1 ^ (N - k) * 1 ^ k.toNat : ℚ)) := by (have h := ((Parley.Proofs.Wiedijk.Binomial.Binomial.binomial (x := (1 : ℝ)) (y := (1 : ℝ)) (n := N) hH1)); rify; exact_mod_cast h)
+        have hI : (1 + 1) ^ N.toNat = (∑ k ∈ Finset.Icc (0 : ℤ) N, ((LeanBridges.Counting.choose N k : ℚ) * 1 ^ (N - k) * 1 ^ k.toNat : ℚ)) := by (have hyp := ((Parley.Proofs.Wiedijk.Binomial.Binomial.binomial (x := (1 : ℝ)) (y := (1 : ℝ)) (n := N) hH1)); rify; exact_mod_cast hyp)
         exact hI
     _ = (∑ k ∈ Finset.Icc (0 : ℤ) N, ((LeanBridges.Counting.choose N k : ℚ) : ℚ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => (LeanBridges.Counting.choose N k : ℚ) * 1 ^ (N - k) * 1 ^ k.toNat)) (u := (fun k : ℤ => (LeanBridges.Counting.choose N k : ℚ))) (a := (0 : ℤ)) (b := N) s1)
 

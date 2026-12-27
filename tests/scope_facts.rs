@@ -1,5 +1,5 @@
 //! What the checker records of what the lines in scope say of terms and
-//! letters (`docs/CHECKER.md`, `bounds`, `statement_bounds`, `finite_at`,
+//! letters (`CheckedTheorem`: `bounds`, `statement_bounds`, `finite_at`,
 //! `element_systems`, `function_systems`), as the Lean writer reads it.
 
 use std::path::Path;

@@ -48,7 +48,7 @@ theorem isosceles_base_point (D : ℂ) (G : ℂ) (E : ℂ) (X : ℂ) (hH5 : Lean
     _ = EuclideanGeometry.angle E D G := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := G) (Q := D) (R := E) (Ne.symm hH5.1) (Ne.symm hH5.2.2.1) hH5.2.1)
     _ = EuclideanGeometry.angle E G D := by exact (Parley.Stdlib.Geometry.IsoscelesAngles.isosceles_angles (A := D) (B := G) (C := E) hH5 hH6)
     _ = EuclideanGeometry.angle D G E := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := E) (Q := G) (R := D) (Ne.symm hH5.2.1) hH5.1 (Ne.symm hH5.2.2.1))
-    _ = EuclideanGeometry.angle X G E := by exact (Parley.Items.Stdlib.Geometry.mun_angle_along_segment (P := G) (Q := D) (R := E) (S := X) (by (have h := hH7; rw [sbtw_comm (x := D) (y := X) (z := G)] at h; exact h) : Sbtw ℝ G X D) (Ne.symm hH5.2.1) hH8.2.2.1 (Ne.symm hH5.2.2.1)).symm
+    _ = EuclideanGeometry.angle X G E := by exact (Parley.Items.Stdlib.Geometry.mun_angle_along_segment (P := G) (Q := D) (R := E) (S := X) (by (have hyp := hH7; rw [sbtw_comm (x := D) (y := X) (z := G)] at hyp; exact hyp) : Sbtw ℝ G X D) (Ne.symm hH5.2.1) hH8.2.2.1 (Ne.symm hH5.2.2.1)).symm
     _ = EuclideanGeometry.angle E G X := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := X) (Q := G) (R := E) (Ne.symm s1b) (Ne.symm hH5.2.1) (Ne.symm hH8.2.2.1))
 
 end Parley.Stdlib.Geometry.IsoscelesBasePoint

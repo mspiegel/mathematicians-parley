@@ -1,6 +1,6 @@
 # Pilot: Cauchy–Schwarz for finite sums
 
-Theorem 26 of `SELECTION.md`, Wiedijk #78:
+Wiedijk #78:
 
   (Σ aₖbₖ)² ≤ (Σ aₖ²)(Σ bₖ²) for real a₁, …, aₙ and b₁, …, bₙ.
 

@@ -65,15 +65,15 @@ lemma value_at_a_fraction (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃
   have s1 : ∃ m : ℤ, (m : ℂ) = (q : ℂ) ^ LeanBridges.Polynomials.degree F * F ((p : ℂ) / (q : ℂ)) := by exact (Parley.Items.Stdlib.Polynomials.thm_integer_polynomial_at_a_fraction (F := F) hH2 (p := p) (q := q) hH6)
   -- 2. substitute deg(F) = N (H4) into line 1
   have s2 : ∃ m : ℤ, (m : ℂ) = (q : ℂ) ^ N.toNat * F ((p : ℂ) / (q : ℂ)) := by
-    have e_nat : LeanBridges.Polynomials.degree F = (N).toNat := by (have h := hH4; omega)
+    have e_nat : LeanBridges.Polynomials.degree F = (N).toNat := by (have hyp := hH4; omega)
     exact Eq.subst (motive := (fun t : ℕ => ∃ m : ℤ, (m : ℂ) = (q : ℂ) ^ t * F ((p : ℂ) / (q : ℂ)))) e_nat s1
   -- 3. mun:integer-polynomial-real x := p/q, from H2
   have s3 : ∃ m : ℝ, (m : ℂ) = F ((p : ℂ) / (q : ℂ)) := by
-    have hI : ∃ m : ℝ, (m : ℂ) = F ((p : ℂ) / (q : ℂ)) := by (have h := ((Parley.Items.Stdlib.Polynomials.mun_integer_polynomial_real (F := F) hH2 (x := (p : ℝ) / (q : ℝ)))); push_cast at h ⊢; exact h)
+    have hI : ∃ m : ℝ, (m : ℂ) = F ((p : ℂ) / (q : ℂ)) := by (have hyp := ((Parley.Items.Stdlib.Polynomials.mun_integer_polynomial_real (F := F) hH2 (x := (p : ℝ) / (q : ℝ)))); push_cast at hyp ⊢; exact hyp)
     exact hI
   -- 4. mun:power-positive a := q, m := N
   have r297_1 : q > 0 := by linarith only [hH6]
-  have s4 : q ^ N.toNat > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (q : ℚ)) (m := N) (by exact_mod_cast r297_1)); simp only [parley_zpow_toNat (n := N) (h := le_of_lt hH3)] at h ⊢; exact_mod_cast h)
+  have s4 : q ^ N.toNat > 0 := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (q : ℚ)) (m := N) (by exact_mod_cast r297_1)); simp only [parley_zpow_toNat (n := N) (h := le_of_lt hH3)] at hyp ⊢; exact_mod_cast hyp)
   -- 5. mun:product-nonzero x := qᴺ, y := F(p/q), from H7, 3
   have r301_1 : q ^ N.toNat ≠ 0 := ne_of_gt (by linarith only [s4])
   have s5 : (q : ℂ) ^ N.toNat * F ((p : ℂ) / (q : ℂ)) ≠ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonzero (x := (q : ℂ) ^ N.toNat) (y := F ((p : ℂ) / (q : ℂ))) (by exact_mod_cast r301_1) hH7)
@@ -87,7 +87,7 @@ lemma value_at_a_fraction (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃
   have s9 : abs (q ^ N.toNat) = q ^ N.toNat := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := q ^ N.toNat)) s8
   -- 10. substitute |qᴺ| = qᴺ (line 9)
   have s10 : abs ((q : ℝ) ^ N.toNat) * ‖F ((p : ℂ) / (q : ℂ))‖ = (q : ℝ) ^ N.toNat * ‖F ((p : ℂ) / (q : ℂ))‖ := by
-    have e_w : abs ((q : ℝ) ^ N.toNat) = (q : ℝ) ^ N.toNat := by have h := congrArg (fun x : ℤ => (x : ℝ)) s9; push_cast at h; linear_combination h
+    have e_w : abs ((q : ℝ) ^ N.toNat) = (q : ℝ) ^ N.toNat := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s9; push_cast at hyp; linear_combination hyp
     exact congrArg (fun t : ℝ => t * ‖F ((p : ℂ) / (q : ℂ))‖) e_w
   -- 11. transitivity, from 10, 7, 6
   have s11 : (q : ℝ) ^ N.toNat * ‖F ((p : ℂ) / (q : ℂ))‖ ≥ 1 := by exact LE.le.trans_eq (LE.le.trans_eq s6 s7.symm.symm) s10.symm.symm

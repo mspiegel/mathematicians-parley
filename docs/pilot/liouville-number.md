@@ -1,7 +1,7 @@
 # Pilot: a Liouville number is transcendental
 
-Theorem 51 of `SELECTION.md`, set.mm's `aaliou3`, the second half of
-Metamath 100 #18 (the first half is theorem 50, `liouville`):
+set.mm's `aaliou3`, the second half of
+Metamath 100 #18 (the first half is `liouville`):
 
   Σ(k = 1 to ∞) 1/2^(k!) is transcendental.
 

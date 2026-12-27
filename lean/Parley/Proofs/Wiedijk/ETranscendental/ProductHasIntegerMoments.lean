@@ -92,7 +92,7 @@ lemma product_has_integer_moments (t : ℤ) (p : ℤ) (hH2 : 0 ≤ p) :
       have r1396_1 : 1 ≤ m + 1 := by linarith only [hK]
       calc h x = (∏ i ∈ Finset.Icc (1 : ℤ) (m + 1), ((x + (t : ℝ) - (i : ℝ)) ^ p.toNat : ℝ)) := by exact (hA2 x)
         _ = (∏ i ∈ Finset.Icc (1 : ℤ) m, ((x + (t : ℝ) - (i : ℝ)) ^ p.toNat : ℝ)) * (x + (t : ℝ) - ((m : ℝ) + 1)) ^ p.toNat := by
-            have hI : (∏ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((x + (t : ℝ) - (k : ℝ)) ^ p.toNat : ℝ)) = (∏ k ∈ Finset.Icc (1 : ℤ) m, ((x + (t : ℝ) - (k : ℝ)) ^ p.toNat : ℝ)) * (x + (t : ℝ) - ((m : ℝ) + 1)) ^ p.toNat := by (have h := ((Parley.Items.Stdlib.Sums.mun_product_extended (t := (fun i : ℤ => (x + (t : ℝ) - (i : ℝ)) ^ p.toNat)) (a := (1 : ℤ)) (n := m) r1396_1)); push_cast at h ⊢; exact h)
+            have hI : (∏ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((x + (t : ℝ) - (k : ℝ)) ^ p.toNat : ℝ)) = (∏ k ∈ Finset.Icc (1 : ℤ) m, ((x + (t : ℝ) - (k : ℝ)) ^ p.toNat : ℝ)) * (x + (t : ℝ) - ((m : ℝ) + 1)) ^ p.toNat := by (have hyp := ((Parley.Items.Stdlib.Sums.mun_product_extended (t := (fun i : ℤ => (x + (t : ℝ) - (i : ℝ)) ^ p.toNat)) (a := (1 : ℤ)) (n := m) r1396_1)); push_cast at hyp ⊢; exact hyp)
             exact hI
         _ = G x * (x + (t : ℝ) - ((m : ℝ) + 1)) ^ p.toNat := by simp (disch := omega) only [hD3]
         _ = G x * (x - ((m : ℝ) + 1 - (t : ℝ))) ^ p.toNat := congrArg (fun u : ℝ => G x * u ^ p.toNat) s7_1

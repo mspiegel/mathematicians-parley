@@ -1,0 +1,31 @@
+import mundane theorem    stdlib/sets/in-subset
+
+theorem a-row-instantiated-at-a-required-member
+  note        The row reads H4 at g(y), and what puts g(y) in X is the step's
+              requires line, which the reason of each row rests on.
+  let X ⊆ ℤ                                                           (H1)
+  let g : X → ℤ                                                       (H2)
+  assume for all x ∈ X, g(x) ∈ X                                      (H3)
+  assume for all x ∈ X, x + g(x) = 7                                  (H4)
+  let y ∈ X                                                           (H5)
+  then g(g(y)) + g(y) = 7
+
+1.  g(y) ∈ X
+    instantiate x := y in H3, from H5
+
+2.  g(g(y)) ∈ X
+    instantiate x := g(y) in H3
+
+3.  g(g(y)) ∈ ℤ
+    mun:in-subset, from H1, 2
+
+4.  g(y) ∈ ℤ
+    mun:in-subset, from H1, 1
+
+5.  g(g(y)) + g(y) = 7
+    calculation
+      g(g(y)) + g(y) = g(y) + g(g(y))      algebra
+                     = 7                   instantiate x := g(y) in H4
+    requires g(y) ∈ X: from 1
+    requires g(y) ∈ ℤ: from 4
+    requires g(g(y)) ∈ ℤ: from 3

@@ -103,18 +103,18 @@ theorem e_transcendental :
               ring1
       -- 1.7.4. calculation
       calc (b k : ℝ) * Real.exp (k : ℝ) = (a k : ℝ) * Real.exp (k : ℝ) := by
-            have e_w : (b k : ℝ) = (a k : ℝ) := by have h := congrArg (fun x : ℤ => (x : ℝ)) (s1_6 k hK3); push_cast at h ⊢; linear_combination h
+            have e_w : (b k : ℝ) = (a k : ℝ) := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) (s1_6 k hK3); push_cast at hyp ⊢; linear_combination hyp
             exact congrArg (fun t : ℝ => t * Real.exp (k : ℝ)) e_w
         _ = (a k : ℝ) * Real.exp 1 ^ k.toNat := congrArg (fun t : ℝ => (a k : ℝ) * t) s1_7_3.symm
     -- 1.8. instantiate z := e in line 1.3
     have s1_8 : F (Real.exp 1 : ℂ) = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * (Real.exp 1 : ℂ) ^ k.toNat : ℂ)) := by exact (s1_3b (Real.exp 1 : ℂ))
     -- 1.9. calculation
     have s1_9 : (∑ k ∈ Finset.Icc (0 : ℤ) n, ((b k : ℝ) * Real.exp (k : ℝ) : ℝ)) = 0 := by
-      have h := by
+      have hyp := by
         calc (∑ k ∈ Finset.Icc (0 : ℤ) n, ((b k : ℂ) * (Real.exp (k : ℝ) : ℂ) : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * (Real.exp 1 : ℂ) ^ k.toNat : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => (b k : ℂ) * (Real.exp (k : ℝ) : ℂ))) (u := (fun k : ℤ => (a k : ℂ) * (Real.exp 1 : ℂ) ^ k.toNat)) (a := (0 : ℤ)) (b := n) (by intro k h_k; exact_mod_cast s1_7 k h_k))
           _ = F (Real.exp 1 : ℂ) := s1_8.symm
           _ = 0 := s1_1b
-      exact_mod_cast h
+      exact_mod_cast hyp
     -- 1.10. lem:all-coefficients-zero
     have s1_10 : ∀ m : ℤ, 0 ≤ m → (∀ c : ℤ → ℤ, Set.MapsTo c {n : ℤ | 0 ≤ n} (Set.univ : Set ℤ) → (∑ k ∈ Finset.Icc (0 : ℤ) m, ((c k : ℝ) * Real.exp (k : ℝ) : ℝ)) = 0 → (∀ k : ℤ, k ∈ Finset.Icc 0 m → c k = 0)) := by exact Parley.Proofs.Wiedijk.ETranscendental.AllCoefficientsZero.all_coefficients_zero
     -- 1.11. instantiate m := n, c := b in line 1.10, from 1.5, 1.9
@@ -133,7 +133,7 @@ theorem e_transcendental :
       -- 1.14.1. transitivity, from 1.6, 1.11
       have s1_14_1 : a k = 0 := by exact Eq.trans (s1_6 k hK4).symm (s1_11 k hK4)
       -- 1.14.2. algebra, from 1.14.1
-      have s1_14_1_w : (a k : ℝ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s1_14_1; push_cast at h ⊢; linear_combination h
+      have s1_14_1_w : (a k : ℝ) = 0 := by have hyp := congrArg (fun x : ℤ => (x : ℝ)) s1_14_1; push_cast at hyp ⊢; linear_combination hyp
       linear_combination ((Real.exp 1 + δ) ^ k.toNat) * s1_14_1_w
     -- 1.15. calculation
     have r3021_1 : 0 ≤ n := by linarith only [s1_3a]
@@ -141,7 +141,7 @@ theorem e_transcendental :
       calc F ((Real.exp 1 : ℂ) + (δ : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * ((Real.exp 1 : ℂ) + (δ : ℂ)) ^ k.toNat : ℂ)) := by exact (s1_3b ((Real.exp 1 : ℂ) + (δ : ℂ)))
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) n, (0 : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => (a k : ℂ) * ((Real.exp 1 : ℂ) + (δ : ℂ)) ^ k.toNat)) (u := (fun k : ℤ => (0 : ℂ))) (a := (0 : ℤ)) (b := n) (by intro k h_k; exact_mod_cast s1_14 k h_k))
         _ = ((n : ℂ) - 0 + 1) * 0 := by
-            have hI : (∑ k ∈ Finset.Icc (0 : ℤ) n, (0 : ℂ)) = ((n : ℂ) - 0 + 1) * 0 := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_constant (a := (0 : ℤ)) (b := n) r3021_1 (c := (0 : ℂ)))); push_cast at h ⊢; exact h)
+            have hI : (∑ k ∈ Finset.Icc (0 : ℤ) n, (0 : ℂ)) = ((n : ℂ) - 0 + 1) * 0 := by (have hyp := ((Parley.Items.Stdlib.Sums.mun_sum_constant (a := (0 : ℤ)) (b := n) r3021_1 (c := (0 : ℂ)))); push_cast at hyp ⊢; exact hyp)
             exact hI
         _ = 0 := by
             refine (show ((n : ℂ) - 0 + 1) * 0 = 0 ↔ ((n : ℂ) + 1) * 0 = 0 by simp only [sub_zero]).mpr ?_
