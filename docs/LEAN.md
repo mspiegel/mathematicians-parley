@@ -272,6 +272,28 @@ that no edge is a loop. Mathlib's graph types are not used. Every notion
 beyond "joins" and "is incident with" is written out as its definition says,
 so the definitions are true by `Iff.rfl`.
 
+## Groups
+
+`let G be a group …` is a type with Mathlib's `Group`, its elements the whole
+type and its powers `zpow`. `assume H is a subgroup of G` makes H a
+`Subgroup G`; any other set shown to be a subgroup is a `Set G` with
+`IsSubgroup`, and an item that takes a `Subgroup G` is given
+`IsSubgroup.subgroup` of that fact.
+
+"For all groups K" is `∀ K : Type u, ∀ _ : Group K, …`, and "there is a group
+P" is `∃ P : Type u, ∃ _ : Group P, …`. A declaration that writes either puts
+all its groups in that one universe, `foo.{u} {G : Type u} [Group G]`, since
+G : Type* could not be given for K. A type variable is no larger than a type
+of that universe, `{α : Type*} [Small.{u} α]`, so that an item about any set X
+is cited for ℤ, which is in `Type`, beside a group in `Type u`. Where the proof writes
+one and the statement has no group or type variable, Lean allows no u, and
+the proof's groups are in `Type`. A citation of an item that writes either
+names the universe, `item.{u}`: no argument would tell Lean which.
+
+"H is a subgroup of G" is the type of a letter a line introduces so, `H :
+Subgroup G`. Of any other set, as "for all H ⊆ G, if H is a subgroup of G"
+binds one, it is the bridges' `IsSubgroup H`.
+
 ## Geometry
 
 A point is a complex number, as in the Metamath kernel (`GEOMETRY.md`), and

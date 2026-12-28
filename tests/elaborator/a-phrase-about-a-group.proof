@@ -1,0 +1,68 @@
+define torsion-free: P is torsion-free means
+       for all g ∈ P, for all n ∈ ℕ, if gⁿ = e then g = e,
+       where P is a group with operation · and identity e              (T1)
+       reads only the identity of P has a power that is the identity
+
+define trivial: P is trivial means for all g ∈ P, g = e,
+       where P is a group with operation · and identity e              (T2)
+       reads P has one element
+
+theorem roots-of-the-identity
+  note        The define is read out at the group the let line names, its
+              identity e and its powers.
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  assume G is torsion-free                                            (H3)
+  assume g² = e                                                       (H4)
+  then g = e
+
+1.  for all h ∈ G, for all n ∈ ℕ, if hⁿ = e then h = e
+    T1, from H3
+
+2.  g = e
+    instantiate h := g, n := 2 in line 1, from H2, H4
+
+theorem powers-in-a-torsion-free-group
+  note        A phrase about a group is proved by its meaning.
+  let G be a group with operation · and identity e                    (H1)
+  assume for all g ∈ G, for all n ∈ ℕ, if gⁿ = e then g = e                (H2)
+  then G is torsion-free
+
+1.  G is torsion-free
+    T1, from H2
+
+theorem cubes-of-the-identity
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  assume G is torsion-free                                            (H3)
+  assume g³ = e                                                       (H4)
+  then g = e
+
+1.  for all h ∈ G, for all n ∈ ℕ, if hⁿ = e then h = e
+    T1, from H3
+
+2.  g = e
+    instantiate h := g, n := 3 in line 1, from H2, H4
+
+theorem said-of-a-group-by-another-name
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  assume P is torsion-free                                            (H3)
+  assume a³ = e                                                       (H4)
+  then a = e
+
+1.  a = e
+    thm:cubes-of-the-identity G := P, g := a, from H2, H3, H4
+
+theorem an-element-of-a-trivial-group
+  note        The meaning writes the identity and no operation.
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  assume G is trivial                                                 (H3)
+  then g = e
+
+1.  for all h ∈ G, h = e
+    T2, from H3
+
+2.  g = e
+    instantiate h := g in line 1, from H2

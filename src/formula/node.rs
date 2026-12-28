@@ -10,8 +10,10 @@ use rustc_hash::FxHasher;
 use super::interner::{Interner, Near};
 use super::notation_id::{LiteralId, NotationId, Spelling, NO_LITERAL};
 use super::symbol::Symbol;
-use crate::matching::Standardized;
-use crate::notations::{LITERAL, NAME, NUMERAL, PROPERTY_OF};
+use crate::matching::{FxIndexMap, Standardized};
+use crate::notations::{
+    FOR_ALL_GROUPS, LITERAL, NAME, NUMERAL, PROPERTY_OF, THERE_IS_GROUP,
+};
 use crate::sorts::infer::is_sort_variable;
 use crate::term::Rpn;
 
@@ -153,7 +155,8 @@ pub enum Whole {
     Number,
     Point,
     Formula,
-    GroupElement,
+    /// An element of the group of this name, or of one the lines leave open.
+    GroupElement(Option<Symbol>),
     /// A matrix, by its rows and its columns. A vector is one of one
     /// column, `Matrix(Other, One)`.
     Matrix(Side, Side),
@@ -196,7 +199,7 @@ impl Whole {
             "number" => Whole::Number,
             "point" => Whole::Point,
             "formula" => Whole::Formula,
-            "group-element" => Whole::GroupElement,
+            "group-element" => Whole::GroupElement(None),
             _ => return read_matrix(text, false),
         })
     }
@@ -239,7 +242,7 @@ impl Whole {
             Whole::Number => "number".into(),
             Whole::Point => "point".into(),
             Whole::Formula => "formula".into(),
-            Whole::GroupElement => "group-element".into(),
+            Whole::GroupElement(_) => "group-element".into(),
             Whole::Matrix(Side::Other, Side::One) => "vector".into(),
             Whole::Matrix(Side::Open, Side::Open) => "matrix".into(),
             Whole::Matrix(rows, columns) => {
@@ -267,7 +270,7 @@ impl Whole {
             Whole::Number => "a number".into(),
             Whole::Point => "a point".into(),
             Whole::Formula => "a statement".into(),
-            Whole::GroupElement => "a group element".into(),
+            Whole::GroupElement(_) => "a group element".into(),
             Whole::Matrix(Side::Other, Side::One) => "a vector".into(),
             Whole::Matrix(..) => "a matrix".into(),
             Whole::Set(k) => format!("a set of {}", plural(&k.describe())),
@@ -292,10 +295,10 @@ impl Whole {
         Some(match category {
             "number" => Whole::Number,
             "point" => Whole::Point,
-            "group-element" => Whole::GroupElement,
+            "group-element" => Whole::GroupElement(None),
             "matrix" => Whole::Matrix(Side::Open, Side::Open),
             "set" => Whole::Set(open()),
-            "group-set" => Whole::Set(Arc::new(Whole::GroupElement)),
+            "group-set" => Whole::Set(Arc::new(Whole::GroupElement(None))),
             "set-of-sets" => Whole::Set(Arc::new(Whole::Set(open()))),
             "property" => Whole::Property(open()),
             "function" => Whole::Function(open(), open()),
@@ -310,10 +313,10 @@ impl Whole {
         Some(match self {
             Whole::Number => "number",
             Whole::Point => "point",
-            Whole::GroupElement => "group-element",
+            Whole::GroupElement(_) => "group-element",
             Whole::Matrix(..) => "matrix",
             Whole::Set(inner) => match &**inner {
-                Whole::GroupElement => "group-set",
+                Whole::GroupElement(_) => "group-set",
                 Whole::Set(_) => "set-of-sets",
                 _ => "set",
             },
@@ -322,6 +325,26 @@ impl Whole {
             Whole::Pair(..) => "pair",
             Whole::Formula | Whole::Open => return None,
         })
+    }
+
+    /// The sort with each group it names called by its name in `groups`.
+    fn with_groups(&self, groups: &FxIndexMap<Symbol, Symbol>) -> Whole {
+        let inside = |of: &Whole| Arc::new(of.with_groups(groups));
+        match self {
+            Whole::GroupElement(Some(group)) => {
+                Whole::GroupElement(Some(*groups.get(group).unwrap_or(group)))
+            }
+            Whole::Set(of) => Whole::Set(inside(of)),
+            Whole::Property(of) => Whole::Property(inside(of)),
+            Whole::Function(from, to) => Whole::Function(inside(from), inside(to)),
+            Whole::Pair(first, second) => Whole::Pair(inside(first), inside(second)),
+            Whole::Number
+            | Whole::Point
+            | Whole::Formula
+            | Whole::GroupElement(None)
+            | Whole::Matrix(..)
+            | Whole::Open => self.clone(),
+        }
     }
 
     /// Whether any part of the sort is left open.
@@ -333,7 +356,7 @@ impl Whole {
             Whole::Matrix(rows, columns) => {
                 *rows == Side::Open || *columns == Side::Open
             }
-            Whole::Number | Whole::Point | Whole::Formula | Whole::GroupElement => {
+            Whole::Number | Whole::Point | Whole::Formula | Whole::GroupElement(_) => {
                 false
             }
         }
@@ -782,6 +805,42 @@ impl Node {
         Node::made(self.spelling(), self.sort().clone(), children, self.text())
     }
 
+    /// The tree with every element of a group in `groups`, and every set or
+    /// function of them, one of the group it is mapped to: what putting that
+    /// group for the first makes of the terms around it.
+    pub fn with_groups(&self, groups: &FxIndexMap<Symbol, Symbol>) -> Node {
+        if groups.is_empty() {
+            return self.clone();
+        }
+        // A quantifier over groups binds its letter anew.
+        if let (THERE_IS_GROUP | FOR_ALL_GROUPS, [bound, ..]) =
+            (self.notation(), self.children())
+        {
+            if groups.contains_key(&bound.text()) {
+                let mut outer = groups.clone();
+                outer.swap_remove(&bound.text());
+                return self.with_groups(&outer);
+            }
+        }
+        let whole = self.sort().full().map(|w| w.with_groups(groups));
+        let same_sort = whole.as_ref() == self.sort().full();
+        let children: Vec<Node> = self
+            .children()
+            .iter()
+            .map(|c| c.with_groups(groups))
+            .collect();
+        if same_sort && children.iter().zip(self.children()).all(|(a, b)| a.same(b)) {
+            return self.clone();
+        }
+        let sort = whole
+            .and_then(|w| Sort::of_whole(Arc::new(w)))
+            .unwrap_or_else(|| self.sort().clone());
+        match self.rpn() {
+            Some(rpn) => Node::literal_of(sort, rpn),
+            None => Node::made(self.spelling(), sort, children, self.text()),
+        }
+    }
+
     /// The node's notation.
     pub fn notation(&self) -> NotationId {
         match &self.body {
@@ -945,8 +1004,14 @@ impl Node {
     /// A term already in kernel form, standing in a tree: notation
     /// `literal`, no sort, no children and no text.
     pub fn literal(rpn: &Rpn) -> Node {
+        Node::literal_of(Sort::none(), rpn)
+    }
+
+    /// `literal` of a term whose sort is known, as a letter's is: which group
+    /// an element is of is read off its sort (`Whole::GroupElement`).
+    pub fn literal_of(sort: Sort, rpn: &Rpn) -> Node {
         Node::inner(NodeData {
-            sort: Sort::none(),
+            sort,
             children: Vec::new(),
             text: Symbol::default(),
             notation_id: LITERAL,

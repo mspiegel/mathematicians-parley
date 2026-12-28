@@ -852,11 +852,18 @@ impl<'a> Elaborator<'a> {
         // cited record's hypotheses at the values the checker read
         // (`hypotheses_given`) before anything else the scope holds:
         // `orel2`'s ph is the record's Q, and not whichever equation the
-        // scope says first. What only set.mm asks, a group's base set, is
+        // scope says first. Next come the groups the citation names
+        // (`groups_cited`). What only set.mm asks, a group's base set, is
         // still the scope's.
+        let of_groups = match &self.item_facts {
+            Some(item) if item.lemmas.iter().any(|l| l == label) => {
+                item.groups.with(&known)
+            }
+            _ => known.copy(),
+        };
         let offered = match &self.hypotheses_given {
-            Some(given) => given.with(&known),
-            None => known.copy(),
+            Some(given) => given.with(&of_groups),
+            None => of_groups,
         };
         let binding = self.fit_open_antecedents(OpenAntecedents {
             antecedents: &antecedents,

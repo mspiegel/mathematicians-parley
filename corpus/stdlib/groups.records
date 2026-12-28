@@ -86,6 +86,59 @@ theorem group-cancel
   metamath-reads right side
   lean-proof  mul_left_cancel h4
 
+mundane theorem power-closed
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  let n ∈ ℤ                                                           (H3)
+  then        gⁿ ∈ G
+  metamath-proof mulgcl
+  metamath-hypotheses none, none, none, H3, H2
+  lean-proof  Set.mem_univ _
+
+mundane theorem power-zero
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  then        g⁰ = e
+  metamath-proof mulg0
+  metamath-hypotheses none, none, none, H2
+  lean-proof  zpow_zero g
+
+mundane theorem power-one
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  then        g¹ = g
+  metamath-proof mulg1
+  metamath-hypotheses none, none, H2
+  lean-proof  zpow_one g
+
+mundane theorem power-minus-one
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  then        g^(−1) = g⁻¹
+  metamath-proof mulgm1
+  metamath-hypotheses none, none, none, none, H2
+  lean-proof  zpow_neg_one g
+
+theorem power-of-a-sum
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  let m ∈ ℤ                                                           (H3)
+  let n ∈ ℤ                                                           (H4)
+  then        gᵐ⁺ⁿ = gᵐ·gⁿ
+  metamath-proof mulgdir
+  metamath-hypotheses none, none, none, none, H3, H4, H2
+  lean-proof  zpow_add g m n
+
+theorem power-of-a-power
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  let m ∈ ℤ                                                           (H3)
+  let n ∈ ℤ                                                           (H4)
+  then        g^(m·n) = (gᵐ)ⁿ
+  metamath-proof mulgassr
+  metamath-hypotheses none, none, none, H4, H3, H2
+  lean-proof  zpow_mul g m n
+
 mundane theorem subgroup-within
   let G be a group with operation · and identity e                    (H1)
   assume H is a subgroup of G                                         (H2)
@@ -121,6 +174,20 @@ mundane theorem subgroup-inverse
   metamath-hypotheses none, H2, H3
   lean-proof  H.inv_mem h2
 
+theorem subgroup-from-its-laws
+  let G be a group with operation · and identity e                    (H1)
+  let H ⊆ G                                                           (H2)
+  assume e ∈ H                                                        (H3)
+  assume for all a, b ∈ H, a·b ∈ H                                    (H4)
+  assume for all a ∈ H, a⁻¹ ∈ H                                       (H5)
+  then        H is a subgroup of G
+  metamath-proof metamath-bridges/groups/gsubglaws
+  metamath-hypotheses none, H2, H3, H4, H5
+  lean-proof  lean-bridges/groups/subgroup_from_its_laws
+  note        What `subgroup-within`, `subgroup-identity`,
+              `subgroup-closed` and `subgroup-inverse` say of a subgroup is
+              enough to be one.
+
 definition coset
   let G be a group with operation · and identity e                    (H1)
   assume H is a subgroup of G                                         (H2)
@@ -131,3 +198,43 @@ definition coset
               writes it as the sum of two subsets, {g} and H, and a school
               reader writes gH.
   lean-proof  lean-bridges/groups/coset
+
+theorem free-group
+  let X be a set                                                      (H1)
+  then        there is a group F with operation · and identity e with there is j : X → F with (for all H ⊆ F, if H is a subgroup of F and (for all x ∈ X, j(x) ∈ H) then H = F) and (for all groups K with operation · and identity i, for all f : X → K, there is h : F → K with (for all x ∈ X, h(j(x)) = f(x)) and (for all y, z ∈ F, h(y·z) = h(y)·h(z)))
+  metamath-proof metamath-bridges/group-existence/gexfree
+  metamath-hypotheses none
+  lean-proof  lean-bridges/groups/free_group
+  note        F is the free group on X: the j(x) make up all of F, and a
+              map of X into any group K extends to one of F that keeps
+              products. set.mm's freeGrp, and Mathlib's FreeGroup.
+
+theorem quotient-group
+  let G be a group with operation · and identity e                    (H1)
+  let R ⊆ G                                                           (H2)
+  then        there is a group Q with operation · and identity i with there is q : G → Q with (for all g, h ∈ G, q(g·h) = q(g)·q(h)) and (for all y ∈ Q, there is g ∈ G with y = q(g)) and (for all r ∈ R, q(r) = i) and (for all groups K with operation · and identity j, for all f : G → K, if (for all g, h ∈ G, f(g·h) = f(g)·f(h)) and (for all r ∈ R, f(r) = j) then there is k : Q → K with (for all g ∈ G, k(q(g)) = f(g)) and (for all y, z ∈ Q, k(y·z) = k(y)·k(z)))
+  metamath-proof metamath-bridges/group-existence/gexquot
+  metamath-hypotheses none, H2
+  lean-proof  lean-bridges/groups/quotient_group
+  note        Q is G with every r ∈ R made the identity and nothing more:
+              a map of G that keeps products and sends R to the identity
+              is one of Q. Q is the quotient by the smallest normal
+              subgroup that holds R.
+
+theorem permutation-group
+  let X be a set                                                      (H1)
+  then        there is a group S with operation · and identity i with there is j : S → the permutations of X with (for all g, h ∈ S, j(g·h) = j(g) ∘ j(h)) and (for all σ ∈ the permutations of X, there is g ∈ S with j(g) = σ)
+  metamath-proof metamath-bridges/group-existence/gexperm
+  metamath-hypotheses none
+  lean-proof  lean-bridges/groups/permutation_group
+  note        The permutations of X are a group under composition. S has an
+              element for each, so that a map into S says how a group acts
+              on X. set.mm's SymGrp, and Mathlib's Equiv.Perm.
+
+definition permutation
+  let X be a set                                                      (H1)
+  then        f ∈ the permutations of X ↔ f : X → X is one-to-one and
+              onto
+  metamath-proof metamath-bridges/groups/gelperm
+  metamath-hypotheses none
+  lean-proof  lean-bridges/groups/permutation

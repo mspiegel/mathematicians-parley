@@ -2643,7 +2643,12 @@ $d et x $.
 $}
 
 ${
-$( Groups: what is in a coset. $)
+$( Groups: a coset, a subgroup from its laws, and a permutation. $)
+$d G x $.
+$d G y $.
+$d S x $.
+$d S y $.
+$d x y $.
 $d y z A $.
 $d y z S $.
 $d y z X $.
@@ -2654,6 +2659,250 @@ $d y z G $.
     simp1 elex syl simp3 snssi simp2 3jca eqid lsmelvalx oveq1 eqeq2d rexbidv
     rexsng bitrd )
     DFGZCDHIZJZBUQGZKZEBLZCDMIZNZGZEOPZAPZDQIZNZRZACSZOVASZEBVFVGNZRZACSZUTDTGZVAUQJZURKVDVKUAUTVOVPURUTUPVOUPURUSUBDFUCUDUTUSVPUPURUSUEZBUQUFUDUPURUSUGUHOAUQVGVBVACDTEUQUIVGUIVBUIUJUDUTUSVKVNUAVQVJVNOBUQVEBRZVIVMACVRVHVLEVEBVFVGUKULUMUNUDUO $.
+
+  gsubglaws $p |- ( ( ( G e. Grp /\ S C_ ( Base ` G ) /\ ( 0g ` G ) e. S ) /\ A. x e. S A. y e. S ( x ( +g ` G ) y ) e. S /\ A. x e. S ( ( invg ` G ) ` x ) e. S ) -> S e. ( SubGrp ` G ) ) $=
+    ( cgrp wcel cbs cfv wss c0g w3a cv cplusg co wral cminusg csubg c0 wne wa
+    simp12 simp13 ne0d simp2 simp3 r19.26 sylanbrc 3jca wb simp11 eqid
+    issubg2 syl mpbird )
+    DEFZCDGHZIZDJHZCFZKZALZBLZDMHZNZCFZBCOZACOZVADPHZHZCFZACOZKZCDQHZFZUQCRSZVFVJTZACOZKZVLUQVOVQUOUQUSVGVKUAVLCURUOUQUSVGVKUBUCVLVGVKVQUTVGVKUDUTVGVKUEVFVJACUFUGUHVLUOVNVRUIUOUQUSVGVKUJABUPVCCDVHUPUKVCUKVHUKULUMUN $.
+
+  gelperm $p |- ( A e. _V -> ( F e. ( Base ` ( SymGrp ` A ) ) <-> F : A -1-1-onto-> A ) ) $=
+    ( csymg cfv cbs cvv eqid elsymgbas ) AACDZEDZBIFIGJGH $.
+
+$}
+
+${
+$( Groups there are: a free group, a quotient, and the permutations of a
+   set. $)
+$d A g $.
+$d A h $.
+$d A j $.
+$d A k $.
+$d A m $.
+$d G f $.
+$d G g $.
+$d G h $.
+$d G k $.
+$d G m $.
+$d G p $.
+$d G q $.
+$d G r $.
+$d G s $.
+$d G t $.
+$d G w $.
+$d G x $.
+$d G y $.
+$d G z $.
+$d I f $.
+$d I h $.
+$d I j $.
+$d I k $.
+$d I m $.
+$d I p $.
+$d I x $.
+$d I y $.
+$d I z $.
+$d R f $.
+$d R g $.
+$d R h $.
+$d R k $.
+$d R m $.
+$d R p $.
+$d R q $.
+$d R r $.
+$d R s $.
+$d R t $.
+$d R w $.
+$d R x $.
+$d R y $.
+$d R z $.
+$d S m $.
+$d V k $.
+$d V m $.
+$d Y x $.
+$d f g $.
+$d f h $.
+$d f j $.
+$d f k $.
+$d f m $.
+$d f p $.
+$d f q $.
+$d f r $.
+$d f s $.
+$d f t $.
+$d f x $.
+$d f y $.
+$d f z $.
+$d g h $.
+$d g j $.
+$d g k $.
+$d g m $.
+$d g p $.
+$d g ph $.
+$d g q $.
+$d g s $.
+$d g t $.
+$d g x $.
+$d g y $.
+$d g z $.
+$d h j $.
+$d h m $.
+$d h p $.
+$d h ph $.
+$d h q $.
+$d h s $.
+$d h t $.
+$d h x $.
+$d h y $.
+$d h z $.
+$d j k $.
+$d j m $.
+$d j p $.
+$d j x $.
+$d j y $.
+$d j z $.
+$d k m $.
+$d k p $.
+$d k q $.
+$d k x $.
+$d k y $.
+$d k z $.
+$d m p $.
+$d m ph $.
+$d m q $.
+$d m r $.
+$d m x $.
+$d m y $.
+$d m z $.
+$d p q $.
+$d p r $.
+$d p s $.
+$d p t $.
+$d p x $.
+$d p y $.
+$d p z $.
+$d ph y $.
+$d ph z $.
+$d q r $.
+$d q s $.
+$d q t $.
+$d q x $.
+$d q y $.
+$d q z $.
+$d r s $.
+$d r t $.
+$d r x $.
+$d r y $.
+$d r z $.
+$d s t $.
+$d s w $.
+$d t x $.
+$d x y $.
+$d y z $.
+
+  ${
+    gexhom.f $e |- ( ph -> F e. ( G GrpHom H ) ) $.
+  gexhom $p |- ( ph -> ( F e. ( ( Base ` H ) ^m ( Base ` G ) ) /\ A. y e. ( Base ` G ) A. z e. ( Base ` G ) ( F ` ( y ( +g ` G ) z ) ) = ( ( F ` y ) ( +g ` H ) ( F ` z ) ) ) ) $=
+    ( cbs cfv cmap co wcel cv cplusg wceq wral wf cghm eqid ghmf syl cvv fvex
+    a1i elmapd mpbird wa w3a simpl simpr 3jca ghmlin ralrimivva jca )
+    ADFHIZEHIZJKZLZBMZCMZENIZKZDIZUSDIZUTDIZFNIZKZOZCUPPBUPPAURUPUODQZADEFRKZLZVIGEFDUPUOUPSZUOSTUAAUOUPDUBUBUOUBLAFHUCUDUPUBLAEHUCUDUEUFAVHBCUPUPAUSUPLZUTUPLZUGZUGZVKVMVNUHVHVPVKVMVNVPAVKAVOUIGUAVPVOVMAVOUJZVMVNUIUAVPVOVNVQVMVNUJUAUKVAVFEFUSDUTUPVLVASVFSULUAUMUN $.
+  $}
+
+  ${
+    gexfgen.i $e |- ( ph -> I e. V ) $.
+    gexfgen.s $e |- ( ph -> S e. ( SubGrp ` ( freeGrp ` I ) ) ) $.
+    gexfgen.r $e |- ( ph -> ran ( varFGrp ` I ) C_ S ) $.
+  gexfgen $p |- ( ph -> S = ( Base ` ( freeGrp ` I ) ) ) $=
+    ( cfrgp cfv cbs csubg wcel wss eqid subgss syl vm cv cvrgp ccom wceq
+    cress co cghm wreu wrex cgrp wf w3a subggrp wfn crn cefg vrgpf ffnd df-f
+    sylanbrc subgbas feq3d mpbid 3jca frgpup3 reurex wa cid cres rnresi simpr
+    simpl ghmf mpbird vk coeq1 eqeq1d frgpgrp jca resghm2 idghm fcoi2 reu2eqd
+    feq1d frn eqsstrrid rexlimddv eqssd )
+    ABCHIZJIZABWFKIZLZBWGMFWGBWFWGNZOPAQRZCSIZTZWLUAZWGBMQWFWFBUBUCZUDUCZAWNQWPUEZWNQWPUFAWOUGLZCDLZCWOJIZWLUHZUIWQAWRWSXAAWIWRFBWFWOWONZUJPEACBWLUHZXAAWLCUKWLULBMXCACWGWLAWSCWGWLUHZECUMIZWLWFCDWGXENZWLNZWFNZWJUNZPZUOGCBWLUPUQABWTWLCAWIBWTUAZFBWFWOXBURZPZUSUTVAWTWLQWLWFWOCDXHWTNZXGVBPWNQWPVCPAWKWPLZWNVDZVDZWGVEWGVFZULZBWGVGXQWGBXRUHZXSBMXQWGBWKUHZXTXQYAWGWTWKUHZXQXOYBXQXPXOAXPVHZXOWNVIZPZWFWOWKWGWTWJXNVJPXQBWTWKWGXQAXKAXPVIZXMPUSVKXQWGBWKXRXQVLRZWLTZWLUAZWNXRWLTZWLUAZVLWFWFUDUCZWKXRYGWKUAYHWMWLYGWKWLVMVNYGXRUAYHYJWLYGXRWLVMVNXQAYIVLYLUEZYFAWFUGLZWSXDUIYMAYNWSXDAWSYNEWFCDXHVOZPZEXJVAWGWLVLWLWFWFCDXHWJXGVBPPXQXOWIVDWKYLLXQXOWIYEXQAWIYFFPVPWFWFWOWKBXBVQPXQYNXRYLLXQAYNYFYPPWGWFWJVRPXQXPWNYCXOWNVHPXQXDYKXQAXDYFXJPCWGWLVSPVTWAUTWGBXRWBPWCWDWE $.
+  $}
+
+  gexfree1 $p |- ( I e. _V -> A. k e. ~P ( Base ` ( freeGrp ` I ) ) ( ( k e. ( SubGrp ` ( freeGrp ` I ) ) /\ A. x e. I ( ( varFGrp ` I ) ` x ) e. k ) -> k = ( Base ` ( freeGrp ` I ) ) ) ) $=
+    ( cvv wcel cv cfrgp cfv csubg cvrgp wral wa cbs wceq wi cpw simpl syl
+    simpr wfn crn wss wf cefg eqid vrgpf ffnd jca fnfvrnss gexfgen ex
+    ralrimiva )
+    CDEZBFZCGHZIHZEZAFZCJHZHZUNEZACKZLZUNUOMHZNZOBVDPZUMUNVFEZLZVCVEVHVCLZUNCDVIVHUMVHVCQZUMVGQZRZVIVCUQVHVCSZUQVBQRVIUSCTZVBLUSUAUNUBVIVNVBVICVDUSVIUMCVDUSUCVLCUDHZUSUOCDVDVOUEUSUEUOUEVDUEUFRUGVIVCVBVMUQVBSRUHACUNUSUIRUJUKUL $.
+
+  gexfree2 $p |- ( I e. _V -> A. p e. Grp A. f e. ( ( Base ` p ) ^m I ) E. h e. ( ( Base ` p ) ^m ( Base ` ( freeGrp ` I ) ) ) ( A. x e. I ( h ` ( ( varFGrp ` I ) ` x ) ) = ( f ` x ) /\ A. y e. ( Base ` ( freeGrp ` I ) ) A. z e. ( Base ` ( freeGrp ` I ) ) ( h ` ( y ( +g ` ( freeGrp ` I ) ) z ) ) = ( ( h ` y ) ( +g ` p ) ( h ` z ) ) ) ) $=
+    ( cvv wcel cv cvrgp cfv wceq wral cfrgp cplusg co cbs wa cmap wrex cgrp
+    ccom cghm wreu wf w3a simpr simpl syl elmapi 3jca eqid frgpup3 reurex
+    gexhom simpld cefg vrgpf jca fvco3 fveq1d eqtr3d ralrimiva simprd ex
+    reximdv2 mpd ralrimivva )
+    FHIZAJZFKLZLZEJZLZVKDJZLZMZAFNZBJZCJZFOLZPLZQZVNLZVTVNLZWAVNLZGJZPLZQZMZCWBRLZNZBWLNZSZEWHRLZWLTQZUAZGDUBWPFTQZVJWHUBIZVPWSIZSZSZVNVLUCZVPMZEWBWHUDQZUAZWRXCXEEXFUEZXGXCWTVJFWPVPUFZUGXHXCWTVJXIXCXBWTVJXBUHZWTXAUIUJVJXBUIZXCXAXIXCXBXAXJWTXAUHUJVPWPFUKUJULWPVLEVPWBWHFHWBUMZWPUMVLUMZUNUJXEEXFUOUJXCXEWOEXFWQXCVNXFIZXESZVNWQIZWOSXCXOSZXPWOXQXPWNXQBCVNWBWHXQXOXNXCXOUHZXNXEUIZUJZUPZUQXQVSWNXQVRAFXQVKFIZSZVKXDLZVOVQYCFWLVLUFZYBSYDVOMYCYEYBYCXQYEXQYBUIZXQVJYEXQXCVJXCXOUIXKUJFURLZVLWBFHWLYGUMXMXLWLUMUSUJUJXQYBUHUTFWLVKVNVLVAUJYCVKXDVPYCXQXEYFXQXOXEXRXNXEUHUJUJVBVCVDXQXPWNYAVEUTUTVFVGVHVI $.
+
+  gexfree $p |- ( I e. _V -> E. m e. Grp E. j e. ( ( Base ` m ) ^m I ) ( A. k e. ~P ( Base ` m ) ( ( k e. ( SubGrp ` m ) /\ A. x e. I ( j ` x ) e. k ) -> k = ( Base ` m ) ) /\ A. p e. Grp A. f e. ( ( Base ` p ) ^m I ) E. h e. ( ( Base ` p ) ^m ( Base ` m ) ) ( A. x e. I ( h ` ( j ` x ) ) = ( f ` x ) /\ A. y e. ( Base ` m ) A. z e. ( Base ` m ) ( h ` ( y ( +g ` m ) z ) ) = ( ( h ` y ) ( +g ` p ) ( h ` z ) ) ) ) ) $=
+    ( cvv wcel cfrgp cfv cgrp cv csubg wral wa cbs wceq wi cpw cplusg co cmap
+    wrex eqid frgpgrp cvrgp wf cefg vrgpf fvex a1i id elmapd mpbird gexfree1
+    gexfree2 jca fveq1 eleq1d ralbidv anbi2d imbi1d fveq2d eqeq1d anbi1d
+    rexbidv 2ralbidv anbi12d rspcev syl fveq2 oveq1d pweqd eleq2d eqeq2d
+    imbi12d raleqbidv oveq2d oveqd rexeqbidv )
+    IKLZIMNZOLZGPZWFQNZLZAPZFPZNZWHLZAIRZSZWHWFTNZUAZUBZGWQUCZRZWMEPZNZWKDPZNZUAZAIRZBPZCPZWFUDNZUEZXBNZXHXBNZXIXBNZJPZUDNZUEZUAZCWQRZBWQRZSZEXOTNZWQUFUEZUGZDYBIUFUEZRZJORZSZFWQIUFUEZUGZSWHHPZQNZLZWOSZWHYKTNZUAZUBZGYOUCZRZXGXHXIYKUDNZUEZXBNZXQUAZCYORZBYORZSZEYBYOUFUEZUGZDYERZJORZSZFYOIUFUEZUGZHOUGWEWGYJWFIKWFUHZUIWEIUJNZYILZWJWKUUONZWHLZAIRZSZWRUBZGWTRZUUQXBNZXEUAZAIRZXTSZEYCUGZDYERZJORZSZSYJWEUUPUVJWEUUPIWQUUOUKIULNZUUOWFIKWQUVKUHUUOUHUUNWQUHUMWEWQIUUOKKWQKLWEWFTUNUOWEUPUQURWEUVBUVIAGIUSABCDEIJUTVAVAYHUVJFUUOYIWLUUOUAZXAUVBYGUVIUVLWSUVAGWTUVLWPUUTWRUVLWOUUSWJUVLWNUURAIUVLWMUUQWHWKWLUUOVBZVCVDVEVFVDUVLYDUVGJDOYEUVLYAUVFEYCUVLXGUVEXTUVLXFUVDAIUVLXCUVCXEUVLWMUUQXBUVMVGVHVDVIVJVKVLVMVNVAUUMYJHWFOYKWFUAZUUKYHFUULYIUVNYOWQIUFYKWFTVOZVPUVNYSXAUUJYGUVNYQWSGYRWTUVNYOWQUVOVQUVNYNWPYPWRUVNYMWJWOUVNYLWIWHYKWFQVOVRVIUVNYOWQWHUVOVSVTWAUVNUUHYDJDOYEUVNUUFYAEUUGYCUVNYOWQYBUFUVOWBUVNUUEXTXGUVNUUDXSBYOWQUVOUVNUUCXRCYOWQUVOUVNUUBXLXQUVNUUAXKXBUVNYTXJXHXIYKWFUDVOWCVGVHWAWAVEWDVKVLWDVMVN $.
+
+  gexqnsg $p |- ( ( G e. Grp /\ R C_ ( Base ` G ) ) -> ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) e. ( NrmSGrp ` G ) ) $=
+    ( cgrp wcel cbs cfv wss wa cnsg cmre cmrc cacs simpl eqid nsgacs syl
+    acsmre simpr jca mrccl )
+    BCDZABEFZGZHZBIFZUBJFZDZUCHAUEKFZFUEDUDUGUCUDUEUBLFZDZUGUDUAUJUAUCMUBBUBNOPUEUBQPUAUCRSUEAUHUBUHNTP $.
+
+  gexqhom $p |- ( ( G e. Grp /\ R C_ ( Base ` G ) ) -> ( x e. ( Base ` G ) |-> [ x ] ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) e. ( G GrpHom ( G /s ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ) ) $=
+    ( cgrp wcel cbs cfv wss wa cnsg cmrc cv cqg co cec cmpt cqus cghm gexqnsg
+    eqid qusghm syl )
+    CDEBCFGZHIBCJGZKGZGZUDEAUCALZCUFMNZOZPZCCUHQNZRNEBCSAUJCUKUCUFUCTUKTUJTUAUB $.
+
+  gexqval $p |- ( Y e. ( Base ` G ) -> ( ( x e. ( Base ` G ) |-> [ x ] ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ` Y ) = [ Y ] ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) $=
+    ( cbs cfv wcel cv cnsg cmrc cqg co cec cmpt cvv eqid eceq1 id ovex a1i
+    ecexg syl fvmptd3 )
+    DCEFZGZADAHZCBCIFZJFZFZKLZMZDUJMZUDAUDUKNZOUMPUFDUJQUERUEUJOGZULOGUNUECUIKSTDOUJUAUBUC $.
+
+  ${
+    gexqlin.f $e |- ( ph -> F e. ( G GrpHom H ) ) $.
+  gexqlin $p |- ( ph -> A. g e. ( Base ` G ) A. h e. ( Base ` G ) ( F ` ( g ( +g ` G ) h ) ) = ( ( F ` g ) ( +g ` H ) ( F ` h ) ) ) $=
+    ( cv cplusg cfv co wceq cbs wcel wa cghm w3a simpl syl simpr 3jca eqid
+    ghmlin ralrimivva )
+    ABHZCHZEIJZKZDJZUEDJZUFDJZFIJZKZLZBCEMJZUOAUEUONZUFUONZOZOZDEFPKZNZUPUQQUNUSVAUPUQUSAVAAURRGSUSURUPAURTZUPUQRSUSURUQVBUPUQTSUAUGULEFUEDUFUOUOUBUGUBULUBUCSUD $.
+  $}
+
+  gexqonto $p |- ( ( G e. Grp /\ R C_ ( Base ` G ) ) -> A. y e. ( Base ` ( G /s ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ) E. g e. ( Base ` G ) y = ( ( x e. ( Base ` G ) |-> [ x ] ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ` g ) ) $=
+    ( cgrp wcel cbs cfv wss wa cv cnsg cmrc cqg co cec cmpt wceq wrex cqus
+    simpr wb simpl syl jca eqid quselbas mpbid gexqval eqeq2d rexbiia sylibr
+    ralrimiva )
+    EFGZCEHIZJZKZBLZDLZAUPALZECEMIZNIZIZOPZQZRZIZSZDUPTZBEVEUAPZHIZURUSVLGZKZUSUTVEQZSZDUPTZVJVNVMVQURVMUBZVNUOVMKVMVQUCVNUOVMVNURUOURVMUDUOUQUDUEVRUFDUPVEVDVKEFVLUSVEUGVKUGUPUGUHUEUIVIVPDUPUTUPGVHVOUSACEUTUJUKULUMUN $.
+
+  gexqrel $p |- ( ( G e. Grp /\ R C_ ( Base ` G ) ) -> A. r e. R ( ( x e. ( Base ` G ) |-> [ x ] ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ` r ) = ( 0g ` ( G /s ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ) ) $=
+    ( cgrp wcel cbs cfv wss wa cv cnsg cmrc cqg co cec cmpt cqus c0g wceq
+    simplr simpr sseldd gexqval syl cmre cacs simpl eqid nsgacs acsmre jca
+    mrcssid adantr csubg wb gexqnsg nsgsubg eqg0el mpbird eqgid qus0 eqtr3d
+    eqtrd ralrimiva )
+    CEFZBCGHZIZJZDKZAVGAKZCBCLHZMHZHZNOZPZQZHZCVOROZSHZTDBVIVJBFZJZVRVJVOPZVTWBVJVGFVRWCTWBBVGVJVFVHWAUAVIWAUBZUCABCVJUDUEWBWCVNVTWBWCVNTZVJVNFZWBBVNVJVIBVNIZWAVIVLVGUFHZFZVHJWGVIWIVHVIVLVGUGHZFZWIVIVFWKVFVHUHZVGCVGUIZUJUEVLVGUKUEVFVHUBULVLBVMVGVMUIUMUEUNWDUCWBVFVNCUOHZFZJWEWFUPWBVFWOWBVIVFVIWAUHWLUEVIWOWAVIVNVLFZWOBCUQZVNCURZUEZUNZULVOCVNVJVOUIZUSUEUTWBCSHZVOPZVNVTWBWOXCVNTWTVOCVGVNXBWMXAXBUIZVAUEWBWPXCVTTVIWPWAWQUNVNCVSXBVSUIXDVBUEVCVDVDVE $.
+
+  gexquni $p |- ( ( G e. Grp /\ R C_ ( Base ` G ) ) -> A. p e. Grp A. f e. ( ( Base ` p ) ^m ( Base ` G ) ) ( ( A. g e. ( Base ` G ) A. h e. ( Base ` G ) ( f ` ( g ( +g ` G ) h ) ) = ( ( f ` g ) ( +g ` p ) ( f ` h ) ) /\ A. r e. R ( f ` r ) = ( 0g ` p ) ) -> E. k e. ( ( Base ` p ) ^m ( Base ` ( G /s ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ) ) ( A. g e. ( Base ` G ) ( k ` ( ( x e. ( Base ` G ) |-> [ x ] ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ` g ) ) = ( f ` g ) /\ A. y e. ( Base ` ( G /s ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ) A. z e. ( Base ` ( G /s ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ) ( k ` ( y ( +g ` ( G /s ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ) z ) ) = ( ( k ` y ) ( +g ` p ) ( k ` z ) ) ) ) ) $=
+    ( cgrp wcel cbs cfv wss wa cv cplusg co wceq wral c0g cnsg cmrc cqg cec
+    cmpt cqus cmap wrex wi vq cima cuni ccnv csn vs eqid wf cghm simpl syl
+    simpr jca elmapi isghm sylanbrc imaeq2 unieqd cbvmptv cmre w3a cacs
+    nsgacs acsmre adantr sseldd fveq2 eqeq1d cbvralvw sylib r19.21bi wfn wb
+    ffnd fniniseg mpbird ralrimiva id dfss3 a1i ghmker 3jca mrcsscl gexqnsg
+    ghmqusnsg gexhom simpld vt gexqval fveq2d ghmqusnsglem1 eqtrd eqeq12d
+    simprd fveq1 ralbidv oveq12d 2ralbidv anbi12d rspcev ex ralrimivva )
+    ILMZDINOZPZQZFRZGRZISOZTZERZOZXSYCOZXTYCOZKRZSOZTZUAZGXPUBZFXPUBZJRZYCOZYGUCOZUAZJDUBZQZXSAXPARZIDIUDOZUEOZOZUFTZUGZUHZOZHRZOZYEUAZFXPUBZBRZCRZIUUCUITZSOZTZUUGOZUUKUUGOZUULUUGOZYHTZUAZCUUMNOZUBZBUVAUBZQZHYGNOZUVAUJTZUKZULKELUVEXPUJTZXRYGLMZYCUVHMZQZQZYRUVGUVLYRQZUMUVAYCUMRZUNZUOZUHZUVFMZUUFUVQOZYEUAZFXPUBZUUOUVQOZUUKUVQOZUULUVQOZYHTZUAZCUVAUBZBUVAUBZQZQUVGUVMUVRUWIUVMUVRUWHUVMBCUVQUUMYGUVMUUMYCIYGUVQYCUPZYOUQZUNZUUBYOURYOUSZUVMXOUVIQZXPUVEYCUTZYLQZYCIYGVATZMZUVMXOUVIUVMUVLXOUVLYRVBZUVLXRXOXRUVKVBZXOXQVBZVCZVCZUVMUVLUVIUWSUVLUVKUVIXRUVKVDZUVIUVJVBZVCZVCZVEZUVMUWOYLUVMUVJUWOUVMUVLUVJUWSUVLUVKUVJUXDUVIUVJVDZVCZVCZYCUVEXPVFZVCZUVMYRYLUVLYRVDZYLYQVBZVCZVEZGFYAYHIYGYCXPUVEXPUSZUVEUSZYAUSZYHUSZVGZVHZUWLUSZUUMUSZUMURUVAUVPYCURRZUNZUOZUVNUYFUAZUVOUYGUVNUYFYCVIZVJZVKZUVMYTXPVLOZMZDUWLPZUWLYTMZVMZUUBUWLPZUVMUYNUYOUYPUVMYTXPVNOZMZUYNUVMXOUYTUXCXPIUXRVOZVCZYTXPVPZVCZUVMUYFUWLMZURDUBZUYOUVMVUEURDUVMUYFDMZQZVUEUYFXPMZUYFYCOZYOUAZQZVUHVUIVUKVUHDXPUYFUVMXQVUGUVMUVLXQUWSUVLXRXQUWTXOXQVDZVCZVCZVQZUVMVUGVDZVRZUVMVUKURDUVMYQVUKURDUBZUVMYRYQUXNYLYQVDZVCZYPVUKJURDYMUYFUAZYNVUJYOYMUYFYCVSZVTZWAZWBZWCZVEZVUHYCXPWDZVUEVULWEZUVMVVIVUGUVMXPUVEYCUXMWFZVQZXPYOUYFYCWGZVCZWHZWIZVUFUYOVUFVUFWJZUYOVUFWEZVUFURDUWLWKZWLZWHZVCZUVMUWRUYPUYCIYGYCYOUWMWMZVCZWNZYTDUUAUWLXPUUAUSZWOZVCZUVMXRUUBYTMZUVMXOXQUXCVUOVEZDIWPZVCZWQZWRZWSUVMUWAUWHUVMWTRZUUEOZUVQOZVWOYCOZUAZWTXPUBUWAUVMVWSWTXPUVMVWOXPMZQZVWQVWOUUCUGZUVQOVWRVXAVWPVXBUVQVXAVWTVWPVXBUAUVMVWTVDZADIVWOXAVCXBVXAUUMYCIYGUVQUWLUUBVWOYOURUWMUVMUWRVWTUYCVQUYDUYEUYLUVMUYRVWTVWHVQUVMVWIVWTVWLVQVXCXCXDWIVWSUVTWTFXPVWOXSUAZVWQUVSVWRYEVXDVWPUUFUVQVWOXSUUEVSXBVWOXSYCVSXEWAWBUVMUVRUWHVWNXFVEVEUVDUWIHUVQUVFUUGUVQUAZUUJUWAUVCUWHVXEUUIUVTFXPVXEUUHUVSYEUUFUUGUVQXGVTXHVXEUUTUWFBCUVAUVAVXEUUPUWBUUSUWEUUOUUGUVQXGVXEUUQUWCUURUWDYHUUKUUGUVQXGUULUUGUVQXGXIXEXJXKXLVCXMXN $.
+
+  gexquot $p |- ( ( G e. Grp /\ R C_ ( Base ` G ) ) -> E. m e. Grp E. q e. ( ( Base ` m ) ^m ( Base ` G ) ) ( ( ( A. g e. ( Base ` G ) A. h e. ( Base ` G ) ( q ` ( g ( +g ` G ) h ) ) = ( ( q ` g ) ( +g ` m ) ( q ` h ) ) /\ A. y e. ( Base ` m ) E. g e. ( Base ` G ) y = ( q ` g ) ) /\ A. r e. R ( q ` r ) = ( 0g ` m ) ) /\ A. p e. Grp A. f e. ( ( Base ` p ) ^m ( Base ` G ) ) ( ( A. g e. ( Base ` G ) A. h e. ( Base ` G ) ( f ` ( g ( +g ` G ) h ) ) = ( ( f ` g ) ( +g ` p ) ( f ` h ) ) /\ A. r e. R ( f ` r ) = ( 0g ` p ) ) -> E. k e. ( ( Base ` p ) ^m ( Base ` m ) ) ( A. g e. ( Base ` G ) ( k ` ( q ` g ) ) = ( f ` g ) /\ A. y e. ( Base ` m ) A. z e. ( Base ` m ) ( k ` ( y ( +g ` m ) z ) ) = ( ( k ` y ) ( +g ` p ) ( k ` z ) ) ) ) ) ) $=
+    ( cgrp wcel cbs cfv wss wa cnsg cmrc cqg co cqus cv cplusg wceq wral wrex
+    c0g cmap wi gexqnsg eqid qusgrp syl vx cec cmpt vw vs gexqhom gexhom
+    simpld gexqlin gexqonto jca gexqrel gexquni fveq1 oveq12d eqeq12d
+    2ralbidv eqeq2d rexbidv ralbidv anbi12d eqeq1d fveq2d anbi1d imbi2d
+    rspcev fveq2 oveq1d oveqd raleqdv oveq2d raleqbidv anbi2d rexeqbidv )
+    IMNZCIOPZQZRZIICISPZTPZPZUAUBZUCUBZMNZEUDZFUDZIUEPZUBZKUDZPZWTXDPZXAXDPZWRUEPZUBZUFZFWKUGZEWKUGZAUDZXFUFZEWKUHZAWROPZUGZRZJUDZXDPZWRUIPZUFZJCUGZRZXCDUDZPZWTYEPZXAYEPZLUDZUEPZUBZUFZFWKUGZEWKUGZXSYEPZYIUIPZUFZJCUGZRZXFGUDZPZYGUFZEWKUGZXMBUDZXHUBZYTPZXMYTPZUUDYTPZYJUBZUFZBXPUGZAXPUGZRZGYIOPZXPUJUBZUHZUKZDUUNWKUJUBZUGZLMUGZRZKXPWKUJUBZUHZRXEXFXGHUDZUEPZUBZUFZFWKUGZEWKUGZXOAUVDOPZUGZRZXTUVDUIPZUFZJCUGZRZYSUUCXMUUDUVEUBZYTPZUUIUFZBUVJUGZAUVJUGZRZGUUNUVJUJUBZUHZUKZDUURUGZLMUGZRZKUVJWKUJUBZUHZHMUHWMWSUVCWMWPWNNWSCIULWPIWRWRUMUNUOWMUPWKUPUDZWQUQZURZUVBNZXCUWMPZWTUWMPZXAUWMPZXHUBZUFZFWKUGZEWKUGZXMUWPUFZEWKUHZAXPUGZRZXSUWMPZYAUFZJCUGZRZYSUWPYTPZYGUFZEWKUGZUULRZGUUOUHZUKZDUURUGZLMUGZRZRUVCWMUWNUXRWMUWNUSUDZUTUDZXBUBUWMPUXSUWMPUXTUWMPXHUBUFUTWKUGUSWKUGWMUSUTUWMIWRUPCIVAZVBVCWMUXIUXQWMUXEUXHWMUXAUXDWMEFUWMIWRUYAVDUPACEIVEVFUPCIJVGVFUPABCDEFGIJLVHVFVFUVAUXRKUWMUVBXDUWMUFZYDUXIUUTUXQUYBXRUXEYCUXHUYBXLUXAXQUXDUYBXJUWSEFWKWKUYBXEUWOXIUWRXCXDUWMVIUYBXFUWPXGUWQXHWTXDUWMVIZXAXDUWMVIVJVKVLUYBXOUXCAXPUYBXNUXBEWKUYBXFUWPXMUYCVMVNVOVPUYBYBUXGJCUYBXTUXFYAXSXDUWMVIVQVOVPUYBUUQUXOLDMUURUYBUUPUXNYSUYBUUMUXMGUUOUYBUUCUXLUULUYBUUBUXKEWKUYBUUAUXJYGUYBXFUWPYTUYCVRVQVOVSVNVTVLVPWAUOVFUWJUVCHWRMUVDWRUFZUWHUVAKUWIUVBUYDUVJXPWKUJUVDWROWBZWCUYDUVPYDUWGUUTUYDUVLXRUVOYCUYDUVIXLUVKXQUYDUVGXJEFWKWKUYDUVFXIXEUYDUVEXHXFXGUVDWRUEWBZWDVMVLUYDXOAUVJXPUYEWEVPUYDUVNYBJCUYDUVMYAXTUVDWRUIWBVMVOVPUYDUWEUUQLDMUURUYDUWDUUPYSUYDUWBUUMGUWCUUOUYDUVJXPUUNUJUYEWFUYDUWAUULUUCUYDUVTUUKAUVJXPUYEUYDUVSUUJBUVJXPUYEUYDUVRUUFUUIUYDUVQUUEYTUYDUVEXHXMUUDUYFWDVRVQWGWGWHWIVTVLVPWIWAUO $.
+
+  gexperm $p |- ( A e. _V -> E. m e. Grp E. j e. ( ( Base ` ( SymGrp ` A ) ) ^m ( Base ` m ) ) ( A. g e. ( Base ` m ) A. h e. ( Base ` m ) ( j ` ( g ( +g ` m ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) /\ A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` m ) ( j ` g ) = k ) ) $=
+    ( cvv wcel csymg cfv cgrp cv cplusg co ccom wceq cbs wral wrex wa cmap
+    eqid symggrp cid cres wf wf1o f1oi f1of ax-mp a1i fvex elmapd mpbird
+    simpr simpl syl jca symgcl fvresi symgov eqtrd coeq12d eqtr4d ralrimivva
+    id fveq2 eqeq1d rspcev rgen fveq1 eqeq12d 2ralbidv rexbidv ralbidv
+    anbi12d oveq2d oveqd fveq2d raleqbidv rexeqdv rexeqbidv )
+    AGHZAIJZKHZBLZCLZWDMJZNZDLZJZWFWJJZWGWJJZOZPZCWDQJZRZBWPRZWLELZPZBWPSZEWPRZTZDWPWPUANZSZTWFWGFLZMJZNZWJJZWNPZCXFQJZRZBXKRZWTBXKSZEWPRZTZDWPXKUANZSZFKSWCWEXEAWDGWDUBZUCWCUDWPUEZXDHZWIXTJZWFXTJZWGXTJZOZPZCWPRZBWPRZYCWSPZBWPSZEWPRZTZTXEWCYAYLWCYAWPWPXTUFZYMWCWPWPXTUGYMWPUHWPWPXTUIUJUKWCWPWPXTGGWPGHZWCWDQULZUKZYPUMUNWCYHYKWCYFBCWPWPWCWFWPHZWGWPHZTZTZYBWFWGOZYEYTYBWIUUAYTWIWPHZYBWIPYTYSUUBYTYQYRYTYSYQWCYSUOZYQYRUPZUQZYTYSYRUUCYQYRUOZUQZURZAWPWHWDWFWGXSWPUBZWHUBZUSUQWPWIUTUQYTYSWIUUAPUUHAWPWHWDWFWGXSUUIUUJVAUQVBYTYCWFYDWGYTYQYCWFPUUEWPWFUTUQYTYRYDWGPUUGWPWGUTUQVCVDVEYKWCYJEWPWSWPHZUUKWSXTJZWSPZTYJUUKUUKUUMUUKVFWPWSUTURYIUUMBWSWPWFWSPYCUULWSWFWSXTVGVHVIUQVJUKURURXCYLDXTXDWJXTPZWRYHXBYKUUNWOYFBCWPWPUUNWKYBWNYEWIWJXTVKUUNWLYCWMYDWFWJXTVKZWGWJXTVKVCVLVMUUNXAYJEWPUUNWTYIBWPUUNWLYCWSUUOVHVNVOVPVIUQURXRXEFWDKXFWDPZXPXCDXQXDUUPXKWPWPUAXFWDQVGZVQUUPXMWRXOXBUUPXLWQBXKWPUUQUUPXJWOCXKWPUUQUUPXIWKWNUUPXHWIWJUUPXGWHWFWGXFWDMVGVRVSVHVTVTUUPXNXAEWPUUPWTBXKWPUUQWAVOVPWBVIUQ $.
 
 $}
 

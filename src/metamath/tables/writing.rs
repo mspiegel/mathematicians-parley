@@ -497,7 +497,11 @@ impl<'a> Elaborator<'a> {
         // changes, the function too or not: `feq123d`, `f1eq123d`,
         // `foeq123d` and `f1oeq123d` take the three equations, a part that
         // stays the same carried by `eqidd`.
-        if let Some(lemma) = rules::type_law(&label).filter(|_| slots != [2]) {
+        // An operation that changes with what it is applied to is the same
+        // three equations, `oveq123d`: k·i at a group K put for G.
+        let operation = (label == "co" && slots.contains(&2)).then_some("oveq123d");
+        let three = rules::type_law(&label).or(operation);
+        if let Some(lemma) = three.filter(|_| slots != [2]) {
             let mut equal = Vec::new();
             for i in [2, 0, 1] {
                 let one = if slots.contains(&i) {

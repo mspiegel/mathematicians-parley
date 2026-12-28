@@ -5,6 +5,12 @@ import axiom              stdlib/groups/group-identity
 import axiom              stdlib/groups/group-identity-closed
 import axiom              stdlib/groups/group-inverse
 import axiom              stdlib/groups/group-inverse-closed
+import theorem            stdlib/groups/power-of-a-power
+import theorem            stdlib/groups/power-of-a-sum
+import mundane theorem    stdlib/groups/power-closed
+import mundane theorem    stdlib/groups/power-minus-one
+import mundane theorem    stdlib/groups/power-one
+import mundane theorem    stdlib/groups/power-zero
 import mundane theorem    stdlib/groups/subgroup-closed
 import mundane theorem    stdlib/groups/subgroup-inverse
 
@@ -123,3 +129,88 @@ theorem a-subgroup-test
 
 2.  a·b⁻¹ ∈ H
     mun:subgroup-closed b := b⁻¹, from H2, H3, 1
+
+theorem a-power-of-an-element
+  note        gⁿ is n copies of g combined, so g³ = g²·g, and a negative
+              power is a power of the inverse, so g⁻²·g² = e.
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  then g³ = g²·g and g⁻²·g² = e
+
+1.  g¹ = g
+    mun:power-one, from H2
+
+2.  g³ = g²·g
+    calculation
+    g³ = g²⁺¹       arithmetic
+       = g²·g¹      thm:power-of-a-sum m := 2, n := 1, from H2
+       = g²·g       substitute line 1
+
+3.  g⁻²·g² = e
+    calculation
+    g⁻²·g² = g⁻²⁺²    thm:power-of-a-sum m := −2, n := 2, from H2
+           = g⁰       arithmetic
+           = e        mun:power-zero, from H2
+
+4.  g³ = g²·g and g⁻²·g² = e
+    join 2, 3
+
+theorem a-power-of-a-power
+  note        The exponents are integers and multiply as numbers.
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  let n ∈ ℤ                                                           (H3)
+  then (gⁿ)² = g²ⁿ
+
+1.  n·2 = 2n
+    algebra
+
+2.  (gⁿ)² = g²ⁿ
+    calculation
+    (gⁿ)² = g^(n·2)    thm:power-of-a-power m := n, n := 2, from H2
+          = g²ⁿ        substitute line 1
+
+theorem a-power-of-an-integer-power
+  note        gⁿ is in G, so it is raised to a power as g is, and a^(−1) is
+              the inverse of a.
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  let n ∈ ℤ                                                           (H3)
+  then (gⁿ)^(−1) = (gⁿ)⁻¹
+
+1.  gⁿ ∈ G
+    mun:power-closed, from H2
+
+2.  (gⁿ)^(−1) = (gⁿ)⁻¹
+    mun:power-minus-one g := gⁿ, from 1
+
+theorem a-square-turned
+  note        b turns a² into its inverse, so the product of the two is e.
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let b ∈ P                                                           (H3)
+  assume b⁻¹·a²·b = a⁻²                                               (H4)
+  then b⁻¹·a²·b·a² = e
+
+1.  b⁻¹·a²·b·a² = e
+    calculation
+    b⁻¹·a²·b·a² = a⁻²·a²     substitute H4
+                = a⁻²⁺²      thm:power-of-a-sum m := −2, n := 2, from H2
+                = a⁰         arithmetic
+                = e          mun:power-zero, from H2
+
+theorem a-cube-taken-apart
+  let C be a group with operation · and identity e                    (H1)
+  let c ∈ C                                                           (H2)
+  assume c³ = e                                                       (H3)
+  then c²·c = e
+
+1.  c¹ = c
+    mun:power-one, from H2
+
+2.  c²·c = e
+    calculation
+    c²·c = c²·c¹     substitute line 1
+         = c²⁺¹      thm:power-of-a-sum m := 2, n := 1, from H2
+         = c³        arithmetic
+         = e         H3

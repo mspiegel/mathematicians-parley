@@ -15,7 +15,7 @@ use std::rc::Rc;
 use indexmap::{IndexMap, IndexSet};
 
 use super::doc::bridges::BridgeModule;
-use super::doc::{ListReason, Tactic, TacticArg};
+use super::doc::{Level, ListReason, Tactic, TacticArg};
 use super::expr::{AndSides, LetterType, MemberForm, Printed, Writer};
 use super::items::{Item, Sentence};
 use super::names::{line_name, snake};
@@ -148,7 +148,7 @@ fn statement(
                     general: false,
                     ty,
                 });
-                if rec.asserted.get(i).is_none_or(Vec::is_empty) {
+                if asserted_in_lean(rec, i).is_empty() {
                     read += body.sentences().len();
                 }
                 continue;
@@ -169,7 +169,7 @@ fn statement(
                     general: false,
                     ty: LetterType::Group,
                 });
-                if rec.asserted.get(i).is_none_or(Vec::is_empty) {
+                if asserted_in_lean(rec, i).is_empty() {
                     read += body.sentences().len();
                 }
                 continue;
@@ -231,7 +231,7 @@ fn statement(
                         ty,
                     });
                 }
-                if rec.asserted.get(i).is_none_or(Vec::is_empty) {
+                if asserted_in_lean(rec, i).is_empty() {
                     read += body.sentences().len();
                 }
                 continue;
@@ -268,7 +268,7 @@ fn statement(
         });
         // A line that asserts something of its letter, F is a function on
         // A, is read among `said` already.
-        if rec.asserted.get(i).is_none_or(Vec::is_empty) {
+        if asserted_in_lean(rec, i).is_empty() {
             read += body.sentences().len();
         }
     }
@@ -390,6 +390,21 @@ fn statement(
         binders,
         conclusion,
     })
+}
+
+/// The universe of the groups a proof binds: that of the statement's, where
+/// it lets a group or has a type variable or says something of all groups.
+fn level_of(binders: &[Binder], conclusion: &[Concluded]) -> Level {
+    let lets = binders.iter().any(|b| match b {
+        Binder::Letter { ty, .. } => {
+            *ty == LetterType::Group || !ty.things_vars().is_empty()
+        }
+        Binder::Fact { says, .. } => says.binds_group(),
+    });
+    match lets || conclusion.iter().any(|c| c.prop.binds_group()) {
+        true => Level::Any,
+        false => Level::Zero,
+    }
 }
 
 /// The name of the hypothesis that the letter `page` is at least 0
@@ -1151,6 +1166,7 @@ fn written(
         Route::Built(s) => s,
         Route::Declined(d) => return Route::Declined(d),
     };
+    proof.writer.level = level_of(&binders, &conclusion);
     // A hypothesis Lean's types give, M ∈ ℕ₀ of a natural M, has no binder
     // and is no line in Lean: a step that uses it has the type.
     // Each says what its binder states, which a later reading reads: a

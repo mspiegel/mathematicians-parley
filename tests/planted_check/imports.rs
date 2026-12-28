@@ -458,6 +458,15 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "imports triangular-number and neither cites it nor writes its phrase",
         ),
+        // The page's text is split at the hyphen of `torsion-free`, and an
+        // import of the phrase is still found unused.
+        case(
+            "import a hyphenated phrase and neither cite it nor write it",
+            vec![
+                edit("tests/elaborator/a-phrase-with-and.proof", Some("define common-divisor:".to_string()), "import definition         tests/elaborator/a-phrase-about-a-group/torsion-free\n\ndefine common-divisor:".to_string()),
+            ],
+            "imports torsion-free and neither cites it nor writes its phrase",
+        ),
         case(
             "a chain line citing an item with no import",
             vec![

@@ -30,7 +30,7 @@ use crate::matching;
 use crate::matching::{Binding, DroppedAt, FxIndexMap};
 use crate::notations::{
     AND, EQUALITY, EQUALS, EQUAL_CHAIN, LOGICAL_NOT, OR, ORDER, PRODUCT_SET, SINGLETON,
-    THERE_IS,
+    THERE_IS, THERE_IS_GROUP,
 };
 use crate::outcome::{Built, Checked, Declined, Problem, Route};
 use crate::sorts::NUMBER_SYSTEMS;
@@ -101,6 +101,9 @@ enum Made {
         domain: Written,
         said: Written,
     },
+    /// Several statements that are one, joined by "and" from the left: a
+    /// phrase define's meaning of several sentences (`all_said`).
+    AllSaid(Vec<Written>),
     /// A phrase define's meaning with what the sentences after it say put
     /// in (`meaning`): the meaning, each range of letters it may leave
     /// unbound, and each condition a `there exists` is also chosen with.
@@ -276,6 +279,21 @@ impl Written {
                 domain,
                 said,
             })),
+        }
+    }
+
+    /// The statements of `said` as one, each read by itself and joined to
+    /// those before it by "and"; the one itself where there is one.
+    pub fn all_said(mut said: Vec<Written>) -> Written {
+        if said.len() == 1 {
+            return said.remove(0);
+        }
+        let texts: Vec<&str> = said.iter().map(Written::text).collect();
+        Written {
+            text: Arc::from(texts.join(". ")),
+            path: said[0].path,
+            line: said[0].line,
+            made: Some(Box::new(Made::AllSaid(said))),
         }
     }
 
@@ -636,16 +654,55 @@ impl Sentence {
         if let Made::Also { said, also } = made {
             return read_also(said, also, g, sorts, (&self.path, self.line));
         }
+        // What one statement says a letter is, the next is read with, as
+        // the parts of one long sentence are; and a phrase's slots are what
+        // its meaning says, so it is read after its meaning.
+        let mut said_so_far = match made {
+            Made::AllSaid(_) | Made::Defines { .. } => Some(sorts.clone()),
+            _ => None,
+        };
+        let phrase_last = matches!(made, Made::Defines { .. });
+        let mut parts = parts_of(made);
+        if phrase_last {
+            parts.reverse();
+        }
         let mut read = Vec::new();
-        for part in parts_of(made) {
+        for part in parts {
+            let sorts = said_so_far.as_ref().unwrap_or(sorts);
             match part.formula()?.read_so_far(g, sorts)? {
-                Built(node) => read.push(node),
+                Built(node) => {
+                    if let Some(so_far) = &mut said_so_far {
+                        settle_free_letters(&node, g, so_far);
+                    }
+                    read.push(node);
+                }
                 waits => return Ok(waits),
             }
+        }
+        if phrase_last {
+            read.reverse();
         }
         let node = made_of(made, read, g, sorts, (&self.path, self.line))?;
         functions_placed(&node, g, (&self.path, self.line))?;
         Ok(Built(node))
+    }
+}
+
+/// Gives each letter free in `node` the sort it is read with there, where
+/// `sorts` has none for it.
+fn settle_free_letters(node: &Node, g: &Grammar, sorts: &mut Sorts) {
+    let binders = g.binders();
+    for leaf in node.walk().iter().filter(|n| n.is_name()) {
+        let letter = leaf.text();
+        let known = !leaf.sort().is_unknown() && !leaf.sort().is("name");
+        if !known || sorts.get(&letter).is_some_and(|s| !s.is_unknown()) {
+            continue;
+        }
+        let mut free = Vec::new();
+        free_places(node, letter, &binders, &mut Vec::new(), false, &mut free);
+        if !free.is_empty() {
+            sorts.insert(letter, leaf.sort().clone());
+        }
     }
 }
 
@@ -727,6 +784,7 @@ fn parts_of(made: &Made) -> Vec<&Written> {
             domain,
             said,
         } => vec![letter, domain, said],
+        Made::AllSaid(said) => said.iter().collect(),
         Made::Meaning {
             said,
             ranges,
@@ -988,6 +1046,10 @@ fn made_of(
             }
         }
         Made::Parts { .. } => filled("𝒫A", g, sorts, &[("A", &read[0])]),
+        Made::AllSaid(_) => Ok(read
+            .into_iter()
+            .reduce(|before, said| self::made(g, AND, vec![before, said.unwritten()]))
+            .expect("a statement")),
         Made::Meaning {
             said,
             ranges,
@@ -1225,7 +1287,7 @@ fn chosen_also(
 
 /// Whether `node` is a "there is" introducing `letter`.
 fn introduces(node: &Node, letter: Symbol) -> bool {
-    node.notation() == THERE_IS
+    matches!(node.notation(), THERE_IS | THERE_IS_GROUP)
         && node
             .children()
             .first()
@@ -1238,7 +1300,7 @@ fn introduces(node: &Node, letter: Symbol) -> bool {
 /// it. A letter introduced under a "not" or an "if" is introduced by no
 /// claim.
 fn introduced_at(said: &Node, letter: Symbol) -> Option<Vec<usize>> {
-    if said.notation() != THERE_IS {
+    if !matches!(said.notation(), THERE_IS | THERE_IS_GROUP) {
         return None;
     }
     if introduces(said, letter) {
@@ -1274,8 +1336,8 @@ fn unintroduced(letter: Symbol, at: (&str, usize)) -> Problem {
     )
 }
 
-/// The condition of a sentence `q is also a B`, "q is a B" as the page
-/// writes it without the "also"; None for any other sentence.
+/// The condition of a sentence `q is also a B`, or `q is also B`, "q is a B"
+/// as the page writes it without the "also"; None for any other sentence.
 fn also_said(sentence: &Sentence) -> Option<ChosenCondition> {
     let (letter, rest) = sentence.text().split_once(char::is_whitespace)?;
     let mut chars = letter.chars();
@@ -1283,7 +1345,7 @@ fn also_said(sentence: &Sentence) -> Option<ChosenCondition> {
     let mut words = rest.split_whitespace();
     let is_also = words.next() == Some("is") && words.next() == Some("also");
     let phrase: Vec<&str> = words.collect();
-    let worded = matches!(phrase.as_slice(), ["a" | "an", _, ..]);
+    let worded = !phrase.is_empty();
     (named && is_also && worded).then(|| ChosenCondition {
         letter: Symbol::of(letter),
         with: Written {
@@ -1312,10 +1374,19 @@ fn read_also(
         return Err(unintroduced(also.letter, at));
     };
     let mut inside = sorts.clone();
-    if let [_, set, ..] = node_at(&claim, &exists).children() {
-        if let Some(held) = member_sort(set, g) {
-            inside.insert(also.letter, held);
+    let introducing = node_at(&claim, &exists);
+    match (introducing.notation(), introducing.children()) {
+        (THERE_IS_GROUP, [group, identity, _]) => {
+            let held = super::grammar::group_sorts(group.text());
+            inside.insert(group.text(), held.set);
+            inside.insert(identity.text(), held.element);
         }
+        (_, [_, set, ..]) => {
+            if let Some(held) = member_sort(set, g) {
+                inside.insert(also.letter, held);
+            }
+        }
+        _ => {}
     }
     let with = match also.with.formula()?.read_so_far(g, &inside)? {
         Built(with) => with,

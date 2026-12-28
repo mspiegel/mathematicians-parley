@@ -2186,7 +2186,8 @@ pub(super) fn forwards_of(iff: Printed, premise: Printed) -> Printed {
 /// value the citation puts on both (`rfl`); `True`, what Lean writes of a
 /// membership its types give (`trivial`); and a number's membership of the
 /// number system it is in, which Lean writes as the number it is, `∃ m :
-/// ℤ, (m : ℤ) = a - b` (`⟨_, rfl⟩`). None for any other statement.
+/// ℤ, (m : ℤ) = a - b` (`⟨_, rfl⟩`). So is that a letter Lean types as a
+/// subgroup is one, `IsSubgroup (H : Set G)`. None for any other statement.
 pub(super) fn lean_truth(statement: &Printed) -> Option<Printed> {
     if let Some(p) = in_univ(statement) {
         return Some(p);
@@ -2217,6 +2218,24 @@ pub(super) fn lean_truth(statement: &Printed) -> Option<Printed> {
         };
         if named
             && super::super::doc::forms::relation_type(body).as_ref() == Some(letter_ty)
+        {
+            return Some(super::super::expr::anonymous(vec![
+                Printed::of(TermKind::Elided, LeanType::Prop),
+                Printed::constant(
+                    "rfl",
+                    super::super::doc::Source::Core,
+                    LeanType::Prop,
+                ),
+            ]));
+        }
+    }
+    if let TermKind::App { head, args, .. } = &bare_term(statement).kind {
+        let is_subgroup = matches!(&head.kind,
+            TermKind::Const(c) if c.name == super::super::expr::IS_SUBGROUP);
+        let typed_so =
+            |t: &Printed| matches!(bare_term(t).ty, Some(LeanType::Subgroup(_)));
+        if is_subgroup
+            && matches!(args.as_slice(), [super::super::doc::Arg::Explicit(h)] if typed_so(h))
         {
             return Some(super::super::expr::anonymous(vec![
                 Printed::of(TermKind::Elided, LeanType::Prop),

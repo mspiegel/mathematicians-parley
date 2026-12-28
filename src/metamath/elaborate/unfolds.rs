@@ -17,6 +17,7 @@ use crate::metamath::calculators::{RecordedTerms, SpaceHeld, TermsBy};
 use crate::metamath::cited::Subset;
 use crate::metamath::matcher::{Held, ItemFact, Reads, RecordedHypotheses};
 use crate::metamath::provenance::MEMBERSHIP as SAID_ONCE;
+use crate::metamath::reading::structure_of;
 use crate::metamath::tables::{self, Row};
 use crate::notations::{APPLICATION, FOR_ALL, PROPERTY_OF};
 use crate::rules::System;
@@ -3331,6 +3332,37 @@ impl<'a> Elaborator<'a> {
             facts: given,
             items,
         })
+    }
+
+    /// The groups the step's citation gives the item's, `G := K`: of each,
+    /// that its structure is one. Of two groups a proof has, a lemma whose
+    /// conclusion says neither, `grplcan`'s a = b, is read of these
+    /// (`fit_open_antecedents`).
+    pub(super) fn groups_cited(
+        &mut self,
+        step: &Step,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Facts> {
+        let groups = Facts::new();
+        let Some(cited) = self.citation_read(step).cloned() else {
+            return Ok(groups);
+        };
+        let binding = cited.binding_with_written();
+        for line in self.item_library().group_lines(&cited.item) {
+            let structure = binding
+                .get(line.group.as_str())
+                .and_then(|group| self.names.get(group.text().as_str()))
+                .and_then(structure_of);
+            let Some(structure) = structure else {
+                continue;
+            };
+            let said = t!(structure, "cgrp", "wcel");
+            if let Some(proof) = self.held(facts, &said, scope)? {
+                self.know(&groups, said, proof);
+            }
+        }
+        Ok(groups)
     }
 
     /// A "for all" line `said`, proved by `proof` as `wanted`, carried to the

@@ -4,6 +4,53 @@ use super::*;
 
 pub(super) fn cases() -> Vec<Case> {
     vec![
+        // A letter names one thing where it is in use: a second thing given it
+        // would be read as the first.
+        case(
+            "obtain a letter the theorem lets",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "theorem planted\n  let n ∈ ℕ    (H1)\n  assume there is m ∈ ℕ with m > 3    (H2)\n  then n > 3\n\n1.  n ∈ ℕ. n > 3.\n    obtain n from H2\n\n2.  n > 3\n    restate 1\n".to_string(),
+            )],
+            "step 1 obtains n, and n is a letter already introduced here; a letter names one thing",
+        ),
+        case(
+            "obtain one letter twice",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "theorem planted\n  assume there is m ∈ ℕ with m > 3    (H1)\n  assume there is m ∈ ℕ with m < 2    (H2)\n  then there is m ∈ ℕ with m > 3 and m < 2\n\n1.  n ∈ ℕ. n > 3.\n    obtain n from H1\n\n2.  n ∈ ℕ. n < 2.\n    obtain n from H2\n\n3.  there is m ∈ ℕ with m > 3 and m < 2\n    exhibit, from 1, 2\n".to_string(),
+            )],
+            "step 2 obtains n, and n is a letter already introduced here; a letter names one thing",
+        ),
+        case(
+            "let a letter in a block that the theorem lets",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "theorem planted\n  let n ∈ ℕ    (H1)\n  assume n > 3    (H2)\n  then for all n ∈ ℕ, n > 3\n\n1.  for all n ∈ ℕ, n > 3\n    proof\n      let n ∈ ℕ    (H3)\n      1.1.  n > 3\n            restate H2\n".to_string(),
+            )],
+            "the `let` line introduces n, and n is a letter already introduced here; a letter names one thing",
+        ),
+        case(
+            "let one letter twice in a statement",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "theorem planted\n  let x ∈ ℝ    (H1)\n  let x ∈ ℕ    (H2)\n  assume x > 3    (H3)\n  then x > 3\n\n1.  x > 3\n    restate H3\n".to_string(),
+            )],
+            "the `let` line introduces x, and x is a letter already introduced here; a letter names one thing",
+        ),
+        case(
+            "let two groups share an identity letter",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "theorem planted\n  let G be a group with operation · and identity e    (H1)\n  let K be a group with operation · and identity e    (H2)\n  let g ∈ G    (H3)\n  assume g = g·g    (H4)\n  then g = g·g\n\n1.  g = g·g\n    restate H4\n".to_string(),
+            )],
+            "the `let` line introduces e, and e is a letter already introduced here; a letter names one thing",
+        ),
         case(
             "an induction with no base part",
             vec![edit(
@@ -23,6 +70,45 @@ pub(super) fn cases() -> Vec<Case> {
                 "2.  If f(m) = f(n) then m = n.".to_string(),
             )],
             "step 2 opens a proof block with a let line, and its claim says nothing of every such name",
+        ),
+        // A block about every group lets one group, any of them, by the
+        // claim's own letters; and only a claim about every group is proved
+        // by a block that lets one.
+        case(
+            "a block about every group that lets a finite one",
+            vec![edit(
+                "tests/elaborator/a-block-over-every-group.proof",
+                Some("    let K be a group with operation · and identity i                  (K1)\n\n    1.1.  i ∈ K".to_string()),
+                "    let K be a finite group with operation · and identity i                  (K1)\n\n    1.1.  i ∈ K".to_string(),
+            )],
+            "step 1 opens a proof block with a finite group, and its claim is about every group",
+        ),
+        case(
+            "a block about every group that lets a set",
+            vec![edit(
+                "tests/elaborator/a-block-over-every-group.proof",
+                Some("    let K be a group with operation · and identity i                  (K1)\n\n    1.1.  i ∈ K".to_string()),
+                "    let K be a set                  (K1)\n\n    1.1.  i ∈ K".to_string(),
+            )],
+            "step 1 opens a proof block with a let line that lets no group, and its claim is about every group",
+        ),
+        case(
+            "a block about every group that names its identity otherwise",
+            vec![edit(
+                "tests/elaborator/a-block-over-every-group.proof",
+                Some("    let K be a group with operation · and identity i                  (K1)\n\n    1.1.  i ∈ K".to_string()),
+                "    let K be a group with operation · and identity c                  (K1)\n\n    1.1.  i ∈ K".to_string(),
+            )],
+            "the block of step 1 lets c, and the claim it proves is about every K, i;",
+        ),
+        case(
+            "a block about every number that lets a group",
+            vec![edit(
+                "tests/elaborator/a-block-over-every-group.proof",
+                Some("1.  For all groups K with operation · and identity i, i·i = i.".to_string()),
+                "1.  For all i ∈ ℝ, i·i = i.".to_string(),
+            )],
+            "step 1 opens a proof block with a group, and its claim is about every member of ℝ",
         ),
         // A proof block's let line ranges over the claim's own domain: a
         // block over ℝ proves a claim about ℝ, not the one about ℚ above it.

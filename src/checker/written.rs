@@ -755,7 +755,6 @@ pub fn group_written(
         wants,
         gives,
         functions,
-        identities: group.identities.clone(),
         defines: group.defines,
     }
 }

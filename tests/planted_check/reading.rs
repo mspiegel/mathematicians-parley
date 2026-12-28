@@ -470,6 +470,14 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "is none of the 12 introductions",
         ),
+        // A power of a group's element is to an integer.
+        case(
+            "raise a group element to a fraction",
+            vec![
+                edit("tests/notations/groups.proof", Some("  let n ∈ ℤ                                                           (H3)\n  then (gⁿ)^(−1) = (gⁿ)⁻¹".to_string()), "  let n ∈ ℚ                                                           (H3)\n  then (gⁿ)^(−1) = (gⁿ)⁻¹".to_string()),
+            ],
+            "writes g^n, which asks n ∈ ℤ, and nothing it cites or requires says so",
+        ),
         // A polynomial says what it takes (`SYNTAX.md`): without its type
         // the line is no introduction, and one on the reals is not what an
         // item about a function from ℂ to ℂ asks for.
@@ -496,6 +504,36 @@ pub(super) fn cases() -> Vec<Case> {
                 edit("proofs/wiedijk/cantor.proof", Some("3.  There exists B ⊆ A such that f(x) ≠ B for all x ∈ A.".to_string()), "3.  There exists B ⊆ A such that f(x) ≠ B and x ∈ A for all x ∈ A.".to_string()),
             ],
             "`and` and `for all` are not ordered against each other",
+        ),
+        // A trailing "for some" takes one relation too, and beside a trailing
+        // "for all" says neither which of them comes first.
+        case(
+            "write a trailing for some over an and",
+            vec![
+                edit("tests/notations/there-is-wordings.proof", Some("assume j(g) = u for some g ∈ A        ".to_string()), "assume j(g) = u and g > 0 for some g ∈ A ".to_string()),
+            ],
+            "`and` and `for some` are not ordered against each other",
+        ),
+        case(
+            "write a trailing for some before a trailing for all",
+            vec![
+                edit("tests/notations/there-is-wordings.proof", Some("assume j(g) = u for some g ∈ A        ".to_string()), "assume j(g) = x for some g ∈ A for all x ∈ A ".to_string()),
+            ],
+            "`for some` and `for all` are not ordered against each other",
+        ),
+        case(
+            "write a trailing for all before a trailing for some",
+            vec![
+                edit("tests/notations/there-is-wordings.proof", Some("assume j(g) = u for some g ∈ A        ".to_string()), "assume j(g) = x for all g ∈ A for some x ∈ A ".to_string()),
+            ],
+            "`for all` and `for some` are not ordered against each other",
+        ),
+        case(
+            "write two trailing for alls in a row",
+            vec![
+                edit("tests/notations/there-is-wordings.proof", Some("assume j(g) = u for some g ∈ A        ".to_string()), "assume j(g) = x for all g ∈ A for all x ∈ A ".to_string()),
+            ],
+            "`for all` and `for all` are not ordered against each other",
         ),
         // The universal is written "for all"; "for every" is no spelling of it.
         case(

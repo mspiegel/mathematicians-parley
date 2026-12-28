@@ -309,6 +309,21 @@ it, `one-by-one-product`, as `real-power` is read instead of a power. Where
 two readings both apply they give one value (`SYNTAX.md`, "Every product is
 written with the dot").
 
+A group element's sort carries its group, which its `let` line or its
+binder's set gives. The elements in one record's `sort` field are of one
+group, so `_ · _` takes two elements of one group and gives a third. A cited
+item's group is whichever the citation gives, as its other sorts are.
+
+"For all groups K with operation `·` and identity i" and "there is a group"
+bind K and i alike, and inside them an element of K has a sort that carries
+K. Where a group is given for K, what named K in those sorts names the group
+given.
+
+A letter a sentence binds is what its own binder says, throughout the
+sentence, whatever another line calls by that name: in `for all x ∈ K, x·x =
+i` the product is K's, though a later line takes an x of G. Where the binder
+does not say what its set holds, the letter's sort elsewhere is kept.
+
 A hole whose category is `group-element` takes nothing of unknown sort: `k·m`
 with neither sort known is a product of numbers, and a letter is a group's
 element only where the page says so or says what it ranges over.
@@ -414,7 +429,8 @@ become a parse.
 A `<raised>` token is an exponent written raised. It stands where a notation's
 pattern writes `ⁿ`, and it is read as the term it spells when each character is
 lowered. `x²` is x to the 2, `aᵏ⁺¹` is a to the k + 1, `(x − c)ⁿ⁺¹` is (x − c)
-to the n + 1, and `x²ⁿ` is x to the 2n. Any exponent may also be written with
+to the n + 1, and `x²ⁿ` is x to the 2n. A run a notation writes whole, the `⁻¹` of an inverse, is
+that notation's symbol, and `a⁻²` is a to the −2. Any exponent may also be written with
 `^`: `aᵏ⁺¹` and `a^(k + 1)` are one formula wherever two are compared, as `x²`
 and `x^2` are. An exponent with a character Unicode does not raise (q, and the
 capitals C, F, Q, S, X, Y, Z) is written with `^`. A raised run in brackets
@@ -539,7 +555,7 @@ related by that record, the expression is ambiguous and needs round brackets,
 whichever side each stands on: an operator extends what stands to its left
 only where that binds tighter, as it takes into its right hole only what
 binds tighter, and a bracketed group is closed and extends at any level.
-Three pairs are unrelated on purpose. Conjunction against disjunction is the
+Four pairs are unrelated on purpose. Conjunction against disjunction is the
 pair nobody agrees about, and no formula in the corpus writes it. Negation
 against a relation written as words is the pair a reader cannot see: `not n
 is odd` does not parse, because it reads as easily as "(not n) is odd", and
@@ -547,7 +563,10 @@ the brackets in `not (n is odd)` say which was meant. And a universal written
 after what it says, `trailing`, against the connectives: in "P and Q for all
 x ∈ A" a reader cannot tell whether the "for all" covers P, so the text
 brackets what it covers. A relation, a word predicate and a negation bind
-tighter than it, so "f(x) ≠ B for all x ∈ A" needs none.
+tighter than it, so "f(x) ≠ B for all x ∈ A" needs none. A "for some" after
+what it says, `trailing-exists`, stands to the connectives the same way, and
+is unrelated to `trailing`: "P for some x ∈ A for all y ∈ B" is two claims,
+by which of the two is inside the other.
 Betweenness stands apart from the connectives the same way. "P is between A
 and B" writes an "and" of its own, so in `P = A or P is between A and B or B
 is between A and P` a reader has to work out which "and" joins what. It is
@@ -793,6 +812,7 @@ substitution in the corpus comes close.
                 | <slot> `is a number`
                 | <slot> { `,` <slot> } `and` <slot> `are numbers`
                 | <slot> `is a function from` <things> `to` <things>
+                | <slot> `is a group with operation` `·` `and identity` <name>
 <slot condition> ::= <slot> ( `∈` | `⊆` ) <term>
                    | <slot> `a function from` <things> `to` <things>
 <things>      ::= `numbers` | `points` | `reals`
@@ -921,7 +941,9 @@ slot applied to the letter, and it is read as the map sending the letter to
 that term, an integral's letter over the closed interval between its ends. The phrase and its negation, with `not` after `is`, or `does
 not` and the verb's plain form in place of a verb,
 are added to the grammar of the file that writes the define and of each file
-that imports it, and to no other. A phrase another notation already writes
+that imports it, and to no other. A meaning of several sentences is read as
+those sentences joined by "and", in order, each with the sorts the ones before
+it gave the letters. A phrase another notation already writes
 is added beside it where its `where` part says what every slot is and some
 slot takes another sort than the other notation's hole; the sorts of the
 holes then tell the two apart (Applying a notation). Otherwise it is a defect

@@ -579,6 +579,9 @@ pub struct Elaborator<'a> {
     /// Binder name -> the setvar it stands for, and back.
     pub bound_as: IndexMap<String, String>,
     pub written_as: IndexMap<String, String>,
+    /// The variable a quantifier over groups binds -> the letter the page
+    /// gives that group's identity.
+    pub identity_as: IndexMap<String, String>,
     /// How far down the `define` lines we have read.
     pub unread: usize,
     /// A defined name's setvar -> the term it names.
@@ -652,6 +655,9 @@ pub struct PhraseMeaning {
     /// The meaning, each letter it binds already the kernel variable it is
     /// in every theorem (`Elaborator::phrase_meanings`).
     pub meaning: Node,
+    /// Whether it is said of a group, whose identity the meaning may write
+    /// by a letter that is no slot.
+    pub of_a_group: bool,
     /// Those variables, and those of every phrase the meaning writes, at
     /// any depth (`Elaborator::phrase_letters`).
     pub own: BTreeSet<String>,
@@ -795,6 +801,7 @@ impl<'a> Elaborator<'a> {
             numbers: IndexMap::new(),
             bound_as: IndexMap::new(),
             written_as: IndexMap::new(),
+            identity_as: IndexMap::new(),
             unread: 0,
             definitions: IndexMap::new(),
             defined_by: IndexMap::new(),
@@ -1009,11 +1016,17 @@ impl<'a> Elaborator<'a> {
         Term::var(self.sig(label).statement[1])
     }
 
-    /// The setvar labels every name the proof holds as `x cv` stands for.
+    /// The setvar labels every name the proof holds as `x cv` stands for, or
+    /// as the base or the identity of a group whose structure is `x cv`
+    /// (`Elaborator::name_group`).
     pub fn names_held(&self) -> IndexSet<String> {
         self.names
             .values()
-            .filter(|t| t.len() > 1 && t.ends_with(&["cv"]))
+            .filter(|t| match t.len() {
+                0 | 1 => false,
+                4 => t.tokens()[1] == "cv" && t.ends_with(&["cfv"]),
+                _ => t.ends_with(&["cv"]),
+            })
             .filter_map(|t| t.first().map(String::from))
             .collect()
     }

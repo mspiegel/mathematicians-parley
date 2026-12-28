@@ -13,7 +13,7 @@
 use indexmap::IndexMap;
 
 use super::define::{
-    define_parts, DefineParts, LetterRuns, Phrase, PhraseHole, PhraseNames,
+    define_parts, DefineParts, KindSaid, LetterRuns, Phrase, PhraseHole, PhraseNames,
 };
 use super::module_of;
 use super::proof::{DefineLine, FileScope, Hypothesis, Intro, Range, UnderDefine};
@@ -217,15 +217,26 @@ pub fn definition_record(p: &PhraseDefine<'_>) -> Record {
         })
         .collect();
     // Each `for` condition is a let of the item, which a step citing it
-    // shows as it shows a theorem's.
+    // shows as it shows a theorem's; and so is a group its `where` part
+    // names, so that the phrase is cited at a group and at no other set
+    // (`check_groups_cited`).
+    let groups = p.said.kinds.iter().filter_map(|k| match &k.kind {
+        KindSaid::Group { identity } => Some(format!(
+            "{} be a group with operation · and identity {identity}",
+            k.slot
+        )),
+        _ => None,
+    });
     record.hypotheses = p
         .said
         .conditions
         .iter()
+        .map(|condition| condition.said.clone())
+        .chain(groups)
         .enumerate()
-        .map(|(i, condition)| Hypothesis {
+        .map(|(i, text)| Hypothesis {
             kind: Intro::Let,
-            text: condition.said.clone(),
+            text,
             label: Some(format!("H{}", i + 1)),
             line: d.line,
             requires: Vec::new(),

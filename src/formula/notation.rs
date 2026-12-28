@@ -6,7 +6,7 @@ use rustc_hash::FxBuildHasher;
 use super::node::{Node, Whole};
 use super::notation_id::{LiteralId, NotationId, Spelling, NO_LITERAL};
 use super::symbol::Symbol;
-use super::token::is_letter;
+use super::token::{is_letter, is_raised};
 use crate::corpus::define::LetterRuns;
 use crate::corpus::{Record, RecordKind};
 use crate::notations::LOGICAL_NOT;
@@ -847,14 +847,24 @@ fn there_is_none(n: &Notation) -> Option<Notation> {
     })
 }
 
+/// The notation records as the parser reads them (`compile_notations`).
+pub struct Compiled {
+    pub notations: Vec<Notation>,
+    /// The words the patterns write.
+    pub words: IndexSet<String>,
+    /// Their symbols, longest first.
+    pub symbols: Vec<String>,
+    /// Each run of raised characters a pattern writes (`Vocabulary`).
+    pub raised_symbols: IndexSet<String>,
+}
+
 /// Turn notation records into patterns the parser can match, with the
-/// declared words and symbols, the symbols longest first.
-pub fn compile_notations(
-    records: &[Record],
-) -> Checked<(Vec<Notation>, IndexSet<String>, Vec<String>)> {
+/// words and symbols they declare.
+pub fn compile_notations(records: &[Record]) -> Checked<Compiled> {
     let mut out: Vec<Notation> = Vec::new();
     let mut words: IndexSet<String> = IndexSet::new();
     let mut symbols: IndexSet<String> = IndexSet::new();
+    let mut raised_symbols: IndexSet<String> = IndexSet::new();
     for r in records {
         if r.kind != RecordKind::Notation {
             continue;
@@ -986,6 +996,11 @@ pub fn compile_notations(
         let repeat = repeat_of(r, holes.len())?;
         let mut shapes: Vec<Vec<Part>> = Vec::new();
         for pat in patterns_of(raw) {
+            raised_symbols.extend(
+                pat.split(|c| !is_raised(c) || c == RAISED_HOLE)
+                    .filter(|run| !run.is_empty())
+                    .map(String::from),
+            );
             let mut parts = Vec::new();
             for piece in PIECE.find_iter(pat) {
                 let piece = piece.as_str();
@@ -1160,7 +1175,12 @@ pub fn compile_notations(
             .cmp(&a.chars().count())
             .then_with(|| a.cmp(b))
     });
-    Ok((out, words, symbols))
+    Ok(Compiled {
+        notations: out,
+        words,
+        symbols,
+        raised_symbols,
+    })
 }
 
 regex!(TIGHTER_THAN, r"^tighter than\s+(.*)");

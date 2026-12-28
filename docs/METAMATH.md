@@ -129,7 +129,9 @@ cannot know, and every theorem gets the same one.
 **A group is a structure the page never writes.** `let G be a finite group
 with operation · and identity e` is a class W with `W e. Grp`. G names
 `( Base ` W )` and e names `( 0g ` W )`, and the notations that need the
-group's operation or inverses are filled from W.
+group's operation, inverses or powers are filled from W, found by the group
+the sort of the elements beside them carries. "For all groups K" and "there
+is a group P" quantify a structure over `Grp` in the same way.
 
 **A definition from outside the theorem** is written out in the statement and
 is a name in the proof. The set.mm statement then never names it, and a

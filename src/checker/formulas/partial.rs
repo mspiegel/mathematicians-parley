@@ -1075,6 +1075,7 @@ impl Shower<'_> {
             Ask::AtLeastZero(k) => self.leaf(*k, Sign::AtLeastZero),
             Ask::AtLeastOf(formula) => self.at_least_of(formula),
             Ask::Whole(k) => self.leaf(*k, Sign::Whole),
+            Ask::Integer(k) => self.leaf(*k, Sign::Integer),
             Ask::Natural(k) => self.leaf(*k, Sign::Natural),
             Ask::Member { hole, set } => self.member(*hole, set),
         }
@@ -1238,12 +1239,13 @@ impl Shower<'_> {
             Sign::Positive => self.signed(term, true),
             Sign::AtLeastZero => self.signed(term, false),
             Sign::Whole => self.in_system(term, sign, System::N0),
+            Sign::Integer => self.in_system(term, sign, System::Z),
             Sign::Natural => self.in_system(term, sign, System::N),
             Sign::Closed | Sign::Member | Sign::AtLeast => None,
         }
     }
 
-    /// `term ∈ system`, of ℕ₀ or ℕ, as the one membership rule shows it.
+    /// `term ∈ system`, of ℕ₀, ℤ or ℕ, as the one membership rule shows it.
     fn in_system(
         &self,
         term: &Node,
@@ -1279,6 +1281,11 @@ impl Shower<'_> {
                 g,
                 "_ ∈ _",
                 vec![term.clone(), page::made(g, NATURALS0, Vec::new())],
+            )?,
+            Sign::Integer => page::made_as(
+                g,
+                "_ ∈ _",
+                vec![term.clone(), page::made(g, INTEGERS, Vec::new())],
             )?,
             Sign::Natural => page::made_as(
                 g,

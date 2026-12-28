@@ -14,8 +14,8 @@ use crate::formula::symbol::Symbol;
 use crate::matching;
 use crate::matching::{Binding, Meeting};
 use crate::notations::{
-    EMPTY_SET, FOR_ALL, FUNCTION_TYPE, INTEGER_RANGE, LOGICAL_NOT, MEMBERSHIP,
-    POWERSET, THERE_IS, THERE_IS_SOME,
+    EMPTY_SET, FOR_ALL, FUNCTION_TYPE, INTEGER_RANGE, IS_A_GROUP, LOGICAL_NOT,
+    MEMBERSHIP, POWERSET, THERE_IS, THERE_IS_GROUP, THERE_IS_SOME,
 };
 use crate::sorts::introduction::{Form, Introduction};
 
@@ -43,6 +43,22 @@ fn turned_in_case(turns: &[Vec<usize>], case: usize, cases: usize) -> Vec<Vec<us
         .filter_map(|turn| turn.strip_prefix(at.as_slice()))
         .map(<[usize]>::to_vec)
         .collect()
+}
+
+/// The letter each "there is" of `says` is obtained by, in order, of the
+/// letters `obtained`: a group's own, whose identity comes after it.
+fn first_letters<'o>(says: &Node, obtained: &'o [String]) -> Vec<&'o String> {
+    let mut out = Vec::new();
+    let mut at = Some(says);
+    let mut left = obtained.iter();
+    while let Some(letter) = left.next() {
+        out.push(letter);
+        if at.is_some_and(|n| n.notation() == THERE_IS_GROUP) {
+            left.next();
+        }
+        at = at.and_then(|n| n.children().last());
+    }
+    out
 }
 
 impl<'a> Proof<'a> {
@@ -86,10 +102,11 @@ impl<'a> Proof<'a> {
         // are what is said.
         let mut guards: IndexMap<String, String> = IndexMap::new();
         let mut body: Vec<String> = Vec::new();
+        let levels = first_letters(&source.says, &step.just.obtained);
         for ((place, _, _), name) in claimed.iter().zip(&names) {
-            match step.just.obtained.get(*place) {
+            match levels.get(*place) {
                 Some(letter) => {
-                    guards.insert(letter.clone(), name.clone());
+                    guards.insert((*letter).clone(), name.clone());
                 }
                 None => body.push(name.clone()),
             }
@@ -124,7 +141,7 @@ impl<'a> Proof<'a> {
         // A "there is" the sentence says after an "and", u ∈ X and (there
         // are m, n with …): what comes before it, unnamed, and then it.
         while let Some(AndSides { right, .. }) = self.writer.and_sides(said) {
-            if right.notation() != THERE_IS {
+            if !matches!(right.notation(), THERE_IS | THERE_IS_GROUP) {
                 break;
             }
             pattern.push("_".to_string());
@@ -133,12 +150,30 @@ impl<'a> Proof<'a> {
         let mut ranged: Vec<RangeMember> = Vec::new();
         // Each letter the item's "there is" binds, as the step names it.
         let mut renamed = Binding::new();
-        for obtained in &step.just.obtained {
+        let mut named = step.just.obtained.iter();
+        while let Some(obtained) = named.next() {
             let [bound, set, inner] = said.children() else {
                 return Route::no(
                     "an obtain of more letters than its \"there is\" binds",
                 );
             };
+            // There is a group P with identity i: its type and the group on
+            // it, which Lean finds unnamed, and its identity, Lean's 1.
+            if said.notation() == THERE_IS_GROUP {
+                let Some(identity) = named.next() else {
+                    return Route::no("an obtain of a group and not its identity");
+                };
+                pattern.push(super::super::names::letter(obtained));
+                pattern.push("_".to_string());
+                for (theirs, ours) in [(bound, obtained), (set, identity)] {
+                    renamed.insert(
+                        Symbol::of(&theirs.text()),
+                        Node::name(theirs.sort().clone(), ours),
+                    );
+                }
+                said = inner;
+                continue;
+            }
             if said.notation() != THERE_IS {
                 return Route::no(
                     "an obtain of more letters than its \"there is\" binds",
@@ -1603,6 +1638,21 @@ impl<'a> Proof<'a> {
                     .get(&o.line)
                     .cloned()
                     .unwrap_or_default();
+            }
+            // `let K be a group with operation · and identity i`: K's type and
+            // the group on it, which Lean finds unnamed, as "for all groups"
+            // gives them. The identity is Lean's 1.
+            if let (Intro::Let, Some((IS_A_GROUP, [group, identity]))) =
+                (o.kind, nodes.first().map(|n| (n.notation(), n.children())))
+            {
+                self.writer.introduce_group(group, identity);
+                self.intro(
+                    depth,
+                    vec![super::super::names::letter(&group.text()), "_".to_string()],
+                    o.line,
+                    &spot,
+                );
+                continue;
             }
             // `let X be a set`, which asserts nothing: the letter, typed by
             // its sort as a theorem's own `let X be a set` is

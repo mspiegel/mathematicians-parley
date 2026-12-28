@@ -108,7 +108,7 @@ pub(super) fn cited_sorts(
         else {
             continue;
         };
-        let mut seen = IndexMap::new();
+        let mut seen = infer::Copied::default();
         for Value {
             name: v,
             value: tree,

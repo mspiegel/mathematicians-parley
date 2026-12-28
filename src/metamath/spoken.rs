@@ -24,11 +24,15 @@ use crate::formula::notation_id::Spelling;
 use crate::formula::page::{read_back, Sentence};
 use crate::formula::symbol::Symbol;
 use crate::formula::{wanted_reading, Grammar, Node, Notation, Sort, Whole};
-use crate::notations::{APPLICATION, APPLICATION_TO_SEVERAL, EQUALITY};
+use crate::notations::{
+    APPLICATION, APPLICATION_TO_SEVERAL, EQUALITY, FOR_ALL_GROUPS, IS_A_GROUP,
+    THERE_IS_GROUP,
+};
 use crate::outcome::{Built, Checked, Declined};
 use crate::rules::NUMERALS;
 use crate::sorts::powers::needs_not_be_whole;
-use crate::targets::{is_context, is_hole, repeated, shape_part};
+use crate::t;
+use crate::targets::{is_context, is_hole, repeated, shape_part, GROUP_PARTS};
 use crate::term::Rpn;
 use crate::term::Term;
 
@@ -46,6 +50,9 @@ enum Pattern {
     Hole(usize),
     Apply(String, Vec<Pattern>),
     Fixed(Rpn),
+    /// The part of a group with this label, `+g` for `@op`: that part of any
+    /// one structure, the same for every part the target takes.
+    GroupPart(&'static str),
     /// A part of the shape of what fills a hole, `@rows1`: whatever stands
     /// there, since the hole's term fixes it, and the term read back is
     /// compared whole.
@@ -64,6 +71,15 @@ struct BoundPair {
     term: Rpn,
 }
 
+/// What a target's holes and its group's parts stand for in a term it builds.
+#[derive(Default)]
+struct Filled {
+    /// What fills each hole, in hole order, as far as they are found.
+    holes: Vec<Option<Term>>,
+    /// The structure the group's parts are of.
+    structure: Option<Rpn>,
+}
+
 /// What a binder around a part says of a letter it binds, as the page reads
 /// it inside that binder.
 #[derive(Clone)]
@@ -73,6 +89,9 @@ struct BoundAs {
     /// Whether the domain holds numbers that need not be whole, which makes
     /// a power to the letter a real power (`sorts::powers`).
     real: bool,
+    /// The kernel term the letter names, where that is no variable: the set
+    /// and the identity of a group a quantifier binds.
+    names: Option<Rpn>,
 }
 
 /// `sorts` with a bound letter among numbers that need not be whole as its
@@ -274,10 +293,17 @@ impl Elaborator<'_> {
             self.names.clone(),
             self.bound_as.clone(),
             self.written_as.clone(),
+            self.identity_as.clone(),
             self.spare.clone(),
         );
         let out = f(self);
-        (self.names, self.bound_as, self.written_as, self.spare) = kept;
+        (
+            self.names,
+            self.bound_as,
+            self.written_as,
+            self.identity_as,
+            self.spare,
+        ) = kept;
         out
     }
 
@@ -487,6 +513,108 @@ impl Elaborator<'_> {
         )))
     }
 
+    /// A sentence the page writes of a group, whose structure it never names:
+    /// `K is a group with operation · and identity i`, and a quantifier over
+    /// groups. A group the quantifier binds has the letter the page gave its
+    /// structure, and its identity the one the page gave with it; where a
+    /// phrase's meaning bound them, the variable's own letter and one that
+    /// nothing in reach has. None for any other term.
+    fn said_of_groups(
+        &self,
+        term: &Term,
+        bound: &IndexMap<String, BoundAs>,
+    ) -> Checked<Option<Node>> {
+        let is_grp = |t: &Term| t.label() == Some("cgrp");
+        let part = |of: &Rpn, label: &str| t!(of, label, "cfv");
+        let (notation, children) = match (term.label(), term.children()) {
+            (Some("wcel"), [structure, groups]) if is_grp(groups) => {
+                let structure = self.rpn(structure);
+                let mut named = Vec::new();
+                for label in ["cbs", "c0g"] {
+                    let of = self.to_term(&part(&structure, label));
+                    match self.page_node_under(&of, bound, None)? {
+                        Some(node) if node.is_name() => named.push(node),
+                        _ => return Ok(None),
+                    }
+                }
+                (IS_A_GROUP, named)
+            }
+            (Some(label @ ("wral" | "wrex")), [body, var, groups])
+                if is_grp(groups) =>
+            {
+                let Some(own) = var.variable() else {
+                    return Ok(None);
+                };
+                let float = self.rpn(var);
+                let letter = float
+                    .alone()
+                    .and_then(|f| self.written_as.get(f))
+                    .map_or(own, String::as_str);
+                let given = float.alone().and_then(|f| self.identity_as.get(f));
+                let identity = match given {
+                    Some(identity) => identity.as_str(),
+                    None => match self.free_identity(letter, body, bound) {
+                        Some(free) => free,
+                        None => return Ok(None),
+                    },
+                };
+                let structure = t!(float, "cv");
+                let element = Whole::GroupElement(Some(Symbol::of(letter)));
+                let elements = Whole::Set(Arc::new(element.clone()));
+                let mut inner = bound.clone();
+                for (name, whole, label) in
+                    [(letter, elements, "cbs"), (identity, element, "c0g")]
+                {
+                    inner.insert(
+                        name.to_string(),
+                        BoundAs {
+                            sort: Sort::whole(whole).unwrap_or_else(Sort::none),
+                            real: false,
+                            names: Some(part(&structure, label)),
+                        },
+                    );
+                }
+                let Some(body) = self.page_node_under(body, &inner, None)? else {
+                    return Ok(None);
+                };
+                let name = |n: &str| Node::name(inner[n].sort.clone(), n);
+                let notation = match label {
+                    "wral" => FOR_ALL_GROUPS,
+                    _ => THERE_IS_GROUP,
+                };
+                (notation, vec![name(letter), name(identity), body])
+            }
+            _ => return Ok(None),
+        };
+        let Some(&spelling) = self.literals.get(&notation).and_then(|l| l.first())
+        else {
+            return Ok(None);
+        };
+        let node = Node::of(spelling, Sort::none(), children);
+        let back = read_back(self.g, &node, &self.sorts_under(bound))?;
+        let alike = matches!(back, Built(back) if back.spelt_alike(&node));
+        Ok(alike.then_some(node))
+    }
+
+    /// A letter for the identity of a group a phrase's meaning binds as
+    /// `group`: one the page gives nothing in reach, and no variable of
+    /// `body` is.
+    fn free_identity(
+        &self,
+        group: &str,
+        body: &Term,
+        bound: &IndexMap<String, BoundAs>,
+    ) -> Option<&'static str> {
+        let within = self.rpn(body);
+        ["e", "i", "j", "u", "v", "w"].into_iter().find(|letter| {
+            let float = self.b.flabel.get(letter);
+            *letter != group
+                && !bound.contains_key(*letter)
+                && !self.names.contains_key(*letter)
+                && !float.is_some_and(|f| within.tokens().contains(&f))
+        })
+    }
+
     /// The readings of a term `page_node_under` tries, as many as `asked`
     /// says, in the order they are tried. A binder's domain is read every
     /// way it reads, since one kernel set may be two on the page: `cc` is ℂ
@@ -500,6 +628,10 @@ impl Elaborator<'_> {
         asked: Asked,
     ) -> Checked<Vec<Node>> {
         let rpn = self.rpn(term);
+        let of_bound = bound.iter().find(|(_, b)| b.names.as_ref() == Some(&rpn));
+        if let Some((letter, said)) = of_bound {
+            return Ok(vec![Node::name(said.sort.clone(), letter)]);
+        }
         // A name the proof gave this term; a part of a structure is held
         // under a name no page writes (`@op`), and is read by its notation.
         let named = |page: &str| {
@@ -535,6 +667,9 @@ impl Elaborator<'_> {
         }
         if let Some(symbol) = self.symbol_at(term, bound)? {
             return Ok(vec![symbol]);
+        }
+        if let Some(said) = self.said_of_groups(term, bound)? {
+            return Ok(vec![said]);
         }
         // Every pattern that builds a term of this shape, the one saying most
         // of it first: ∠PQR is an absolute value too, and reads as an angle.
@@ -579,7 +714,11 @@ impl Elaborator<'_> {
             if wanted.is_some() && wanted != want {
                 continue;
             }
-            let Some(mut holes) = self.matched(&r.target, term) else {
+            let Some(filled) = self.matched(&r.target, term) else {
+                continue;
+            };
+            let Some(mut holes) = filled.holes.into_iter().collect::<Option<Vec<_>>>()
+            else {
                 continue;
             };
             // A square matrix's target builds its size once, and the page
@@ -590,6 +729,14 @@ impl Elaborator<'_> {
                         holes.insert(1, size);
                     }
                 }
+            }
+            // `H is a subgroup of G` builds no term of G, whose subgroups
+            // the target takes: G is the set of the group they are of.
+            if let Some(structure) = filled
+                .structure
+                .filter(|_| written.is_some_and(|n| n.holes.len() == holes.len() + 1))
+            {
+                holes.push(self.to_term(&t!(structure, "cbs", "cfv")));
             }
             // What each part's place wants, from the notation's holes where
             // the node holds them (`Notation::node_hole`); a function applied
@@ -703,6 +850,7 @@ impl Elaborator<'_> {
                         BoundAs {
                             sort: domain_holds.clone(),
                             real,
+                            names: None,
                         },
                     );
                 }
@@ -818,10 +966,13 @@ impl Elaborator<'_> {
         domains: &[Node],
         bound: &IndexMap<String, BoundAs>,
     ) -> Checked<Option<Sort>> {
-        let named = domains
-            .iter()
-            .filter(|n| n.is_name())
-            .find_map(|n| self.sorts_now.get(n.text().as_str()).and_then(Sort::held));
+        let named = domains.iter().filter(|n| n.is_name()).find_map(|n| {
+            let name = n.text();
+            match bound.get(name.as_str()).filter(|b| b.names.is_some()) {
+                Some(group) => group.sort.held(),
+                None => self.sorts_now.get(name.as_str()).and_then(Sort::held),
+            }
+        });
         if named.is_some() {
             return Ok(named);
         }
@@ -833,15 +984,13 @@ impl Elaborator<'_> {
         Ok(None)
     }
 
-    /// What fills each hole of `target` where the term is what it builds,
-    /// in hole order; None where it is not.
-    fn matched(&self, target: &str, term: &Term) -> Option<Vec<Term>> {
+    /// What fills the holes of `target`, and the structure its group's parts
+    /// are of, where the term is what it builds; None where it is not.
+    fn matched(&self, target: &str, term: &Term) -> Option<Filled> {
         let pattern = self.pattern_tree(target)?;
-        let mut holes: Vec<Option<Term>> = Vec::new();
-        if !self.fills_target(&pattern, term, &mut holes, &mut Vec::new()) {
-            return None;
-        }
-        holes.into_iter().collect()
+        let mut filled = Filled::default();
+        self.fills_target(&pattern, term, &mut filled, &mut Vec::new())
+            .then_some(filled)
     }
 
     /// A target as a tree, by each label's arity; None for one that takes a
@@ -851,6 +1000,10 @@ impl Elaborator<'_> {
         for token in target.split_whitespace() {
             if shape_part(token).is_some() {
                 stack.push(Pattern::Shape);
+                continue;
+            }
+            if let Some((_, label)) = GROUP_PARTS.iter().find(|(n, _)| *n == token) {
+                stack.push(Pattern::GroupPart(label));
                 continue;
             }
             if is_context(token) {
@@ -888,7 +1041,7 @@ impl Elaborator<'_> {
     }
 
     /// Whether `term` is what `pattern` builds, with what fills each hole
-    /// put in `holes`. A letter the pattern binds is matched with the letter
+    /// put in `filled`. A letter the pattern binds is matched with the letter
     /// the term binds at that place, under the binder alone: `bound` holds
     /// the pairs of the binders around, innermost last, and a letter of
     /// either is the other's only where the innermost binder of each binds
@@ -897,7 +1050,7 @@ impl Elaborator<'_> {
         &self,
         pattern: &Pattern,
         term: &Term,
-        holes: &mut Vec<Option<Term>>,
+        filled: &mut Filled,
         bound: &mut Vec<BoundPair>,
     ) -> bool {
         match pattern {
@@ -911,6 +1064,7 @@ impl Elaborator<'_> {
                 }
             }
             Pattern::Hole(n) => {
+                let holes = &mut filled.holes;
                 if holes.len() < *n {
                     holes.resize(*n, None);
                 }
@@ -925,6 +1079,16 @@ impl Elaborator<'_> {
                 }
             }
             Pattern::Fixed(rpn) => self.rpn(term) == *rpn,
+            Pattern::GroupPart(label) => {
+                let ("cfv", [structure, part]) =
+                    (term.label().unwrap_or_default(), term.children())
+                else {
+                    return false;
+                };
+                let structure = self.rpn(structure);
+                let one = filled.structure.get_or_insert_with(|| structure.clone());
+                part.label() == Some(*label) && *one == structure
+            }
             Pattern::Shape => true,
             Pattern::Apply(label, args) => {
                 if term.label() != Some(label.as_str())
@@ -948,7 +1112,7 @@ impl Elaborator<'_> {
                 let fits = args
                     .iter()
                     .zip(term.children())
-                    .all(|(a, t)| self.fills_target(a, t, holes, bound));
+                    .all(|(a, t)| self.fills_target(a, t, filled, bound));
                 bound.truncate(around);
                 fits
             }

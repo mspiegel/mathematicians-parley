@@ -1,0 +1,34 @@
+theorem a-law-of-every-group-at-one
+  note        "For all groups" is used at a group and its identity, which
+              the group's own line says it is.
+  let G be a group with operation · and identity e                    (H1)
+  assume for all groups K with operation · and identity i, for all k ∈ K, k·i = k   (H2)
+  let g ∈ G                                                           (H3)
+  then g·e = g
+
+1.  for all k ∈ G, k·e = k
+    instantiate K := G, i := e in H2, from H1
+
+2.  g·e = g
+    instantiate k := g in line 1, from H3
+
+theorem a-group-given
+  note        "There is a group" is proved by giving one.
+  let G be a group with operation · and identity e                    (H1)
+  assume for all g ∈ G, g² = e                                        (H2)
+  then there is a group P with operation · and identity i with for all g ∈ P, g² = i
+
+1.  there is a group P with operation · and identity i with for all g ∈ P, g² = i
+    exhibit, from H1, H2
+
+theorem a-group-taken
+  note        The group taken is named with its identity, and both are used
+              as those of a `let` line are.
+  assume there is a group P with operation · and identity e with for all g ∈ P, g² = e   (H1)
+  then there is a group Q with operation · and identity i with for all g ∈ Q, g² = i
+
+1.  K is a group with operation · and identity c. for all g ∈ K, g² = c.
+    obtain K, c from H1
+
+2.  there is a group Q with operation · and identity i with for all g ∈ Q, g² = i
+    exhibit, from 1

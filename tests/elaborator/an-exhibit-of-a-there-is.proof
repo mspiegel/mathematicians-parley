@@ -1,0 +1,42 @@
+theorem a-function-shown
+  note        H3 says "there is g ∈ A" of u, and that is the body of the
+              claim at f := u. No g is named.
+  let A ⊆ ℤ                                                           (H1)
+  let u : A → ℤ                                                       (H2)
+  assume there is g ∈ A with u(g) = 5                                 (H3)
+  then there is f : A → ℤ with there is g ∈ A with f(g) = 5
+
+1.  there is f : A → ℤ with there is g ∈ A with f(g) = 5
+    exhibit, from H2, H3
+
+theorem a-value-named-as-the-inner-letter
+  note        The value of m is g, which the claim's inner "there is" also
+              binds.
+  let g ∈ ℤ                                                           (H1)
+  assume there is n ∈ ℤ with g < n·n                                  (H2)
+  then there is m ∈ ℤ with there is g ∈ ℤ with m < g·g
+
+1.  there is m ∈ ℤ with there is g ∈ ℤ with m < g·g
+    exhibit, from H2
+
+theorem two-values-and-a-there-is
+  note        Values for the outer two letters, and the third left as H3
+              states it.
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  assume there is k ∈ ℤ with a·k = b                                  (H3)
+  then there is x ∈ ℤ with there is y ∈ ℤ with there is k ∈ ℤ with x·k = y
+
+1.  there is x ∈ ℤ with there is y ∈ ℤ with there is k ∈ ℤ with x·k = y
+    exhibit, from H3
+
+theorem every-value-named
+  note        As before, where the lines name a value of each letter.
+  let a ∈ ℤ                                                           (H1)
+  let k ∈ ℤ                                                           (H2)
+  let b ∈ ℤ                                                           (H3)
+  assume a·k = b                                                      (H4)
+  then there is y ∈ ℤ with there is k ∈ ℤ with a·k = y
+
+1.  there is y ∈ ℤ with there is k ∈ ℤ with a·k = y
+    exhibit, from H4

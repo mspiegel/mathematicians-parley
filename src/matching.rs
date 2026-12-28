@@ -28,7 +28,9 @@ use crate::formula::grammar::Grammar;
 use crate::formula::node::CachedStandard;
 use crate::formula::notation_id::{NotationId, Spelling, NO_LITERAL};
 use crate::formula::symbol::Symbol;
-use crate::formula::{page, Binds, ByShape, Node, NodeId, Notation, Sort, Sorts};
+use crate::formula::{
+    page, Binds, ByShape, Node, NodeId, Notation, Sort, Sorts, Whole,
+};
 use crate::notations::{
     APPLICATION, APPLICATION_TO_SEVERAL, COMPLEXES, INTEGERS, INTEGER_RANGE, MAP,
     MAP_OF_SEVERAL, MATRIX_ENTRY, NAME, NATURALS, NATURALS0, NUMERAL, PAIR,
@@ -4760,7 +4762,7 @@ pub fn bound_apart(
                 .find(|c| !taken.contains(c))
                 .unwrap_or_default();
             taken.insert(letter.clone());
-            let fresh = Node::name(var.sort().clone(), &letter);
+            let fresh = renamed_letter(var, &letter);
             spelt.insert(at, fresh.clone());
             renamed.insert(var.text(), fresh);
         }
@@ -4848,7 +4850,67 @@ fn letter_sort(body: &Node, letter: Symbol) -> Sort {
 /// side: "F(3k) is even" and "F(n) is even", each written out as its meaning
 /// bound by k, are compared once the substitution n = 3k puts one into the
 /// other, which a k renamed in the first alone would not let them be.
+///
+/// A group put for a group takes the elements too: where G is put for P, an
+/// element of P is one of G (`groups_put`).
 pub fn substitute_apart_from(
+    node: &Node,
+    binding: &Binding,
+    binders: &FxIndexMap<NotationId, Binds>,
+    apart: &BTreeSet<String>,
+) -> Node {
+    let groups = groups_put(binding);
+    if groups.is_empty() {
+        return put_apart_from(node, binding, binders, apart);
+    }
+    put_apart_from(&node.with_groups(&groups), binding, binders, apart)
+}
+
+/// Each group the binding puts another for, with the other: a letter given
+/// the name of a group whose elements the name's sort says are its own.
+pub(crate) fn groups_put(binding: &Binding) -> FxIndexMap<Symbol, Symbol> {
+    binding
+        .iter()
+        .filter(|(letter, value)| {
+            value.is_name() && value.text() != **letter && is_group_named(value)
+        })
+        .map(|(letter, value)| (*letter, value.text()))
+        .collect()
+}
+
+/// The letters a binder `node` was given in place of its own, `spelt` by
+/// the place of each, as a binding of the letters they replace.
+pub(crate) fn fresh_letters_given(
+    node: &Node,
+    spelt: &IndexMap<usize, Node>,
+) -> Binding {
+    spelt
+        .iter()
+        .map(|(&at, fresh)| (node.children()[at].text(), fresh.clone()))
+        .collect()
+}
+
+/// The bound name `var` under another letter; a group's own name is then
+/// the name of the group its elements are of.
+pub(crate) fn renamed_letter(var: &Node, letter: &str) -> Node {
+    let fresh = Node::name(var.sort().clone(), letter);
+    if !is_group_named(var) {
+        return fresh;
+    }
+    fresh.with_groups(&FxIndexMap::from_iter([(var.text(), Symbol::of(letter))]))
+}
+
+/// Whether a name is a group's own: a set of the elements of the group of
+/// that name, as a subgroup's name is not.
+fn is_group_named(name: &Node) -> bool {
+    let Some(Whole::Set(member)) = name.sort().full() else {
+        return false;
+    };
+    matches!(&**member, Whole::GroupElement(Some(group)) if *group == name.text())
+}
+
+/// `substitute_apart_from`, with the elements' groups as the tree has them.
+fn put_apart_from(
     node: &Node,
     binding: &Binding,
     binders: &FxIndexMap<NotationId, Binds>,
@@ -4877,7 +4939,7 @@ pub fn substitute_apart_from(
         return node.with_children(
             node.children()
                 .iter()
-                .map(|c| substitute_apart_from(c, binding, binders, apart))
+                .map(|c| put_apart_from(c, binding, binders, apart))
                 .collect(),
         );
     }
@@ -4906,23 +4968,24 @@ pub fn substitute_apart_from(
                 .into_iter()
                 .find(|c| !used.contains(c))
                 .unwrap_or_default();
-            let fresh = Node::name(var.sort().clone(), &letter);
+            let fresh = renamed_letter(var, &letter);
             used.insert(letter);
             spelt.insert(at, fresh.clone());
             renamed.insert(var.text(), fresh);
         }
     }
+    let groups = groups_put(&fresh_letters_given(node, &spelt));
     let children = node
         .children()
         .iter()
         .enumerate()
         .map(|(i, c)| {
             if held.contains(&i) {
-                spelt.get(&i).cloned().unwrap_or_else(|| c.clone())
+                spelt.get(&i).unwrap_or(c).with_groups(&groups)
             } else if body.contains(&i) {
-                substitute_apart_from(c, &renamed, binders, apart)
+                put_apart_from(c, &renamed, binders, apart)
             } else {
-                substitute_apart_from(c, binding, binders, apart)
+                put_apart_from(c, binding, binders, apart)
             }
         })
         .collect();

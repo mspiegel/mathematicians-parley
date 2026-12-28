@@ -12,7 +12,6 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use indexmap::IndexSet;
 use parley::checker::{self, statements_in_scope, CheckedTheorem};
 use parley::corpus::proof::{
     chain, chain_cited, parse_proof, rows, substitute_rows, Head, Intro, Method,
@@ -123,9 +122,6 @@ impl Facts {
 pub struct Context {
     pub facts: Arc<Facts>,
     pub g: Arc<Grammar>,
-    /// The library's function names of more than one letter, which the
-    /// tokeniser reads whole.
-    long_names: IndexSet<String>,
     /// The theorems another theorem cites, by qualified name. Its citers
     /// name its letters, so its own are not renamed.
     cited: BTreeSet<String>,
@@ -291,12 +287,6 @@ impl Context {
     pub fn new(facts: &Arc<Facts>) -> Context {
         let corpus = &facts.corpus;
         let g = Grammar::load(&corpus.records).expect("the grammar loads");
-        let long_names: IndexSet<String> = g
-            .functions
-            .keys()
-            .filter(|k| k.chars().count() > 1)
-            .cloned()
-            .collect();
         let mut cited = BTreeSet::new();
         let theorems: BTreeSet<String> =
             corpus.theorems.iter().map(|t| t.qualified()).collect();
@@ -324,7 +314,6 @@ impl Context {
         let mut context = Context {
             facts: Arc::clone(facts),
             g,
-            long_names,
             cited,
             constants,
             library_letters: Vec::new(),
@@ -359,16 +348,9 @@ impl Context {
             if ends {
                 let piece: String = c[start..i].iter().collect();
                 if !piece.trim().is_empty() {
-                    let tokens = tokenise(
-                        &piece,
-                        &self.g.words,
-                        &self.long_names,
-                        &self.g.symbols,
-                        Lexing::Page,
-                        "",
-                        0,
-                    )
-                    .ok()?;
+                    let tokens =
+                        tokenise(&piece, &self.g.vocabulary, Lexing::Page, "", 0)
+                            .ok()?;
                     out.extend(tokens.into_iter().map(|t| Token {
                         at: t.at + start,
                         ..t

@@ -1,0 +1,670 @@
+import theorem            proofs/setmm/group-cancellation/quotient-is-identity
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/functions/function-value
+import theorem            stdlib/groups/free-group
+import theorem            stdlib/groups/group-cancel
+import axiom              stdlib/groups/group-closed
+import axiom              stdlib/groups/group-identity
+import axiom              stdlib/groups/group-identity-closed
+import axiom              stdlib/groups/group-inverse
+import axiom              stdlib/groups/group-inverse-closed
+import mundane theorem    stdlib/groups/power-closed
+import theorem            stdlib/groups/power-of-a-sum
+import mundane theorem    stdlib/groups/power-one
+import mundane theorem    stdlib/groups/power-zero
+import theorem            stdlib/groups/quotient-group
+import mundane theorem    stdlib/groups/subgroup-closed
+import theorem            stdlib/groups/subgroup-from-its-laws
+import mundane theorem    stdlib/groups/subgroup-identity
+import mundane theorem    stdlib/groups/subgroup-inverse
+import axiom              stdlib/reasoning/excluded-middle
+import definition         stdlib/sets/pair
+import mundane theorem    stdlib/sets/pair-subset
+import definition         stdlib/sets/set-builder
+import mundane theorem    stdlib/sets/set-builder-subset
+import definition         stdlib/sets/subset
+import mundane theorem    stdlib/sets/subset-antisymmetric
+
+define the-group: P is the group of a and b means
+       a ∈ P. b ∈ P.
+       b⁻¹·a²·b = a⁻². a⁻¹·b²·a = b⁻².
+       For all H ⊆ P, if H is a subgroup of P and a ∈ H and b ∈ H then H = P.
+       For all groups K with operation · and identity i, for all u, v ∈ K, if v⁻¹·u²·v = u⁻² and u⁻¹·v²·u = v⁻² then there exists a function f : P → K such that f(a) = u and f(b) = v and (for all g, h ∈ P, f(g·h) = f(g)·f(h)).
+       P is a group with operation · and identity e.                   (D1)
+       reads P has generators a and b, those two relations, and no others
+
+lemma identity-kept
+  note        f(e)·f(e) = f(e·e) = f(e), and only the identity is its own
+              square.
+  let G be a group with operation · and identity e                    (H1)
+  let K be a group with operation · and identity i                    (H2)
+  let f : G → K                                                       (H3)
+  assume for all g, h ∈ G, f(g·h) = f(g)·f(h)                         (H4)
+  then f(e) = i
+
+1.  e ∈ G
+    axi:group-identity-closed
+
+2.  i ∈ K
+    axi:group-identity-closed
+
+3.  f(e·e) = f(e)·f(e)
+    instantiate g := e, h := e in H4, from 1
+
+4.  e·e = e
+    axi:group-identity a := e, from 1
+
+5.  f(e)·f(e) = f(e)·i
+    calculation
+    f(e)·f(e) = f(e·e)     3
+              = f(e)       substitute line 4
+              = f(e)·i     axi:group-identity G := K, a := f(e), from H3, 1
+
+6.  f(e) = i
+    thm:group-cancel G := K, a := f(e), b := i, g := f(e), from H3, 1, 2, 5
+
+lemma inverse-kept
+  note        f(g)·f(g⁻¹) = f(g·g⁻¹) = i, as f(g)·f(g)⁻¹ is.
+  let G be a group with operation · and identity e                    (H1)
+  let K be a group with operation · and identity i                    (H2)
+  let f : G → K                                                       (H3)
+  assume for all g, h ∈ G, f(g·h) = f(g)·f(h)                         (H4)
+  let g ∈ G                                                           (H5)
+  then f(g⁻¹) = f(g)⁻¹
+
+1.  g⁻¹ ∈ G
+    axi:group-inverse-closed, from H5
+
+2.  f(g)⁻¹ ∈ K
+    axi:group-inverse-closed G := K, a := f(g), from H3, H5
+
+3.  f(g·g⁻¹) = f(g)·f(g⁻¹)
+    instantiate g := g, h := g⁻¹ in H4, from H5, 1
+
+4.  g·g⁻¹ = e
+    axi:group-inverse a := g, from H5
+
+5.  f(g)·f(g⁻¹) = f(g)·f(g)⁻¹
+    calculation
+    f(g)·f(g⁻¹) = f(g·g⁻¹)       3
+                = f(e)           substitute line 4
+                = i              lem:identity-kept, from H4
+                = f(g)·f(g)⁻¹    axi:group-inverse G := K, a := f(g), from H3, H5
+
+6.  f(g⁻¹) = f(g)⁻¹
+    thm:group-cancel G := K, a := f(g⁻¹), b := f(g)⁻¹, g := f(g), from H3, H5, 1, 2, 5
+
+lemma square
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  then g² = g·g
+
+1.  g¹ = g
+    mun:power-one, from H2
+
+2.  g² = g·g
+    calculation
+    g² = g¹⁺¹       arithmetic
+       = g¹·g¹      thm:power-of-a-sum m := 1, n := 1, from H2
+       = g·g        substitute line 1
+
+lemma minus-two
+  note        g⁻²·g² = g⁰ = e, and only the inverse of g² gives e with it.
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  then g⁻² = (g²)⁻¹
+
+1.  g² ∈ G
+    mun:power-closed n := 2, from H2
+
+2.  g⁻² ∈ G
+    mun:power-closed n := −2, from H2
+
+3.  (g²)⁻¹ ∈ G
+    axi:group-inverse-closed a := g², from 1
+
+4.  g²·g⁻² = g²·(g²)⁻¹
+    calculation
+    g²·g⁻² = g^(2 + (−2))    thm:power-of-a-sum m := 2, n := −2, from H2
+           = g⁰              arithmetic
+           = e               mun:power-zero, from H2
+           = g²·(g²)⁻¹       axi:group-inverse a := g², from 1
+
+5.  g⁻² = (g²)⁻¹
+    thm:group-cancel a := g⁻², b := (g²)⁻¹, g := g², from 1, 2, 3, 4
+
+lemma powers-kept
+  let G be a group with operation · and identity e                    (H1)
+  let K be a group with operation · and identity i                    (H2)
+  let f : G → K                                                       (H3)
+  assume for all g, h ∈ G, f(g·h) = f(g)·f(h)                         (H4)
+  let g ∈ G                                                           (H5)
+  then f(g²) = f(g)². f(g⁻²) = f(g)⁻².
+
+1.  g² ∈ G
+    mun:power-closed n := 2, from H5
+
+2.  g² = g·g
+    lem:square, from H5
+
+3.  f(g²) = f(g)²
+    calculation
+    f(g²) = f(g·g)        substitute line 2
+          = f(g)·f(g)     instantiate g := g, h := g in H4, from H5
+          = f(g)²         lem:square G := K, g := f(g), from H3, H5
+
+4.  g⁻² = (g²)⁻¹
+    lem:minus-two, from H5
+
+5.  f(g⁻²) = f(g)⁻²
+    calculation
+    f(g⁻²) = f((g²)⁻¹)     substitute line 4
+           = f(g²)⁻¹       lem:inverse-kept g := g², from H4, 1
+           = (f(g)²)⁻¹     substitute line 3
+           = f(g)⁻²        lem:minus-two G := K, g := f(g), from H3, H5
+
+6.  f(g²) = f(g)². f(g⁻²) = f(g)⁻².
+    join 3, 5
+
+lemma relator-kept
+  note        d⁻¹·c²·d·(c⁻²)⁻¹ is the identity exactly where d⁻¹·c²·d is
+              c⁻², and a map that keeps products takes it to the same word
+              in f(c) and f(d).
+  let G be a group with operation · and identity e                    (H1)
+  let K be a group with operation · and identity i                    (H2)
+  let f : G → K                                                       (H3)
+  assume for all g, h ∈ G, f(g·h) = f(g)·f(h)                         (H4)
+  let c ∈ G                                                           (H5)
+  let d ∈ G                                                           (H6)
+  then f(d⁻¹·c²·d·(c⁻²)⁻¹) = i ↔ f(d)⁻¹·f(c)²·f(d) = f(c)⁻²
+
+1.  d⁻¹ ∈ G
+    axi:group-inverse-closed a := d, from H6
+
+2.  c² ∈ G
+    mun:power-closed g := c, n := 2, from H5
+
+3.  c⁻² ∈ G
+    mun:power-closed g := c, n := −2, from H5
+
+4.  (c⁻²)⁻¹ ∈ G
+    axi:group-inverse-closed a := c⁻², from 3
+
+5.  d⁻¹·c² ∈ G
+    axi:group-closed a := d⁻¹, b := c², from 1, 2
+
+6.  d⁻¹·c²·d ∈ G
+    axi:group-closed a := d⁻¹·c², b := d, from H6, 5
+
+7.  f(c²) = f(c)². f(c⁻²) = f(c)⁻².
+    lem:powers-kept g := c, from H4, H5
+
+8.  f(d⁻¹) = f(d)⁻¹
+    lem:inverse-kept g := d, from H4, H6
+
+9.  f((c⁻²)⁻¹) = f(c⁻²)⁻¹
+    lem:inverse-kept g := c⁻², from H4, 3
+
+10. f(d⁻¹·c²) = f(d⁻¹)·f(c²)
+    instantiate g := d⁻¹, h := c² in H4, from 1, 2
+
+11. f(d⁻¹·c²·d) = f(d⁻¹·c²)·f(d)
+    instantiate g := d⁻¹·c², h := d in H4, from H6, 5
+
+12. f(d⁻¹·c²·d·(c⁻²)⁻¹) = f(d)⁻¹·f(c)²·f(d)·(f(c)⁻²)⁻¹
+    calculation
+    f(d⁻¹·c²·d·(c⁻²)⁻¹) = f(d⁻¹·c²·d)·f((c⁻²)⁻¹)            instantiate g := d⁻¹·c²·d, h := (c⁻²)⁻¹ in H4, from 4, 6
+                        = f(d⁻¹·c²)·f(d)·f((c⁻²)⁻¹)         substitute line 11
+                        = f(d⁻¹)·f(c²)·f(d)·f((c⁻²)⁻¹)      substitute line 10
+                        = f(d)⁻¹·f(c²)·f(d)·f((c⁻²)⁻¹)      substitute line 8
+                        = f(d)⁻¹·f(c)²·f(d)·f((c⁻²)⁻¹)      substitute line 7
+                        = f(d)⁻¹·f(c)²·f(d)·f(c⁻²)⁻¹        substitute line 9
+                        = f(d)⁻¹·f(c)²·f(d)·(f(c)⁻²)⁻¹      substitute line 7
+
+13. f(d)⁻¹ ∈ K
+    axi:group-inverse-closed G := K, a := f(d), from H3, H6
+
+14. f(c)² ∈ K
+    mun:power-closed G := K, g := f(c), n := 2, from H3, H5
+
+15. f(c)⁻² ∈ K
+    mun:power-closed G := K, g := f(c), n := −2, from H3, H5
+
+16. f(d)⁻¹·f(c)² ∈ K
+    axi:group-closed G := K, a := f(d)⁻¹, b := f(c)², from 13, 14
+
+17. f(d)⁻¹·f(c)²·f(d) ∈ K
+    axi:group-closed G := K, a := f(d)⁻¹·f(c)², b := f(d), from H3, H6, 16
+
+18. f(d)⁻¹·f(c)²·f(d)·(f(c)⁻²)⁻¹ = i ↔ f(d)⁻¹·f(c)²·f(d) = f(c)⁻²
+    thm:quotient-is-identity G := K, a := f(d)⁻¹·f(c)²·f(d), b := f(c)⁻², from 15, 17
+
+19. f(d⁻¹·c²·d·(c⁻²)⁻¹) = i ↔ f(d)⁻¹·f(c)²·f(d) = f(c)⁻²
+    substitute f(d)⁻¹·f(c)²·f(d)·(f(c)⁻²)⁻¹ = f(d⁻¹·c²·d·(c⁻²)⁻¹) (line 12) into line 18
+
+lemma taken-into-a-subgroup
+  note        If f takes generators of G into a subgroup H of K, it takes
+              all of G there: what it takes into H is a subgroup of G.
+  let G be a group with operation · and identity e                    (H1)
+  let K be a group with operation · and identity i                    (H2)
+  let f : G → K                                                       (H3)
+  assume for all g, h ∈ G, f(g·h) = f(g)·f(h)                         (H4)
+  assume H is a subgroup of K                                         (H5)
+  let S = {g ∈ G : f(g) ∈ H}                                          (D2)
+         reads what f takes into H
+  then S is a subgroup of G
+
+1.  S ⊆ G
+    mun:set-builder-subset, from D2
+
+2.  i ∈ H
+    mun:subgroup-identity, from H5
+
+3.  f(e) = i
+    lem:identity-kept, from H4
+
+4.  f(e) ∈ H
+    substitute i = f(e) (line 3) into line 2
+
+5.  e ∈ G
+    axi:group-identity-closed
+
+6.  e ∈ S
+    def:set-builder u := e, from D2, 4, 5
+
+7.  For all g, h ∈ S, g·h ∈ S.
+    proof
+    let g ∈ S                                                         (K1)
+    let h ∈ S                                                         (K2)
+
+    7.1.  g ∈ G. f(g) ∈ H.
+          def:set-builder u := g, from D2, K1
+
+    7.2.  h ∈ G. f(h) ∈ H.
+          def:set-builder u := h, from D2, K2
+
+    7.3.  g·h ∈ G
+          axi:group-closed a := g, b := h, from 7.1, 7.2
+
+    7.4.  f(g)·f(h) ∈ H
+          mun:subgroup-closed a := f(g), b := f(h), from H5, 7.1, 7.2
+
+    7.5.  f(g·h) = f(g)·f(h)
+          instantiate g := g, h := h in H4, from 7.1, 7.2
+
+    7.6.  f(g·h) ∈ H
+          substitute f(g)·f(h) = f(g·h) (line 7.5) into line 7.4
+
+    7.7.  g·h ∈ S
+          def:set-builder u := g·h, from D2, 7.3, 7.6
+
+8.  For all g ∈ S, g⁻¹ ∈ S.
+    proof
+    let g ∈ S                                                         (K3)
+
+    8.1.  g ∈ G. f(g) ∈ H.
+          def:set-builder u := g, from D2, K3
+
+    8.2.  g⁻¹ ∈ G
+          axi:group-inverse-closed a := g, from 8.1
+
+    8.3.  f(g)⁻¹ ∈ H
+          mun:subgroup-inverse a := f(g), from H5, 8.1
+
+    8.4.  f(g⁻¹) = f(g)⁻¹
+          lem:inverse-kept, from H4, 8.1
+
+    8.5.  f(g⁻¹) ∈ H
+          substitute f(g)⁻¹ = f(g⁻¹) (line 8.4) into line 8.3
+
+    8.6.  g⁻¹ ∈ S
+          def:set-builder u := g⁻¹, from D2, 8.2, 8.5
+
+9.  S is a subgroup of G
+    thm:subgroup-from-its-laws H := S, from 1, 6, 7, 8
+
+lemma free-on-two-letters
+  note        The free group on the set {1, 2}, with c and d for its two
+              letters.
+  then there is a group F with operation · and identity e with there are c, d ∈ F with (for all H ⊆ F, if H is a subgroup of F and c ∈ H and d ∈ H then H = F) and (for all groups K with operation · and identity i, for all u, v ∈ K, there is h : F → K with h(c) = u and h(d) = v and (for all y, z ∈ F, h(y·z) = h(y)·h(z)))
+
+1.  There is a group F with operation · and identity e with there is j : {1, 2} → F with (for all H ⊆ F, if H is a subgroup of F and (for all x ∈ {1, 2}, j(x) ∈ H) then H = F) and (for all groups K with operation · and identity i, for all f : {1, 2} → K, there is h : F → K with (for all x ∈ {1, 2}, h(j(x)) = f(x)) and (for all y, z ∈ F, h(y·z) = h(y)·h(z))).
+    thm:free-group X := {1, 2}
+
+2.  F is a group with operation · and identity e. j : {1, 2} → F. For all H ⊆ F, if H is a subgroup of F and (for all x ∈ {1, 2}, j(x) ∈ H) then H = F. For all groups K with operation · and identity i, for all f : {1, 2} → K, there is h : F → K with (for all x ∈ {1, 2}, h(j(x)) = f(x)) and (for all y, z ∈ F, h(y·z) = h(y)·h(z)).
+    obtain F, e, j from line 1
+
+3.  1 ∈ {1, 2}
+    def:pair x := 1, u := 1, w := 2
+
+4.  2 ∈ {1, 2}
+    def:pair x := 2, u := 1, w := 2
+
+5.  j(1) ∈ F
+    mun:function-value f := j, x := 1, from 3
+
+6.  j(2) ∈ F
+    mun:function-value f := j, x := 2, from 4
+
+7.  For all H ⊆ F, if H is a subgroup of F and j(1) ∈ H and j(2) ∈ H then H = F.
+    proof
+    let H ⊆ F                                                         (K1)
+    assume H is a subgroup of F and j(1) ∈ H and j(2) ∈ H             (A1)
+
+    7.1.  For all x ∈ {1, 2}, j(x) ∈ H.
+          proof
+          let x ∈ {1, 2}                                              (K2)
+
+          7.1.1.  x = 1 or x = 2
+                  def:pair u := 1, w := 2, from K2
+
+          7.1.2.  j(x) ∈ H
+                  cases, from 7.1.1
+
+                  case
+                  assume x = 1                                        (C1)
+
+                  7.1.2.1.  j(x) ∈ H
+                            substitute 1 = x (C1) into A1
+
+                  case
+                  assume x = 2                                        (C2)
+
+                  7.1.2.2.  j(x) ∈ H
+                            substitute 2 = x (C2) into A1
+
+    7.2.  H = F
+          instantiate H := H in line 2, from A1, K1, 7.1
+
+8.  For all groups K with operation · and identity i, for all u, v ∈ K, there is h : F → K with h(j(1)) = u and h(j(2)) = v and (for all y, z ∈ F, h(y·z) = h(y)·h(z)).
+    proof
+    let K be a group with operation · and identity i                  (K3)
+    let u ∈ K                                                         (K4)
+    let v ∈ K                                                         (K5)
+    let f(x) = u    if x = 1
+               v    otherwise,  for x ∈ {1, 2}                        (D2)
+           reads f sends 1 to u and 2 to v
+
+    8.1.  For all x ∈ {1, 2}, f(x) ∈ K.
+          proof
+          let x ∈ {1, 2}                                              (K6)
+
+          8.1.1.  x = 1 or x ≠ 1
+                  axi:excluded-middle P := x = 1
+
+          8.1.2.  f(x) ∈ K
+                  cases, from 8.1.1
+
+                  case
+                  assume x = 1                                        (C3)
+
+                  8.1.2.1.  f(x) = u
+                            D2, from C3, K6
+
+                  8.1.2.2.  f(x) ∈ K
+                            substitute u = f(x) (line 8.1.2.1) into K4
+
+                  case
+                  assume x ≠ 1                                        (C4)
+
+                  8.1.2.3.  f(x) = v
+                            D2, from C4, K6
+
+                  8.1.2.4.  f(x) ∈ K
+                            substitute v = f(x) (line 8.1.2.3) into K5
+
+    8.2.  For all x ∈ {1, 2}, if x = 1 then f(x) = u.
+          proof
+          let x ∈ {1, 2}                                              (K7)
+          assume x = 1                                                (A2)
+
+          8.2.1.  f(x) = u
+                  D2, from A2, K7
+
+    8.3.  f : {1, 2} → K
+          mun:function-into, from 8.1
+          requires f is a function on {1, 2}: from D2
+
+    8.4.  There is h : F → K with (for all x ∈ {1, 2}, h(j(x)) = f(x)) and (for all y, z ∈ F, h(y·z) = h(y)·h(z)).
+          instantiate K := K, i := i, f := f in line 2, from K3, 8.3
+
+    8.5.  h : F → K. For all x ∈ {1, 2}, h(j(x)) = f(x). For all y, z ∈ F, h(y·z) = h(y)·h(z).
+          obtain h from line 8.4
+
+    8.6.  2 ≠ 1
+          arithmetic
+
+    8.7.  f(1) = u
+          instantiate x := 1 in line 8.2, from 3
+
+    8.8.  f(2) = v
+          D2, from 4, 8.6
+
+    8.9.  h(j(1)) = u
+          calculation
+          h(j(1)) = f(1)      instantiate x := 1 in line 8.5, from 3
+                  = u         8.7
+
+    8.10. h(j(2)) = v
+          calculation
+          h(j(2)) = f(2)      instantiate x := 2 in line 8.5, from 4
+                  = v         8.8
+
+    8.11. There is h : F → K with h(j(1)) = u and h(j(2)) = v and (for all y, z ∈ F, h(y·z) = h(y)·h(z)).
+          exhibit, from 8.5, 8.9, 8.10
+
+9.  There is a group F with operation · and identity e with there are c, d ∈ F with (for all H ⊆ F, if H is a subgroup of F and c ∈ H and d ∈ H then H = F) and (for all groups K with operation · and identity i, for all u, v ∈ K, there is h : F → K with h(c) = u and h(d) = v and (for all y, z ∈ F, h(y·z) = h(y)·h(z))).
+    exhibit, from 2, 5, 6, 7, 8
+
+lemma relator-in-the-group
+  let G be a group with operation · and identity e                    (H1)
+  let c ∈ G                                                           (H2)
+  let d ∈ G                                                           (H3)
+  then d⁻¹·c²·d·(c⁻²)⁻¹ ∈ G
+
+1.  d⁻¹ ∈ G
+    axi:group-inverse-closed a := d, from H3
+
+2.  c² ∈ G
+    mun:power-closed g := c, n := 2, from H2
+
+3.  c⁻² ∈ G
+    mun:power-closed g := c, n := −2, from H2
+
+4.  (c⁻²)⁻¹ ∈ G
+    axi:group-inverse-closed a := c⁻², from 3
+
+5.  d⁻¹·c² ∈ G
+    axi:group-closed a := d⁻¹, b := c², from 1, 2
+
+6.  d⁻¹·c²·d ∈ G
+    axi:group-closed a := d⁻¹·c², b := d, from H3, 5
+
+7.  d⁻¹·c²·d·(c⁻²)⁻¹ ∈ G
+    axi:group-closed a := d⁻¹·c²·d, b := (c⁻²)⁻¹, from 4, 6
+
+theorem the-group-exists
+  note        The free group on c and d, with the two words made the identity
+              that say the relations. In the quotient the relations hold, and
+              it goes to every group where they hold.
+  then there is a group P with operation · and identity e with there are a, b ∈ P with P is the group of a and b
+
+1.  There is a group F with operation · and identity i with there are c, d ∈ F with (for all H ⊆ F, if H is a subgroup of F and c ∈ H and d ∈ H then H = F) and (for all groups K with operation · and identity j, for all u, v ∈ K, there is h : F → K with h(c) = u and h(d) = v and (for all y, z ∈ F, h(y·z) = h(y)·h(z))).
+    lem:free-on-two-letters
+
+2.  F is a group with operation · and identity i. c ∈ F. d ∈ F. For all H ⊆ F, if H is a subgroup of F and c ∈ H and d ∈ H then H = F. For all groups K with operation · and identity j, for all u, v ∈ K, there is h : F → K with h(c) = u and h(d) = v and (for all y, z ∈ F, h(y·z) = h(y)·h(z)).
+    obtain F, i, c, d from line 1
+
+let r = d⁻¹·c²·d·(c⁻²)⁻¹                                          (D2)
+       reads the word that says the first relation
+let s = c⁻¹·d²·c·(d⁻²)⁻¹                                          (D3)
+       reads the word that says the second relation
+let R = {r, s}                                                         (D4)
+       reads the two words together
+
+3.  r ∈ F
+    lem:relator-in-the-group G := F, from D2, 2
+
+4.  s ∈ F
+    lem:relator-in-the-group G := F, c := d, d := c, from D3, 2
+
+5.  {r, s} ⊆ F
+    mun:pair-subset, from 3, 4
+
+6.  R ⊆ F
+    substitute {r, s} = R (D4) into line 5
+
+7.  There is a group P with operation · and identity e with there is q : F → P with (for all g, h ∈ F, q(g·h) = q(g)·q(h)) and (for all y ∈ P, there is g ∈ F with y = q(g)) and (for all x ∈ R, q(x) = e) and (for all groups K with operation · and identity j, for all f : F → K, if (for all g, h ∈ F, f(g·h) = f(g)·f(h)) and (for all x ∈ R, f(x) = j) then there is k : P → K with (for all g ∈ F, k(q(g)) = f(g)) and (for all y, z ∈ P, k(y·z) = k(y)·k(z))).
+    thm:quotient-group G := F, from 6
+
+8.  P is a group with operation · and identity e. q : F → P. For all g, h ∈ F, q(g·h) = q(g)·q(h). For all y ∈ P, there is g ∈ F with y = q(g). For all x ∈ R, q(x) = e. For all groups K with operation · and identity j, for all f : F → K, if (for all g, h ∈ F, f(g·h) = f(g)·f(h)) and (for all x ∈ R, f(x) = j) then there is k : P → K with (for all g ∈ F, k(q(g)) = f(g)) and (for all y, z ∈ P, k(y·z) = k(y)·k(z)).
+    obtain P, e, q from line 7
+
+9.  q(c) ∈ P
+    mun:function-value f := q, x := c, from 2
+
+10. q(d) ∈ P
+    mun:function-value f := q, x := d, from 2
+
+11. r ∈ R
+    inspection, from D4
+
+12. s ∈ R
+    inspection, from D4
+
+13. q(r) = e
+    instantiate x := r in line 8, from 11
+
+14. q(s) = e
+    instantiate x := s in line 8, from 12
+
+15. q(d)⁻¹·q(c)²·q(d) = q(c)⁻²
+    lem:relator-kept G := F, K := P, f := q, from D2, 2, 8, 13
+
+16. q(c)⁻¹·q(d)²·q(c) = q(d)⁻²
+    lem:relator-kept G := F, K := P, f := q, c := d, d := c, from D3, 2, 8, 14
+
+17. For all H ⊆ P, if H is a subgroup of P and q(c) ∈ H and q(d) ∈ H then H = P.
+    proof
+    let H ⊆ P                                                         (K1)
+    assume H is a subgroup of P and q(c) ∈ H and q(d) ∈ H             (A1)
+    let S = {g ∈ F : q(g) ∈ H}                                        (D5)
+           reads what q takes into H
+
+    17.1.  S is a subgroup of F
+           lem:taken-into-a-subgroup G := F, K := P, f := q, from A1, D5, 8
+
+    17.2.  S ⊆ F
+           mun:set-builder-subset, from D5
+
+    17.3.  c ∈ S
+           def:set-builder u := c, from A1, D5, 2
+
+    17.4.  d ∈ S
+           def:set-builder u := d, from A1, D5, 2
+
+    17.5.  S = F
+           instantiate H := S in line 2, from 17.1, 17.2, 17.3, 17.4
+
+    17.6.  For all y ∈ P, y ∈ H.
+           proof
+           let y ∈ P                                                  (K2)
+
+           17.6.1.  There is g ∈ F with y = q(g).
+                    instantiate y := y in line 8, from K2
+
+           17.6.2.  g ∈ F. y = q(g).
+                    obtain g from line 17.6.1
+
+           17.6.3.  g ∈ S
+                    substitute F = S (line 17.5) into line 17.6.2
+
+           17.6.4.  q(g) ∈ H
+                    def:set-builder u := g, from D5, 17.6.3
+
+           17.6.5.  y ∈ H
+                    substitute q(g) = y (line 17.6.2) into line 17.6.4
+
+    17.7.  P ⊆ H
+           def:subset, from 17.6
+
+    17.8.  H = P
+           mun:subset-antisymmetric, from K1, 17.7
+
+18. For all groups K with operation · and identity j, for all u, v ∈ K, if v⁻¹·u²·v = u⁻² and u⁻¹·v²·u = v⁻² then there exists a function f : P → K such that f(q(c)) = u and f(q(d)) = v and (for all g, h ∈ P, f(g·h) = f(g)·f(h)).
+    proof
+    let K be a group with operation · and identity j                  (K3)
+    let u ∈ K                                                         (K4)
+    let v ∈ K                                                         (K5)
+    assume v⁻¹·u²·v = u⁻² and u⁻¹·v²·u = v⁻²                          (A2)
+
+    18.1.  There is p : F → K with p(c) = u and p(d) = v and (for all y, z ∈ F, p(y·z) = p(y)·p(z)).
+           instantiate K := K, j := j, u := u, v := v in line 2, from K3, K4, K5
+
+    18.2.  p : F → K. p(c) = u. p(d) = v. For all y, z ∈ F, p(y·z) = p(y)·p(z).
+           obtain p from line 18.1
+
+    18.3.  p(d)⁻¹·p(c)²·p(d) = p(c)⁻²
+           substitute
+             v⁻¹·u²·v = u⁻²                  A2
+             p(d)⁻¹·u²·p(d) = u⁻²            substitute line 18.2
+             p(d)⁻¹·p(c)²·p(d) = p(c)⁻²      substitute line 18.2
+
+    18.4.  p(c)⁻¹·p(d)²·p(c) = p(d)⁻²
+           substitute
+             u⁻¹·v²·u = v⁻²                  A2
+             p(c)⁻¹·v²·p(c) = v⁻²            substitute line 18.2
+             p(c)⁻¹·p(d)²·p(c) = p(d)⁻²      substitute line 18.2
+
+    18.5.  p(r) = j
+           lem:relator-kept G := F, K := K, f := p, from D2, 2, 18.2, 18.3
+
+    18.6.  p(s) = j
+           lem:relator-kept G := F, K := K, f := p, c := d, d := c, from D3, 2, 18.2, 18.4
+
+    18.7.  For all x ∈ R, p(x) = j.
+           proof
+           let x ∈ R                                                  (K6)
+
+           18.7.1.  x = r or x = s
+                    def:pair, from D4, K6
+
+           18.7.2.  p(x) = j
+                    cases, from 18.7.1
+
+                    case
+                    assume x = r                                      (C1)
+
+                    18.7.2.1.  p(x) = j
+                               substitute r = x (C1) into line 18.5
+
+                    case
+                    assume x = s                                      (C2)
+
+                    18.7.2.2.  p(x) = j
+                               substitute s = x (C2) into line 18.6
+
+    18.8.  There is k : P → K with (for all g ∈ F, k(q(g)) = p(g)) and (for all y, z ∈ P, k(y·z) = k(y)·k(z)).
+           instantiate K := K, j := j, f := p in line 8, from K3, 18.2, 18.7
+
+    18.9.  k : P → K. For all g ∈ F, k(q(g)) = p(g). For all y, z ∈ P, k(y·z) = k(y)·k(z).
+           obtain k from line 18.8
+
+    18.10. k(q(c)) = u
+           calculation
+           k(q(c)) = p(c)      instantiate g := c in line 18.9, from 2
+                   = u         18.2
+
+    18.11. k(q(d)) = v
+           calculation
+           k(q(d)) = p(d)      instantiate g := d in line 18.9, from 2
+                   = v         18.2
+
+    18.12. There exists a function f : P → K such that f(q(c)) = u and f(q(d)) = v and (for all g, h ∈ P, f(g·h) = f(g)·f(h)).
+           exhibit, from 18.9, 18.10, 18.11
+
+19. P is the group of q(c) and q(d)
+    D1, from 9, 10, 15, 16, 17, 18
+
+20. There is a group P with operation · and identity e with there are a, b ∈ P with P is the group of a and b.
+    exhibit, from 8, 9, 10, 19

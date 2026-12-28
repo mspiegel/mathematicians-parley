@@ -56,8 +56,8 @@ use crate::metamath::syntax::Syntax;
 use crate::metamath::{Float, Kind, Layered, Lookup, Signature, Signatures};
 use crate::methods::{reals, surds};
 use crate::notations::{
-    COMMA_CONJUNCTION, CONJUNCTION, EQUAL_CHAIN, EXISTS, FUNCTION_TYPE, IS_A_POINT,
-    MEMBERSHIP,
+    COMMA_CONJUNCTION, CONJUNCTION, EQUAL_CHAIN, EXISTS, FUNCTION_TYPE, IS_A_GROUP,
+    IS_A_POINT, MEMBERSHIP,
 };
 use crate::outcome::{Built, Checked, Declined, Problem, Route};
 use crate::rules::{self, lookup};

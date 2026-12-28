@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::{iter, slice};
 
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 
 use crate::methods::membership::UsedBare;
 use crate::methods::terms::Targets;
@@ -17,7 +17,7 @@ use super::shapes::{ShapeReading, Shapes};
 use super::structure::{labels_in_scope, Declared};
 use crate::citing::{
     self, at_a_member, conjuncts_in, finished, implied_by, introduction, said_once,
-    subset_members, Implication, Introduced, Library, Parts, Taken,
+    subset_members, GroupLine, Implication, Introduced, Library, Parts, Taken,
 };
 use crate::corpus::proof::RowsMet;
 use crate::corpus::{
@@ -27,13 +27,15 @@ use crate::formula::page::{
     chain_pairs_placed, conjoined, filled, ChainPair, Sentence, Written,
 };
 use crate::formula::symbol::Symbol;
-use crate::formula::{Node, Sorts};
+use crate::formula::{Node, Sort, Sorts, Whole};
 use crate::matching::{
     alike_how, expand, standard, substitute_apart, substituted_in, Binding, Context,
     Defined, Definitions, Meeting, Reading, Unfolds,
 };
 use crate::memo::Memo;
-use crate::notations::{FOR_ALL, MEMBERSHIP, NUMBER_SYSTEMS, PLANE, POWERSET, SUM};
+use crate::notations::{
+    FOR_ALL, IS_A_GROUP, MEMBERSHIP, NUMBER_SYSTEMS, PLANE, POWERSET, SUM,
+};
 use crate::outcome::Route;
 use crate::rules::System;
 use crate::sorts::introduction::{Form, Introduction};
@@ -1206,6 +1208,43 @@ impl<'a> Known<'a> {
         }
     }
 
+    /// The groups the lines `step` may reach introduce: a `let` line, or an
+    /// obtain, which says `F is a group with operation · and identity i` of
+    /// the group it names.
+    pub fn groups_in_reach(&self, step: &Step) -> Vec<GroupLine> {
+        let mut out: Vec<GroupLine> = Vec::new();
+        for (label, stated) in self.scope(step).iter() {
+            if !self.in_reach(label, step) {
+                continue;
+            }
+            let found = match stated {
+                Stated::Introduced(i) => GroupLine::of(i).into_iter().collect(),
+                _ => self.groups_said(stated),
+            };
+            for line in found {
+                if !out.iter().any(|l| l.group == line.group) {
+                    out.push(line);
+                }
+            }
+        }
+        out
+    }
+
+    /// The groups a line's sentences name, each with its identity.
+    fn groups_said(&self, stated: &Stated) -> Vec<GroupLine> {
+        self.said_parts(stated)
+            .into_iter()
+            .flatten()
+            .filter_map(|said| match (said.notation(), said.children()) {
+                (IS_A_GROUP, [group, identity]) => Some(GroupLine {
+                    group: group.text().to_string(),
+                    identity: identity.text().to_string(),
+                }),
+                _ => None,
+            })
+            .collect()
+    }
+
     /// What the lines in scope above a step say, sentence by sentence, as
     /// read: those it may cite (`scope`) that stand above it, a step only
     /// where it is in reach (`in_reach`), and not the lines of the blocks
@@ -1538,6 +1577,51 @@ pub fn listed_seed(
     }
 }
 
+/// A citation's seed with the identity of each group the cited item lets
+/// standing for the identity of the page's group the citation is made at:
+/// the one it names, `G := K`; or the only one in reach; or, of several,
+/// the one whose elements the claim and the values given are. The identity
+/// is no letter a match chooses: `x·y = e` would be met by any line, or by
+/// none, with e put for x·y. Where none of these says which group is meant,
+/// it is left as the item writes it.
+fn identity_seed(
+    seed: &mut Binding,
+    item: &str,
+    claims: &[Node],
+    step: &Step,
+    known: &Known,
+    library: &Library,
+) {
+    let asked = library.group_lines(item);
+    if asked.is_empty() {
+        return;
+    }
+    let lets = known.groups_in_reach(step);
+    let written: IndexSet<Symbol> = claims
+        .iter()
+        .chain(seed.values())
+        .flat_map(|n| n.walk())
+        .filter_map(|n| match n.sort().full()? {
+            Whole::GroupElement(Some(group)) => Some(*group),
+            _ => None,
+        })
+        .collect();
+    for line in asked {
+        let named = seed.get(line.group.as_str());
+        let here = lets.iter().find(|l| match (named, lets.as_slice()) {
+            (Some(group), _) => group.is_name() && group.text() == l.group.as_str(),
+            (None, [_]) => true,
+            (None, _) => written.len() == 1 && written.contains(l.group.as_str()),
+        });
+        let (name, group) =
+            here.map_or((&line.identity, &line.group), |l| (&l.identity, &l.group));
+        let element = Arc::new(Whole::GroupElement(Some(Symbol::of(group))));
+        let sort = Sort::of_whole(element).unwrap_or_default();
+        seed.entry(Symbol::of(&line.identity))
+            .or_insert_with(|| Node::name(sort, name));
+    }
+}
+
 /// What a citation supplies, what it claims, and what it says its variables
 /// stand for, as the page writes them, with the defines the step cites
 /// carried beside them (`Parts::unfolds`).
@@ -1565,6 +1649,14 @@ fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
             &mut seed,
             &step.just.item(&item),
             step.just.line,
+            known,
+            library,
+        );
+        identity_seed(
+            &mut seed,
+            &step.just.item(&item),
+            &claims,
+            step,
             known,
             library,
         );

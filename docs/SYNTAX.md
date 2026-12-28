@@ -73,7 +73,7 @@ theorem even-square
   does `for all X ⊆ A`, `there is X ⊆ A with`, `{X ⊆ A : …}` and a
   define ending `for X ⊆ A`: each is the power-set form written in the
   words a school reader has, and builds the same formula.
-  Those twelve are all the forms a `let` line has. It carries an
+  Those thirteen are all the forms a `let` line has. It carries an
   introduction, which names something and says what it is, and never a
   formula; `assume` is the line that asserts. The one thing a `let`
   asserts is what `be` says of a function, "be" being how English says
@@ -95,6 +95,13 @@ theorem even-square
   `f = g` says the two have one domain and the same value at each point
   of it, as `let P be the Taylor polynomial of f of degree n at c` says
   of P. `{f, g}` is not read yet.
+  **A letter names one thing.** A `let` line or an `obtain` introduces a
+  letter not in use where it stands: after `let n ∈ ℕ`, no `let n ∈ ℤ` and no
+  `obtain n`, since what is said of the second n would read as said of the
+  first. The letters in use are those the theorem introduces, those of the
+  blocks around the line, and what the steps the line may cite obtained. A
+  block that has closed, and another part of the same block, gives its
+  letters back.
   `let G be a finite group with operation · and identity e` asserts that G
   is finite, and a step citing the line has that.
   A group's line names its set, its operation and its identity. G is the set
@@ -104,17 +111,31 @@ theorem even-square
   where the first is a group's element and the second a set of them. `·` is
   the one symbol a group's operation has. `assume H is a subgroup of G`
   introduces H as a `let` would, and says what it is.
-  An item stated of a group is cited at a group a `let` line in reach
-  introduces, and at that line's identity: H, aH or any other set of the
+  A statement may let several groups. Each element is of one of them, and a
+  product, an inverse or a power is its group's: with g ∈ G, k ∈ K and
+  f : G → K, `f(g·g)` has G's product and `f(g)·k` has K's, while `g·k` and
+  `e = i`, of the two identities, are refused.
+  An item stated of a group is cited at a group a `let` line or an `obtain`
+  in reach introduces, and at that line's identity, whatever letters the item writes
+  for them: the law `a·e = a` says `k·i = k` at K. Where the lines let
+  several groups, the one meant is the one the citation gives, `G := K`, or
+  the one whose elements the claim is about. H, aH or any other set of the
   group's elements has the sort of G, and is not taken for it. A law at a
   coset says something false, a⁻¹ ∈ aH; one at a subgroup holds, and is
   cited by the subgroup records, `mun:subgroup-inverse` and the rest.
+  `gⁿ` is a power of a group's element, n any integer: `a⁻²` is a^(−2). Its
+  laws are records (`mun:power-one`, `thm:power-of-a-sum` and the rest), and
+  no step takes g¹ for g, or g⁰ for e, without one.
+  A group given by generators and relations is a phrase the page defines, which
+  says that the generators generate it, that the relations hold, and that it
+  goes to every group where they hold; `D1` of
+  `proofs/annals/unit-conjecture.proof` is one.
   A property line never names the thing the property holds of, because that
   name comes from the notation that binds it: in `{t ∈ X : P(t)}` the braces
   introduce `t`, and `t` does not exist on the line above. `P(t)` reads "the
   property P holds of t", which is substitution into a statement and not a
   function applied to an argument; the `holds-of` record says why.
-  Three of the eleven, `be an element`, `be a set` and `be a point`, are
+  Three of the forms, `be an element`, `be a set` and `be a point`, are
   therefore not notations and never appear inside a formula. Quantifying over an arbitrary set
   inside a formula is the separate `for all sets X, ...`, a binder with no
   domain, which is to `let X be a set` what `for all n ∈ ℕ, ...` is to
@@ -597,7 +618,10 @@ Formulas use the notation of `READERS.md`, with these rules for reading:
   same tree, so the final "and" is layout and carries no meaning of its own.
 - "there exists x ∈ S such that ..." is the same formula as "there is x ∈ S
   with ...", in the words a theorem is often stated in, and so is "there
-  exists X ⊆ A such that ..." as "there is X ⊆ A with ...".
+  exists X ⊆ A such that ..." as "there is X ⊆ A with ...", and "there exists
+  f : X → Y such that ..." as "there is f : X → Y with ...". Of a function
+  either may say "a function", as a textbook does: "there exists a function
+  f : X → Y such that ..." is the same formula again.
 - "for all x, y ∈ S, ..." is "for all x ∈ S, for all y ∈ S, ...", two names
   over one set, as a textbook writes "for all a, b ∈ ℝ": the set is each
   name's. It is the same formula as the long form, so either may be written
@@ -611,6 +635,21 @@ Formulas use the notation of `READERS.md`, with these rules for reading:
   is what the two phrases mean in English: "for all ε ∈ ℝ with ε > 0, P" is
   "for all ε ∈ ℝ, if ε > 0 then P", the same formula, so either may be
   written where the other is cited.
+- A quantifier may run over groups, in the words of a group's `let` line:
+  "for all groups K with operation · and identity i, ..." and "there is a
+  group P with operation · and identity e with ...". It binds two letters,
+  the group and its identity. The sentence a `let` line says of its group, `K
+  is a group with operation · and identity i`, is what membership is of a
+  set, and the three steps use it so. `instantiate K := G, i := e in H2, from
+  H1` names both, H1 being G's `let` line. `obtain K, c from H1` names both,
+  and its claim opens with `K is a group with operation · and identity c.`
+  `exhibit, from H1, 2` cites the line that says the group is one:
+
+```proof
+1.  K is a group with operation · and identity c. for all g ∈ K, g² = c.
+    obtain K, c from H1
+```
+
 - A bound may stand where the set would, as a textbook writes "for all
   ε > 0" and "there is δ > 0 with …", where the theorem's statement says
   what the letter ranges over, in a line beside its `let` and `assume`
@@ -635,20 +674,29 @@ Formulas use the notation of `READERS.md`, with these rules for reading:
   negation of one: "f(x) ≠ B and g(x) = 0 for all x ∈ A" does not parse,
   since a reader cannot tell whether the "for all" covers both, and the page
   writes "(f(x) ≠ B and g(x) = 0) for all x ∈ A" or the prefix form.
-  Two in a row, "… for all x ∈ A for all y ∈ B", are both over what precedes
-  them. The bound of a declared letter may stand for the set here too:
+  One statement takes one of them: "… for all x ∈ A for all y ∈ B" does not
+  parse, and the page writes "for all x ∈ A, for all y ∈ B, …". The bound of a declared letter may stand for the set here too:
   "|x(n) − L| < ε for all n ≥ N" is "for all n ≥ N, |x(n) − L| < ε". And
   it may carry a condition, as a textbook writes continuity:
   "|f(x) − f(c)| < ε for all x ∈ D with |x − c| < δ" is "for all x ∈ D, if
   |x − c| < δ then |f(x) − f(c)| < ε". The condition is one relation too.
   `LINTER.md` says which of the two forms to write where.
+- A "there is" may be written after what it says too: "f(g) = u for some
+  g ∈ S" is "there is g ∈ S with f(g) = u", the same formula, and "there
+  exists a function f : S → T such that f(g) = u for some g ∈ S" is how a
+  textbook puts one "there is" inside another. What it says is one relation,
+  as for the "for all" after it. "x < y for some x ∈ A for all y ∈ B" does
+  not parse, since a reader cannot tell whether one x is less than every y or
+  each y has an x of its own. The page writes "for all y ∈ B, x < y for some
+  x ∈ A", or brackets.
 - A claim that is a conjunction is written as separate sentences, so that a
   long "and" is never written: "p ∈ ℤ. q ∈ ℤ. q > 0."
 - A "there is" may be followed by a sentence saying what else its letter is:
   "There is q : ℂ → ℂ with p(x) = (x − a)·q(x) for all x ∈ ℂ. q is also a
   polynomial." The two are one claim, "there is q : ℂ → ℂ with (q is a
   polynomial and p(x) = (x − a)·q(x) for all x ∈ ℂ)", and either spelling
-  cites the other. The sentence is `<letter> is also a …` or `is also an …`,
+  cites the other. The sentence is `<letter> is also …`, any phrase said of
+  the letter after "is", `q is also a polynomial` or `P is also torsion-free`,
   and the letter is one the "there is" before it introduces, not one under a
   "not" or an "if". The "also" is needed: "q is a polynomial." is a claim of
   its own. A step cites the two together; to use one alone, `obtain q` first.
@@ -745,7 +793,7 @@ step of its own.
 | `thm:X v := t, from L` | the same for a theorem, `lem:X` for a lemma, and `axi:X` for an axiom; `mun:X` for a theorem or a lemma a proof takes for granted. A theorem of this proof file is written by its name alone, `thm:sqrt2-irrational`, with no import; any other item is imported at the head of the file, one to a line after its record's header, `import mundane theorem stdlib/numbers/int-real`, and cited by its name, `mun:int-real`. `GRAMMAR.md` gives the rules under "Names" |
 | `obtain a, b: item, from L` or `obtain a, b from line L` | the cited item, or with no item the named line, concludes an existence claim; of a line saying several things, it is the one "there is" among them, and a line saying none or several gives none; name its objects a and b; the claim is the body. The second form takes one line and carries no colon, because there is no item to separate the names from and no hypothesis list to introduce. **The claim states the membership of each name introduced**, as its own sentence, so that nothing has to read the cited item to learn what the name is. See `GRAMMAR.md` on sorts. **Use the first form where the existence comes from an item**, and the second, after a step stating the existence, where it comes from a line. In the first form the name arrives in a claim written above the justification that introduces it, and the claim says all there is of it, so the one line reads as "p = 2r for some integer r" or "choose N with …" does, whatever letter the item uses: the item's text is elsewhere, and its letters never reach the page. `LINTER.md` keeps the rule |
 | `D, from L` | D is a define's label; the claim equates the name it gives, applied or not, with what it names, and for a define by cases L says which case |
-| `exhibit, from L` | the claim is a bare "there is" sentence; the lines L state its body with some value in place of the bound variable, and the reader finds the value by comparing. The value is never written, since by the literal-instance rule the cited lines determine it. Where the "there is" is a sentence of a cited definition, no keyword is used: `def:divides d := 2, n := p², from 2.3` proves "2 divides p²" from a line stating p² = 2k for some k, by the ↔ convention |
+| `exhibit, from L` | the claim is a bare "there is" sentence; the lines L state its body with some value in place of the bound variable, and the reader finds the value by comparing. The value is never written, since by the literal-instance rule the cited lines determine it. Where that body is a "there is" again, a line may state it whole, and no value of its letter is asked: "there is g ∈ S with j(g) = u" shows "there is f : S → T with there is g ∈ S with f(g) = u". Where the "there is" is a sentence of a cited definition, no keyword is used: `def:divides d := 2, n := p², from 2.3` proves "2 divides p²" from a line stating p² = 2k for some k, by the ↔ convention |
 | `substitute e (line L1) into line L2` | replace by the equation e, which is part of line L1, inside line L2. A claim in one of two spellings is made by making the other (Spellings of one formula): with H12 `Q is not on line XY`, `substitute line HK = line XY (line 8) into H12` puts line HK into Q ∉ line XY to make `Q is not on line HK` |
 | `substitute e (line L1)` | the claim is t = t′, where t′ is t with one side of e, which is part of line L1, replaced by the other |
 | `substitute`, then rows | one substitution after another, a row to each. The first row is a line the step cites, written out, with its number or label as its reason. Each row after it is the row above with one term put for another, in as many places as the row shows. Its reason says why the two terms are equal: `algebra`, `arithmetic`, `substitute line L`, or a theorem or definition. The last row is the claim, or the claim in its other form |
@@ -760,7 +808,7 @@ step of its own.
 | `join L1, L2, …` | the claim is the sentences of two or more cited lines put together; a chain of equations is the equations between its neighbouring terms. It infers nothing, and takes what the lines write and nothing else a line says (What a cited line says), but for an equation or a congruence either way round, which is the same claim, a "for all" line cited inside a block, read at the block's letter, and a name read as what it names where the step cites its define, which is the same formula. A propositional law that does infer something, such as eliminating a double negation, is a cited theorem instead |
 | `restate L` | as `join`, for one cited line: the claim is that line, or what `join` would take from it, such as one of its parts. A define the step cites to read a name is not a line: `restate D1, 1`. A `join` of one line, or a `restate` of several, is refused, and told the word to use |
 | `contradiction`, then `suppose B (S)` | C is the step's claim; the block supposes B, labelled S, and its last step reaches the opposite of an earlier line and names it after its reasons, `inequalities, from 3.1, contradicting 3.4`, or reaches a closed fact that `arithmetic`, or `real arithmetic` where it holds a square root, π, e or a logarithm, finds false and says so after its claim, `2 ≤ 1, which is impossible`. Some step of the block cites S. B is either "not C", which is reductio, or the thing C negates, which is how a negation is proved directly; no formula is its own double negation, so which one it is never has to be guessed. Any rewriting of B, such as p ≤ n for "not p > n", is a step inside the block. `METHODS.md` says what each shape expands to and which of them needs the classical step |
-| `proof`, then `let x ∈ S (K)` and `assume A (H)` | the claim is "for all x ∈ S, if A then B", or "if A then B" where the block opens with `assume` alone; the block opens with the claim's `let` and `assume` lines, each labelled, and its last step is B, or, where A cannot hold, a step reaching the opposite of an earlier line that names it after its reasons, as a case that cannot occur does. The claim is one sentence: the block proves one statement, and each other sentence is a step of its own |
+| `proof`, then `let x ∈ S (K)` and `assume A (H)` | the claim is "for all x ∈ S, if A then B", or "if A then B" where the block opens with `assume` alone; a claim "for all groups K with operation · and identity i, B" is opened by `let K be a group with operation · and identity i (K)`; the block opens with the claim's `let` and `assume` lines, each labelled, and its last step is B, or, where A cannot hold, a step reaching the opposite of an earlier line that names it after its reasons, as a case that cannot occur does. The claim is one sentence: the block proves one statement, and each other sentence is a step of its own |
 | `induction on k starting at m`, with parts `base` and `step` | the claim is "for all k ∈ X, P(k)", X being ℕ or ℕ₀ and m its first element; the `base` part's last step claims P(m); the `step` part opens with `let k ∈ X (K)` and `assume step N is true for k, the induction hypothesis (IH)` (or, where the theorem is proved `by` the induction, `assume the theorem is true for k, the induction hypothesis (IH)`, or `assume G is true for k, …` where a `suffices` line labelled G names what the induction proves), those two lines in that order and no other before any `by` line (Blocks), N being the induction's number, and its last step claims P(k + 1), with P read off the claim. A claim about only some k, "for all k ∈ ℕ₀ with k ≤ n, S", is the formula "for all k ∈ ℕ₀, if k ≤ n then S", so P(k) is "if k ≤ n then S": the base claims "if 0 ≤ n then …", and each part proves its "if" by a `proof` block opening `assume`. The starting point is written even when the set fixes it, so that every induction reads the same way and inductions from 2 or 4 need no new form. k is a letter of the induction's own: one the theorem or a block around the induction has already introduced would be two things at once, and a reader could not tell which a line means. P(k) mentions k: a statement that does not is no induction, and is a step of its own. The claim is one sentence. Over the parts of a finite set, the claim is "for all Y ⊆ X, P(Y)" and the start ∅, and a requires line says X is finite. The `step` part opens with `let Y ⊆ X (K)`, the induction hypothesis and `let a ∈ X ∖ Y`, those three lines in that order, and its last step claims P(Y ∪ {a}) |
 | `cases, from L`, with one `case` part per disjunct, two or more: one case is no case split, and is a plain step; or `cases, from L1, …, Lk`, with one `case` part per combination of a disjunct of each line | L claims "P or Q": the line as a whole is the "or", as written or, for a "for all" line cited inside a block, read at the block's letter (What a cited line says); a line saying the "or" and something besides is not it; each part opens with `assume` of its disjunct, labelled, in the order of L (under several lines, one `assume` per line, of that line's disjunct, in the order the step cites the lines, the combinations in order with the first line's disjuncts varying slowest; each line claims its own disjuncts joined by "or"), and its last step claims the same formula as the step above the block |
 | `both directions`, with two `direction` parts | the claim is "A ↔ B"; the first part opens with `assume A`, labelled, and its last step claims B; the second opens with `assume B` and its last step claims A. It is how a textbook proves "if and only if", a direction at a time |
@@ -1681,8 +1729,9 @@ define clique: W is a clique in E of size at least n means
 ```
 
 Each piece after `where`, between commas, is `<slot> is a set`, `<slot> is
-a point`, `<slot> is a number` or `<slot> is a function from <things> to
-<things>`, things being numbers or points; or a list of slots, `M, A and B
+a point`, `<slot> is a number`, `<slot> is a function from <things> to
+<things>`, things being numbers or points, or `<slot> is a group with
+operation · and identity <name>`; or a list of slots, `M, A and B
 are points` or `ξ, c and x are numbers`. `|AM|` is a
 distance only of points, and otherwise the absolute value of a product, so
 a meaning that writes it says what its letters are: `M is the midpoint of
@@ -1697,10 +1746,27 @@ open: here W holds things of any sort, and E holds sets of those things. A
 piece may also say what a letter its quantifiers bound ranges over, `ε, δ
 range over ℝ`, so the meaning may write `for all ε > 0`.
 
+A phrase about a group says so in the words of a group's `let` line. The
+meaning may then write the group's operation, inverses and powers, and its
+identity by the letter the piece names:
+
+```proof
+define torsion-free: P is torsion-free means
+       for all g ∈ P, for all n ∈ ℕ, if gⁿ = e then g = e,
+       where P is a group with operation · and identity e              (T1)
+       reads only the identity of P has a power that is the identity
+```
+
+It is said only of a group a `let` line introduces, with that letter for its
+identity: `H is torsion-free`, H a subgroup of G, is a defect.
+
 **A long meaning may be followed by sentences** in place of a `where`
 part, so that it is not one long sentence. The meaning ends with a full
 stop, and each sentence after it says one thing:
 
+- Any statement, `c ∈ S.`, is part of the meaning too: the phrase says each
+  of them, joined by "and". A step that proves the phrase cites a line for
+  each, and one that reads it out claims them, sentence by sentence.
 - `ε, δ and x range over ℝ.` says what letters range over. For a letter a
   quantifier binds, it is the range a `where` part gives (`ε, δ range over
   ℝ`). A letter no quantifier binds is bound by it: "for all x ∈ ℝ" is put
@@ -1712,6 +1778,13 @@ stop, and each sentence after it says one thing:
   `there exists δ > 0 such that P and Q`.
 - `f is a function from numbers to numbers.`, `W is a set.`, and any other
   piece a `where` part may hold, each as a sentence.
+
+```proof
+define gathered: S is gathered at c means
+       S ⊆ ℝ. c ∈ S.
+       For all s ∈ S, s ≤ c.                                           (D1)
+       reads S is a set of real numbers, c is one of them, and none is above c
+```
 
 The formula is the one the meaning written out in full gives, so a step
 citing the define meets the same statement either way. A sentence naming a

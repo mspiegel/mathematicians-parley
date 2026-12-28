@@ -152,6 +152,10 @@ pub const DEGREE: &str = "LeanBridges.Polynomials.degree";
 /// Graphs.lean`).
 pub const GRAPH_CLASS: &str = "LeanBridges.Graphs.Multigraph";
 
+/// That a set of a group's elements is a subgroup
+/// (`corpus/lean-bridges/Groups.lean`).
+pub const IS_SUBGROUP: &str = "LeanBridges.Groups.IsSubgroup";
+
 /// That a thing is one of ZF's sets, what "X exists" says
 /// (`corpus/lean-bridges/ZF.lean`).
 pub const IS_SET: &str = "LeanBridges.ZF.IsSet";
@@ -435,6 +439,8 @@ pub const APP: u32 = 1023;
 pub struct Writer<'a> {
     pub grammar: &'a Grammar,
     pub templates: &'a Templates,
+    /// The universe of the groups a formula binds.
+    pub level: super::doc::term::Level,
     /// The reading's notations and the targets, which the one membership
     /// rule reads a term by (`membership::shown`, `said_whole`), and every
     /// question of whether a tree is an "and" asks (`is_and`).
@@ -821,6 +827,7 @@ impl<'a> Writer<'a> {
             part_misses: Default::default(),
             meaning_ands: Default::default(),
             motive: None,
+            level: super::doc::term::Level::Any,
         }
     }
 
@@ -854,7 +861,36 @@ impl<'a> Writer<'a> {
             part_misses: self.part_misses.clone(),
             meaning_ands: self.meaning_ands.clone(),
             motive: self.motive.clone(),
+            level: self.level,
         }
+    }
+
+    /// Brings a group and its identity into scope.
+    pub fn introduce_group(&mut self, group: &Node, identity: &Node) {
+        let name = group.text().to_string();
+        self.letters.insert(
+            identity.text().to_string(),
+            LetterType::Identity(name.clone()),
+        );
+        self.letters.insert(name, LetterType::Group);
+    }
+
+    /// What Lean asks of a group given for the letter of a "for all groups"
+    /// or a "there is a group": its type, and the group on it, which Lean
+    /// has of every letter that is one.
+    pub fn group_given(&self, group: &Node) -> Route<[Printed; 2]> {
+        let name = group.text().to_string();
+        if self.letters.get(&name) != Some(&LetterType::Group) {
+            return Route::no(format!(
+                "{name}, given as a group and not a letter of one"
+            ));
+        }
+        let level = LeanType::Carrier(self.level);
+        let on = LeanType::GroupOn(super::names::letter(&name));
+        Route::Built([
+            Printed::letter(super::names::letter(&name), level),
+            Printed::constant("inferInstance", super::doc::Source::Core, on),
+        ])
     }
 
     /// Give a letter the type its number system makes it: the page's ℕ and

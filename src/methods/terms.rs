@@ -122,6 +122,18 @@ pub struct Targets {
 pub struct PhraseMeaning {
     pub slots: Vec<Symbol>,
     pub meaning: Node,
+    /// The slots its `where` part says take a group.
+    pub groups: Vec<GroupSlot>,
+}
+
+/// A slot of a phrase that takes a group: P of `P is torsion-free …, where P
+/// is a group with operation · and identity e`.
+#[derive(Clone, Debug)]
+pub struct GroupSlot {
+    /// Its place among the phrase's slots.
+    pub at: usize,
+    /// The letter the meaning writes the group's identity by.
+    pub identity: String,
 }
 
 /// How many phrases deep a meaning is written out, a phrase whose meaning
@@ -190,6 +202,12 @@ impl Targets {
         phrases: FxIndexMap<NotationId, PhraseMeaning>,
     ) -> Targets {
         Targets { phrases, ..self }
+    }
+
+    /// What the phrase at `node`'s head means; None where a define gives no
+    /// such phrase.
+    pub fn phrase(&self, node: &Node) -> Option<&PhraseMeaning> {
+        self.phrases.get(&node.notation())
     }
 
     /// `node` with each phrase in it written out as its meaning at what

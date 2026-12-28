@@ -54,6 +54,7 @@ pub fn is_context(token: &str) -> bool {
 pub const GROUP_PARTS: &[(&str, &str)] = &[
     ("@op", "cplusg"),
     ("@inv", "cminusg"),
+    ("@pow", "cmg"),
     ("@subgroups", "csubg"),
     ("@lsm", "clsm"),
 ];

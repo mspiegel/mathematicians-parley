@@ -10,8 +10,8 @@ pub use tactic::{
     ListReason, Location, Pattern, Proof, Rule, Tactic, TacticArg, TacticRef, Way,
 };
 pub use term::{
-    Arg, Assoc, BoundForm, Brackets, ConstRef, CountForm, LeanType, Op, PostfixMark,
-    PrefixMark, Quant, Source, Term, TermKind,
+    Arg, Assoc, BoundForm, Brackets, ConstRef, CountForm, LeanType, Level, Op,
+    PostfixMark, PrefixMark, Quant, Source, Term, TermKind,
 };
 
 pub mod bridges;

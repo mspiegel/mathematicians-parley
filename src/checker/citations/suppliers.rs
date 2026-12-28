@@ -742,7 +742,6 @@ pub(super) fn concluded_alone(
             wants: Vec::new(),
             gives: g.gives.clone(),
             functions: g.functions.clone(),
-            identities: g.identities.clone(),
             defines: g.defines,
         })
         .collect();

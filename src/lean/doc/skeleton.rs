@@ -220,6 +220,7 @@ fn atom_word(word: &str) -> Option<Term> {
     Some(skeleton(TermKind::Const(ConstRef {
         name: word.to_string(),
         source: source_of(word)?,
+        level: None,
     })))
 }
 

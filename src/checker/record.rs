@@ -1401,6 +1401,8 @@ pub enum Sign {
     AtLeastZero,
     /// `t ∈ ℕ₀`.
     Whole,
+    /// `t ∈ ℤ`, of the exponent of a group element's power.
+    Integer,
     /// `t ∈ ℕ`, of a size of a matrix or a vector.
     Natural,
     /// A fact of numerals alone, decided whole: `5 is odd`.

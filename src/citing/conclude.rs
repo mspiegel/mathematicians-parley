@@ -7,11 +7,12 @@ use crate::formula::page::conjoined;
 use crate::formula::{walk, ByShape, Node};
 use indexmap::IndexMap;
 
+use super::parts::BoundLevel;
 use crate::matching::{
     alike, alike_top, binding_sites, identities_dropped, match_every_way, match_tree,
     property_said, put_everywhere, substitute_apart, Binding, FxIndexSet, Reading,
 };
-use crate::notations::{PROPERTY_OF, THERE_IS};
+use crate::notations::{PROPERTY_OF, THERE_IS, THERE_IS_GROUP};
 use crate::outcome::{Built, Route};
 
 use super::asked::filled;
@@ -1206,13 +1207,14 @@ fn fixed_by_claim(
         // The letters each level binds, in order, and the body under the last.
         let mut bound: Vec<&Node> = Vec::new();
         let mut body = &part;
-        while body.notation() == THERE_IS && body.children().len() == 3 {
-            let letter = &body.children()[0];
-            if !letter.is_name() {
+        while let (THERE_IS | THERE_IS_GROUP, Some((level, Some(inner)))) =
+            (body.notation(), BoundLevel::of(body))
+        {
+            if level.names.iter().any(|letter| !letter.is_name()) {
                 break;
             }
-            bound.push(letter);
-            body = &body.children()[2];
+            bound.extend(level.names);
+            body = inner;
         }
         if bound.is_empty() || bound.len() < names.len() {
             continue;

@@ -20,7 +20,8 @@ use crate::methods::membership;
 use crate::notations::{
     ADDITIVE, APPLICATION, AT_LEAST, AT_MOST, CARDINALITY, EQUALS, FOR_ALL,
     FUNCTIONS_FROM, GREATER, INTEGER_RANGE, LESS, MEMBERSHIP, MULTIPLICATIVE, NUMERAL,
-    ORDER, PLUS, POWER, POWERSET, SET_BUILDER, THERE_IS, THERE_IS_SOME, TIMES,
+    ORDER, PLUS, POWER, POWERSET, SET_BUILDER, THERE_IS, THERE_IS_GROUP, THERE_IS_SOME,
+    TIMES,
 };
 use crate::rules::WHOLE;
 use crate::{corpus, matching, rules};
@@ -662,7 +663,8 @@ impl<'a> Proof<'a> {
     }
 
     /// Whether a define's value at its argument, an integer, is a thing, a
-    /// member of a set of things: e(i) of `e : {1, …, n} → E`.
+    /// member of a set of things, e(i) of `e : {1, …, n} → E`, or an element
+    /// of a group.
     fn thing_valued(&self, param: &str, body: &Node) -> bool {
         let mut letters = self.writer.letters.clone();
         letters.insert(
@@ -671,7 +673,10 @@ impl<'a> Proof<'a> {
         );
         matches!(
             self.writer.with_letters(letters).member_kind(body),
-            Some(super::super::expr::Members::Things(_))
+            Some(
+                super::super::expr::Members::Things(_)
+                    | super::super::expr::Members::Elements(_)
+            )
         )
     }
 
@@ -1201,14 +1206,33 @@ impl<'a> Proof<'a> {
         // The claim as Lean has it, each "there is" given its value in turn:
         // what each fact about the values says there.
         let mut lean_body = self.writer.formula(node).built();
-        while body.notation() == THERE_IS {
+        while matches!(body.notation(), THERE_IS | THERE_IS_GROUP) {
             let [letter, set, inner] = body.children() else {
                 break;
             };
             let Some(value) = binding.get(&letter.text()) else {
+                // A line states the rest, a "there is", whole.
+                if !parts.is_empty() {
+                    break;
+                }
                 return Route::no(format!("no value for {}", letter.text()));
             };
             let membership = shown.next();
+            // There is a group P: a group's type and the group on it, which
+            // are what the record's line says of them.
+            if body.notation() == THERE_IS_GROUP {
+                match self.writer.group_given(value) {
+                    Route::Built(group) => {
+                        for part in group {
+                            lean_body = exists_at(lean_body.as_ref(), &part).body;
+                            parts.push(part);
+                        }
+                    }
+                    Route::Declined(d) => return Route::Declined(d),
+                }
+                body = inner;
+                continue;
+            }
             // A member of a set: the value as the writer writes a member, and
             // its membership by the line that says it. A function is any
             // that takes the one set into the other, as the quantifier binds

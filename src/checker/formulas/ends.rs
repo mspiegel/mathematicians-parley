@@ -597,9 +597,20 @@ pub(super) fn peel(
     let mut assumed_met = IndexMap::new();
     for o in opens {
         rest = match (o.kind, rest.notation()) {
+            (Intro::Let, FOR_ALL_GROUPS) => at_a_group(called, o, &rest, known)?,
             (Intro::Let, FOR_ALL) if rest.children().len() == 3 => {
                 let mut put = Binding::new();
                 let opened = Introduction::read(o.body(path));
+                if matches!(opened.form, Form::Group { .. }) {
+                    return Err(Problem::new(
+                        path,
+                        o.line,
+                        format!(
+                            "{called} opens a proof block with a group, and its claim is about every member of {}",
+                            known.print(&rest.children()[1])
+                        ),
+                    ));
+                }
                 let fixed = match opened.form {
                     Form::Member => opened.name().map(String::from),
                     _ => None,
@@ -687,6 +698,41 @@ pub(super) fn peel(
         };
     }
     Ok(Peeled { rest, assumed_met })
+}
+
+/// What "for all groups K with operation · and identity i, B" owes under the
+/// `let` line `o` of a block, `let L be a group with operation · and identity
+/// c`: B of L and c. A line that lets anything else is the page's defect, and
+/// so is one that lets a finite group, since the claim is about every group.
+fn at_a_group(called: &str, o: &Opener, claim: &Node, known: &Known) -> Checked<Node> {
+    let path = &known.thm.path;
+    let refused = |lets: &str| {
+        Err(Problem::new(
+            path,
+            o.line,
+            format!(
+                "{called} opens a proof block with {lets}, and its claim is about every group"
+            ),
+        ))
+    };
+    let (group, identity) = match Introduction::read(o.body(path)).form {
+        Form::Group { finite: true, .. } => return refused("a finite group"),
+        Form::Group {
+            group, identity, ..
+        } => (group, identity),
+        _ => return refused("a let line that lets no group"),
+    };
+    let [theirs, their_identity, body] = claim.children() else {
+        return refused("a let line that lets a group alone");
+    };
+    let mut put = Binding::new();
+    for (bound, name) in [(theirs, group), (their_identity, identity)] {
+        let named = Written::new(name, path, o.line)
+            .formula()
+            .and_then(|s| known.parse(&s))?;
+        put.insert(bound.text(), named);
+    }
+    Ok(substitute_apart_by(body, &put, &known.env.g.binders()))
 }
 
 /// What a part owes, with what its `by` line makes of it (`Owed::ends`):

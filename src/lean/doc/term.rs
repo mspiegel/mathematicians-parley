@@ -5,6 +5,7 @@ use std::mem;
 
 use super::file::Lookup;
 use super::tactic::{Proof, Tactic, TacticRef};
+use crate::lean::names;
 use crate::lean::templates::{Num, Scalars};
 
 /// A Lean type a term has.
@@ -31,6 +32,10 @@ pub enum LeanType {
     },
     /// A type of any universe, what a group's carrier is: `Type*`.
     Universe,
+    /// The type a formula binds for a group's elements, `Type u`.
+    Carrier(Level),
+    /// Mathlib's group on the type of this name.
+    GroupOn(String),
     /// The subgroups of the group of that page name.
     Subgroup(String),
     /// Pairs of a member of the one type and one of the other, `ℤ × ℝ`.
@@ -52,7 +57,8 @@ pub enum LeanType {
 impl LeanType {
     /// The type with the group `theirs` in it made `ours`.
     pub fn with_group(&self, theirs: &str, ours: &str) -> LeanType {
-        let named = |g: &String| match g == theirs {
+        let theirs_in_lean = names::letter(theirs);
+        let named = |g: &String| match names::letter(g) == theirs_in_lean {
             true => ours.to_string(),
             false => g.clone(),
         };
@@ -60,6 +66,7 @@ impl LeanType {
         match self {
             LeanType::Elements(g) => LeanType::Elements(named(g)),
             LeanType::Subgroup(g) => LeanType::Subgroup(named(g)),
+            LeanType::GroupOn(g) => LeanType::GroupOn(names::letter(&named(g))),
             LeanType::Set(t) => LeanType::Set(inner(t)),
             LeanType::Sym2(t) => LeanType::Sym2(inner(t)),
             LeanType::Prod(a, b) => LeanType::Prod(inner(a), inner(b)),
@@ -69,6 +76,18 @@ impl LeanType {
             },
             other => other.clone(),
         }
+    }
+
+    /// The type with each group a letter of `given` names made the group
+    /// put for that letter.
+    fn with_groups_put(&self, given: &BTreeMap<String, Term>) -> LeanType {
+        let mut out = self.clone();
+        for (letter, value) in given {
+            if let Some(group) = value.as_group() {
+                out = out.with_group(letter, group);
+            }
+        }
+        out
     }
 
     /// A matrix's type with each index set `Finset.Icc (1 : ℤ) 1`, a
@@ -156,6 +175,8 @@ impl LeanType {
             | LeanType::Things(_)
             | LeanType::Elements(_)
             | LeanType::Universe
+            | LeanType::Carrier(_)
+            | LeanType::GroupOn(_)
             | LeanType::Subgroup(_)
             | LeanType::Matrix { .. } => false,
         }
@@ -176,11 +197,37 @@ pub enum Source {
     Item(String),
 }
 
+/// The universe the groups of one declaration are in, those a formula
+/// binds and those a `let` line gives alike, so that what is said for all
+/// groups is said of each group the page names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Level {
+    /// `u`, any universe, of a declaration whose statement has a group or a
+    /// type variable: whoever cites it has a type that gives u.
+    Any,
+    /// `0`, of a declaration whose proof alone has groups. Lean refuses a
+    /// universe variable the statement does not write.
+    Zero,
+}
+
+impl Level {
+    /// The level as Lean text.
+    pub fn text(self) -> &'static str {
+        match self {
+            Level::Any => "u",
+            Level::Zero => "0",
+        }
+    }
+}
+
 /// A constant, by its full Lean name, and where it comes from.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ConstRef {
     pub name: String,
     pub source: Source,
+    /// The universe it is cited at, `foo.{u}`, where its statement says
+    /// something of all groups or of some: no argument tells Lean which.
+    pub level: Option<Level>,
 }
 
 /// Which side of an infix operator chains without brackets.
@@ -610,6 +657,7 @@ impl Term {
             TermKind::Const(ConstRef {
                 name: "True".to_string(),
                 source: Source::Core,
+                level: None,
             }),
             LeanType::Prop,
         )
@@ -626,6 +674,7 @@ impl Term {
             TermKind::Const(ConstRef {
                 name: name.to_string(),
                 source,
+                level: None,
             }),
             ty,
         )
@@ -638,6 +687,7 @@ impl Term {
             kind: TermKind::Const(ConstRef {
                 name: name.to_string(),
                 source,
+                level: None,
             }),
             ty: None,
         }
@@ -831,6 +881,10 @@ impl Term {
                 CountForm::Extended => "Set.encard",
             },
             TermKind::Field { field, .. } if field == "Finite" => "Set.Finite",
+            TermKind::Quantified {
+                letter_ty: LeanType::GroupOn(_),
+                ..
+            } => "Group",
             _ => return Vec::new(),
         };
         vec![Lookup::Const(name.to_string())]
@@ -963,6 +1017,7 @@ impl Term {
     /// (`binders_clear_of`).
     pub fn substituted(&self, given: &BTreeMap<String, Term>) -> Term {
         let mut out = self.binders_clear_of(given.values());
+        out = out.with_groups_in_types(given);
         out.substitute(given);
         out
     }
@@ -1103,8 +1158,65 @@ impl Term {
         }
     }
 
+    /// The node's own types, not those of what is inside it, with the
+    /// groups `given` puts for letters.
+    fn put_groups_in_types(&mut self, given: &BTreeMap<String, Term>) {
+        if let Some(ty) = &mut self.ty {
+            *ty = ty.with_groups_put(given);
+        }
+        match &mut self.kind {
+            TermKind::Cast { to, .. } => *to = to.with_groups_put(given),
+            TermKind::Quantified { letter_ty, .. }
+            | TermKind::Bound { letter_ty, .. } => {
+                *letter_ty = letter_ty.with_groups_put(given)
+            }
+            _ => {}
+        }
+    }
+
+    /// The letter of a group the term is, `G` of type `Type u`.
+    fn as_group(&self) -> Option<&str> {
+        match (&self.kind, &self.ty) {
+            (
+                TermKind::Letter(group),
+                Some(LeanType::Universe | LeanType::Carrier(_)),
+            ) => Some(group),
+            _ => None,
+        }
+    }
+
+    /// The term with each group `given` puts for a letter put in the types
+    /// that name the letter too, `(1 : K)` made `(1 : G)`: a type is no
+    /// term, so putting terms for letters does not reach it. A letter bound
+    /// inside is left as it is there.
+    pub fn with_groups_in_types(&self, given: &BTreeMap<String, Term>) -> Term {
+        let groups: BTreeMap<String, Term> = given
+            .iter()
+            .filter(|(_, value)| value.as_group().is_some())
+            .map(|(letter, value)| (letter.clone(), value.clone()))
+            .collect();
+        let mut out = self.clone();
+        if !groups.is_empty() {
+            out.put_groups(&groups);
+        }
+        out
+    }
+
+    fn put_groups(&mut self, groups: &BTreeMap<String, Term>) {
+        self.put_groups_in_types(groups);
+        let mut inner = groups.clone();
+        if let TermKind::Quantified { letter, .. } = &self.kind {
+            inner.remove(letter);
+        }
+        for c in self.children_mut() {
+            c.put_groups(&inner);
+        }
+    }
+
     /// The term with the letter `from` written `to` wherever it is free.
     fn rename_free(&mut self, from: &str, to: &str) {
+        let renamed = Term::letter(to, LeanType::Universe);
+        self.put_groups_in_types(&BTreeMap::from([(from.to_string(), renamed)]));
         match &mut self.kind {
             TermKind::Letter(l) if l == from => {
                 *l = to.to_string();
@@ -1507,6 +1619,48 @@ impl Term {
             *c = c.with_group(theirs, ours);
         }
         out
+    }
+
+    /// The term with each group it binds in the universe `level`: an
+    /// item's statement as the declaration citing it says it.
+    pub fn at_level(&self, level: Level) -> Term {
+        let mut out = self.clone();
+        if let TermKind::Quantified {
+            letter_ty: LeanType::Carrier(at),
+            ..
+        } = &mut out.kind
+        {
+            *at = level;
+        }
+        for c in out.children_mut() {
+            *c = c.at_level(level);
+        }
+        out
+    }
+
+    /// Whether it binds a group, `∀ K : Type u, ∀ _ : Group K, …`.
+    pub fn binds_group(&self) -> bool {
+        self.has(|k| {
+            matches!(
+                k,
+                TermKind::Quantified {
+                    letter_ty: LeanType::Carrier(_),
+                    ..
+                }
+            )
+        })
+    }
+
+    /// Whether the node itself, not what is inside it, names the universe
+    /// `u`.
+    pub fn names_level(&self) -> bool {
+        match &self.kind {
+            TermKind::Quantified { letter_ty, .. } => {
+                *letter_ty == LeanType::Carrier(Level::Any)
+            }
+            TermKind::Const(c) => c.level == Some(Level::Any),
+            _ => false,
+        }
     }
 
     /// The term with an item's general number type, `K`, made the type a

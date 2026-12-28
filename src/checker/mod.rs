@@ -4060,6 +4060,7 @@ fn check_passes(
     let (env, library, scopes) = (c.env, c.library, c.scopes);
     formulas::check_formulas(report, thm, env, k);
     formulas::check_letters_introduced(report, thm, env, k);
+    structure::check_letters_new(report, thm, k);
     formulas::check_statement_names(report, thm, env, k);
     formulas::check_structure_parts(report, thm, k, &library.targets);
     structure::check_defined_below(report, thm, k);

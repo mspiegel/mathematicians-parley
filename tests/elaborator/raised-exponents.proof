@@ -38,3 +38,14 @@ theorem a-raised-bracketed-exponent-of-a-number
 
 1.  x⁽ⁿ⁾ = xⁿ
     algebra
+
+theorem a-raised-negative-numeral
+  note        x⁻² is x^(−2), a power, where x⁻¹ alone would be an inverse's
+              symbol.
+  let x ∈ ℝ    (H1)
+  assume x ≠ 0    (H2)
+  assume x^(−2) = 1    (H3)
+  then x⁻² = 1
+
+1.  x⁻² = 1
+    restate H3

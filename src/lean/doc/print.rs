@@ -6,8 +6,8 @@
 
 use super::tactic::{Location, Pattern, Proof, Tactic, TacticArg, Way};
 use super::term::{
-    Arg, BoundForm, Brackets, CountForm, LeanType, PostfixMark, PrefixMark, Quant,
-    Term, TermKind,
+    Arg, BoundForm, Brackets, CountForm, LeanType, Level, PostfixMark, PrefixMark,
+    Quant, Term, TermKind,
 };
 use crate::lean::expr::{bracketed, things_name, APP, GENERAL, MAX};
 use crate::lean::names;
@@ -27,6 +27,9 @@ impl LeanType {
             LeanType::Elements(g) => names::letter(g),
             LeanType::Fun { from, to } => format!("{} → {}", from.text(), to.text()),
             LeanType::Universe => "Type*".to_string(),
+            LeanType::Carrier(Level::Zero) => "Type".to_string(),
+            LeanType::Carrier(level) => format!("Type {}", level.text()),
+            LeanType::GroupOn(g) => format!("Group {g}"),
             LeanType::Subgroup(g) => {
                 format!("Subgroup {}", names::letter(g))
             }
@@ -113,7 +116,10 @@ impl Term {
         match &self.kind {
             TermKind::By(proof) => proof.text(),
             TermKind::Letter(name) => name.clone(),
-            TermKind::Const(c) => c.name.clone(),
+            TermKind::Const(c) => match c.level {
+                Some(level) => format!("{}.{{{}}}", c.name, level.text()),
+                None => c.name.clone(),
+            },
             TermKind::Numeral(digits) => digits.clone(),
             TermKind::Hole(i) => format!("_{i}"),
             TermKind::Elided => "_".to_string(),
@@ -577,6 +583,7 @@ mod tests {
             TermKind::Const(ConstRef {
                 name: "Parley.Items.Stdlib.Counting.mun_card_singleton".to_string(),
                 source: Source::Item("Parley.Items.Stdlib.Counting".to_string()),
+                level: None,
             }),
             LeanType::Prop,
         );

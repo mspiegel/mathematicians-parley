@@ -6,7 +6,7 @@ use super::*;
 use crate::checker::library::Said;
 use crate::checker::record::{FirstAt, Substituted, SubstitutedInto, TakenCase};
 use crate::citing::Implication;
-use crate::citing::{part_at, ExistsLetter};
+use crate::citing::{part_at, BoundLevel};
 use crate::corpus::proof;
 use crate::corpus::proof::RowsMet;
 use crate::corpus::Justification;
@@ -1152,26 +1152,23 @@ pub(super) fn obtained_reading(
     let meets = |a: &Node, b: &Node| known.alike_through(a, b, unfolds.as_deref());
     // The letters in the order the "there is" binds them, each the name
     // obtained in its place.
-    let mut order: Vec<ExistsLetter> = Vec::new();
+    let mut order: Vec<BoundLevel> = Vec::new();
+    let mut taken = 0;
     let mut body = &existence;
     // Where the body stands in the "there is", down each one it is under.
     let mut body_at: Vec<usize> = Vec::new();
-    while order.len() < names.len() {
-        let Some(last) = body.children().last() else {
+    while taken < names.len() {
+        let (THERE_IS | THERE_IS_GROUP, Some((level, Some(inner)))) =
+            (body.notation(), BoundLevel::of(body))
+        else {
             break;
         };
-        let kids = &body.children();
-        match body.notation() {
-            THERE_IS if kids.len() == 3 => order.push(ExistsLetter {
-                name: &kids[0],
-                domain: &kids[1],
-            }),
-            _ => break,
-        }
-        body_at.push(kids.len() - 1);
-        body = last;
+        taken += level.names.len();
+        order.push(level);
+        body_at.push(body.children().len() - 1);
+        body = inner;
     }
-    if order.len() != names.len() {
+    if taken != names.len() {
         // A line or an item that says no "there is" at all where one is
         // left to take has nothing to obtain; another spelling of one, a
         // part or a function, is the elaborator's to read.
@@ -1190,7 +1187,7 @@ pub(super) fn obtained_reading(
         return None;
     }
     let mut put = Binding::new();
-    for (ExistsLetter { name: letter, .. }, name) in order.iter().zip(&names) {
+    for (letter, name) in order.iter().flat_map(|l| l.names).zip(&names) {
         if letter.text() != *name {
             let written = Written::new(*name, &thm.path, just.line);
             let Some(named) = written
@@ -1216,21 +1213,29 @@ pub(super) fn obtained_reading(
     // the other form of `X ∈ 𝒫A` and `f : X → Y` of membership in the
     // functions from X to Y; one a notation spells otherwise is the
     // elaborator's to read.
-    for (
-        ExistsLetter {
-            name: letter,
-            domain,
-        },
-        claimed,
-    ) in order.iter().zip(&said)
-    {
-        let member = bound_in(letter, domain, library.env.g);
-        let member = substitute_apart(&member, &put, &library.ctx);
+    for (level, claimed) in order.iter().zip(&said) {
+        let member = substitute_apart(&level.said(library.env.g), &put, &library.ctx);
         let meeting = meets(claimed, &member);
+        let Some(domain) = level.domain else {
+            if meeting.is_none() {
+                reading.faults.push((
+                    step.line,
+                    format!(
+                        "{} claims {}, and what it obtains says {}",
+                        step.called(),
+                        known.print(claimed),
+                        known.print(&member)
+                    ),
+                ));
+            }
+            reading.memberships.push(meeting);
+            continue;
+        };
+        let letter = &level.names[0];
         // The type the "there is" gives a function, in the claim's form.
         let typed = match (claimed.notation(), domain.notation(), domain.children()) {
             (FUNCTION_TYPE, FUNCTIONS_FROM, [from, to]) => {
-                let typed = vec![(*letter).clone(), from.clone(), to.clone()];
+                let typed = vec![letter.clone(), from.clone(), to.clone()];
                 let typed = page::made_by_name(library.env.g, FUNCTION_TYPE, typed);
                 Some(substitute_apart(&typed, &put, &library.ctx))
             }
@@ -1248,7 +1253,7 @@ pub(super) fn obtained_reading(
             // X ⊆ A` writes its binder: X ⊆ A, not X ∈ 𝒫A.
             let shown = match (claimed.notation(), domain.children()) {
                 (SUBSET, [whole]) => {
-                    let part = vec![(*letter).clone(), whole.clone()];
+                    let part = vec![letter.clone(), whole.clone()];
                     let part = page::made(library.env.g, SUBSET_OF, part);
                     substitute_apart(&part, &put, &library.ctx)
                 }
@@ -1274,7 +1279,7 @@ pub(super) fn obtained_reading(
     let claimed: Vec<(usize, usize, Node)> = said
         .iter()
         .enumerate()
-        .skip(names.len())
+        .skip(order.len())
         .flat_map(|(s, c)| {
             conjuncts(c, library)
                 .into_iter()

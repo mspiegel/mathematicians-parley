@@ -1,0 +1,74 @@
+import mundane theorem    stdlib/functions/function-value
+import axiom              stdlib/groups/group-closed
+import theorem            stdlib/groups/quotient-group
+import mundane theorem    stdlib/groups/subgroup-closed
+import mundane theorem    stdlib/sets/pair-subset
+
+lemma a-square-in-a-subgroup
+  let G be a group with operation · and identity e                    (H1)
+  assume H is a subgroup of G                                         (H2)
+  let h ∈ H                                                           (H3)
+  then h·h ∈ H
+
+1.  h·h ∈ H
+    mun:subgroup-closed a := h, b := h, from H2, H3
+
+theorem said-of-every-subgroup
+  note        The lemma takes a subgroup, and the block's H is a set of
+              elements said to be one.
+  let P be a group with operation · and identity e                    (H1)
+  then for all H ⊆ P, if H is a subgroup of P then for all h ∈ H, h·h ∈ H
+
+1.  For all H ⊆ P, if H is a subgroup of P then for all h ∈ H, h·h ∈ H.
+    proof
+    let H ⊆ P                                                         (K1)
+    assume H is a subgroup of P                                       (A1)
+
+    1.1.  For all h ∈ H, h·h ∈ H.
+          lem:a-square-in-a-subgroup G := P, from A1
+
+theorem a-quotient-of-an-obtained-group
+  note        F is obtained with two of its elements, and is a group at every
+              step after without being cited for it. R is a set of its
+              products, and the library's quotient is of F by R, under
+              another name.
+  assume there is a group F with operation · and identity i with there is c ∈ F with c·c = c·c·c   (H1)
+  then there is a group P with operation · and identity e with there is a ∈ P with a·a = e
+
+1.  F is a group with operation · and identity i. c ∈ F. c·c = c·c·c.
+    obtain F, i, c from H1
+
+2.  c·c ∈ F
+    axi:group-closed a := c, b := c, from 1
+
+let R = {c·c, c}                                                      (D1)
+       reads what the quotient makes the identity
+
+3.  {c·c, c} ⊆ F
+    mun:pair-subset, from 1, 2
+
+4.  R ⊆ F
+    substitute {c·c, c} = R (D1) into line 3
+
+5.  There is a group P with operation · and identity e with there is q : F → P with (for all g, h ∈ F, q(g·h) = q(g)·q(h)) and (for all y ∈ P, there is g ∈ F with y = q(g)) and (for all r ∈ R, q(r) = e) and (for all groups K with operation · and identity j, for all f : F → K, if (for all g, h ∈ F, f(g·h) = f(g)·f(h)) and (for all r ∈ R, f(r) = j) then there is k : P → K with (for all g ∈ F, k(q(g)) = f(g)) and (for all y, z ∈ P, k(y·z) = k(y)·k(z))).
+    thm:quotient-group G := F, from 4
+
+6.  P is a group with operation · and identity e. q : F → P. For all g, h ∈ F, q(g·h) = q(g)·q(h). For all y ∈ P, there is g ∈ F with y = q(g). For all r ∈ R, q(r) = e. For all groups K with operation · and identity j, for all f : F → K, if (for all g, h ∈ F, f(g·h) = f(g)·f(h)) and (for all r ∈ R, f(r) = j) then there is k : P → K with (for all g ∈ F, k(q(g)) = f(g)) and (for all y, z ∈ P, k(y·z) = k(y)·k(z)).
+    obtain P, e, q from line 5
+
+7.  c·c ∈ R
+    inspection, from D1
+
+8.  q(c·c) = e
+    instantiate r := c·c in line 6, from 7
+
+9.  q(c)·q(c) = e
+    calculation
+    q(c)·q(c) = q(c·c)     instantiate g := c, h := c in line 6, from 1
+              = e          8
+
+10. q(c) ∈ P
+    mun:function-value f := q, x := c, from 1
+
+11. There is a group P with operation · and identity e with there is a ∈ P with a·a = e.
+    exhibit, from 6, 9, 10

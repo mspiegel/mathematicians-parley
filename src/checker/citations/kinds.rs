@@ -2,11 +2,8 @@
 
 use super::*;
 use crate::checker::formulas::row_reasons;
-use crate::checker::library::Stated;
-use crate::citing::GroupLine;
 use crate::corpus::proof;
 use crate::methods::membership;
-use crate::sorts::introduction::Form;
 
 /// A requires line needs what the item it cites concludes.
 ///
@@ -78,23 +75,7 @@ fn groups_not_let(step: &Step, library: &Library, known: &Known) -> Vec<String> 
     else {
         return Vec::new();
     };
-    let scope = known.scope(step);
-    let lets: Vec<GroupLine> = scope
-        .iter()
-        .filter(|(label, _)| known.in_reach(label, step))
-        .filter_map(|(_, stated)| match stated {
-            Stated::Introduced(i) => match &i.form {
-                Form::Group {
-                    group, identity, ..
-                } => Some(GroupLine {
-                    group: group.clone(),
-                    identity: identity.clone(),
-                }),
-                _ => None,
-            },
-            _ => None,
-        })
-        .collect();
+    let lets = known.groups_in_reach(step);
     let mut out = Vec::new();
     for line in library.group_lines(&cited.item) {
         let Some(group) = cited.binding.get(line.group.as_str()) else {
@@ -111,7 +92,7 @@ fn groups_not_let(step: &Step, library: &Library, known: &Known) -> Vec<String> 
             continue;
         }
         let asked = format!(
-            "{} cites {written}, which asks that {} be a group, and {} is no group a `let` line in reach introduces",
+            "{} cites {written}, which asks that {} be a group, and {} is no group a `let` line or an obtain in reach names",
             step.called(),
             line.group,
             known.print(group)

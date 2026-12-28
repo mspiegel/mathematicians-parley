@@ -101,7 +101,7 @@ has, and a subject is one file:
 | `corpus/stdlib/derivatives.records` | the derivative and the n-th derivative: uniqueness, the derivative as a limit, sums, products, powers and finite sums, differentiable functions are continuous, Fermat, Rolle, the mean value theorems, continuous extension | 55 |
 | `corpus/stdlib/taylor.records` | the derivative taken first, the derivative of a Taylor polynomial | 4 |
 | `corpus/stdlib/geometry.records` | points, distance, angles and signed angles, triangles, congruence, parallels and sides of a line, lines and perpendiculars, midpoints, chords of a circle, area, the laws of sines and cosines, coordinates, supplementary angles, the triangle inequality, the addition of angles, the foot of a perpendicular, where a point of a line lies, the cosine in a right triangle, a triangle cut off by a point of a side | 160 |
-| `corpus/stdlib/groups.records` | groups, their laws, subgroups, cosets | 12 |
+| `corpus/stdlib/groups.records` | groups, their laws, powers of an element, subgroups, cosets, the free group on a set, quotients, permutations and their group | 23 |
 | `corpus/stdlib/trigonometry.records` | cos and sin, their addition formulas, signs, bounds and order, the special angles, the supplement, sin(x) < x and x·cos(x) < sin(x), arctan with its values | 27 |
 | `corpus/stdlib/logarithms.records` | the natural logarithm and the exponential function, their laws, order and signs, 1 + x ≤ exp(x) | 15 |
 | `corpus/stdlib/exponential.records` | the derivatives of exp, and exp near 0 | 5 |
@@ -432,7 +432,8 @@ Three things about a notation are then mechanical and the checker enforces all
 three: that every record says its `sort`, readable; that it gives one sort
 per hole its patterns have; and that a pattern declares an associativity
 exactly when it can nest in itself, meaning both edges are holes and what it
-produces fits those holes.
+produces fits those holes. It is `left`, `right`, or `none` for a pattern that
+is written inside itself only in brackets.
 
 ## The character set
 
@@ -789,6 +790,7 @@ not in this table is mundane; every axiom and definition is named.
 | item | header | where it is named |
 |---|---|---|
 | parallel-through | `theorem` | "draw the line through R parallel to PQ", angle-sum step 1; proved on the page from the parallel postulate |
+| free-group, quotient-group, permutation-group | `theorem` | "the free group on X", "the quotient of G by R", "the group of permutations of X" |
 | pascal, division-algorithm, prime-factor, gcd-mod, divides-gcd, group-cancel, archimedean, sum-telescopes | `theorem` | "by Pascal's rule", "by the division algorithm" |
 | sigma-multiplicative, sigma-prime, sigma-prime-power | `theorem` | "σ is multiplicative", "the divisor sum of a prime", euclid-perfect steps 6, 7 and 9 |
 | cos-add, sin-add | `theorem` | "by the angle-addition formulas", de-moivre steps 2.5 and 2.6 |

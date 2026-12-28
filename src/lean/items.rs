@@ -893,7 +893,7 @@ fn free_letters(
         .into_iter()
         .filter(|name| {
             !group.functions.contains(name)
-                && !group.identities.contains(name)
+                && !matches!(w.letters.get(name), Some(LetterType::Identity(_)))
                 && !statements.contains(name)
                 && !introduced.contains(name)
         })
@@ -1456,9 +1456,9 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
             // the lines that let them, `H is a subgroup of G`, `a ∈ G`.
             let of_group = |name: &str| {
                 let sort = sorts.and_then(|s| s.get(name)).and_then(|s| s.full());
-                matches!(sort, Some(Whole::GroupElement))
+                matches!(sort, Some(Whole::GroupElement(_)))
                     || matches!(sort, Some(Whole::Set(m))
-                        if matches!(**m, Whole::GroupElement))
+                        if matches!(**m, Whole::GroupElement(_)))
             };
             // A matrix or a vector is typed after the numbers its sizes are.
             let shaped = shaped_letters(

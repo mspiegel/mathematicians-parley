@@ -1,0 +1,44 @@
+theorem there-exists-a-function
+  note        "There exists a function f : X → Y such that …" is "there is
+              f : X → Y with …", whichever way each line writes it.
+  let A ⊆ ℤ                                                           (H1)
+  assume there is f : A → ℤ with for all x ∈ A, f(x) > x              (H2)
+  then there exists a function f : A → ℤ such that f(x) > x for all x ∈ A
+
+1.  There exists f : A → ℤ such that f(x) > x for all x ∈ A.
+    restate H2
+
+2.  There is a function f : A → ℤ with for all x ∈ A, f(x) > x.
+    restate 1
+
+3.  There exists a function f : A → ℤ such that f(x) > x for all x ∈ A.
+    restate 2
+
+theorem for-some-after-what-it-says
+  note        "j(g) = u for some g ∈ A" is "there is g ∈ A with j(g) = u":
+              an obtain reads a g from it.
+  let A ⊆ ℤ                                                           (H1)
+  let j : A → ℤ                                                       (H2)
+  let u ∈ ℤ                                                           (H3)
+  assume j(g) = u for some g ∈ A                                      (H4)
+  then there exists a function f : A → ℤ such that u = f(g) for some g ∈ A
+
+1.  h ∈ A. j(h) = u.
+    obtain h from H4
+
+2.  u = j(h)
+    restate 1
+
+3.  There exists a function f : A → ℤ such that u = f(g) for some g ∈ A.
+    exhibit, from H2, 1, 2
+
+theorem no-function
+  note        "There is no function f : X → Y with …" and "there does not
+              exist a function f : X → Y such that …" are each "not (there
+              is f : X → Y with …)".
+  let A ⊆ ℤ                                                           (H1)
+  assume there is no function f : A → ℤ with f(x) = 0 for some x ∈ A  (H2)
+  then there does not exist a function f : A → ℤ such that f(x) = 0 for some x ∈ A
+
+1.  There does not exist a function f : A → ℤ such that f(x) = 0 for some x ∈ A.
+    restate H2

@@ -23,8 +23,8 @@ use crate::corpus::DefineParts;
 use crate::formula::{page, Sort};
 use crate::methods::membership;
 use crate::notations::{
-    CARDINALITY, DISJUNCTION, EMPTY_SET, FOR_ALL, FUNCTION_TYPE, LOGICAL_NOT,
-    MEMBERSHIP, PI, POWER, POWERSET, SQUARE_ROOT,
+    CARDINALITY, DISJUNCTION, EMPTY_SET, FOR_ALL, FUNCTION_TYPE, IS_A_GROUP,
+    LOGICAL_NOT, MEMBERSHIP, PI, POWER, POWERSET, SQUARE_ROOT,
 };
 use crate::rules::WHOLE;
 use crate::{corpus, matching, rules};
@@ -255,6 +255,12 @@ impl<'a> Proof<'a> {
             .collect();
         for s in &sentences {
             if let Some(node) = self.rec.page.get(s) {
+                if let (IS_A_GROUP, [group, identity]) =
+                    (node.notation(), node.children())
+                {
+                    self.writer.introduce_group(group, identity);
+                    continue;
+                }
                 let letter = introduces(node)
                     .map(|(l, _)| l)
                     .or_else(|| super::super::statement::range_letter(node));

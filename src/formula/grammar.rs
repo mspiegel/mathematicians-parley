@@ -13,13 +13,13 @@ use smallvec::SmallVec;
 use super::library::{library_functions, Function};
 use super::node::{describe_category, Node, Side, Sort, Span, Whole};
 use super::notation::{
-    binds_tighter, compile_notations, compile_precedence, Binds, Instead, Nest,
-    Notation, Part, Tighter, Wrap,
+    binds_tighter, compile_notations, compile_precedence, Binds, Compiled, Instead,
+    Nest, Notation, Part, Tighter, Wrap,
 };
 use super::notation_id::{NotationId, Spelling};
 use super::page;
 use super::symbol::Symbol;
-use super::token::{lowered, tokenise, Lexing, Token, TokenKind};
+use super::token::{lowered, tokenise, Lexing, Token, TokenKind, Vocabulary};
 use crate::corpus::define::LetterRuns;
 use crate::corpus::{Record, RecordKind};
 use crate::matching::{FxIndexMap, FxIndexSet};
@@ -320,14 +320,11 @@ static EARLIER: Mutex<Option<Earlier>> = Mutex::new(None);
 /// asked from.
 pub struct Grammar {
     pub notations: Vec<Notation>,
-    pub words: IndexSet<String>,
-    pub symbols: Vec<String>,
+    /// What the tokeniser knows of the notations and of the library.
+    pub vocabulary: Vocabulary,
     pub tighter: IndexMap<String, IndexSet<String>, FxBuildHasher>,
     /// The functions the library declares, by name (`library_functions`).
     pub functions: IndexMap<String, Function>,
-    /// Their names of two letters or more, which the tokeniser reads as one
-    /// name each where it would otherwise read one letter at a time.
-    long_names: IndexSet<String>,
     /// The sort each library function's name has in a formula.
     function_sorts: IndexMap<String, Sort, FxBuildHasher>,
     /// How a reader says one member of a set, by the words, and the set's
@@ -355,6 +352,7 @@ pub struct Grammar {
     notation_sorts: OnceCell<Arc<NotationSorts>>,
     binders: OnceCell<Arc<IndexMap<NotationId, Binds, FxBuildHasher>>>,
     binder_sides: OnceCell<Arc<BinderSides>>,
+    binding_places: OnceCell<Arc<BindingPlaces>>,
     /// Where each notation stands in `notations`, by what printing a node
     /// asks of it (`NotationIndex`).
     index: NotationIndex,
@@ -465,7 +463,12 @@ impl Grammar {
     }
 
     fn build(records: &[Record], digest: String) -> Checked<Grammar> {
-        let (notations, words, symbols) = compile_notations(records)?;
+        let Compiled {
+            notations,
+            words,
+            symbols,
+            raised_symbols,
+        } = compile_notations(records)?;
         let functions = library_functions(records)?;
         let long_names = functions
             .keys()
@@ -491,10 +494,13 @@ impl Grammar {
             identities,
             turned,
             notations,
-            words,
-            symbols,
+            vocabulary: Vocabulary {
+                words,
+                long_names,
+                symbols,
+                raised_symbols,
+            },
             functions,
-            long_names,
             function_sorts,
             members,
             phrases,
@@ -504,6 +510,7 @@ impl Grammar {
             notation_sorts: OnceCell::new(),
             binders: OnceCell::new(),
             binder_sides: OnceCell::new(),
+            binding_places: OnceCell::new(),
         })
     }
 
@@ -560,6 +567,15 @@ impl Grammar {
         )
     }
 
+    /// Where the notations write the names they bind, read and shared as
+    /// `binder_sides` is.
+    fn binding_places(&self) -> Arc<BindingPlaces> {
+        Arc::clone(
+            self.binding_places
+                .get_or_init(|| Arc::new(BindingPlaces::read(self))),
+        )
+    }
+
     /// What the notations say about sorts, read the first time a reading
     /// asks and shared by every one after.
     pub fn notation_sorts(&self) -> Arc<NotationSorts> {
@@ -580,28 +596,10 @@ impl Grammar {
         line: usize,
     ) -> Checked<Arc<Vec<Token>>> {
         if lexing == Lexing::Holes {
-            return tokenise(
-                text,
-                &self.words,
-                &self.long_names,
-                &self.symbols,
-                lexing,
-                path,
-                line,
-            )
-            .map(Arc::new);
+            return tokenise(text, &self.vocabulary, lexing, path, line).map(Arc::new);
         }
         self.tokens.get_or_check(text, || {
-            tokenise(
-                text,
-                &self.words,
-                &self.long_names,
-                &self.symbols,
-                lexing,
-                path,
-                line,
-            )
-            .map(Arc::new)
+            tokenise(text, &self.vocabulary, lexing, path, line).map(Arc::new)
         })
     }
 }
@@ -1213,16 +1211,51 @@ fn bound_here(tokens: &[Token], g: &Grammar) -> Vec<Symbol> {
     if !tokens.iter().any(|t| is_shadowed(&t.text, g)) {
         return Vec::new();
     }
-    let mut sides: IndexSet<(&str, &str)> = IndexSet::new();
-    let mut in_parentheses: Vec<Beside> = Vec::new();
-    for n in &g.notations {
-        let Some(binds) = &n.binds else { continue };
-        let mut seen = 0;
-        for (k, part) in n.parts.iter().enumerate() {
-            if !part.is_hole() {
-                continue;
-            }
-            if binds.holds(seen, n.holes.len()) && k > 0 {
+    let mut out = bound_names(tokens, g);
+    out.retain(|name| is_shadowed(name, g));
+    out
+}
+
+/// Every name the sentence binds, told as `bound_here` tells a shadowed one.
+fn bound_names(tokens: &[Token], g: &Grammar) -> Vec<Symbol> {
+    let places = g.binding_places();
+    let mut bound = vec![false; tokens.len()];
+    let mut out = Vec::new();
+    for i in 1..tokens.len().saturating_sub(1) {
+        let name = &tokens[i];
+        if name.kind != TokenKind::Name || !places.bind_at(tokens, i) {
+            continue;
+        }
+        if tokens[i - 1].text == "," && !(i >= 2 && bound[i - 2]) {
+            continue;
+        }
+        bound[i] = true;
+        if !out.contains(&name.text) {
+            out.push(name.text);
+        }
+    }
+    out
+}
+
+/// Where the notations write the names they bind (`bound_here`).
+struct BindingPlaces {
+    /// The literals on the two sides of a hole a notation binds, the right
+    /// ones by the left.
+    beside: IndexMap<String, IndexSet<String>>,
+    in_parentheses: Vec<Beside>,
+}
+
+impl BindingPlaces {
+    fn read(g: &Grammar) -> BindingPlaces {
+        let mut beside: IndexMap<String, IndexSet<String>> = IndexMap::new();
+        let mut in_parentheses = Vec::new();
+        for n in &g.notations {
+            let Some(binds) = &n.binds else { continue };
+            let holes = n.parts.iter().enumerate().filter(|(_, p)| p.is_hole());
+            for (seen, (k, _)) in holes.enumerate() {
+                if k == 0 || !binds.holds(seen, n.holes.len()) {
+                    continue;
+                }
                 let left = n.parts[k - 1].literal();
                 let right = n.parts.get(k + 1).and_then(Part::literal);
                 match (left, right) {
@@ -1230,52 +1263,48 @@ fn bound_here(tokens: &[Token], g: &Grammar) -> Vec<Symbol> {
                         in_parentheses.extend(Beside::of(&n.parts, k));
                     }
                     (Some(left), Some(right)) => {
-                        sides.insert((left, right));
+                        beside
+                            .entry(left.to_string())
+                            .or_default()
+                            .insert(right.to_string());
                     }
                     _ => {}
                 }
             }
-            seen += 1;
+        }
+        BindingPlaces {
+            beside,
+            in_parentheses,
         }
     }
-    let mut bound = vec![false; tokens.len()];
-    let mut out = Vec::new();
-    for i in 1..tokens.len().saturating_sub(1) {
-        let (left, name, right) = (&tokens[i - 1], &tokens[i], &tokens[i + 1]);
-        if name.kind != TokenKind::Name
-            || !(sides.contains(&(left.text.as_str(), right.text.as_str()))
-                || in_parentheses.iter().any(|b| b.stands_at(tokens, i)))
-        {
-            continue;
-        }
-        if left.text == "," && !(i >= 2 && bound[i - 2]) {
-            continue;
-        }
-        bound[i] = true;
-        if is_shadowed(&name.text, g) && !out.contains(&name.text) {
-            out.push(name.text);
-        }
+
+    /// Whether the name at `i`, with a token on each side, stands where a
+    /// notation binds one.
+    fn bind_at(&self, tokens: &[Token], i: usize) -> bool {
+        self.beside
+            .get(tokens[i - 1].text.as_str())
+            .is_some_and(|rights| rights.contains(tokens[i + 1].text.as_str()))
+            || self.in_parentheses.iter().any(|b| b.stands_at(tokens, i))
     }
-    out
 }
 
 /// The literals past the parentheses around a hole a notation binds, with
 /// one name before the first: `with _(_) =`.
-struct Beside<'a> {
-    before: &'a str,
-    after: &'a str,
+struct Beside {
+    before: String,
+    after: String,
 }
 
-impl<'a> Beside<'a> {
+impl Beside {
     /// Those of the hole at `k` of `parts`; None where the notation writes
     /// anything else around its parentheses.
-    fn of(parts: &'a [Part], k: usize) -> Option<Beside<'a>> {
+    fn of(parts: &[Part], k: usize) -> Option<Beside> {
         if !parts.get(k.checked_sub(2)?)?.is_hole() {
             return None;
         }
         Some(Beside {
-            before: parts.get(k.checked_sub(3)?)?.literal()?,
-            after: parts.get(k + 2)?.literal()?,
+            before: parts.get(k.checked_sub(3)?)?.literal()?.to_string(),
+            after: parts.get(k + 2)?.literal()?.to_string(),
         })
     }
 
@@ -1556,10 +1585,74 @@ fn settled_by_holes(g: &Grammar, node: &Node) -> Option<Sort> {
         .filter(|s| s.name() == node.sort().name())
 }
 
+/// The sorts a group gives its letters.
+pub(super) struct GroupSorts {
+    /// The group's own letter: the set of its elements.
+    pub(super) set: Sort,
+    /// An element of it, its identity among them.
+    pub(super) element: Sort,
+}
+
+/// The sorts the group written `group` gives.
+pub(super) fn group_sorts(group: Symbol) -> GroupSorts {
+    let element = Arc::new(Whole::GroupElement(Some(group)));
+    let set = Arc::new(Whole::Set(element.clone()));
+    let sort = |whole| Sort::of_whole(whole).unwrap_or_default();
+    GroupSorts {
+        set: sort(set),
+        element: sort(element),
+    }
+}
+
+/// A group and its identity, as a sentence names the two together.
+struct GroupNamed<'t> {
+    group: &'t Token,
+    identity: &'t Token,
+}
+
+/// Each group the tokens name with its identity, `P is a group with operation
+/// · and identity e`, `there is a group P with operation · and identity e`
+/// and `for all groups P with operation · and identity e`: the letter the
+/// words `group` or `groups` stand beside, and the one after `identity`.
+fn groups_named(tokens: &[Token]) -> Vec<GroupNamed<'_>> {
+    let is = |t: &Token, word: &str| t.text == word;
+    let mut out = Vec::new();
+    for (at, words) in tokens.windows(6).enumerate() {
+        let [with, operation, _, and, word, identity] = words else {
+            continue;
+        };
+        let worded = is(with, "with")
+            && is(operation, "operation")
+            && is(and, "and")
+            && is(word, "identity");
+        if !worded {
+            continue;
+        }
+        let group = match &tokens[..at] {
+            [.., name, verb, a, group]
+                if is(verb, "is") && is(a, "a") && is(group, "group") =>
+            {
+                name
+            }
+            [.., group, name] if is(group, "group") || is(group, "groups") => name,
+            _ => continue,
+        };
+        if group.kind == TokenKind::Name && identity.kind == TokenKind::Name {
+            out.push(GroupNamed { group, identity });
+        }
+    }
+    out
+}
+
 /// The sort of each letter the tokens put in a set that says what it holds,
 /// `x ∈ S` or `x ∈ 𝒫A`, or in a coset of one, `x ∈ gH`, or make a part of a
 /// set, `S ⊆ A`, or that a binder names right after its words, `there is a
-/// polynomial q`, `for all sets X`. Only for letters of no sort already.
+/// polynomial q`, `for all sets X`. Only for letters of no sort already, or
+/// that the sentence binds: a bound letter is what its own binder says and
+/// not what a line elsewhere calls by the same name, so that in `for all
+/// groups K …, for all x ∈ K, x·x = i` the product is K's where a later line
+/// takes an x of G. Where the binder does not say what its set holds, the
+/// letter's sort elsewhere is kept.
 fn bound_sorts(
     sentence: &Sentence,
     sorts: &Sorts,
@@ -1567,19 +1660,34 @@ fn bound_sorts(
     let (tokens, g) = (sentence.tokens, sentence.g);
     let mut out: IndexMap<Symbol, Sort> = IndexMap::new();
     let sort_of = |name: &str| sorts.get(name).cloned().unwrap_or_default();
+    let bound_letters = bound_names(tokens, g);
+    let settled =
+        |name: &Symbol| !bound_letters.contains(name) && !sort_of(name).is_unknown();
     let sides = g.binder_sides();
     for pair in tokens.windows(2) {
         let (word, x) = (&pair[0], &pair[1]);
-        if x.kind != TokenKind::Name || !sort_of(&x.text).is_unknown() {
+        if x.kind != TokenKind::Name || settled(&x.text) {
             continue;
         }
         if let Some(Some(category)) = sides.named_set.get(word.text.as_str()) {
-            out.entry(x.text).or_insert(Sort::of(category));
+            // A group's letter has the set of its own elements
+            // (`groups_named`).
+            if *category != "group-set" {
+                out.entry(x.text).or_insert_with(|| Sort::of(category));
+            }
+        }
+    }
+    for GroupNamed { group, identity } in groups_named(tokens) {
+        let held = group_sorts(group.text);
+        for (name, sort) in [(group, held.set), (identity, held.element)] {
+            if !settled(&name.text) {
+                out.entry(name.text).or_insert(sort);
+            }
         }
     }
     for i in 0..tokens.len().saturating_sub(2) {
         let (x, sign, s) = (&tokens[i], &tokens[i + 1], &tokens[i + 2]);
-        if x.kind != TokenKind::Name || !sort_of(&x.text).is_unknown() {
+        if x.kind != TokenKind::Name || settled(&x.text) {
             continue;
         }
         // A letter of the set may be bound earlier in the same sentence, as a
@@ -1624,7 +1732,7 @@ fn bound_sorts(
             while j >= 2
                 && tokens[j - 1].text == ","
                 && tokens[j - 2].kind == TokenKind::Name
-                && sort_of(&tokens[j - 2].text).is_unknown()
+                && !settled(&tokens[j - 2].text)
             {
                 j -= 2;
                 out.entry(tokens[j].text).or_insert(held.clone());
@@ -1647,7 +1755,7 @@ fn bound_sorts(
             .is_some_and(|stem| sort_of(stem).is("function"));
         if f.kind != TokenKind::Name
             || colon.text != ":"
-            || !sort_of(&f.text).is_unknown()
+            || settled(&f.text)
             || derivative
         {
             continue;
@@ -1678,7 +1786,10 @@ fn bound_sorts(
             .then(|| tokens[i + 2].text.as_str())
             .filter(|_| tokens[i + 2].kind == TokenKind::Name);
         let to = single(arrow + 1, tokens.get(arrow + 2));
-        let whole = |set: &str| holds(&sort_of(set)).and_then(|s| s.full().cloned());
+        let whole = |set: &str| {
+            let sort = out.get(set).cloned().unwrap_or_else(|| sort_of(set));
+            holds(&sort).and_then(|s| s.full().cloned())
+        };
         // A side written out, `{0, …, n − 1}` or `the n × n matrices over
         // ℂ`, by what the set it reads as holds.
         let found = Found { sorts, bound: &out };
@@ -1704,6 +1815,12 @@ fn bound_sorts(
         };
         out.entry(f.text).or_insert(sort);
     }
+    out.retain(|name, sort| {
+        let elsewhere = sort_of(name);
+        elsewhere.is_unknown()
+            || sort.full().is_some()
+            || sort.name() != elsewhere.name()
+    });
     Ok(out.into_iter().collect())
 }
 
@@ -2436,6 +2553,38 @@ impl<'a> Parser<'a> {
             .filter(|level| !level.is_empty())
     }
 
+    /// The pattern the text wrote `node` with, of those that build its
+    /// notation: `for some` of "x < y for some x ∈ A", which is stored as
+    /// the "there is" it spells. The record the node is stored under where
+    /// the text shows no other.
+    fn written_as(&self, node: &Node) -> Option<&'a Notation> {
+        let notations = &self.g.notations;
+        let of_text = node.span().and_then(|span| {
+            let tokens: Vec<&str> = self
+                .t
+                .iter()
+                .filter(|t| (span.from..span.to).contains(&t.at))
+                .map(|t| t.text.as_str())
+                .collect();
+            notations.iter().find(|n| {
+                let words: Vec<&str> = n
+                    .parts
+                    .iter()
+                    .skip_while(|p| p.is_hole())
+                    .map_while(Part::literal)
+                    .collect();
+                let opens_on_hole = n.parts.first().is_some_and(Part::is_hole);
+                n.key_id == node.notation()
+                    && !words.is_empty()
+                    && match opens_on_hole {
+                        true => tokens.windows(words.len()).skip(1).any(|w| w == words),
+                        false => tokens.starts_with(&words),
+                    }
+            })
+        });
+        of_text.or_else(|| notations.iter().find(|n| n.record_id == node.notation()))
+    }
+
     /// What the token `tok` after `left` does to the inequality `left` ends
     /// on (`GRAMMAR.md`, "A chain of inequalities"): `left` an inequality
     /// not in brackets, or a chain read so far, whose last conjunct is one
@@ -2733,10 +2882,7 @@ impl<'a> Parser<'a> {
                             // Each is named by the words the text wrote for
                             // it, which a pattern shares with its variants.
                             let before = self
-                                .g
-                                .notations
-                                .iter()
-                                .find(|m| m.record_id == left.notation())
+                                .written_as(left)
                                 .map(first_words)
                                 .unwrap_or_else(|| left.notation_name().to_string());
                             let why = format!(
