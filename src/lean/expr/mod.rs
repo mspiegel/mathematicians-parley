@@ -118,6 +118,8 @@ pub enum Members {
     Numbers(Num),
     /// The elements of the group of this page name, of Lean type G.
     Elements(String),
+    /// The elements of 𝔽₂[G], G the group of this page name.
+    GroupRing(String),
     /// Functions on the set `on`, the members of the functions from X to
     /// Y: a page's function has values on X alone, and these are the Lean
     /// functions on X's whole type with one value everywhere off X
@@ -155,6 +157,14 @@ pub const GRAPH_CLASS: &str = "LeanBridges.Graphs.Multigraph";
 /// That a set of a group's elements is a subgroup
 /// (`corpus/lean-bridges/Groups.lean`).
 pub const IS_SUBGROUP: &str = "LeanBridges.Groups.IsSubgroup";
+
+/// An element of a group as an element of its ring
+/// (`corpus/lean-bridges/GroupRings.lean`).
+pub const ELEMENT_OF_RING: &str = "LeanBridges.GroupRings.element";
+
+/// The coefficient of an element of a group in one of its ring, a number
+/// (`corpus/lean-bridges/GroupRings.lean`).
+pub const COEFFICIENT_IN: &str = "LeanBridges.GroupRings.coefficient";
 
 /// That a thing is one of ZF's sets, what "X exists" says
 /// (`corpus/lean-bridges/ZF.lean`).
@@ -203,6 +213,7 @@ impl Members {
             Members::Sets(m) => LeanType::Set(Box::new(m.member_type())),
             Members::Numbers(n) => LeanType::Num(*n),
             Members::Elements(g) => LeanType::Elements(g.clone()),
+            Members::GroupRing(g) => LeanType::GroupRing(g.clone()),
             Members::Maps { from, to, .. } => LeanType::Fun {
                 from: Box::new(from.member_type()),
                 to: Box::new(to.member_type()),
@@ -249,9 +260,10 @@ impl Members {
                 out.extend(second.things_vars());
                 out
             }
-            Members::Numbers(_) | Members::Elements(_) | Members::Matrices(_) => {
-                Vec::new()
-            }
+            Members::Numbers(_)
+            | Members::Elements(_)
+            | Members::GroupRing(_)
+            | Members::Matrices(_) => Vec::new(),
         }
     }
 

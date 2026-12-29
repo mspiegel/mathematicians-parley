@@ -870,6 +870,7 @@ pub fn settled(reader: &infer::Reader, store: &infer::Store) -> Sorts {
     out.imported = Arc::clone(&reader.imported);
     out.phrases = reader.phrases.clone();
     out.reals = Arc::clone(&reader.reals);
+    out.rings = Arc::clone(&reader.rings);
     out.reserve(reader.env.len());
     for (name, term) in &reader.env {
         match infer::sort(store, term) {

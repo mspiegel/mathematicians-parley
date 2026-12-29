@@ -246,6 +246,26 @@ impl Writer<'_> {
                 Route::Declined(d) => Route::Declined(d),
             };
         }
+        // The coefficient of g in u, an integer the bridges define.
+        if let Some(c) = super::arguments::coefficient_of(node) {
+            let element = match self.set_term(c.element) {
+                Route::Built(element) => element,
+                declined => return declined,
+            };
+            let sum = match self.set_term(c.sum) {
+                Route::Built(sum) => sum,
+                declined => return declined,
+            };
+            let value = Printed::applied(
+                COEFFICIENT_IN,
+                super::super::doc::Source::Bridge(
+                    super::super::doc::bridges::BridgeModule::GroupRings,
+                ),
+                vec![element, sum],
+                LeanType::Num(Num::Int),
+            );
+            return self.raise(value, Num::Int, at);
+        }
         // An entry of a matrix or a vector, or a determinant, a number of
         // the type its entries are.
         if let Some(entry) = self.matrix_number(node) {

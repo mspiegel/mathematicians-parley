@@ -8,11 +8,11 @@
 //! over a parse tree, a line at a time. The checker decides what to read and
 //! reports what does not fit.
 //!
-//! A sort term is `number`, `point`, `formula`, `group-element`, `set of S`,
-//! `property of S`, `function from S to S`, or a variable. A variable is
-//! *flexible* when the text may still say what it is, and *rigid* when it
-//! stands for "any sort" a statement declared — `let X be a set` makes X a
-//! set of a rigid sort, which its own statement and proof may not narrow,
+//! A sort term is `number`, `point`, `formula`, `group-element`,
+//! `ring-element`, `set of S`, `property of S`, `function from S to S`, or
+//! a variable. A variable is *flexible* when the text may still say what it
+//! is, and *rigid* when it stands for "any sort" a statement declared —
+//! `let X be a set` makes X a set of a rigid sort, which its own statement and proof may not narrow,
 //! since the statement is claimed of every sort. A cited statement's sorts
 //! are copied flexible at each use, so each citing step takes the sort it
 //! needs.
@@ -40,8 +40,8 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{Binds, Grammar, Node, Side, Sort, Sorts, Whole};
 use crate::matching::{self, Defined, FxIndexMap, FxIndexSet};
 use crate::notations::{
-    COMPLEX_MATRICES, EQUALITY, FOR_ALL, FOR_ALL_GROUPS, IDENTITY_MATRIX, IS_A_GROUP,
-    NUMERAL, REAL_MATRICES, THERE_IS_GROUP, ZERO_MATRIX,
+    COMPLEX_MATRICES, EQUALITY, FOR_ALL, FOR_ALL_GROUPS, GROUP_RING, IDENTITY_MATRIX,
+    IS_A_GROUP, NUMERAL, REAL_MATRICES, THERE_IS_GROUP, ZERO_MATRIX,
 };
 use crate::outcome::{At, Built, Declined, Route};
 use crate::sorts::introduction::{Form, Introduction};
@@ -96,6 +96,9 @@ pub enum SortTerm {
     Matrix(Arc<SortTerm>, Arc<SortTerm>),
     /// An element of a group, `Atom::Group` or a variable.
     Element(Arc<SortTerm>),
+    /// An element of the ring 𝔽₂[G] of a group, `Atom::Group` or a
+    /// variable.
+    RingElement(Arc<SortTerm>),
     Var(VarId),
 }
 
@@ -216,6 +219,10 @@ impl Store {
                 SortTerm::Atom(Atom::Group(g)) => format!("a group element of {g}"),
                 _ => "a group element".into(),
             },
+            SortTerm::RingElement(g) => match self.find(&g) {
+                SortTerm::Atom(Atom::Group(g)) => format!("a ring element of 𝔽₂[{g}]"),
+                _ => "a ring element".into(),
+            },
             SortTerm::Atom(Atom::One) => "a side of one".into(),
             SortTerm::Atom(Atom::Other) => "a side of more than one".into(),
             SortTerm::Matrix(rows, columns) => {
@@ -246,6 +253,7 @@ impl Store {
             ("a number", "numbers"),
             ("a point", "points"),
             ("a group element", "group elements"),
+            ("a ring element", "ring elements"),
             ("a matrix", "matrices"),
             ("a vector", "vectors"),
             ("a statement", "statements"),
@@ -265,9 +273,10 @@ impl Store {
         match self.find(k) {
             SortTerm::Var(w) => w == v,
             SortTerm::Atom(_) => false,
-            SortTerm::Set(c) | SortTerm::Property(c) | SortTerm::Element(c) => {
-                self.occurs(v, &c)
-            }
+            SortTerm::Set(c)
+            | SortTerm::Property(c)
+            | SortTerm::Element(c)
+            | SortTerm::RingElement(c) => self.occurs(v, &c),
             SortTerm::Function(a, b)
             | SortTerm::Pair(a, b)
             | SortTerm::Matrix(a, b) => self.occurs(v, &a) || self.occurs(v, &b),
@@ -307,6 +316,7 @@ impl Store {
             (SortTerm::Atom(x), SortTerm::Atom(y)) => x == y,
             (SortTerm::Set(x), SortTerm::Set(y))
             | (SortTerm::Element(x), SortTerm::Element(y))
+            | (SortTerm::RingElement(x), SortTerm::RingElement(y))
             | (SortTerm::Property(x), SortTerm::Property(y)) => {
                 !self.unify(x, y).is_declined()
             }
@@ -368,6 +378,9 @@ impl Store {
             }
             SortTerm::Atom(a) => SortTerm::Atom(a),
             SortTerm::Element(c) => SortTerm::Element(Arc::new(self.copy(&c, seen))),
+            SortTerm::RingElement(c) => {
+                SortTerm::RingElement(Arc::new(self.copy(&c, seen)))
+            }
             SortTerm::Set(c) => SortTerm::set(self.copy(&c, seen)),
             SortTerm::Property(c) => SortTerm::property(self.copy(&c, seen)),
             SortTerm::Function(a, b) => {
@@ -398,7 +411,7 @@ impl Store {
             }
             SortTerm::Atom(_) => {}
             SortTerm::Set(c) | SortTerm::Property(c) => self.make_rigid(&c, name),
-            SortTerm::Element(_) => {}
+            SortTerm::Element(_) | SortTerm::RingElement(_) => {}
             SortTerm::Function(a, b)
             | SortTerm::Pair(a, b)
             | SortTerm::Matrix(a, b) => {
@@ -422,10 +435,8 @@ fn whole(store: &Store, k: &SortTerm) -> Arc<Whole> {
         SortTerm::Atom(Atom::Number) => Whole::Number,
         SortTerm::Atom(Atom::Point) => Whole::Point,
         SortTerm::Atom(Atom::Formula) => Whole::Formula,
-        SortTerm::Element(g) => Whole::GroupElement(match store.find(&g) {
-            SortTerm::Atom(Atom::Group(g)) => Some(g),
-            _ => None,
-        }),
+        SortTerm::Element(g) => Whole::GroupElement(group_named(store, &g)),
+        SortTerm::RingElement(g) => Whole::RingElement(group_named(store, &g)),
         SortTerm::Atom(Atom::Group(_)) => Whole::Open,
         // A side stands only inside a matrix's sort, where `side` reads it.
         SortTerm::Atom(Atom::One | Atom::Other) => Whole::Open,
@@ -438,6 +449,14 @@ fn whole(store: &Store, k: &SortTerm) -> Arc<Whole> {
         SortTerm::Pair(a, b) => Whole::Pair(whole(store, &a), whole(store, &b)),
     };
     shared(made)
+}
+
+/// The name of the group a sort of its elements holds, where it is settled.
+fn group_named(store: &Store, group: &SortTerm) -> Option<Symbol> {
+    match store.find(group) {
+        SortTerm::Atom(Atom::Group(g)) => Some(g),
+        _ => None,
+    }
 }
 
 /// A matrix's side as the sort in full says it.
@@ -498,6 +517,9 @@ enum Template {
     /// An element of a group, by the variable that stands for the group:
     /// every element one field writes is of one group (`with_one_group`).
     Element(usize),
+    /// An element of the ring of a group, by the group's variable, which is
+    /// the one the field's group elements have.
+    RingElement(usize),
     /// A variable, by its letter's place in the Greek alphabet from α: a
     /// signature is made fresh at every node read with it (`instance`),
     /// and its variables are then looked up by place, not by name.
@@ -559,6 +581,7 @@ impl Template {
             Template::Atom(Atom::Point) => "point",
             Template::Atom(Atom::Formula) => "formula",
             Template::Element(_) => "group-element",
+            Template::RingElement(_) => "ring-element",
             Template::Atom(Atom::Group(_)) => "any",
             Template::Matrix(..) => "matrix",
             // A side stands only inside a matrix, and is no hole's sort.
@@ -599,7 +622,10 @@ pub type HoleSorts = SmallVec<[SortTerm; 4]>;
 fn fixed(t: &Template) -> Option<SortTerm> {
     Some(match t {
         Template::Atom(a) => SortTerm::Atom(*a),
-        Template::Var(_) | Template::Fresh | Template::Element(_) => return None,
+        Template::Var(_)
+        | Template::Fresh
+        | Template::Element(_)
+        | Template::RingElement(_) => return None,
         Template::Set(c) => SortTerm::set(fixed(c)?),
         Template::Property(c) => SortTerm::property(fixed(c)?),
         Template::Function(a, b) => SortTerm::function(fixed(a)?, fixed(b)?),
@@ -844,6 +870,7 @@ fn term_of_sort(sort: &Sort, store: &mut Store) -> Option<SortTerm> {
         "number" => NUMBER,
         "point" => POINT,
         "group-element" => SortTerm::Element(Arc::new(store.var())),
+        "ring-element" => SortTerm::RingElement(Arc::new(store.var())),
         "matrix" => SortTerm::any_matrix(store),
         "set" => SortTerm::set(store.var()),
         "pair" => SortTerm::pair(store.var(), store.var()),
@@ -862,6 +889,10 @@ fn term_of(whole: &Whole, store: &mut Store) -> SortTerm {
             SortTerm::Element(Arc::new(SortTerm::Atom(Atom::Group(*g))))
         }
         Whole::GroupElement(None) => SortTerm::Element(Arc::new(store.var())),
+        Whole::RingElement(Some(g)) => {
+            SortTerm::RingElement(Arc::new(SortTerm::Atom(Atom::Group(*g))))
+        }
+        Whole::RingElement(None) => SortTerm::RingElement(Arc::new(store.var())),
         Whole::Matrix(rows, columns) => {
             let rows = side_term(*rows, store);
             let columns = side_term(*columns, store);
@@ -903,6 +934,9 @@ fn instance(
         Template::Element(group) => {
             SortTerm::Element(Arc::new(named_at(names, *group, store)))
         }
+        Template::RingElement(group) => {
+            SortTerm::RingElement(Arc::new(named_at(names, *group, store)))
+        }
         Template::Property(c) => SortTerm::property(instance(c, names, store)),
         Template::Function(a, b) => {
             let a = instance(a, names, store);
@@ -921,7 +955,7 @@ impl Template {
     /// Make `group` the variable of every group element in it.
     fn put_group(&mut self, group: usize) {
         match self {
-            Template::Element(of) => *of = group,
+            Template::Element(of) | Template::RingElement(of) => *of = group,
             Template::Var(_) | Template::Atom(_) | Template::Fresh => {}
             Template::Set(c) | Template::Property(c) => c.put_group(group),
             Template::Function(a, b)
@@ -944,7 +978,7 @@ impl Template {
         match self {
             Template::Var(v) if !out.contains(v) => out.push(*v),
             Template::Var(_) | Template::Atom(_) | Template::Fresh => {}
-            Template::Element(_) => {}
+            Template::Element(_) | Template::RingElement(_) => {}
             Template::Set(c) | Template::Property(c) => c.each_variable(out),
             Template::Function(a, b)
             | Template::Pair(a, b)
@@ -960,7 +994,7 @@ impl Template {
     fn arguments(&self) -> Vec<usize> {
         match self {
             Template::Var(_) | Template::Atom(_) | Template::Fresh => Vec::new(),
-            Template::Element(_) => Vec::new(),
+            Template::Element(_) | Template::RingElement(_) => Vec::new(),
             Template::Set(c) | Template::Property(c) => c.arguments(),
             Template::Function(a, b) => {
                 let mut out = a.arguments();
@@ -1014,6 +1048,9 @@ impl RunInstances {
             Template::Element(group) => {
                 SortTerm::Element(Arc::new(self.variable(*group, copy, store)))
             }
+            Template::RingElement(group) => {
+                SortTerm::RingElement(Arc::new(self.variable(*group, copy, store)))
+            }
             Template::Property(c) => SortTerm::property(self.instance(c, copy, store)),
             Template::Function(a, b) => {
                 let from = self.instance(a, copy, store);
@@ -1054,7 +1091,7 @@ impl RunInstances {
 
 regex!(
     TOKEN,
-    r"group-element|set of|property of|function from|pair of|to|and|number|point|formula|matrix|vector|α[0-9]+|[α-ω]|[(),]|1"
+    r"group-element|ring-element|set of|property of|function from|pair of|to|and|number|point|formula|matrix|vector|α[0-9]+|[α-ω]|[(),]|1"
 );
 
 /// The holes of a `sort` field, between the commas outside every bracket:
@@ -1099,9 +1136,10 @@ pub fn signature(text: &str) -> Route<Signature> {
     Built(Signature::new(templates, result))
 }
 
-/// Give every group element of a field one variable for its group, at the
-/// first place past those the field's letters name: a·b is of the group a
-/// and b are of.
+/// Give every group element and ring element of a field one variable for its
+/// group, at the first place past those the field's letters name: a·b is of
+/// the group a and b are of, and g in u + v of the group whose ring holds u
+/// and v.
 fn with_one_group(templates: &mut [Template]) {
     let group = templates
         .iter()
@@ -1173,6 +1211,9 @@ fn term<'t>(tokens: &'t [&'t str]) -> Route<(Template, &'t [&'t str])> {
     // (`with_one_group`).
     if head == "group-element" {
         return Built((Template::Element(0), rest));
+    }
+    if head == "ring-element" {
+        return Built((Template::RingElement(0), rest));
     }
     if head == "vector" {
         let vector = Template::Matrix(
@@ -1305,6 +1346,8 @@ pub struct Reader {
     /// What the `let` and `assume` lines put among numbers that need not
     /// be whole (`Sorts::reals`).
     pub reals: Arc<FxIndexSet<Symbol>>,
+    /// The groups whose ring a line read so far names (`Sorts::rings`).
+    pub rings: Arc<FxIndexSet<Symbol>>,
 }
 
 /// The library functions in scope in a theorem: those its file imports.
@@ -1454,6 +1497,7 @@ impl Reader {
             imported: Arc::default(),
             phrases: None,
             reals: Arc::default(),
+            rings: Arc::default(),
         }
     }
 
@@ -1599,6 +1643,9 @@ impl Reader {
                 self.clash(line, what, store.apart(&got, &own));
             }
         }
+        if let (GROUP_RING, [group]) = (node.notation(), node.children()) {
+            self.name_ring(group, line, &inner, store);
+        }
         for (child, want) in node.children().iter().zip(holes.iter()) {
             let got = self.sort_of(child, line, &inner, store);
             if store.unify(&got, want).is_declined() {
@@ -1617,6 +1664,32 @@ impl Reader {
             }
         }
         out
+    }
+
+    /// `𝔽₂[group]` is written: from here on a sum of elements of the group
+    /// is read in its ring. The ring is a group's own, so a set of its
+    /// elements, a subgroup or a coset, names none.
+    fn name_ring(
+        &mut self,
+        group: &Node,
+        line: At,
+        local: &IndexMap<String, SortTerm>,
+        store: &mut Store,
+    ) {
+        let own = SortTerm::set(SortTerm::element_of(group.text().as_str()));
+        let got = self.sort_of(group, line, local, store);
+        if !group.is_name() || store.unify(&got, &own).is_declined() {
+            let what = match group.is_name() {
+                true => format!("𝔽₂[{}]", group.text()),
+                false => "𝔽₂[…]".to_string(),
+            };
+            let why = "what stands in the brackets is no group a `let` line or a binder introduces";
+            self.clash(line, what, why.to_string());
+            return;
+        }
+        if !self.rings.contains(&group.text()) {
+            Arc::make_mut(&mut self.rings).insert(group.text());
+        }
     }
 
     pub fn claim(&mut self, node: &Node, line: At, store: &mut Store) {
@@ -1727,6 +1800,9 @@ pub fn introduce(
                 Symbol::of(group),
                 SortTerm::set(SortTerm::element_of(group)),
             );
+            if reader.rings.contains(group.as_str()) {
+                Arc::make_mut(&mut reader.rings).shift_remove(group.as_str());
+            }
             reader
                 .env
                 .insert(Symbol::of(identity), SortTerm::element_of(group));
@@ -1940,6 +2016,7 @@ fn written_with_variables(
         SortTerm::Element(_) | SortTerm::Atom(Atom::Group(_)) => {
             "group-element".to_string()
         }
+        SortTerm::RingElement(_) => "ring-element".to_string(),
         SortTerm::Atom(Atom::One) => "1".to_string(),
         SortTerm::Atom(Atom::Other) => "matrix".to_string(),
         SortTerm::Matrix(rows, columns) => {

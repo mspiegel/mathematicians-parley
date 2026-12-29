@@ -11,6 +11,7 @@ public import Logarithms
 public import Functions
 public import Sets
 public import Groups
+public import GroupRings
 public import Graphs
 public import Matrices
 public import Geometry

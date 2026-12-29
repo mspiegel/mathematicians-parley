@@ -133,6 +133,11 @@ group's operation, inverses or powers are filled from W, found by the group
 the sort of the elements beside them carries. "For all groups K" and "there
 is a group P" quantify a structure over `Grp` in the same way.
 
+𝔽₂[G] is `( Base ` ( ( Z/nZ ` 2 ) MndRing W ) )`, set.mm's sums of elements
+of a monoid. set.mm does not prove that this is a ring, and
+`group-rings.bridge` does. An element g of G stands in it as its unit vector,
+`( ( ( Z/nZ ` 2 ) unitVec ( Base ` W ) ) ` g )`, though the page writes g.
+
 **A definition from outside the theorem** is written out in the statement and
 is a name in the proof. The set.mm statement then never names it, and a
 theorem citing it needs none of its file's defines.

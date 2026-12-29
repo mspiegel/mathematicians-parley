@@ -18,8 +18,8 @@ use std::sync::Arc;
 use smallvec::SmallVec;
 
 use super::grammar::{
-    fits, holds, parse, parse_whole, sort_in_full, wanted_reading, Grammar, Parse,
-    Sorts,
+    beside, fits, holds, in_set_of, parse, parse_whole, sort_in_full, wanted_reading,
+    Grammar, Parse, Sorts,
 };
 use super::node::{Node, Sort};
 use super::notation::{Binds, Notation};
@@ -1018,6 +1018,7 @@ fn made_of(
         Made::Related { relation, .. } => {
             let modulus = (read.len() == 3).then(|| read.pop()).flatten();
             let [from, to] = <[Node; 2]>::try_from(read).expect("two terms");
+            let [from, to] = beside(g, &from, &to, sorts);
             related(g, sorts, relation, &from, &to, modulus.as_ref(), at)
         }
         Made::Changed { up, .. } => {
@@ -1026,6 +1027,7 @@ fn made_of(
         }
         Made::Member { .. } => {
             let [term, set] = <[Node; 2]>::try_from(read).expect("a term and a set");
+            let term = in_set_of(g, &term, &set, sorts);
             filled("x ∈ S", g, sorts, &[("x", &term), ("S", &set)])
         }
         // Made, not filled: a template binds no letter of what fills it,
@@ -1124,7 +1126,7 @@ fn made_of(
             if fits("set", set.sort()) {
                 return Ok(set);
             }
-            Ok(wanted_reading(g, &set, "set").unwrap_or(set))
+            Ok(wanted_reading(g, &set, "set", &sorts.rings).unwrap_or(set))
         }
         Made::Cases { .. } => {
             let mut term = read.pop().expect("the value otherwise");

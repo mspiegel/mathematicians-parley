@@ -1456,9 +1456,9 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
             // the lines that let them, `H is a subgroup of G`, `a ∈ G`.
             let of_group = |name: &str| {
                 let sort = sorts.and_then(|s| s.get(name)).and_then(|s| s.full());
-                matches!(sort, Some(Whole::GroupElement(_)))
+                matches!(sort, Some(Whole::GroupElement(_) | Whole::RingElement(_)))
                     || matches!(sort, Some(Whole::Set(m))
-                        if matches!(**m, Whole::GroupElement(_)))
+                        if matches!(**m, Whole::GroupElement(_) | Whole::RingElement(_)))
             };
             // A matrix or a vector is typed after the numbers its sizes are.
             let shaped = shaped_letters(

@@ -182,9 +182,9 @@ never says it: a name whose sort only fitting a citation settles is reported,
 proof's sorts come from its own lines, as the elaborator reads them.
 
 The parser tells two readings apart by a coarser class than the sort, its
-**category**: a number, a point, a statement, a group element, a matrix, a
-set, a set of group elements, a set of sets, a function, a property. Each notation's holes
-and result take the category of the sort its `sort` field gives them, and a
+**category**: a number, a point, a statement, a group element, an element of
+a group's ring, a matrix, a set, a set of group elements, a set of sets, a
+function, a property. Each notation's holes and result take the category of the sort its `sort` field gives them, and a
 hole its `binds` line says introduces a name takes a name. Where a formula still
 reads two ways, the checker names the readings and the names nothing gives a
 sort: `'|W| = 2^k' reads as absolute-value or as cardinality, and nothing says
@@ -289,7 +289,7 @@ corpus states the membership, so the rule costs nothing, and the checker
 enforces it.
 
 The categories are `number`, `set`, `point`, `formula`, `function`, `property`,
-`group-element`, `matrix`, `group-set` and `set-of-sets`; a hole may also take `variable`,
+`group-element`, `ring-element`, `matrix`, `group-set` and `set-of-sets`; a hole may also take `variable`,
 a name its notation binds, or `any`, any term and never a formula, for a hole
 whose sort is a variable. The three categories of a set fit where a set is
 wanted, and a set's sort says what its members are: `for all g ∈ G, g ∈ gH`
@@ -327,6 +327,23 @@ does not say what its set holds, the letter's sort elsewhere is kept.
 A hole whose category is `group-element` takes nothing of unknown sort: `k·m`
 with neither sort known is a product of numbers, and a letter is a group's
 element only where the page says so or says what it ranges over.
+
+An element of 𝔽₂[G] has the sort `ring-element`, which carries G. Three
+readings are made only where an element of the ring is wanted (`wanted` in
+their records): `1` and `0`, the ring's own, and a group element standing in
+the ring, `element-in-ring`, which the page writes as the element and nothing
+more. What wants one is:
+- a hole whose category is `ring-element`, as the second of `the coefficient
+  of _ in _`;
+- the other side of an equation or of a membership, as in `1 = e` and
+  `1 ∈ 𝔽₂[G]`;
+- the other operand of a sum or product, where one is in the ring already, or
+  where a group element is added to something.
+
+A number or a group element is taken into the ring only where the line or one
+above it names 𝔽₂[G]. Where a formula also reads with nothing taken into the
+ring, that reading is the one meant: x·y of two group elements is the group's
+product, and `1 + 1` alone is a number.
 
 ## Reading a run of letters
 

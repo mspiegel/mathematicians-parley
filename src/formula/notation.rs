@@ -1020,7 +1020,10 @@ pub fn compile_notations(records: &[Record]) -> Checked<Compiled> {
                     parts.push(Part::Lit(bit.to_string()));
                     if bit.chars().all(is_letter) {
                         words.insert(bit.to_string());
-                    } else if bit != "(" && bit != ")" {
+                    } else if bit != "("
+                        && bit != ")"
+                        && !bit.chars().all(|c| c.is_ascii_digit())
+                    {
                         symbols.insert(bit.to_string());
                     }
                 }

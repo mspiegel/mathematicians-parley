@@ -15,6 +15,7 @@ pub enum BridgeModule {
     Polynomials,
     Sets,
     Groups,
+    GroupRings,
     Graphs,
     Matrices,
     Geometry,
@@ -24,7 +25,7 @@ pub enum BridgeModule {
 
 impl BridgeModule {
     /// Every module, in no order Lean reads.
-    pub const ALL: [BridgeModule; 16] = [
+    pub const ALL: [BridgeModule; 17] = [
         BridgeModule::PowerTactics,
         BridgeModule::Logarithms,
         BridgeModule::Counting,
@@ -36,6 +37,7 @@ impl BridgeModule {
         BridgeModule::Polynomials,
         BridgeModule::Sets,
         BridgeModule::Groups,
+        BridgeModule::GroupRings,
         BridgeModule::Graphs,
         BridgeModule::Matrices,
         BridgeModule::Geometry,
@@ -58,6 +60,7 @@ impl BridgeModule {
             BridgeModule::Polynomials => "Polynomials",
             BridgeModule::Sets => "Sets",
             BridgeModule::Groups => "Groups",
+            BridgeModule::GroupRings => "GroupRings",
             BridgeModule::Graphs => "Graphs",
             BridgeModule::Matrices => "Matrices",
             BridgeModule::Geometry => "Geometry",

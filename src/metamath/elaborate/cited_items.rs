@@ -556,7 +556,8 @@ impl<'a> Elaborator<'a> {
             .cited_item()
             .and_then(|item| library.item_sorts(&just.item(&item)));
         let reader = |value: &Written| self.read_one(value);
-        just.values.read_wanted_by(&reader, self.g, letters)
+        just.values
+            .read_wanted_by(&reader, self.g, &self.sorts_now.rings, letters)
     }
 
     /// A universal used at one term: `instantiate s := a in line 10` takes a

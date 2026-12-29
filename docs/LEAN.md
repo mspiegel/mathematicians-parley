@@ -295,6 +295,10 @@ names the universe, `item.{u}`: no argument would tell Lean which.
 Subgroup G`. Of any other set, as "for all H ⊆ G, if H is a subgroup of G"
 binds one, it is the bridges' `IsSubgroup H`.
 
+𝔽₂[G] is Mathlib's `MonoidAlgebra (ZMod 2) G`. An element g of G standing in
+it is the bridges' `GroupRings.element g`, and "the coefficient of g in u" is
+`GroupRings.coefficient g u`, an integer.
+
 ## Geometry
 
 A point is a complex number, as in the Metamath kernel (`GEOMETRY.md`), and

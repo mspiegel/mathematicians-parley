@@ -25,6 +25,9 @@ pub enum LeanType {
     Things(usize),
     /// The elements of the group of that page name.
     Elements(String),
+    /// The elements of 𝔽₂[G], the ring of sums modulo 2 of elements of the
+    /// group of that page name: Mathlib's `MonoidAlgebra (ZMod 2) G`.
+    GroupRing(String),
     /// Functions from one type to another.
     Fun {
         from: Box<LeanType>,
@@ -65,6 +68,7 @@ impl LeanType {
         let inner = |t: &LeanType| Box::new(t.with_group(theirs, ours));
         match self {
             LeanType::Elements(g) => LeanType::Elements(named(g)),
+            LeanType::GroupRing(g) => LeanType::GroupRing(named(g)),
             LeanType::Subgroup(g) => LeanType::Subgroup(named(g)),
             LeanType::GroupOn(g) => LeanType::GroupOn(names::letter(&named(g))),
             LeanType::Set(t) => LeanType::Set(inner(t)),
@@ -174,6 +178,7 @@ impl LeanType {
             LeanType::General
             | LeanType::Things(_)
             | LeanType::Elements(_)
+            | LeanType::GroupRing(_)
             | LeanType::Universe
             | LeanType::Carrier(_)
             | LeanType::GroupOn(_)

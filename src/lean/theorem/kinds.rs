@@ -678,6 +678,7 @@ impl<'a> Proof<'a> {
             Some(
                 super::super::expr::Members::Things(_)
                     | super::super::expr::Members::Elements(_)
+                    | super::super::expr::Members::GroupRing(_)
             )
         )
     }

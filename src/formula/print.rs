@@ -18,11 +18,12 @@ use super::notation_id::Spelling;
 use super::page;
 use super::token::raised;
 use crate::matching::map_of_values;
-use crate::notations::{APPLICATION, LOGICAL_NOT, MAP, NUMERAL};
+use crate::notations::{APPLICATION, ELEMENT_IN_RING, LOGICAL_NOT, MAP, NUMERAL};
 
 impl Grammar {
     /// The node as page text.
     pub fn print(&self, node: &Node) -> String {
+        let node = as_written(node);
         if node.children().is_empty() {
             return node.text().to_string();
         }
@@ -220,6 +221,7 @@ impl Grammar {
     /// Whether a child is written by a pattern ending in a hole, which a
     /// token after it may extend.
     fn ends_open(&self, child: &Node) -> bool {
+        let child = as_written(child);
         !child.children().is_empty()
             && self
                 .writing(child.spelling())
@@ -237,6 +239,7 @@ impl Grammar {
     /// one, ending in a hole or declaring a level, unless that pattern binds
     /// tighter or is the same level nesting to the right.
     fn brackets(&self, outer: &Notation, child: &Node, edge: Edge) -> bool {
+        let child = as_written(child);
         if child.children().is_empty() {
             return false;
         }
@@ -278,6 +281,15 @@ impl Grammar {
                 competes && !(tighter || nests)
             }
         }
+    }
+}
+
+/// The node the page writes for `node`: an element of a group standing in
+/// the group's ring is written as the element.
+fn as_written(node: &Node) -> &Node {
+    match (node.notation(), node.children()) {
+        (ELEMENT_IN_RING, [element]) => element,
+        _ => node,
     }
 }
 

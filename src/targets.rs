@@ -59,6 +59,10 @@ pub const GROUP_PARTS: &[(&str, &str)] = &[
     ("@lsm", "clsm"),
 ];
 
+/// What a target writes for the group itself, the structure the group's
+/// `let` line gives, where `GROUP_PARTS` names a part of it.
+pub const GROUP: &str = "@group";
+
 /// The parts of a graph a target may take, as `GROUP_PARTS`: what a
 /// graph's `let` line gives.
 pub const GRAPH_PARTS: &[(&str, &str)] = &[("@ends", "ciedg"), ("@deg", "cvtxdg")];

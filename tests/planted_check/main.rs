@@ -37,6 +37,7 @@ mod matrices;
 mod methods;
 mod numbers;
 mod reading;
+mod rings;
 mod structure;
 
 /// The threads the cases are shared among: the slots nextest gives this
@@ -1169,6 +1170,7 @@ fn cases() -> Vec<Case> {
     all.extend(imports::cases());
     all.extend(library::cases());
     all.extend(reading::cases());
+    all.extend(rings::cases());
     all.extend(citations::cases());
     all.extend(defines::cases());
     all.extend(calculations::cases());

@@ -1602,7 +1602,9 @@ fn identity_seed(
         .chain(seed.values())
         .flat_map(|n| n.walk())
         .filter_map(|n| match n.sort().full()? {
-            Whole::GroupElement(Some(group)) => Some(*group),
+            Whole::GroupElement(Some(group)) | Whole::RingElement(Some(group)) => {
+                Some(*group)
+            }
             _ => None,
         })
         .collect();

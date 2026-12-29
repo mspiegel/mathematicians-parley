@@ -25,6 +25,9 @@ impl LeanType {
             LeanType::Sym2(m) => format!("Sym2 {}", bracketed(&m.text())),
             LeanType::Things(var) => things_name(*var),
             LeanType::Elements(g) => names::letter(g),
+            LeanType::GroupRing(g) => {
+                format!("MonoidAlgebra (ZMod 2) {}", names::letter(g))
+            }
             LeanType::Fun { from, to } => format!("{} → {}", from.text(), to.text()),
             LeanType::Universe => "Type*".to_string(),
             LeanType::Carrier(Level::Zero) => "Type".to_string(),

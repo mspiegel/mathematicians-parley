@@ -10,6 +10,7 @@ public import Parley.Items.Stdlib.Divisibility
 public import Parley.Items.Stdlib.Functions
 public import Parley.Items.Stdlib.Geometry
 public import Parley.Items.Stdlib.Graphs
+public import Parley.Items.Stdlib.GroupRings
 public import Parley.Items.Stdlib.Groups
 public import Parley.Items.Stdlib.Logarithms
 public import Parley.Items.Stdlib.Matrices
@@ -3030,6 +3031,13 @@ public import Parley.Tests.Stdlib.Geometry.ParallelUniqueness
 public import Parley.Tests.Stdlib.Geometry.Ruler
 public import Parley.Tests.Stdlib.Geometry.RulerPlacement
 public import Parley.Tests.Stdlib.Graphs.Walk
+public import Parley.Tests.Stdlib.GroupRings.ASumInTheRing
+public import Parley.Tests.Stdlib.GroupRings.TheOneIsTheIdentity
+public import Parley.Tests.Stdlib.GroupRings.ACoefficientIsZeroOrOne
+public import Parley.Tests.Stdlib.GroupRings.CoefficientsAdd
+public import Parley.Tests.Stdlib.GroupRings.ACoefficientInItself
+public import Parley.Tests.Stdlib.GroupRings.ACoefficientInAnother
+public import Parley.Tests.Stdlib.GroupRings.ACoefficientInZero
 public import Parley.Tests.Stdlib.GroupsThereAre.EverySetMapsIntoAGroup
 public import Parley.Tests.Stdlib.GroupsThereAre.AQuotientWithOneElementGone
 public import Parley.Tests.Stdlib.GroupsThereAre.APermutationOfTheIntegers

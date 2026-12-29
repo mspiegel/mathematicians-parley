@@ -23,16 +23,18 @@ use crate::formula::notation::Repeat;
 use crate::formula::notation_id::Spelling;
 use crate::formula::page::{read_back, Sentence};
 use crate::formula::symbol::Symbol;
-use crate::formula::{wanted_reading, Grammar, Node, Notation, Sort, Whole};
+use crate::formula::{
+    wanted_reading, Grammar, Node, Notation, Sort, Whole, RING_ELEMENT,
+};
 use crate::notations::{
     APPLICATION, APPLICATION_TO_SEVERAL, EQUALITY, FOR_ALL_GROUPS, IS_A_GROUP,
-    THERE_IS_GROUP,
+    MEMBERSHIP, THERE_IS_GROUP,
 };
 use crate::outcome::{Built, Checked, Declined};
 use crate::rules::NUMERALS;
 use crate::sorts::powers::needs_not_be_whole;
 use crate::t;
-use crate::targets::{is_context, is_hole, repeated, shape_part, GROUP_PARTS};
+use crate::targets::{is_context, is_hole, repeated, shape_part, GROUP, GROUP_PARTS};
 use crate::term::Rpn;
 use crate::term::Term;
 
@@ -53,6 +55,8 @@ enum Pattern {
     /// The part of a group with this label, `+g` for `@op`: that part of any
     /// one structure, the same for every part the target takes.
     GroupPart(&'static str),
+    /// The group itself, `@group`: the one structure its parts are taken of.
+    Group,
     /// A part of the shape of what fills a hole, `@rows1`: whatever stands
     /// there, since the hole's term fixes it, and the term read back is
     /// compared whole.
@@ -886,7 +890,8 @@ impl Elaborator<'_> {
         // A reading the page gives only where a hole wants it, the open
         // interval of `(a, b)`, is read back as that hole reads it.
         let back = match parts.wanted {
-            Some(want) => wanted_reading(self.g, &back, want).unwrap_or(back),
+            Some(want) => wanted_reading(self.g, &back, want, &self.sorts_now.rings)
+                .unwrap_or(back),
             None => back,
         };
         Ok(back.spelt_alike(&node).then_some(node))
@@ -907,28 +912,46 @@ impl Elaborator<'_> {
         sorts
     }
 
-    /// What the side `at` of an equation wants where its hole says nothing:
-    /// a set where the other side is one, since `=` asks its two sides to be
-    /// of one sort and the page reads `(a, b)` beside a set as the open
-    /// interval (`read_as_related`). None for any other reading, or side.
+    /// What the side `at` of an equation or a membership wants where its hole
+    /// says nothing, by what the other side is, as the page reads the two
+    /// (`read_as_related`). `=` asks its two sides to be of one sort: a set
+    /// beside a set, so that `(a, b)` is the open interval, and an element of
+    /// a group's ring beside one, so that `1` is the ring's. A member of a set
+    /// of the ring's elements is one too. None for any other reading, or side.
     fn side_wants(
         &self,
         parts: &Parts,
         at: usize,
         bound: &IndexMap<String, BoundAs>,
     ) -> Checked<Option<&'static str>> {
-        let equation = parts.reading.node_spelling().notation == EQUALITY;
-        let ([_, _], true) = (parts.holes, equation) else {
+        let notation = parts.reading.node_spelling().notation;
+        let [_, _] = parts.holes else {
             return Ok(None);
         };
-        let Some(other) = self.page_node_under(&parts.holes[1 - at], bound, None)?
-        else {
+        let member = notation == MEMBERSHIP && at == 0;
+        if notation != EQUALITY && !member {
+            return Ok(None);
+        }
+        let other = &parts.holes[1 - at];
+        let Some(node) = self.page_node_under(other, bound, None)? else {
+            // 1 = e: neither side reads but as an element of the ring.
+            let of_ring = !member
+                && self
+                    .page_node_under(other, bound, Some(RING_ELEMENT))?
+                    .is_some();
+            return Ok(of_ring.then_some(RING_ELEMENT));
+        };
+        let Built(read) = read_back(self.g, &node, &self.sorts_under(bound))? else {
             return Ok(None);
         };
-        let Built(read) = read_back(self.g, &other, &self.sorts_under(bound))? else {
-            return Ok(None);
-        };
-        Ok((sort_in_full(self.g, &read).name() == Some("set")).then_some("set"))
+        let sort = sort_in_full(self.g, &read);
+        if member {
+            let of_ring = sort.held().is_some_and(|held| held.is(RING_ELEMENT));
+            return Ok(of_ring.then_some(RING_ELEMENT));
+        }
+        Ok([RING_ELEMENT, "set"]
+            .into_iter()
+            .find(|name| sort.name() == Some(name)))
     }
 
     /// The sort of the letter a binder takes over the set two holes join,
@@ -1004,6 +1027,10 @@ impl Elaborator<'_> {
             }
             if let Some((_, label)) = GROUP_PARTS.iter().find(|(n, _)| *n == token) {
                 stack.push(Pattern::GroupPart(label));
+                continue;
+            }
+            if token == GROUP {
+                stack.push(Pattern::Group);
                 continue;
             }
             if is_context(token) {
@@ -1088,6 +1115,11 @@ impl Elaborator<'_> {
                 let structure = self.rpn(structure);
                 let one = filled.structure.get_or_insert_with(|| structure.clone());
                 part.label() == Some(*label) && *one == structure
+            }
+            Pattern::Group => {
+                let structure = self.rpn(term);
+                let one = filled.structure.get_or_insert_with(|| structure.clone());
+                *one == structure
             }
             Pattern::Shape => true,
             Pattern::Apply(label, args) => {

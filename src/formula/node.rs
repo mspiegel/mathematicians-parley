@@ -45,6 +45,7 @@ enum Category {
     Point,
     Formula,
     GroupElement,
+    RingElement,
     Matrix,
     Set,
     GroupSet,
@@ -64,6 +65,7 @@ impl Category {
             "point" => Category::Point,
             "formula" => Category::Formula,
             "group-element" => Category::GroupElement,
+            "ring-element" => Category::RingElement,
             "matrix" => Category::Matrix,
             "set" => Category::Set,
             "group-set" => Category::GroupSet,
@@ -83,6 +85,7 @@ impl Category {
             Category::Point => "point",
             Category::Formula => "formula",
             Category::GroupElement => "group-element",
+            Category::RingElement => "ring-element",
             Category::Matrix => "matrix",
             Category::Set => "set",
             Category::GroupSet => "group-set",
@@ -157,6 +160,9 @@ pub enum Whole {
     Formula,
     /// An element of the group of this name, or of one the lines leave open.
     GroupElement(Option<Symbol>),
+    /// An element of the ring 𝔽₂[G] of the group G of this name, or of one
+    /// the lines leave open: a sum of elements of G.
+    RingElement(Option<Symbol>),
     /// A matrix, by its rows and its columns. A vector is one of one
     /// column, `Matrix(Other, One)`.
     Matrix(Side, Side),
@@ -200,6 +206,7 @@ impl Whole {
             "point" => Whole::Point,
             "formula" => Whole::Formula,
             "group-element" => Whole::GroupElement(None),
+            "ring-element" => Whole::RingElement(None),
             _ => return read_matrix(text, false),
         })
     }
@@ -243,6 +250,7 @@ impl Whole {
             Whole::Point => "point".into(),
             Whole::Formula => "formula".into(),
             Whole::GroupElement(_) => "group-element".into(),
+            Whole::RingElement(_) => "ring-element".into(),
             Whole::Matrix(Side::Other, Side::One) => "vector".into(),
             Whole::Matrix(Side::Open, Side::Open) => "matrix".into(),
             Whole::Matrix(rows, columns) => {
@@ -271,6 +279,7 @@ impl Whole {
             Whole::Point => "a point".into(),
             Whole::Formula => "a statement".into(),
             Whole::GroupElement(_) => "a group element".into(),
+            Whole::RingElement(_) => "a ring element".into(),
             Whole::Matrix(Side::Other, Side::One) => "a vector".into(),
             Whole::Matrix(..) => "a matrix".into(),
             Whole::Set(k) => format!("a set of {}", plural(&k.describe())),
@@ -296,6 +305,7 @@ impl Whole {
             "number" => Whole::Number,
             "point" => Whole::Point,
             "group-element" => Whole::GroupElement(None),
+            "ring-element" => Whole::RingElement(None),
             "matrix" => Whole::Matrix(Side::Open, Side::Open),
             "set" => Whole::Set(open()),
             "group-set" => Whole::Set(Arc::new(Whole::GroupElement(None))),
@@ -314,6 +324,7 @@ impl Whole {
             Whole::Number => "number",
             Whole::Point => "point",
             Whole::GroupElement(_) => "group-element",
+            Whole::RingElement(_) => "ring-element",
             Whole::Matrix(..) => "matrix",
             Whole::Set(inner) => match &**inner {
                 Whole::GroupElement(_) => "group-set",
@@ -334,6 +345,9 @@ impl Whole {
             Whole::GroupElement(Some(group)) => {
                 Whole::GroupElement(Some(*groups.get(group).unwrap_or(group)))
             }
+            Whole::RingElement(Some(group)) => {
+                Whole::RingElement(Some(*groups.get(group).unwrap_or(group)))
+            }
             Whole::Set(of) => Whole::Set(inside(of)),
             Whole::Property(of) => Whole::Property(inside(of)),
             Whole::Function(from, to) => Whole::Function(inside(from), inside(to)),
@@ -342,6 +356,7 @@ impl Whole {
             | Whole::Point
             | Whole::Formula
             | Whole::GroupElement(None)
+            | Whole::RingElement(None)
             | Whole::Matrix(..)
             | Whole::Open => self.clone(),
         }
@@ -356,9 +371,11 @@ impl Whole {
             Whole::Matrix(rows, columns) => {
                 *rows == Side::Open || *columns == Side::Open
             }
-            Whole::Number | Whole::Point | Whole::Formula | Whole::GroupElement(_) => {
-                false
-            }
+            Whole::Number
+            | Whole::Point
+            | Whole::Formula
+            | Whole::GroupElement(_)
+            | Whole::RingElement(_) => false,
         }
     }
 
@@ -376,6 +393,7 @@ pub fn plural(one: &str) -> String {
         ("a number", "numbers"),
         ("a point", "points"),
         ("a group element", "group elements"),
+        ("a ring element", "ring elements"),
         ("a matrix", "matrices"),
         ("a vector", "vectors"),
         ("a statement", "statements"),
@@ -401,6 +419,7 @@ pub fn describe_category(category: &str) -> String {
         "point" => "a point",
         "formula" => "a statement",
         "group-element" => "a group element",
+        "ring-element" => "a ring element",
         "matrix" => "a matrix",
         "set" => "a set",
         "group-set" => "a set of group elements",

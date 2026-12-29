@@ -1,0 +1,100 @@
+# Standard library: the ring of a group, modulo 2
+#
+# 𝔽₂[G], the sums of elements of a group G in which u + u = 0. An element of
+# the group stands in the ring as itself, and the ring's 1 is the group's
+# identity (`GRAMMAR.md`, the ring of a group).
+#
+# One record per item. A record begins at column 0 with its kind, axiom,
+# theorem or definition, and its name; `mundane` before the kind marks an
+# item a proof takes for granted. A proof imports each item it cites,
+# `import <header> stdlib/group-rings/<name>`, where the header is the
+# record's own before its name, as `mundane theorem`. Format is described in
+# DATABASE.md.
+#
+# The coefficient of g in u is a number, 1 where g is among the elements u
+# adds and 0 where it is not, so coefficients add modulo 2.
+
+mundane theorem ring-sum-closed
+  let G be a group with operation · and identity e                    (H1)
+  let u ∈ 𝔽₂[G]                                                       (H2)
+  let v ∈ 𝔽₂[G]                                                       (H3)
+  then        u + v ∈ 𝔽₂[G]
+  metamath-proof metamath-bridges/group-rings/gradd
+  metamath-hypotheses none, H2, H3
+  lean-proof  Set.mem_univ _
+
+mundane theorem ring-product-closed
+  let G be a group with operation · and identity e                    (H1)
+  let u ∈ 𝔽₂[G]                                                       (H2)
+  let v ∈ 𝔽₂[G]                                                       (H3)
+  then        u·v ∈ 𝔽₂[G]
+  metamath-proof metamath-bridges/group-rings/grmul
+  metamath-hypotheses none, H2, H3
+  lean-proof  Set.mem_univ _
+
+mundane theorem element-in-ring
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  then        g ∈ 𝔽₂[G]
+  metamath-proof metamath-bridges/group-rings/grel
+  metamath-hypotheses none, H2
+  lean-proof  Set.mem_univ _
+
+mundane theorem zero-in-ring
+  let G be a group with operation · and identity e                    (H1)
+  then        0 ∈ 𝔽₂[G]
+  metamath-proof metamath-bridges/group-rings/grzero
+  metamath-hypotheses none
+  lean-proof  Set.mem_univ _
+
+theorem ring-one
+  let G be a group with operation · and identity e                    (H1)
+  then        1 ∈ 𝔽₂[G]. 1 = e.
+  metamath-proof metamath-bridges/group-rings/gronecl, metamath-bridges/group-rings/grone
+  metamath-hypotheses gronecl: none; grone: none
+  lean-proof  Set.mem_univ _ ; lean-bridges/group-rings/ring_one
+
+mundane theorem coefficient-zero-or-one
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  let u ∈ 𝔽₂[G]                                                       (H3)
+  then        the coefficient of g in u ∈ {0, 1}
+  metamath-proof metamath-bridges/group-rings/grcof
+  metamath-hypotheses none, H2, H3
+  lean-proof  lean-bridges/group-rings/coefficient_zero_or_one
+
+theorem coefficient-of-a-sum
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  let u ∈ 𝔽₂[G]                                                       (H3)
+  let v ∈ 𝔽₂[G]                                                       (H4)
+  then        the coefficient of g in u + v ≡ (the coefficient of g in u) + (the coefficient of g in v) (mod 2)
+  metamath-proof metamath-bridges/group-rings/grcofadd
+  metamath-hypotheses none, H2, H3, H4
+  lean-proof  lean-bridges/group-rings/coefficient_of_a_sum
+
+theorem coefficient-of-itself
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  then        g ∈ 𝔽₂[G]. the coefficient of g in g = 1.
+  metamath-proof metamath-bridges/group-rings/grel, metamath-bridges/group-rings/grcofself
+  metamath-hypotheses grel: none, H2; grcofself: none, H2
+  lean-proof  Set.mem_univ _ ; lean-bridges/group-rings/coefficient_of_itself
+
+theorem coefficient-of-another
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  let h ∈ G                                                           (H3)
+  assume g ≠ h                                                        (H4)
+  then        h ∈ 𝔽₂[G]. the coefficient of g in h = 0.
+  metamath-proof metamath-bridges/group-rings/grel, metamath-bridges/group-rings/grcofother
+  metamath-hypotheses grel: none, H3; grcofother: none, H2, H3, H4
+  lean-proof  Set.mem_univ _ ; lean-bridges/group-rings/coefficient_of_another
+
+theorem coefficient-in-zero
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  then        0 ∈ 𝔽₂[G]. the coefficient of g in 0 = 0.
+  metamath-proof metamath-bridges/group-rings/grzero, metamath-bridges/group-rings/grcofzero
+  metamath-hypotheses grzero: none; grcofzero: none, H2
+  lean-proof  Set.mem_univ _ ; lean-bridges/group-rings/coefficient_in_zero

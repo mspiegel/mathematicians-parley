@@ -1,0 +1,93 @@
+import theorem            stdlib/group-rings/coefficient-in-zero
+import theorem            stdlib/group-rings/coefficient-of-a-sum
+import theorem            stdlib/group-rings/coefficient-of-another
+import theorem            stdlib/group-rings/coefficient-of-itself
+import mundane theorem    stdlib/group-rings/coefficient-zero-or-one
+import mundane theorem    stdlib/group-rings/element-in-ring
+import theorem            stdlib/group-rings/ring-one
+import mundane theorem    stdlib/group-rings/ring-product-closed
+import mundane theorem    stdlib/group-rings/ring-sum-closed
+import mundane theorem    stdlib/group-rings/zero-in-ring
+
+theorem a-sum-in-the-ring
+  note        1 + x and (1 + x)·u are elements of the ring. The 1 is the
+              ring's, since x is an element of the group.
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let u ∈ 𝔽₂[G]                                                       (H3)
+  then (1 + x)·u + 0 ∈ 𝔽₂[G]
+
+1.  1 ∈ 𝔽₂[G]. 1 = e.
+    thm:ring-one
+
+2.  x ∈ 𝔽₂[G]
+    mun:element-in-ring, from H2
+
+3.  1 + x ∈ 𝔽₂[G]
+    mun:ring-sum-closed, from 1, 2
+
+4.  (1 + x)·u ∈ 𝔽₂[G]
+    mun:ring-product-closed, from H3, 3
+
+5.  0 ∈ 𝔽₂[G]
+    mun:zero-in-ring
+
+6.  (1 + x)·u + 0 ∈ 𝔽₂[G]
+    mun:ring-sum-closed, from 4, 5
+
+theorem the-one-is-the-identity
+  let G be a group with operation · and identity e                    (H1)
+  let u ∈ 𝔽₂[G]                                                       (H2)
+  assume u = 1                                                        (H3)
+  then u = e
+
+1.  1 ∈ 𝔽₂[G]. 1 = e.
+    thm:ring-one
+
+2.  u = e
+    substitute 1 = e (line 1) into H3
+
+theorem a-coefficient-is-zero-or-one
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  let u ∈ 𝔽₂[G]                                                       (H3)
+  then the coefficient of g in u ∈ {0, 1}
+
+1.  the coefficient of g in u ∈ {0, 1}
+    mun:coefficient-zero-or-one, from H2, H3
+
+theorem coefficients-add
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  let u ∈ 𝔽₂[G]                                                       (H3)
+  let v ∈ 𝔽₂[G]                                                       (H4)
+  then the coefficient of g in u + v ≡ (the coefficient of g in u) + (the coefficient of g in v) (mod 2)
+
+1.  the coefficient of g in u + v ≡ (the coefficient of g in u) + (the coefficient of g in v) (mod 2)
+    thm:coefficient-of-a-sum, from H2, H3, H4
+
+theorem a-coefficient-in-itself
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  then g ∈ 𝔽₂[G]. the coefficient of g in g = 1.
+
+1.  g ∈ 𝔽₂[G]. the coefficient of g in g = 1.
+    thm:coefficient-of-itself, from H2
+
+theorem a-coefficient-in-another
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  let h ∈ G                                                           (H3)
+  assume g ≠ h                                                        (H4)
+  then h ∈ 𝔽₂[G]. the coefficient of g in h = 0.
+
+1.  h ∈ 𝔽₂[G]. the coefficient of g in h = 0.
+    thm:coefficient-of-another, from H2, H3, H4
+
+theorem a-coefficient-in-zero
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  then 0 ∈ 𝔽₂[G]. the coefficient of g in 0 = 0.
+
+1.  0 ∈ 𝔽₂[G]. the coefficient of g in 0 = 0.
+    thm:coefficient-in-zero, from H2

@@ -134,6 +134,7 @@ theorem even-square
   says that the generators generate it, that the relations hold, and that it
   goes to every group where they hold; `D1` of
   `proofs/annals/unit-conjecture.proof` is one.
+  `𝔽₂[G]` is the ring of a group (below, "The ring of a group").
   A property line never names the thing the property holds of, because that
   name comes from the notation that binds it: in `{t ∈ X : P(t)}` the braces
   introduce `t`, and `t` does not exist on the line above. `P(t)` reads "the
@@ -1471,6 +1472,27 @@ they cannot differ. A product no reading fits is refused: `x·A`, with x a
 vector of n numbers and A an n × n matrix. The textbook's xᵀA is written
 `xᵀ·A`.
 
+**The ring of a group.** `𝔽₂[G]`, G a group, holds the sums of elements of
+G with coefficients 0 and 1, where 1 + 1 = 0. `u + v` and `u·v` are its sum
+and product, and `let u ∈ 𝔽₂[G]` introduces an element of it. An element of G
+stands in the ring as itself, and `1` and `0` are the ring's own beside one:
+with x ∈ G, `(1 + x)·u` is an element of the ring. Inside the group the
+identity is still e, and `1 = e` is `thm:ring-one`. x·y of two elements of G
+is the group's product, which is the ring's of them.
+
+- A sum of group elements, or of one and 1, is read so only where the page
+  has named the ring, by writing `𝔽₂[G]` on that line or a line above it.
+  Otherwise `1 + x` is refused, since nothing says which ring is meant.
+- `1 + 1 = 0` with nothing of the ring beside it is about numbers, and
+  false. `1 + 1 + 0·u = 0` is about the ring.
+- The ring has no other numerals, no minus, no division and no powers: `2·u`
+  and `u − v` are refused.
+- 1·u and u + 0 are not taken for u without a reason, as numbers' are ("An
+  identity element goes without saying").
+- `the coefficient of g in u` is a number: 1 where g is among the elements u
+  adds, and 0 where it is not. So coefficients add modulo 2
+  (`thm:coefficient-of-a-sum`).
+
 **Why the dot.** A textbook writes the dot only for the dot product, and
 every other product with the letters side by side: AB, Ax. Parley cannot.
 Two letters side by side never multiply (`juxtaposition`), so `AB` is one
@@ -2164,8 +2186,8 @@ parts, so f(n) ∈ ℝ is the membership it asks. A line that only changes
 such an argument, cos((x − π/2) + π/2) = cos(x), is then not needed by an
 `algebra` step that cites it.
 
-An identity law holds of a number, so dropping an element asks that what is
-left be one. That is said once where it is a letter's or a numeral's
+An identity law here is a number's, so dropping an element asks that what is
+left be one. The 1 and 0 of a group's ring, and g¹ and g⁰, are not dropped. That is said once where it is a letter's or a numeral's
 (`READERS.md`), and is a `requires` line like any other membership where it
 is not: x + 0 is x for a function's value only where the step says b(0) ∈ ℝ.
 An `instantiate` or `restate` that meets its claim only by dropping an

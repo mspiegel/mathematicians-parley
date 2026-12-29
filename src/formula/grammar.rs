@@ -27,9 +27,9 @@ use crate::memo::{Frozen, Memo, Seeded};
 use crate::notations::{
     AND, APPLICATION, AT_LEAST, AT_MOST, CLOSED_INTERVAL, EQUALITY,
     FUNCTION_DIFFERENCE, FUNCTION_MINUS_NUMBER, FUNCTION_PLUS_NUMBER, FUNCTION_PRODUCT,
-    FUNCTION_SUM, GREATER, INTEGERS, LESS, LOGICAL_NOT, MAP, NATURALS, NATURALS0,
-    NUMBER_MINUS_FUNCTION, NUMBER_PLUS_FUNCTION, NUMBER_TIMES_FUNCTION, NUMERAL, ORDER,
-    SET_BUILDER,
+    FUNCTION_SUM, GREATER, GROUP_RING, INTEGERS, LESS, LOGICAL_NOT, MAP, NATURALS,
+    NATURALS0, NUMBER_MINUS_FUNCTION, NUMBER_PLUS_FUNCTION, NUMBER_TIMES_FUNCTION,
+    NUMERAL, ORDER, SET_BUILDER,
 };
 use crate::outcome::{Built, Checked, Decline, Declined, Problem, Route};
 use crate::sorts::infer::{function_sort, signature, NotationSorts};
@@ -78,6 +78,10 @@ pub struct Sorts {
     /// function whose values are such numbers. A power whose exponent holds
     /// one is a real power (`real_powers`).
     pub reals: Arc<FxIndexSet<Symbol>>,
+    /// The groups whose ring the lines name, G of `u ∈ 𝔽₂[G]`. An element of
+    /// G stands as an element of that ring, and 1 and 0 as the ring's, only
+    /// where one does (`ring_reading`).
+    pub rings: Arc<FxIndexSet<Symbol>>,
 }
 
 impl Sorts {
@@ -104,6 +108,7 @@ impl Default for Sorts {
             imported: NO_NAMES.with(Arc::clone),
             phrases: None,
             reals: NO_NAMES.with(Arc::clone),
+            rings: NO_NAMES.with(Arc::clone),
         }
     }
 }
@@ -115,7 +120,7 @@ impl Sorts {
 
     /// These sorts with none of the theorem's names, for reading a pattern
     /// the code writes, whose letters its caller gives. What is in scope
-    /// (functions, phrases, ranges, reals) is kept, shared.
+    /// (functions, phrases, ranges, reals, rings) is kept, shared.
     pub fn without_names(&self) -> Sorts {
         Sorts {
             names: IndexMap::default(),
@@ -124,6 +129,7 @@ impl Sorts {
             imported: Arc::clone(&self.imported),
             phrases: self.phrases.clone(),
             reals: Arc::clone(&self.reals),
+            rings: Arc::clone(&self.rings),
         }
     }
 
@@ -206,6 +212,8 @@ struct KeptReading {
     names: Vec<NameFacts>,
     /// Whether each of the grammar's phrases was in scope, in its order.
     in_scope: Vec<bool>,
+    /// The groups whose ring was named (`Sorts::rings`).
+    rings: Arc<FxIndexSet<Symbol>>,
     node: Node,
 }
 
@@ -268,6 +276,7 @@ impl SentenceReadings {
                         .iter()
                         .zip(&kept.in_scope)
                         .all(|(p, was)| sorts.phrase_in_scope(p) == *was)
+                    && kept.rings == sorts.rings
             })
             .map(|kept| &kept.node)
     }
@@ -281,6 +290,7 @@ impl SentenceReadings {
                 .map(|name| NameFacts::of(name, sorts))
                 .collect(),
             in_scope: phrases.iter().map(|p| sorts.phrase_in_scope(p)).collect(),
+            rings: Arc::clone(&sorts.rings),
             node,
         });
     }
@@ -649,13 +659,14 @@ fn members(
 }
 
 /// The sorts a term may have to fill any hole: every sort of a term.
-pub const TERM_SORTS: [&str; 10] = [
+pub const TERM_SORTS: [&str; 11] = [
     "number",
     "function",
     "set",
     "point",
     "pair",
     "group-element",
+    "ring-element",
     "matrix",
     "group-set",
     "set-of-sets",
@@ -676,12 +687,13 @@ pub fn holds(sort: &Sort) -> Option<Sort> {
 /// says "any term"; as what a notation yields, as application does, it says
 /// "whatever came back", which is exactly a value of no known sort.
 pub fn fits(hole: &str, sort: &Sort) -> bool {
-    // Except a group element's or a matrix's hole, a vector's among them:
+    // Except a group element's, a ring element's or a matrix's hole, a
+    // vector's among them:
     // `k·m` with neither sort known is a product of numbers, as it always
     // was, and a letter is one of those only where the page says so or says
     // what it ranges over.
     if sort.is_unsorted() {
-        return !matches!(hole, "group-element" | "matrix");
+        return !matches!(hole, "group-element" | "ring-element" | "matrix");
     }
     let Some(name) = sort.name() else {
         return false;
@@ -707,9 +719,19 @@ pub fn fits(hole: &str, sort: &Sort) -> bool {
 
 /// `node` read as the notation of its pattern that a place wanting `want`
 /// reads it as (`wanted`), with the same parts: `(a, b)` is a pair, and
-/// where a set is wanted the open interval between its ends. None where no
-/// such notation shares its pattern, or its parts do not fit it.
-pub fn wanted_reading(g: &Grammar, node: &Node, want: &str) -> Option<Node> {
+/// where a set is wanted the open interval between its ends. Where an
+/// element of a ring is wanted, `rings` says which rings the page names
+/// (`ring_reading`). None where no such notation shares its pattern, or its
+/// parts do not fit it.
+pub fn wanted_reading(
+    g: &Grammar,
+    node: &Node,
+    want: &str,
+    rings: &FxIndexSet<Symbol>,
+) -> Option<Node> {
+    if want == RING_ELEMENT {
+        return ring_reading(g, node, rings);
+    }
     let pattern = &g
         .writing(node.spelling())
         .find(|m| m.wanted.is_none())?
@@ -732,6 +754,173 @@ pub fn wanted_reading(g: &Grammar, node: &Node, want: &str) -> Option<Node> {
         Some(Span { from, to }) => read.spanned(from, to),
         None => read,
     })
+}
+
+/// The category of an element of a group's ring, which a hole wants.
+pub const RING_ELEMENT: &str = "ring-element";
+
+/// The pattern of the notation that lets one term stand as another sort's,
+/// a group's element as one of its ring.
+const STANDING_AS: &str = "_";
+
+/// `node` read as an element of a group's ring, where a line has named that
+/// ring (`Sorts::rings`): x of G stands in 𝔽₂[G] as itself, 1 and 0 are the
+/// ring's, and a sum or a product of such is the ring's sum or product, so
+/// that the 1 + 1 of (1 + 1)·u adds in the ring. The notations are the ones
+/// the database gives a `wanted` of a ring element, and those yielding one
+/// that are written as the node is. None where the node reads as no such
+/// element, or no line names the ring.
+fn ring_reading(g: &Grammar, node: &Node, rings: &FxIndexSet<Symbol>) -> Option<Node> {
+    if node.sort().is(RING_ELEMENT) {
+        return Some(node.clone());
+    }
+    let standing = |pattern: &str| {
+        g.notations
+            .iter()
+            .find(|m| m.wanted.as_deref() == Some(RING_ELEMENT) && m.pattern == pattern)
+    };
+    let (notation, children) = if node.sort().is("group-element") {
+        let named = group_of_term(g, node).is_some_and(|group| rings.contains(&group));
+        if !named {
+            return None;
+        }
+        (standing(STANDING_AS)?, vec![node.clone()])
+    } else if node.notation() == NUMERAL {
+        if rings.is_empty() {
+            return None;
+        }
+        (standing(&node.text())?, Vec::new())
+    } else {
+        let pattern = &g
+            .writing(node.spelling())
+            .find(|m| m.wanted.is_none())?
+            .pattern;
+        let written_so = g.notations.iter().find(|m| {
+            m.yields == RING_ELEMENT
+                && m.wanted.is_none()
+                && m.pattern == *pattern
+                && m.holes.len() == node.children().len()
+                && m.holes.iter().all(|hole| hole == RING_ELEMENT)
+        })?;
+        let children: Option<Vec<Node>> = node
+            .children()
+            .iter()
+            .map(|c| ring_reading(g, c, rings))
+            .collect();
+        (written_so, children?)
+    };
+    // The one ring the page names, where it names one and no part says.
+    let only = match rings.len() {
+        1 => rings.first().copied(),
+        _ => None,
+    };
+    let group = children.iter().find_map(|c| group_of_term(g, c)).or(only);
+    let sort = Sort::whole(Whole::RingElement(group)).unwrap_or_default();
+    let children = children
+        .into_iter()
+        .map(|c| in_ring_of(g, c, group))
+        .collect();
+    let read = Node::of(notation.spelling(), sort, children);
+    Some(where_read(read, node))
+}
+
+/// The group a term's sort names: G of an element of G, of one of 𝔽₂[G],
+/// and of a set of either. A product of elements of G is of the group its
+/// parts are of.
+fn group_of_term(g: &Grammar, node: &Node) -> Option<Symbol> {
+    match sort_in_full(g, node).full()? {
+        Whole::GroupElement(None) => {
+            node.children().iter().find_map(|c| group_of_term(g, c))
+        }
+        Whole::GroupElement(group) | Whole::RingElement(group) => *group,
+        Whole::Set(held) => match &**held {
+            Whole::GroupElement(group) | Whole::RingElement(group) => *group,
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// `node`, an element of a ring no line said the group of, 1 or 1 + 1 where
+/// the page names two rings, put in the ring of `group`, which what stands
+/// beside it is of. Any other node is as it was.
+fn in_ring_of(g: &Grammar, node: Node, group: Option<Symbol>) -> Node {
+    let open = node.sort().is(RING_ELEMENT) && group_of_term(g, &node).is_none();
+    if !open || group.is_none() {
+        return node;
+    }
+    let sort = Sort::whole(Whole::RingElement(group)).unwrap_or_default();
+    let children = node
+        .children()
+        .iter()
+        .map(|c| in_ring_of(g, c.clone(), group))
+        .collect();
+    let read = match node.is_name() {
+        true => Node::name(sort, &node.text()),
+        false => Node::of(node.spelling(), sort, children),
+    };
+    where_read(read, &node)
+}
+
+/// `read`, another reading of what `node` was read from, with its place in
+/// the sentence and its brackets.
+fn where_read(read: Node, node: &Node) -> Node {
+    let read = match node.span() {
+        Some(Span { from, to }) => read.spanned(from, to),
+        None => read,
+    };
+    match node.grouped() {
+        true => read.in_brackets(),
+        false => read,
+    }
+}
+
+/// Two terms one line puts beside each other from two places it was read
+/// at, the terms of a calculation's link, with the one the page reads as a
+/// number or a group's element read as the ring's where the other is of a
+/// ring: `= 1` after a term of 𝔽₂[G].
+pub(super) fn beside(g: &Grammar, a: &Node, b: &Node, sorts: &Sorts) -> [Node; 2] {
+    let of_ring = |n: &Node| n.sort().is(RING_ELEMENT);
+    let read = |n: &Node, other: &Node| {
+        ring_reading(g, n, &sorts.rings)
+            .map_or_else(|| n.clone(), |r| in_ring_of(g, r, group_of_term(g, other)))
+    };
+    match (of_ring(a), of_ring(b)) {
+        (true, false) => [a.clone(), read(b, a)],
+        (false, true) => [read(a, b), b.clone()],
+        _ => [a.clone(), b.clone()],
+    }
+}
+
+/// `term`, put in `set` by what is made of the two apart, read as an
+/// element of a group's ring where that is what the set holds: 1 ∈ 𝔽₂[G].
+pub(super) fn in_set_of(g: &Grammar, term: &Node, set: &Node, sorts: &Sorts) -> Node {
+    let holds_ring = holds(&sort_in_full(g, set)).is_some_and(|s| s.is(RING_ELEMENT));
+    let read = holds_ring
+        .then(|| ring_reading(g, term, &sorts.rings))
+        .flatten();
+    read.map_or_else(|| term.clone(), |r| in_ring_of(g, r, group_of_term(g, set)))
+}
+
+/// The groups whose ring the tokens name, G of `𝔽₂[G]`.
+fn rings_named<'t>(
+    g: &'t Grammar,
+    tokens: &'t [Token],
+) -> impl Iterator<Item = Symbol> + 't {
+    let opening: Vec<&str> = g
+        .of_record(GROUP_RING)
+        .next()
+        .map(|n| n.parts.iter().map_while(Part::literal).collect())
+        .unwrap_or_default();
+    let size = opening.len();
+    tokens
+        .windows(size + 1)
+        .filter(move |run| {
+            size > 0
+                && run[size].kind == TokenKind::Name
+                && run.iter().zip(&opening).all(|(t, lit)| t.text == **lit)
+        })
+        .map(move |run| run[size].text)
 }
 
 /// Parse one sentence.
@@ -827,6 +1016,12 @@ fn read(
     line: usize,
 ) -> Result<Node, Stop> {
     let mut local = sorts.clone();
+    for group in rings_named(g, tokens) {
+        if !local.rings.contains(&group) {
+            Arc::make_mut(&mut local.rings).insert(group);
+        }
+    }
+    let sorts = &local.clone();
     // A letter the sentence's own binder names is a name the text
     // introduces, throughout the sentence: `for all s, i ∈ A, … f(i) …`.
     // Any other letter that is a `shadowed` constant stays the constant, so
@@ -864,6 +1059,7 @@ fn read(
         refused_order: false,
         unimported: Vec::new(),
         leaves: SmallVec::new(),
+        stood_in_ring: false,
     };
     let read = p.expression(None, &[])?;
     // A hyphen standing apart is the minus sign mistyped, which is what a
@@ -1532,6 +1728,7 @@ fn set_read_to(
         refused_order: false,
         unimported: Vec::new(),
         leaves: SmallVec::new(),
+        stood_in_ring: false,
     };
     let read = match p.expression(None, &[]) {
         Ok(read) => read,
@@ -1901,6 +2098,9 @@ struct Parser<'a> {
     /// Made a slot for every token at the first, and inline where the
     /// sentence is short, as most are.
     leaves: SmallVec<[Option<Node>; 16]>,
+    /// Whether the pattern last matched read a part as a ring's element that
+    /// is a number or a group's element alone (`ring_reading`).
+    stood_in_ring: bool,
 }
 
 /// A phrase the text writes after a term, turned away because its file
@@ -2137,8 +2337,26 @@ impl<'a> Parser<'a> {
             .collect()
     }
 
-    /// Keep the furthest place a notation the text writes was turned away by
-    /// the sort of what stood in a hole, and why.
+    /// What to say where `what`, an element of a group, is turned away from
+    /// an operation written as a ring's is, `1 + x`, and no line names the
+    /// ring that would read it (`Sorts::rings`); None anywhere else.
+    fn ring_unnamed(&self, n: &Notation, what: &str, sort: &Sort) -> Option<String> {
+        let Some(Whole::GroupElement(Some(group))) = sort.full() else {
+            return None;
+        };
+        let of_a_ring = self
+            .g
+            .notations
+            .iter()
+            .any(|m| m.pattern == n.pattern && m.yields == RING_ELEMENT);
+        (of_a_ring && !self.sorts.rings.contains(group)).then(|| {
+            format!(
+                "{what} is an element of the group {group}, and `{}` beside a number takes one only in a ring the page names: write 𝔽₂[{group}] on this line or a line above, as in `let u ∈ 𝔽₂[{group}]`",
+                n.pattern
+            )
+        })
+    }
+
     /// Whether a notation written as `n` is, of another sort, takes `sort`
     /// in hole `hole`: then that notation is the one the text means, `k +
     /// 1` of numbers and not of matrices, and whatever stops its reading is
@@ -2151,11 +2369,13 @@ impl<'a> Parser<'a> {
     }
 
     /// The categories hole `hole` takes in each notation written as `n` is,
-    /// each once, in the order the notations are declared.
+    /// each once, in the order the notations are declared; a ring's only
+    /// where the page names one.
     fn alike_wants(&self, n: &Notation, hole: usize) -> Vec<&'a str> {
         let mut out: Vec<&'a str> = Vec::new();
         for other in &self.g.notations {
-            if other.pattern != n.pattern {
+            let unnamed = other.yields == RING_ELEMENT && self.sorts.rings.is_empty();
+            if other.pattern != n.pattern || unnamed {
                 continue;
             }
             if let Some(w) = other.holes.get(hole) {
@@ -2167,6 +2387,8 @@ impl<'a> Parser<'a> {
         out
     }
 
+    /// Keep the furthest place a notation the text writes was turned away by
+    /// the sort of what stood in a hole, and why.
     fn refuse(&mut self, at: usize, why: Refusal<'a>) {
         if self.refused.as_ref().is_none_or(|(was, _)| at > *was) {
             self.refused = Some((at, why));
@@ -2805,19 +3027,27 @@ impl<'a> Parser<'a> {
                 // writes this notation and only the sort of what stands
                 // before it turns it away: say so, in case nothing reads.
                 // A raised numeral after a function, f², writes a power of
-                // it as f^2 does.
-                let raised_after_function = left.sort().is("function")
+                // it as f^2 does, and after a ring's element, u², of that.
+                let raised_after = (left.sort().is("function")
+                    || left.sort().is(RING_ELEMENT))
                     && matches!(n.parts.get(1), Some(Part::Raised));
-                if (self.writes_run(n.following()) || raised_after_function)
+                if (self.writes_run(n.following()) || raised_after)
                     && !self.alike_takes(n, 0, left.sort())
                 {
-                    let why = Refusal::Sort {
-                        letter: left.is_name().then_some(left.text()),
-                        sort: left.sort().clone(),
-                        pattern: &n.pattern,
-                        wants: self.alike_wants(n, 0),
+                    let what = match left.is_name() {
+                        true => left.text().to_string(),
+                        false => format!("what stands before `{}`", n.pattern),
                     };
-                    let past = match raised_after_function {
+                    let why = match self.ring_unnamed(n, &what, left.sort()) {
+                        Some(why) => Refusal::Said(why),
+                        None => Refusal::Sort {
+                            letter: left.is_name().then_some(left.text()),
+                            sort: left.sort().clone(),
+                            pattern: &n.pattern,
+                            wants: self.alike_wants(n, 0),
+                        },
+                    };
+                    let past = match raised_after {
                         true => 1,
                         false => n.following().len(),
                     };
@@ -2923,12 +3153,27 @@ impl<'a> Parser<'a> {
         let start = self.i;
         // Nearly always one fits, or two where the text is ambiguous.
         let mut results: SmallVec<[(Node, usize); 2]> = SmallVec::new();
+        // Those of them a part stands in a ring for (`stood_in_ring`).
+        let mut stood: SmallVec<[(Node, usize); 1]> = SmallVec::new();
         for n in cands.iter().filter(|n| tried_alone(n)) {
             self.i = start;
+            self.stood_in_ring = false;
             if let Some(found) = self.match_pattern(n, left)? {
-                results.push((found, self.i));
+                match self.stood_in_ring && n.yields == RING_ELEMENT {
+                    true => stood.push((found, self.i)),
+                    false => results.push((found, self.i)),
+                }
             }
         }
+        // g·h of two elements of a group is the group's product and 1 + 1
+        // the numbers' sum: neither is the ring's unless a place wants one
+        // of the ring, where it is read so (`ring_reading`).
+        let furthest = results.iter().map(|r| r.1).max();
+        results.extend(
+            stood
+                .into_iter()
+                .filter(|s| furthest.is_none_or(|f| s.1 > f)),
+        );
         if results.is_empty() {
             self.i = start;
             let (tok, src) = (self.here(), self.src);
@@ -3184,6 +3429,7 @@ impl<'a> Parser<'a> {
             };
             if !fits(want, kids[i].sort()) {
                 if let Some(read) = self.wanted_reading(&kids[i], want) {
+                    self.stood_in_ring |= want == RING_ELEMENT;
                     kids[i] = read;
                     continue;
                 }
@@ -3210,6 +3456,16 @@ impl<'a> Parser<'a> {
                     self.refuse(self.i, Refusal::Said(why.clone()));
                     return self.no(|| why);
                 }
+                let apart = kids.iter().any(|k| k.sort().is(RING_ELEMENT))
+                    && kids.iter().any(|k| k.sort().is("number"));
+                if apart {
+                    let why = format!(
+                        "`{}` joins an element of a ring to a number, and of the numbers 𝔽₂ has 1 and 0 alone",
+                        n.pattern
+                    );
+                    self.refuse(self.i, Refusal::Said(why.clone()));
+                    return self.no(|| why);
+                }
                 if self.alike_takes(n, n.hole_of(i, took.len()), kid.sort()) {
                     return Ok(None);
                 }
@@ -3219,7 +3475,8 @@ impl<'a> Parser<'a> {
                     }
                     _ => None,
                 };
-                let why = beside.unwrap_or_else(|| {
+                let unnamed = self.ring_unnamed(n, &what(i), kid.sort());
+                let why = beside.or(unnamed).unwrap_or_else(|| {
                     format!(
                         "{} is {}, and `{}` wants {}",
                         what(i),
@@ -3253,6 +3510,10 @@ impl<'a> Parser<'a> {
         // where the other parts settle that: in A = (1, 2), with A a point,
         // the pair is the point with those coordinates.
         self.read_as_related(n, &mut kids);
+        let ring = kids.iter().find_map(|k| group_of_term(self.g, k));
+        for kid in &mut kids {
+            *kid = in_ring_of(self.g, kid.clone(), ring);
+        }
         // What it yields, where its record leaves that to what fills it:
         // f(x) is of the sort f maps to.
         let mut yields = Sort::of(&n.yields);
@@ -3336,6 +3597,7 @@ impl<'a> Parser<'a> {
                 refused_order: false,
                 unimported: Vec::new(),
                 leaves: SmallVec::new(),
+                stood_in_ring: false,
             };
             let read = sub.expression(None, &[])?;
             self.unimported.append(&mut sub.unimported);
@@ -3461,7 +3723,11 @@ impl<'a> Parser<'a> {
         // combined at each point are functions on what theirs take, so
         // (f + g)(x) is a number.
         let yields = match yields.full() {
-            None if n.yields == "matrix" || takes_said_functions(n) => {
+            None if n.yields == "matrix"
+                || n.yields == RING_ELEMENT
+                || n.key_id == GROUP_RING
+                || takes_said_functions(n) =>
+            {
                 self.sides(n, &kids).unwrap_or(yields)
             }
             _ => yields,
@@ -3605,7 +3871,7 @@ impl<'a> Parser<'a> {
     }
 
     fn wanted_reading(&self, kid: &Node, want: &str) -> Option<Node> {
-        wanted_reading(self.g, kid, want)
+        wanted_reading(self.g, kid, want, &self.sorts.rings)
     }
 
     /// `kids`, where the notation's full sort does not admit them as read,
@@ -3633,7 +3899,7 @@ impl<'a> Parser<'a> {
             .collect();
         for i in 0..kids.len() {
             for want in &wants {
-                let Some(read) = wanted_reading(self.g, &kids[i], want) else {
+                let Some(read) = self.wanted_reading(&kids[i], want) else {
                     continue;
                 };
                 let was = mem::replace(&mut kids[i], read);
@@ -3642,6 +3908,18 @@ impl<'a> Parser<'a> {
                 }
                 kids[i] = was;
             }
+        }
+        // Several parts at once: in 1 = e, with e the identity of a group,
+        // both sides stand in the ring the page names.
+        let read: Vec<Node> = kids
+            .iter()
+            .map(|k| {
+                self.wanted_reading(k, RING_ELEMENT)
+                    .unwrap_or_else(|| k.clone())
+            })
+            .collect();
+        if admits(&read) {
+            kids.clone_from_slice(&read);
         }
     }
 

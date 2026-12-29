@@ -19,9 +19,10 @@
 #   sort        the sort each hole takes, in order, and the sort the pattern
 #               produces: `α, set of α → formula` for membership, `→ set of
 #               number` for a pattern with no hole. A sort is number, point,
-#               formula, group-element, `set of S`, `property of S`,
-#               `function from S to S`, `matrix(R, C)`, or a Greek letter
-#               standing for any sort, shared by every hole that names it.
+#               formula, group-element, ring-element, `set of S`, `property
+#               of S`, `function from S to S`, `matrix(R, C)`, or a Greek
+#               letter standing for any sort, shared by every hole that names
+#               it.
 #               A matrix's sides R and C are each 1 or a Greek letter, which
 #               stands for a side of one or of another size: `matrix(α, β),
 #               matrix(β, γ) → matrix(α, γ)` is a product. `matrix` alone
@@ -180,7 +181,8 @@
 #               A word beginning `@` stands for a part of the group the
 #               theorem lets, which the page never writes: `@op` its
 #               operation, `@inv` its inverse, `@pow` its powers, `@subgroups`
-#               its subgroups and `@lsm` the sum of two of its subsets. So
+#               its subgroups, `@lsm` the sum of two of its subsets and
+#               `@group` the group itself. So
 #               `_ · _` builds `_1 _2 @op co`, and the group's `let` line says
 #               which group.
 #
@@ -1445,6 +1447,86 @@ notation group-superscript
               raised: the tree of a^2, so a term has one form wherever two
               are compared. a⁻¹ is the inverse, `group-inverse`, and
               `mun:stdlib/groups/power-minus-one` says that a^(−1) is it.
+
+notation group-ring
+  pattern     𝔽₂[_]
+  sort        set of group-element → set of ring-element
+  reads       the ring of sums of elements of
+  metamath-syntax the base of MndRing over the integers modulo 2
+  metamath-builds c2 czn cfv @group cmnring co cbs cfv
+  note        𝔽₂[G], the group ring of the group G over the field of two
+              elements: its elements are the finite sums of elements of G,
+              where u + u = 0, and a product is multiplied out by the
+              group's operation. G is the letter of a group's `let` line or
+              of a binder over groups. A sum or product of elements of G
+              beside a number is read in this ring only where the page has
+              named it (`SYNTAX.md`).
+
+notation ring-sum
+  pattern     _ + _
+  sort        ring-element, ring-element → ring-element
+  level       additive
+  assoc       left
+  reads       plus
+  metamath-syntax the ring's +g
+  metamath-builds _1 _2 c2 czn cfv @group cmnring co cplusg cfv co
+  note        Told apart from the sum of numbers by what it joins.
+
+notation ring-product
+  pattern     _ · _
+  sort        ring-element, ring-element → ring-element
+  level       multiplicative
+  assoc       left
+  reads       times
+  metamath-syntax the ring's .r
+  metamath-builds _1 _2 c2 czn cfv @group cmnring co cmulr cfv co
+  note        Told apart from the product of numbers and the group's
+              operation by what it joins: g·h of two elements of the group
+              is the group's. Not commutative.
+
+notation ring-one
+  pattern     1
+  sort        → ring-element
+  wanted      ring-element
+  reads       one
+  metamath-syntax the ring's 1r
+  metamath-builds c2 czn cfv @group cmnring co cur cfv
+  note        The 1 of the ring, read where an element of the ring is
+              wanted, as in 1 + x with x of the group. It is the group's
+              identity as an element of the ring
+              (`thm:stdlib/group-rings/ring-one`).
+
+notation ring-zero
+  pattern     0
+  sort        → ring-element
+  wanted      ring-element
+  reads       zero
+  metamath-syntax the ring's 0g
+  metamath-builds c2 czn cfv @group cmnring co c0g cfv
+  note        The 0 of the ring, the sum of no elements, read where an
+              element of the ring is wanted.
+
+notation element-in-ring
+  pattern     _
+  sort        group-element → ring-element
+  wanted      ring-element
+  reads       the element
+  metamath-syntax the unit vector of the element, by unitVec
+  metamath-builds _1 c2 czn cfv @group cbs cfv cuvc co cfv
+  note        An element of the group standing as an element of its ring,
+              where one is wanted: x in 1 + x. The page writes the element
+              and nothing more.
+
+notation coefficient
+  pattern     the coefficient of _ in _
+  sort        group-element, ring-element → number
+  level       replacement
+  reads       the coefficient of, in
+  metamath-syntax 0 or 1, by whether the sum's value at the element is 0
+  metamath-builds _1 _2 cfv c2 czn cfv c0g cfv wceq cc0 c1 cif
+  note        1 where the element is one of those the sum adds, and 0 where
+              it is not: a number, though the coefficients of 𝔽₂[G] add
+              modulo 2.
 
 notation subgroup
   pattern     _ is a subgroup of _

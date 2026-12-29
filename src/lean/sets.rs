@@ -25,12 +25,12 @@ use crate::formula::{Node, Sort, Sorts, Whole};
 use crate::notations;
 use crate::notations::{
     ADDITIVE, APPLICATION, APPLICATION_TO_SEVERAL, BY_CASES, CARDINALITY,
-    CLOSED_INTERVAL, COMPOSITION, COSET, DOMAIN, EMPTY_SET, EQUALITY, FINITE,
-    GROUP_INVERSE, GROUP_OPERATION, GROUP_POWER, IMAGE, INDEXED_INTERSECTION,
-    INDEXED_UNION, INTEGER_RANGE, LISTED_FOUR, LISTED_THREE, LISTED_TWO, MAP,
-    MEMBERSHIP, MULTIPLICATIVE, NUMBER_SYSTEMS, OPEN_INTERVAL, PAIR, POWERSET,
-    PRODUCT_SET, SET_BUILDER, SET_IMAGE, SET_OPERATIONS, SINGLETON, SUBGROUP,
-    THE_ONE_SUCH_THAT,
+    CLOSED_INTERVAL, COMPOSITION, COSET, DOMAIN, ELEMENT_IN_RING, EMPTY_SET, EQUALITY,
+    FINITE, GROUP_INVERSE, GROUP_OPERATION, GROUP_POWER, GROUP_RING, IMAGE,
+    INDEXED_INTERSECTION, INDEXED_UNION, INTEGER_RANGE, LISTED_FOUR, LISTED_THREE,
+    LISTED_TWO, MAP, MEMBERSHIP, MULTIPLICATIVE, NUMBER_SYSTEMS, OPEN_INTERVAL, PAIR,
+    POWERSET, PRODUCT_SET, RING_ONE, RING_PRODUCT, RING_SUM, RING_ZERO, SET_BUILDER,
+    SET_IMAGE, SET_OPERATIONS, SINGLETON, SUBGROUP, THE_ONE_SUCH_THAT,
 };
 use crate::outcome::Route;
 
@@ -56,6 +56,15 @@ const SAME_FUNCTION_REFL: &str = "LeanBridges.Functions.SameFunction.refl";
 const HAS_TYPE: &str = "LeanBridges.Functions.HasType";
 
 pub(super) use super::doc::forms::{FUNCTIONS_FROM, HELD_TO};
+
+/// The page name of the group whose ring a term is an element of, G of 𝔽₂[G],
+/// as the checker's sort of it says; None for any other term.
+fn ring_of(node: &Node) -> Option<String> {
+    match node.sort().full()? {
+        Whole::RingElement(Some(group)) => Some(group.to_string()),
+        _ => None,
+    }
+}
 
 /// One side of an equation between functions: the function, and the set it
 /// is defined on (`Writer::function_equality`).
@@ -325,6 +334,10 @@ impl Writer<'_> {
         match node.notation() {
             // gH holds elements of g's group.
             COSET => self.member_kind(node.children().first()?),
+            // 𝔽₂[G] holds sums of G's elements.
+            GROUP_RING => Some(Members::GroupRing(
+                node.children().first()?.text().to_string(),
+            )),
             SET_OPERATIONS | SET_BUILDER => {
                 let first = match node.notation() {
                     SET_BUILDER => node.children().get(1)?,
@@ -678,6 +691,14 @@ impl Writer<'_> {
         if matches!(node.notation(), GROUP_OPERATION | GROUP_INVERSE) {
             return node.children().iter().find_map(|c| self.member_kind(c));
         }
+        // So of 𝔽₂[G]: x + y and x·y of its elements, its 1 and 0, and an
+        // element of G standing in it, by the group the checker's sort names.
+        if matches!(
+            node.notation(),
+            RING_SUM | RING_PRODUCT | RING_ONE | RING_ZERO | ELEMENT_IN_RING
+        ) {
+            return ring_of(node).map(Members::GroupRing);
+        }
         // gⁿ is an element of g's group.
         if node.notation() == GROUP_POWER {
             return self.member_kind(node.children().first()?);
@@ -824,6 +845,65 @@ impl Writer<'_> {
                     },
                     ty,
                 });
+            }
+            // 𝔽₂[G] is all of its Lean type.
+            GROUP_RING => {
+                let Some(members) = self.members_of(node) else {
+                    return Route::no("the ring of no group");
+                };
+                return Route::Built(Printed::cast(
+                    Printed::head("Set.univ", Source::Mathlib),
+                    LeanType::Set(Box::new(members.member_type())),
+                ));
+            }
+            RING_SUM | RING_PRODUCT => {
+                let p = match self.set_parts(node, 2) {
+                    Route::Built(p) => p,
+                    Route::Declined(d) => return Route::Declined(d),
+                };
+                let ty = p[0].ty.clone();
+                return Route::Built(Printed {
+                    kind: TermKind::Infix {
+                        op: match node.notation() {
+                            RING_SUM => super::doc::Op::PLUS,
+                            _ => super::doc::Op::TIMES,
+                        },
+                        lhs: Box::new(p[0].clone()),
+                        rhs: Box::new(p[1].clone()),
+                    },
+                    ty,
+                });
+            }
+            // The ring's 1 and 0, told their type, which a numeral beside
+            // nothing else gives Lean no other way.
+            RING_ONE | RING_ZERO => {
+                let Some(group) = ring_of(node) else {
+                    return Route::no("a 1 or 0 of a ring no line names");
+                };
+                let numeral = match node.notation() {
+                    RING_ONE => "1",
+                    _ => "0",
+                };
+                let ty = LeanType::GroupRing(group);
+                return Route::Built(Printed::cast(
+                    Printed::numeral(numeral, ty.clone()),
+                    ty,
+                ));
+            }
+            ELEMENT_IN_RING => {
+                let Some(group) = ring_of(node) else {
+                    return Route::no("an element of a ring no line names");
+                };
+                let p = match self.set_parts(node, 1) {
+                    Route::Built(p) => p,
+                    Route::Declined(d) => return Route::Declined(d),
+                };
+                return Route::Built(Printed::applied(
+                    super::expr::ELEMENT_OF_RING,
+                    Source::Bridge(BridgeModule::GroupRings),
+                    p,
+                    LeanType::GroupRing(group),
+                ));
             }
             // gⁿ is `g ^ n` with n an integer, whatever system the page puts
             // it in, so that a power has one form.

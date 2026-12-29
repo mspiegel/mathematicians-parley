@@ -6,7 +6,7 @@ use std::iter;
 use super::*;
 use crate::formula::Whole;
 use crate::matching::Unfolds;
-use crate::targets::{GRAPH_PARTS, GROUP_PARTS};
+use crate::targets::{self, GRAPH_PARTS, GROUP_PARTS};
 
 /// Each letter a step's claim or requires line writes free is one the step
 /// may use (`letters_in_scope`). A `for all` binds its letter to the end of
@@ -283,15 +283,21 @@ pub fn check_structure_parts(
                 }
                 // An element's sort names its group, which a `let` line or a
                 // binder gives, and so does that of a set of elements.
+                // So does an element's of the group's ring.
+                let names_one = |sort: &Whole| {
+                    matches!(
+                        sort,
+                        Whole::GroupElement(Some(_)) | Whole::RingElement(Some(_))
+                    )
+                };
                 let of_a_group = part.walk().iter().any(|n| match n.sort().full() {
-                    Some(Whole::GroupElement(Some(_))) => true,
-                    Some(Whole::Set(held)) => {
-                        matches!(&**held, Whole::GroupElement(Some(_)))
-                    }
-                    _ => false,
+                    Some(Whole::Set(held)) => names_one(held),
+                    Some(sort) => names_one(sort),
+                    None => false,
                 });
                 for context in targets.contexts(part) {
-                    let of_group = GROUP_PARTS.iter().any(|(name, _)| *name == context);
+                    let of_group = context == targets::GROUP
+                        || GROUP_PARTS.iter().any(|(name, _)| *name == context);
                     if (of_group && of_a_group)
                         || given.contains(context.as_str())
                         || !told.insert(part.notation_name().to_string())

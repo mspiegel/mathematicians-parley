@@ -614,7 +614,10 @@ impl<'a> Elaborator<'a> {
             .flatten()
             .flatten()
             .flat_map(|target| targets::contexts(target))
-            .any(|part| targets::GROUP_PARTS.iter().any(|(name, _)| *name == part))
+            .any(|part| {
+                part == targets::GROUP
+                    || targets::GROUP_PARTS.iter().any(|(name, _)| *name == part)
+            })
     }
 
     /// What each phrase a define gives means, read off the definition record
@@ -1187,6 +1190,7 @@ impl<'a> Elaborator<'a> {
         for token in tokens {
             let stands = match targets::GROUP_PARTS.iter().find(|(n, _)| *n == token) {
                 Some((_, label)) => self.group_part(node, label),
+                None if token == targets::GROUP => self.group_written(node),
                 None => self.names.get(&token).cloned(),
             };
             let Some(stands) = stands else {
@@ -1222,19 +1226,25 @@ impl<'a> Elaborator<'a> {
     }
 
     /// The part `label`, `+g`, of the group whose elements `node` is written
-    /// of, which their sorts name (`Whole::GroupElement`): the structure
-    /// whose `Base` the group's own name stands for.
+    /// of (`group_written`).
     fn group_part(&self, node: &Node, label: &str) -> Option<Rpn> {
+        let structure = self.group_written(node)?;
+        Some(t!(structure, label, "cfv"))
+    }
+
+    /// The group whose elements `node` is written of, or sums of them, which
+    /// their sorts name (`Whole::GroupElement`): the structure whose `Base`
+    /// the group's own name stands for.
+    fn group_written(&self, node: &Node) -> Option<Rpn> {
         let group = node.walk().iter().find_map(|n| match n.sort().full()? {
-            Whole::GroupElement(g) => *g,
+            Whole::GroupElement(g) | Whole::RingElement(g) => *g,
             Whole::Set(m) => match &**m {
-                Whole::GroupElement(g) => *g,
+                Whole::GroupElement(g) | Whole::RingElement(g) => *g,
                 _ => None,
             },
             _ => None,
         })?;
-        let structure = structure_of(self.names.get(group.as_str())?)?;
-        Some(t!(structure, label, "cfv"))
+        structure_of(self.names.get(group.as_str())?)
     }
 
     /// The item a citation in this theorem's file names, `thm:x`: one the
@@ -1781,7 +1791,9 @@ impl<'a> Elaborator<'a> {
             let said = self.term(node)?;
             // The group an element is of names the operation of a product or
             // a power of it (`group_part`).
-            if let Some(Whole::GroupElement(Some(_))) = node.sort().full() {
+            if let Some(Whole::GroupElement(Some(_)) | Whole::RingElement(Some(_))) =
+                node.sort().full()
+            {
                 return Ok(Node::literal_of(node.sort().clone(), &said));
             }
             return Ok(literal(&said));
