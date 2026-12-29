@@ -29,8 +29,9 @@ use crate::matching::{alike, expand, standard, substitute_apart, Binding, FxInde
 use crate::notations::{
     ABSOLUTE_VALUE, APPLICATION, APPLICATION_TO_SEVERAL, DEGREES, DISTANCE, DIVIDED,
     EQUALITY, EULER, FACTORIAL, GREATER, IN, INTEGER_RANGE, JUXTAPOSITION, LESS,
-    LOGICAL_NOT, MAP, MEMBERSHIP, MINUS, MOD, MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL,
-    PI, PLUS, POWER, SQUARE_ROOT, SUM, TIMES, UNARY_MINUS, WITHOUT,
+    LISTED_FOUR, LISTED_THREE, LISTED_TWO, LOGICAL_NOT, MAP, MEMBERSHIP, MINUS, MOD,
+    MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL, PI, PLUS, POWER, SINGLETON, SQUARE_ROOT,
+    SUM, TIMES, UNARY_MINUS, WITHOUT,
 };
 use crate::rules::{self, lookup, System};
 use crate::sorts::types_a_function;
@@ -51,30 +52,58 @@ use crate::methods::{membership, reals, surds};
 pub type Introduced = IndexMap<String, System>;
 
 /// The letter and number system a sentence `x ∈ ℝ` introduces; None for
-/// any other sentence, a term in place of the letter included.
-pub fn introduction(said: &Node) -> Option<(String, System)> {
+/// any other sentence, a term in place of the letter included. `letters`
+/// are those in scope at the sentence, which a listed set may name.
+pub fn introduction(said: &Node, letters: &Introduced) -> Option<(String, System)> {
     let [letter, set] = said.children() else {
         return None;
     };
     if said.spelling() != IN || !letter.is_name() {
         return None;
     }
-    Some((letter.text().to_string(), set_system(set)?))
+    Some((letter.text().to_string(), set_system(set, letters)?))
 }
 
 /// The number system a member of `set` is in: a number system's own, a
-/// range's (`range_system`) or an interval's (`interval_system`), and the
-/// same for each with points taken out, since a member of S ∖ {c} is a
-/// member of S: x ∈ ℝ ∖ {0} is in ℝ. None for a set none of these is.
-pub fn set_system(set: &Node) -> Option<System> {
+/// range's (`range_system`), an interval's (`interval_system`) or a listed
+/// set's (`listed_system`, by the letters in scope), and the same for each
+/// with points taken out, since a member of S ∖ {c} is a member of S: x ∈
+/// ℝ ∖ {0} is in ℝ. None for a set none of these is.
+pub fn set_system(set: &Node, letters: &Introduced) -> Option<System> {
     if let ([from, _], true) = (set.children(), set.spelling() == WITHOUT) {
-        return set_system(from);
+        return set_system(from, letters);
     }
     match set.notation() {
         NUMBER_SYSTEMS => System::of_sign(&set.text()),
         INTEGER_RANGE => range_system(set),
-        _ => interval_system(set),
+        _ => listed_system(set, letters).or_else(|| interval_system(set)),
     }
+}
+
+/// The elements a listed set lists, 0 and 1 of {0, 1}; None for any other
+/// set.
+pub fn listed(set: &Node) -> Option<&[Node]> {
+    [SINGLETON, LISTED_TWO, LISTED_THREE, LISTED_FOUR]
+        .contains(&set.notation())
+        .then(|| set.children())
+}
+
+/// The least number system the page says once holds every element of a
+/// listed set, `letters` those in scope: ℕ₀ for {0, 1}, ℚ for {−1, 1/2},
+/// and ℤ for {u, v} of u, v ∈ ℤ. None for a set that lists none, or one
+/// with an element in no such system, {u, v} of a group's u and v.
+pub fn listed_system(set: &Node, letters: &Introduced) -> Option<System> {
+    let elements = listed(set)?;
+    let nonzero = |d: &Node| value(d).is_some_and(|v| !v.is_zero());
+    let unsaid = |_: &Node, _: System| None;
+    rules::SYSTEM_OF
+        .iter()
+        .filter_map(|(_, label)| System::of_label(label))
+        .find(|&system| {
+            elements
+                .iter()
+                .all(|e| reason_within(e, system, letters, &nonzero, &unsaid).is_some())
+        })
 }
 
 /// The number system the declared table puts an interval's members in, ℝ

@@ -567,6 +567,17 @@ fn made_parts<'m>(
             .iter_mut()
             .flat_map(|(_, one)| made_parts(one, facts))
             .collect(),
+        AlgebraMade::Group(made) => {
+            let used = made.used.as_mut().into_iter();
+            used.flat_map(|u| {
+                facts.push(&mut u.fact);
+                [&mut u.left, &mut u.right]
+                    .into_iter()
+                    .chain(u.before.as_mut())
+                    .chain(u.after.as_mut())
+            })
+            .collect()
+        }
         AlgebraMade::Matrices(made) => {
             made.terms
                 .iter_mut()
@@ -836,7 +847,7 @@ fn group_facts(
     // what they bound.
     let mut letters = Introduced::new();
     for want in &wants {
-        if let Some((letter, system)) = citing::introduction(want) {
+        if let Some((letter, system)) = citing::introduction(want, &letters) {
             letters.insert(letter, system);
         }
     }

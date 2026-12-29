@@ -809,6 +809,46 @@ fn with_introduced(facts: &[Node], known: &Known, step: &Step) -> Vec<Node> {
 /// with a ∈ S ∖ Y and Y ⊆ S is three.
 const PART_DEPTH: usize = 4;
 
+/// The domain X of a map that is a permutation of X, where `step` holds
+/// `facts` and what the lines introducing its letters say: σ ∈ the
+/// permutations of X, or, of a value j(g), j : G → the permutations of X
+/// among `typed` with g ∈ G, which `placed` says. None for any other map.
+pub(in crate::checker) fn permuted_domain(
+    map: &Node,
+    typed: &[Node],
+    held: HeldAt<'_>,
+    placed: impl Fn(&Node, &Node) -> bool,
+) -> Option<Node> {
+    let HeldAt { facts, step, known } = held;
+    let said = with_introduced(facts, known, step);
+    let by_type = || {
+        let (APPLICATION, [j, g]) = (map.notation(), map.children()) else {
+            return None;
+        };
+        typed.iter().find_map(|t| {
+            let [f, from, to] = t.children() else {
+                return None;
+            };
+            let holding = f
+                .spelt_alike(j)
+                .then(|| permutations_holding(to, &said, known, PART_DEPTH))
+                .flatten()?;
+            let set = holding.children().first().cloned()?;
+            placed(g, from).then_some(set)
+        })
+    };
+    permuted_by(map, &said, known).or_else(by_type)
+}
+
+/// What `permuted_domain` reads: the facts a reason holds, at the step whose
+/// introducing lines are in scope.
+#[derive(Clone, Copy)]
+pub(in crate::checker) struct HeldAt<'a> {
+    pub facts: &'a [Node],
+    pub step: &'a Step,
+    pub known: &'a Known<'a>,
+}
+
 /// The set X a fact among `facts` says `term` is a permutation of: `term ∈
 /// the permutations of X`, or `term` in a set within them
 /// (`permutations_holding`). None where no fact says so.

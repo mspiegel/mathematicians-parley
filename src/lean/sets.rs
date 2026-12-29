@@ -8,6 +8,7 @@
 
 use std::slice;
 
+use super::algebra::at_least;
 use super::doc::bridges::BridgeModule;
 use super::doc::forms::PERMUTATIONS;
 use super::doc::{CountForm, LeanType, Source, TermKind};
@@ -583,7 +584,7 @@ impl Writer<'_> {
     /// What a term that is a member of a set of functions takes and gives: a
     /// letter σ of one, or a value j(g) of a map into one. None for any other
     /// term.
-    fn member_map(&self, f: &Node) -> Option<MapTypes> {
+    pub(super) fn member_map(&self, f: &Node) -> Option<MapTypes> {
         match self.member_of_functions(f)? {
             Members::Maps { from, to, .. } => Some(MapTypes {
                 from: (**from).clone(),
@@ -591,6 +592,12 @@ impl Writer<'_> {
             }),
             _ => None,
         }
+    }
+
+    /// Whether a term is a member of a set of functions, which Lean writes as
+    /// it stands (`function_member`).
+    pub fn is_member_map(&self, f: &Node) -> bool {
+        self.member_map(f).is_some()
     }
 
     /// The functions the term is one of, as `member_map` finds it.
@@ -828,8 +835,10 @@ impl Writer<'_> {
                     Route::Built(base) => base,
                     declined => return declined,
                 };
+                // Lean reads `g ^ -n` as no term: its `^` binds tighter than
+                // its negation.
                 let exponent = match self.number_fixed(exponent, Num::Int) {
-                    Route::Built(exponent) => exponent,
+                    Route::Built(e) => at_least(e, 76),
                     declined => return declined,
                 };
                 let ty = base.ty.clone();

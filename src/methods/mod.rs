@@ -7,6 +7,7 @@
 
 pub mod algebra;
 pub mod field;
+pub mod group_algebra;
 pub mod inequalities;
 pub mod inspection;
 pub mod linear;

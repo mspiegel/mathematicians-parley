@@ -745,6 +745,11 @@ const READ_REASONS: &[(&str, &str, &str)] = &[
     ),
     ("algebra", "proofs/setmm/minus-one-mod.proof", "    algebra"),
     (
+        "group algebra",
+        "tests/elaborator/group-algebra.proof",
+        "    group algebra, from D1, D2",
+    ),
+    (
         "arithmetic",
         "proofs/setmm/halves-series.proof",
         "          arithmetic",

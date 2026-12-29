@@ -548,8 +548,9 @@ impl Writer<'_> {
     }
 
     /// A function as Lean writes it, a citation's value as well: a letter,
-    /// a map `(fun y : ℝ => y + 1)`, `(g ∘ f)` or the inverse
-    /// of a map on its domain, each but a letter in brackets. Declined
+    /// a map `(fun y : ℝ => y + 1)`, `(g ∘ f)` or the inverse of a map on
+    /// its domain, each but a letter in brackets, and a value that is a
+    /// function, `j g`. Declined
     /// where a map's rule is no number Lean writes, and where the function
     /// is none of these.
     pub fn function_printed(&self, f: &Node) -> Route<Printed> {
@@ -640,6 +641,9 @@ impl Writer<'_> {
                 }))
             }
             _ if f.is_name() => Route::Built(self.function_letter(&f.text())),
+            // A value that is a function, j(g) of j : S → the permutations
+            // of X, as the member of that set it is: `j g`.
+            _ if self.member_map(f).is_some() => self.set_term(f),
             // A phrase naming a function is written out as its meaning
             // before the writer meets it (`checker::written`); one that
             // reaches here unwritten has no Lean form, and is no letter.

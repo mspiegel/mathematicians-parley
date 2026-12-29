@@ -175,7 +175,7 @@ pub fn bound_systems(
     for node in formula.walk() {
         match (node.notation(), node.children()) {
             (FUNCTION_TYPE, [rule, domain, _]) if rule.notation() == PROPERTY_OF => {
-                if let Some(system) = citing::set_system(domain) {
+                if let Some(system) = citing::set_system(domain, letters) {
                     out.insert(rule.text().to_string(), system);
                 }
             }
@@ -190,8 +190,8 @@ pub fn bound_systems(
                             .copied()
                             .unwrap_or(System::R),
                     ),
-                    false => citing::set_system(over)
-                        .or_else(|| set_inside(over, facts).map(|s| s.system)),
+                    false => citing::set_system(over, letters)
+                        .or_else(|| set_inside(over, facts, letters).map(|s| s.system)),
                 };
                 if let Some(system) = system {
                     out.insert(name.text().to_string(), system);
@@ -211,7 +211,11 @@ struct SetInside<'f> {
 
 /// The fact among `facts` putting `set` inside a number system, `D ⊆ ℝ`
 /// written so or as `D ∈ 𝒫ℝ`, with that system. None where no fact does.
-fn set_inside<'f>(set: &Node, facts: &'f [Node]) -> Option<SetInside<'f>> {
+fn set_inside<'f>(
+    set: &Node,
+    facts: &'f [Node],
+    letters: &Introduced,
+) -> Option<SetInside<'f>> {
     facts.iter().find_map(|f| {
         let (small, big) = match (f.notation(), f.children()) {
             (SUBSET, [small, big]) => (small, big),
@@ -225,7 +229,7 @@ fn set_inside<'f>(set: &Node, facts: &'f [Node]) -> Option<SetInside<'f>> {
         }
         Some(SetInside {
             fact: f,
-            system: citing::set_system(big)?,
+            system: citing::set_system(big, letters)?,
         })
     })
 }
@@ -237,6 +241,7 @@ pub fn bound_inside(
     formula: &Node,
     left: &Node,
     ctx: &Context,
+    letters: &Introduced,
     facts: &[Node],
 ) -> Vec<BoundInside> {
     let named: Vec<String> = left
@@ -252,14 +257,17 @@ pub fn bound_inside(
         };
         let binds = name.is_name()
             && (ctx.existences.contains(&n) || ctx.universals.contains(&n));
-        if !binds || over.sort().is("number") || citing::set_system(over).is_some() {
+        if !binds
+            || over.sort().is("number")
+            || citing::set_system(over, letters).is_some()
+        {
             continue;
         }
         let letter = name.text().to_string();
         if !named.contains(&letter) || out.iter().any(|b| b.letter == letter) {
             continue;
         }
-        if let Some(inside) = set_inside(over, facts) {
+        if let Some(inside) = set_inside(over, facts, letters) {
             out.push(BoundInside {
                 letter,
                 fact: inside.fact.clone(),
@@ -907,23 +915,25 @@ fn stated_by<'f>(term: &Node, system: System, facts: &'f Facts) -> Option<&'f No
         f.notation() == MEMBERSHIP
             && matches!(f.children(), [held, set]
                 if same(held, term, facts.ctx)
-                    && stated_system(set).is_some_and(|k| k.within(system)))
+                    && stated_system(set, &facts.letters)
+                        .is_some_and(|k| k.within(system)))
     })
 }
 
 /// The number system a line saying a term is in `set` puts it in: the
 /// system `set` is, or the least one a range lies in, ℕ₀ of {0, …, b}
-/// (`citing::range_system`, `SYNTAX.md`), and each with points taken out,
+/// (`citing::range_system`, `SYNTAX.md`) or that holds each element of a
+/// listed set (`citing::listed_system`), and each with points taken out,
 /// since a member of S ∖ {c} is a member of S (`citing::set_system`): ℝ of
 /// x ∈ ℝ ∖ {0}. None for any other set.
-fn stated_system(set: &Node) -> Option<System> {
+fn stated_system(set: &Node, letters: &Introduced) -> Option<System> {
     if let ([from, _], true) = (set.children(), set.spelling() == WITHOUT) {
-        return stated_system(from);
+        return stated_system(from, letters);
     }
     match set.notation() {
         n if n == NUMBER_SYSTEMS => System::of_sign(&set.text()),
         n if n == INTEGER_RANGE => range_system(set),
-        _ => None,
+        _ => citing::listed_system(set, letters),
     }
 }
 

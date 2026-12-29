@@ -206,8 +206,9 @@ Lean after each theorem is written (`src/lean/theorem/rests.rs`).
   scope and the memberships the page says once; a block also on its own
   steps, what it assumes, and what a `join` closing it names.
 - **R2 — a requires line rests only on its reason**: the lines its reason
-  cites, and the step's requires lines written above it
-  (`Step::requires_above`).
+  cites, and none of the step's other requires lines (`SYNTAX.md`). A
+  calculation or substitute row rests on all of its step's
+  (`Step::requires_under`).
 - **R3 — everything a step names does work.** The checker judges it, in two
   parts:
   - **A requires line says what the step's other lines do not.** What the
@@ -252,7 +253,9 @@ set by what it does:
 
 What a line implies besides what it says is one set of tables both tools
 read, in `src/rules.rs`. A line putting a letter in a range puts it in the
-range's number system too: ℤ, and ℕ for a range from 1 and ℕ₀ for one from 0.
+range's number system too: ℤ, and ℕ for a range from 1 and ℕ₀ for one from 0. One
+putting it in a listed set puts it in the least number system holding each
+thing listed (`citing::listed_system`), which each backend proves of each.
 
 Terms are compared in the standard order above, and an equation or its denial
 either way round. A divisibility of a difference is a congruence in the

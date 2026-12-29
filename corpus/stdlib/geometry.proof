@@ -4827,86 +4827,78 @@ theorem angle-at-centre
 20. ∡ACO ∈ ℝ
     mun:signed-angle-real P := A, Q := C, R := O, from H5, 2
 
-21. ∡OAC ∈ ℝ
-    mun:signed-angle-real P := O, Q := A, R := C, from H5, 1
-
-22. ∡BOC ∈ ℝ
+21. ∡BOC ∈ ℝ
     mun:signed-angle-real P := B, Q := O, R := C, from 2, 4
 
-23. ∡CBO ∈ ℝ
-    mun:signed-angle-real P := C, Q := B, R := O, from H6, 4
-
-24. ∡OCB ∈ ℝ
+22. ∡OCB ∈ ℝ
     mun:signed-angle-real P := O, Q := C, R := B, from H6, 2
 
-25. q ∈ ℤ. ∡COA + ∡ACO + ∡OAC = (2·q + 1)·π.
+23. q ∈ ℤ. ∡COA + ∡ACO + ∡OAC = (2·q + 1)·π.
     obtain q: mun:half-turn x := ∡COA + ∡ACO + ∡OAC, from 7
-    requires ∡COA + ∡ACO + ∡OAC ∈ ℝ: membership, from 19, 20, 21
 
-26. r ∈ ℤ. ∡BOC + ∡CBO + ∡OCB = (2·r + 1)·π.
+24. r ∈ ℤ. ∡BOC + ∡CBO + ∡OCB = (2·r + 1)·π.
     obtain r: mun:half-turn x := ∡BOC + ∡CBO + ∡OCB, from 8
-    requires ∡BOC + ∡CBO + ∡OCB ∈ ℝ: membership, from 22, 23, 24
 
-27. ∡COA + ∡ACO + ∡ACO = (2·q + 1)·π
-    substitute ∡OAC = ∡ACO (line 5) into line 25
+25. ∡COA + ∡ACO + ∡ACO = (2·q + 1)·π
+    substitute ∡OAC = ∡ACO (line 5) into line 23
 
-28. ∡BOC + ∡OCB + ∡OCB = (2·r + 1)·π
-    substitute ∡CBO = ∡OCB (line 6) into line 26
+26. ∡BOC + ∡OCB + ∡OCB = (2·r + 1)·π
+    substitute ∡CBO = ∡OCB (line 6) into line 24
 
-29. ∡AOC + ∡COA = 2·m·π
+27. ∡AOC + ∡COA = 2·m·π
     substitute ∡AOA = 0 (line 13) into line 11
 
-30. ∡COB + ∡BOC = 2·p·π
+28. ∡COB + ∡BOC = 2·p·π
     substitute ∡COC = 0 (line 14) into line 12
 
-31. ∡AOB = ∡AOC + ∡COB − 2·i·π
+29. ∡AOB = ∡AOC + ∡COB − 2·i·π
     algebra, from 9
     requires ∡AOB ∈ ℝ: from 15
     requires ∡AOC ∈ ℝ: from 17
     requires ∡COB ∈ ℝ: from 18
 
-32. ∡AOB = 2·m·π − ∡COA + ∡COB − 2·i·π
+30. ∡AOB = 2·m·π − ∡COA + ∡COB − 2·i·π
     substitute
-      ∡AOB = ∡AOC + ∡COB − 2·i·π              31
-      ∡AOB = 2·m·π − ∡COA + ∡COB − 2·i·π      algebra, from 29
+      ∡AOB = ∡AOC + ∡COB − 2·i·π              29
+      ∡AOB = 2·m·π − ∡COA + ∡COB − 2·i·π      algebra, from 27
     requires ∡AOC ∈ ℝ: from 17
     requires ∡COA ∈ ℝ: from 19
 
-33. ∡AOB = 2·m·π − ∡COA + (2·p·π − ∡BOC) − 2·i·π
+31. ∡AOB = 2·m·π − ∡COA + (2·p·π − ∡BOC) − 2·i·π
     substitute
-      ∡AOB = 2·m·π − ∡COA + ∡COB − 2·i·π                32
-      ∡AOB = 2·m·π − ∡COA + (2·p·π − ∡BOC) − 2·i·π      algebra, from 30
+      ∡AOB = 2·m·π − ∡COA + ∡COB − 2·i·π                30
+      ∡AOB = 2·m·π − ∡COA + (2·p·π − ∡BOC) − 2·i·π      algebra, from 28
     requires ∡COB ∈ ℝ: from 18
-    requires ∡BOC ∈ ℝ: from 22
+    requires ∡BOC ∈ ℝ: from 21
 
-34. ∡AOB = 2·m·π − ((2·q + 1)·π − 2·∡ACO) + (2·p·π − ∡BOC) − 2·i·π
+32. ∡AOB = 2·m·π − ((2·q + 1)·π − 2·∡ACO) + (2·p·π − ∡BOC) − 2·i·π
     substitute
-      ∡AOB = 2·m·π − ∡COA + (2·p·π − ∡BOC) − 2·i·π                        33
-      ∡AOB = 2·m·π − ((2·q + 1)·π − 2·∡ACO) + (2·p·π − ∡BOC) − 2·i·π      algebra, from 27
+      ∡AOB = 2·m·π − ∡COA + (2·p·π − ∡BOC) − 2·i·π                        31
+      ∡AOB = 2·m·π − ((2·q + 1)·π − 2·∡ACO) + (2·p·π − ∡BOC) − 2·i·π      algebra, from 25
     requires ∡COA ∈ ℝ: from 19
     requires ∡ACO ∈ ℝ: from 20
 
-35. ∡AOB = 2·m·π − ((2·q + 1)·π − 2·∡ACO) + (2·p·π − ((2·r + 1)·π − 2·∡OCB)) − 2·i·π
+33. ∡AOB = 2·m·π − ((2·q + 1)·π − 2·∡ACO) + (2·p·π − ((2·r + 1)·π − 2·∡OCB)) − 2·i·π
     substitute
-      ∡AOB = 2·m·π − ((2·q + 1)·π − 2·∡ACO) + (2·p·π − ∡BOC) − 2·i·π                        34
-      ∡AOB = 2·m·π − ((2·q + 1)·π − 2·∡ACO) + (2·p·π − ((2·r + 1)·π − 2·∡OCB)) − 2·i·π      algebra, from 28
-    requires ∡BOC ∈ ℝ: from 22
-    requires ∡OCB ∈ ℝ: from 24
+      ∡AOB = 2·m·π − ((2·q + 1)·π − 2·∡ACO) + (2·p·π − ∡BOC) − 2·i·π                        32
+      ∡AOB = 2·m·π − ((2·q + 1)·π − 2·∡ACO) + (2·p·π − ((2·r + 1)·π − 2·∡OCB)) − 2·i·π      algebra, from 26
+    requires ∡BOC ∈ ℝ: from 21
+    requires ∡OCB ∈ ℝ: from 22
 
-36. ∡AOB = 2·(∡ACO + ∡OCB) + 2·(m + p − i − q − r − 1)·π
-    algebra, from 35
+34. ∡AOB = 2·(∡ACO + ∡OCB) + 2·(m + p − i − q − r − 1)·π
+    algebra, from 33
     requires ∡ACO ∈ ℝ: from 20
-    requires ∡OCB ∈ ℝ: from 24
+    requires ∡OCB ∈ ℝ: from 22
 
-37. ∡AOB = 2·(∡ACB + 2·j·π) + 2·(m + p − i − q − r − 1)·π
-    substitute ∡ACO + ∡OCB = ∡ACB + 2·j·π (line 10) into line 36
+35. ∡AOB = 2·(∡ACB + 2·j·π) + 2·(m + p − i − q − r − 1)·π
+    substitute ∡ACO + ∡OCB = ∡ACB + 2·j·π (line 10) into line 34
 
-38. ∡AOB = 2·∡ACB + 2·(2·j + m + p − i − q − r − 1)·π
-    algebra, from 37
+36. ∡AOB = 2·∡ACB + 2·(2·j + m + p − i − q − r − 1)·π
+    algebra, from 35
     requires ∡ACB ∈ ℝ: from 16
 
-39. There is k ∈ ℤ with ∡AOB = 2·∡ACB + 2·k·π.
-    exhibit, from 38
+37. There is k ∈ ℤ with ∡AOB = 2·∡ACB + 2·k·π.
+    exhibit, from 36
 
 theorem same-arc-angles
   note        Euclid III.21: angles at the circle on one arc are equal. By

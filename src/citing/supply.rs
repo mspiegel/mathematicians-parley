@@ -292,7 +292,8 @@ fn searched(
 /// is, and the formula may be a "there is" an instance gives. A "for all"
 /// is read over a smaller domain once its letters are fixed (`narrowed`).
 /// A "there is" whose body is an equation is met by no line once one side
-/// is closed (`self_evident`). A hypothesis with none of these, or with
+/// is closed (`self_evident`), unless one side is closed already
+/// (`read_off_already`). A hypothesis with none of these, or with
 /// every letter fixed, is matched as it is written.
 fn settled(
     pattern: &Node,
@@ -308,7 +309,31 @@ fn settled(
         && pattern.children()[0].is_name();
     !(applied
         || pattern.notation() == FOR_ALL
-        || library.ctx.existences.contains(&pattern.notation()))
+        || (library.ctx.existences.contains(&pattern.notation())
+            && !read_off_already(pattern, binding, variables, library)))
+}
+
+/// Whether a "there is" whose body is an equation has one side naming no
+/// letter still open, the c of `there is m ∈ {0, 1} with c = a^i·b^m`, and
+/// runs over sets naming none. The values it takes with no line are read off
+/// the other side against that one (`self_evident`), i open or not, so where
+/// that gives none now, none is given once i is fixed.
+fn read_off_already(
+    exists: &Node,
+    binding: &Binding,
+    variables: &BTreeSet<String>,
+    library: &Cite,
+) -> bool {
+    let sets = existential_levels(exists, library).letters;
+    if !over_sets(exists, library)
+        || !sets.iter().all(|l| all_bound(l.domain, variables, binding))
+    {
+        return false;
+    }
+    let BodyReading { body, inside, seen } =
+        body_reading(exists, binding, variables, library);
+    library.ctx.equations.contains(&body.notation())
+        && body.children().iter().any(|s| all_bound(s, &seen, &inside))
 }
 
 /// One way a fact supplies a hypothesis: the binding it is supplied under,

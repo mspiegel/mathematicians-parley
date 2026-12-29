@@ -5,6 +5,7 @@ public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.Logic.Small.Basic
+public import Mathlib.Tactic.Ring
 public import Functions
 
 /-!
@@ -17,6 +18,66 @@ Lean as the build writes it.
 public section
 
 namespace LeanBridges.Groups
+
+section Words
+
+variable {G : Type*} [Group G]
+
+/-! A product to a numeral, as many factors. A power of a letter stays. -/
+
+theorem product_numeral (a b : G) (n : ℕ) [n.AtLeastTwo] :
+    (a * b) ^ (ofNat(n) : ℤ) = (a * b) ^ (OfNat.ofNat n : ℕ) := zpow_ofNat _ _
+theorem product_neg (a b : G) (n : ℤ) : (a * b) ^ (-n) = ((a * b) ^ n)⁻¹ := zpow_neg _ _
+theorem product_succ (a b : G) (n : ℕ) : (a * b) ^ (n + 1) = (a * b) ^ n * (a * b) := pow_succ _ _
+
+/-! Neighbouring powers of one element are one power, at the end of a product
+and before the rest of it. -/
+
+theorem merge_one (a : G) : a * a = a ^ (2 : ℤ) := (zpow_two a).symm
+theorem merge_left (a : G) (n : ℤ) : a * a ^ n = a ^ (1 + n) := (zpow_one_add a n).symm
+theorem merge_right (a : G) (n : ℤ) : a ^ n * a = a ^ (n + 1) := (zpow_add_one a n).symm
+theorem merge (a : G) (m n : ℤ) : a ^ m * a ^ n = a ^ (m + n) := (zpow_add a m n).symm
+theorem merge_one_before (a t : G) : a * (a * t) = a ^ (2 : ℤ) * t := by rw [← mul_assoc, merge_one]
+theorem merge_left_before (a t : G) (n : ℤ) : a * (a ^ n * t) = a ^ (1 + n) * t := by
+  rw [← mul_assoc, merge_left]
+theorem merge_right_before (a t : G) (n : ℤ) : a ^ n * (a * t) = a ^ (n + 1) * t := by
+  rw [← mul_assoc, merge_right]
+theorem merge_before (a t : G) (m n : ℤ) : a ^ m * (a ^ n * t) = a ^ (m + n) * t := by
+  rw [← mul_assoc, merge]
+
+end Words
+
+/-- One pass of `group_words`: a power of a power one power; products to
+numerals written out; brackets, the
+identity and inverses of products gone; neighbouring powers put together; and
+the exponents that leaves put in one form. -/
+macro "group_pass" : tactic => `(tactic|
+  ((try simp only [← zpow_mul, Int.reduceMul, Int.reduceNeg]);
+   (try simp only [
+      LeanBridges.Groups.product_numeral, LeanBridges.Groups.product_neg,
+      LeanBridges.Groups.product_succ, pow_zero]);
+   (try simp only [
+      mul_inv_rev, inv_inv, inv_one, one_mul, mul_one, mul_assoc, one_zpow, zpow_zero, zpow_one,
+      ← zpow_neg, ← zpow_mul]);
+   (try simp only [
+      ← zpow_neg_one, ← zpow_mul, LeanBridges.Groups.merge_one, LeanBridges.Groups.merge_left,
+      LeanBridges.Groups.merge_right, LeanBridges.Groups.merge,
+      LeanBridges.Groups.merge_one_before, LeanBridges.Groups.merge_left_before,
+      LeanBridges.Groups.merge_right_before, LeanBridges.Groups.merge_before, zpow_zero,
+      one_mul, mul_one, Int.reduceAdd, Int.reduceNeg]);
+   (try ring_nf)))
+
+/-- What closes an equation between two products that holds in every group, of
+a `group algebra` step: passes while one changes the goal. Mathlib's `group`
+does not put a·a after another factor together, nor write out (a·b)². -/
+macro "group_words" : tactic => `(tactic| repeat (fail_if_no_progress group_pass))
+
+/-- An equation u = v multiplied by p on the left and q on the right, and the
+equation l = r its two sides are: how a `group algebra` step uses the
+equation it cites. -/
+theorem multiplied_equation {G : Type*} [Group G] (p q : G) {u v l r : G} (h : u = v)
+    (hl : l = p * u * q) (hr : p * v * q = r) : l = r := by
+  rw [hl, h, hr]
 
 /-- `def:stdlib/groups/coset`. -/
 theorem coset {G : Type*} [Group G] (g : G) (u : G) (H : Subgroup G) (h2 : g ∈ (Set.univ : Set G)) :
@@ -99,14 +160,16 @@ as the page's permutation of X (`Functions.ofSub`). -/
 theorem permutation_group.{u} {α : Type*} [Nonempty α] [Small.{u} α] (X : Set α) :
     ∃ S : Type u, ∃ _ : Group S, ∃ j : S → α → α,
       Set.MapsTo j (Set.univ : Set S) (LeanBridges.Functions.permutations X) ∧
-        ((∀ g ∈ (Set.univ : Set S), ∀ h ∈ (Set.univ : Set S),
+        (((∀ g ∈ (Set.univ : Set S), ∀ h ∈ (Set.univ : Set S),
           j (g * h) = LeanBridges.Functions.heldTo (j g ∘ j h) X) ∧
+        (∀ g ∈ (Set.univ : Set S), ∀ h ∈ (Set.univ : Set S),
+          (∀ x ∈ X, j g x = j h x) → g = h)) ∧
         (∀ σ ∈ LeanBridges.Functions.permutations X, ∃ g ∈ (Set.univ : Set S), j g = σ)) := by
   rw [LeanBridges.Functions.permutations_eq_range]
   let φ : Equiv.Perm (Shrink.{u} ↥X) ≃* Equiv.Perm ↥X := (equivShrink ↥X).symm.permCongrHom
   refine ⟨Equiv.Perm (Shrink.{u} ↥X), inferInstance,
     fun e => LeanBridges.Functions.ofSub (φ e), fun e _ => ⟨φ e, rfl⟩,
-    fun g _ h _ => funext fun x => ?_, ?_⟩
+    ⟨fun g _ h _ => funext fun x => ?_, fun g _ h _ hgh => ?_⟩, ?_⟩
   · by_cases hx : x ∈ X
     · simp only [LeanBridges.Functions.heldTo_apply _ hx, Function.comp_apply,
         LeanBridges.Functions.ofSub_apply _ hx, map_mul, Equiv.Perm.mul_apply]
@@ -121,6 +184,8 @@ theorem permutation_group.{u} {α : Type*} [Nonempty α] [Small.{u} α] (X : Set
         exact (e ⟨y, hy⟩).2
       exact ((hof (φ (g * h))).2 x hx).trans
         ((LeanBridges.Functions.heldTo_mem.mpr ((hinto (φ g)).comp (hinto (φ h)))).2 x hx).symm
+  · refine φ.injective (Equiv.ext fun x => Subtype.ext ?_)
+    simpa only [LeanBridges.Functions.ofSub_apply _ x.2] using hgh x x.2
   · rintro _ ⟨e, rfl⟩
     exact ⟨φ.symm e, Set.mem_univ _, by simp only [MulEquiv.apply_symm_apply]⟩
 

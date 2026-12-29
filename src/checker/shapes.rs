@@ -22,7 +22,7 @@ use indexmap::IndexMap;
 
 use super::conditions::{Ask, Conditions};
 use super::equal_by_algebra;
-use crate::citing;
+use crate::citing::{self, Introduced};
 use crate::corpus::{Intro, Record, Theorem};
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::Written;
@@ -159,13 +159,14 @@ struct BoundLetters {
 }
 
 impl BoundLetters {
-    fn read(&mut self, node: &Node) {
+    fn read(&mut self, node: &Node, letters: &Introduced) {
         if let (FOR_ALL | THERE_IS, [x, set, _]) = (node.notation(), node.children()) {
             if x.is_name() {
-                if citing::set_system(set).is_some_and(|s| s.within(System::N)) {
+                if citing::set_system(set, letters).is_some_and(|s| s.within(System::N))
+                {
                     self.natural.insert(x.text().to_string());
                 }
-                let into = match real_set(set) {
+                let into = match real_set(set, letters) {
                     true => &mut self.real,
                     false => &mut self.wider,
                 };
@@ -173,20 +174,21 @@ impl BoundLetters {
             }
         }
         for child in node.children() {
-            self.read(child);
+            self.read(child, letters);
         }
     }
 }
 
 /// Whether a set a `let` line puts a number letter in holds only real
-/// numbers: ℝ or a system within it, or a range of integers.
-fn real_set(set: &Node) -> bool {
+/// numbers: ℝ or a system within it, a range of integers, or a listed set
+/// of real numbers, `letters` those in scope.
+fn real_set(set: &Node, letters: &Introduced) -> bool {
     match set.notation() {
         NUMBER_SYSTEMS => {
             System::of_sign(&set.text()).is_some_and(|s| s.within(System::R))
         }
         INTEGER_RANGE => true,
-        _ => false,
+        _ => citing::listed_system(set, letters).is_some_and(|s| s.within(System::R)),
     }
 }
 
@@ -235,9 +237,10 @@ const SIZED: &[NotationId] = &[
 ];
 
 /// The letter a sentence `n ∈ ℕ` puts in ℕ or a set within it, as `i ∈
-/// {1, …, n}` puts i; None for any other sentence.
-fn natural_letter(said: &Node) -> Option<String> {
-    let (letter, system) = citing::introduction(said)?;
+/// {1, …, n}` puts i, `letters` those in scope; None for any other
+/// sentence.
+fn natural_letter(said: &Node, letters: &Introduced) -> Option<String> {
+    let (letter, system) = citing::introduction(said, letters)?;
     system.within(System::N).then_some(letter)
 }
 
@@ -523,14 +526,23 @@ impl Shapes {
         out
     }
 
+    /// The letters read so far as real numbers, each in ℕ where it is a
+    /// size and in ℝ otherwise.
+    fn number_letters(&self) -> Introduced {
+        let reals = self.real_numbers.iter().map(|x| (x.clone(), System::R));
+        let naturals = self.naturals.iter().map(|x| (x.clone(), System::N));
+        reals.chain(naturals).collect()
+    }
+
     /// The letters bound by `for all t ∈ ℝ` or `there is t ∈ ℝ` in `trees`,
     /// put among the real numbers, as a `let` line's are: within its binder
     /// the letter is a real number. A letter a binder elsewhere takes over
     /// a wider set is left out, a letter being one name across a theorem.
     pub fn read_bound_letters(&mut self, trees: &[Node]) {
+        let letters = self.number_letters();
         let mut bound = BoundLetters::default();
         for tree in trees {
-            bound.read(tree);
+            bound.read(tree, &letters);
         }
         self.real_numbers
             .extend(bound.real.difference(&bound.wider).cloned());
@@ -546,14 +558,19 @@ impl Shapes {
         let (Form::Matrix { name, .. } | Form::Vector { name, .. }) = &introduced.form
         else {
             for node in &said {
-                if let Some(letter) = natural_letter(node) {
+                let letters = self.number_letters();
+                if let Some(letter) = natural_letter(node, &letters) {
                     self.naturals.insert(letter);
                 }
                 match (node.notation(), node.children()) {
-                    (MEMBERSHIP, [x, set]) if x.is_name() && real_set(set) => {
+                    (MEMBERSHIP, [x, set])
+                        if x.is_name() && real_set(set, &letters) =>
+                    {
                         self.real_numbers.insert(x.text().to_string());
                     }
-                    (FUNCTION_TYPE, [f, _, into]) if f.is_name() && real_set(into) => {
+                    (FUNCTION_TYPE, [f, _, into])
+                        if f.is_name() && real_set(into, &letters) =>
+                    {
                         self.real_functions.insert(f.text().to_string());
                     }
                     (FUNCTION_TYPE, [f, _, into]) if f.is_name() => {

@@ -1,0 +1,20 @@
+theorem a-product-of-two-elements
+  note        The line cited binds g and h, which the block's own g and h
+              take the names of, so its j(g) ∘ j(h) is read with others.
+  let S be a group with operation · and identity i                    (H1)
+  assume there is j : S → the permutations of ℤ with for all g, h ∈ S, j(g·h) = j(g) ∘ j(h)   (H2)
+  then there is j : S → the permutations of ℤ with for all g, h ∈ S, j(h·g) = j(h) ∘ j(g)
+
+1.  j : S → the permutations of ℤ. For all g, h ∈ S, j(g·h) = j(g) ∘ j(h).
+    obtain j from H2
+
+2.  For all g, h ∈ S, j(h·g) = j(h) ∘ j(g).
+    proof
+    let g ∈ S                                                         (K1)
+    let h ∈ S                                                         (K2)
+
+    2.1.  j(h·g) = j(h) ∘ j(g)
+          instantiate g := h, h := g in line 1, from K1, K2
+
+3.  There is j : S → the permutations of ℤ with for all g, h ∈ S, j(h·g) = j(h) ∘ j(g).
+    exhibit, from 1, 2

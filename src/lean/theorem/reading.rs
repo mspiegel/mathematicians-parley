@@ -702,6 +702,7 @@ impl<'a> Proof<'a> {
                         | Method::Transitivity
                         | Method::Inequalities
                         | Method::Algebra
+                        | Method::GroupAlgebra
                         | Method::Restate
                         | Method::Instantiate
                 )
@@ -2081,27 +2082,27 @@ impl<'a> Proof<'a> {
         let held = self.held_entry(term, within)?;
         match &held.shown {
             Shown::Stated { line } => {
-                let said = system_said(line)?;
+                let said = system_said(line, &self.writer.page_systems())?;
                 let here = self.said_here(held.stated_at.as_ref()?).built()?;
                 // The line as the check read it, where that is without
                 // identity elements.
                 let here = self.held_line_read(line, &here).unwrap_or(here);
                 Some(NamedLine {
-                    name: said.of_system(here.proof, Some(&here.says))?,
+                    name: said.of_system(self, here.proof, Some(&here.says))?,
                     system: said.system,
                 })
             }
             // The line `shown_beside` makes is of the term as the check
             // reads it.
             Shown::Beside { .. } => facts.iter().find_map(|f| {
-                let said = system_said(&f.node)?;
+                let said = system_said(&f.node, &self.writer.page_systems())?;
                 if !(f.node.children()[0].spelt_alike(&held.term)
                     && said.system.within(within))
                 {
                     return None;
                 }
                 Some(NamedLine {
-                    name: said.of_system(f.proof.clone(), f.says.as_ref())?,
+                    name: said.of_system(self, f.proof.clone(), f.says.as_ref())?,
                     system: said.system,
                 })
             }),

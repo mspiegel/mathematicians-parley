@@ -1017,8 +1017,9 @@ pub struct CheckedTheorem {
     pub domains_read: IndexMap<usize, Vec<AppliedDomain>>,
     /// For each substitution of a function, by the line it is on, f of
     /// `substitute f = g`: each place what it is put into applies f, with
-    /// what says the argument is in the domain f's type gives, or in `the
-    /// domain of f` where no line types f (`citations::functions_put`). A
+    /// what says the argument is in the domain f's type gives, in X where f
+    /// is one of the permutations of X, or in `the domain of f` where neither
+    /// is said (`citations::functions_put`). A
     /// backend whose f is defined off its domain puts g(c) for f(c) by that
     /// membership; in Metamath f and g are one function, and it reads none.
     /// The trees are as the page reads (`page_as_read`), but for what a line
@@ -2375,6 +2376,36 @@ pub enum AlgebraMade {
     /// between matrices in a claim of numbers is taken into a number
     /// (`MatrixCombined::into_number`).
     Matrices(MatricesCombined),
+    /// An equation between elements of a group, by `group algebra`.
+    Group(GroupMade),
+}
+
+/// How a `group algebra` equation is made (`methods::group_algebra`).
+#[derive(Clone, Debug)]
+pub struct GroupMade {
+    /// The group's letter, and its identity's.
+    pub group: Symbol,
+    pub identity: String,
+    /// The cited equation the claim's sides are made one by; None where
+    /// they are one product as they stand.
+    pub used: Option<EquationUsed>,
+}
+
+/// A cited equation u = v multiplied on both sides: the claim's sides are
+/// the words of `before`·u·`after` and `before`·v·`after`.
+#[derive(Clone, Debug)]
+pub struct EquationUsed {
+    /// Where the equation stands.
+    pub fact: OrderFact,
+    /// Its two sides, as the step reads the line.
+    pub left: Node,
+    pub right: Node,
+    /// Whether it is read from its right side, u being `right`.
+    pub turned: bool,
+    /// What multiplies it on the left and on the right; None where nothing
+    /// does.
+    pub before: Option<Node>,
+    pub after: Option<Node>,
 }
 
 /// How an equation between matrices, or of numbers that writes a 1 × 1

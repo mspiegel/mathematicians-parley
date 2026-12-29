@@ -1,0 +1,239 @@
+# Products in a group, for `proved.mm`.
+#
+# The steps `group algebra` takes a side of its claim to a word by
+# (`src/metamath/calculators/groups.rs`): a product of powers, each written
+# `( n ( .g ` G ) x )`, bracketed to the left. set.mm has each fact, with its
+# group's parts as letters and its elements in one antecedent; here the parts
+# are the group's own and each fact is under the step's scope.
+
+$( Products in a group: words taken to one form. $)
+
+# A product of two elements is one.
+lemma gwcl
+  hypothesis gwcl.1 |- ( ph -> G e. Grp )
+  hypothesis gwcl.2 |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwcl.3 |- ( ph -> Y e. ( Base ` G ) )
+  |- ( ph -> ( X ( +g ` G ) Y ) e. ( Base ` G ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( +g ` G ) = ( +g ` G )
+  3 grpcld 1 2 gwcl.1 gwcl.2 gwcl.3 |- ( ph -> ( X ( +g ` G ) Y ) e. ( Base ` G ) )
+
+# A power of an element is one.
+lemma gwmulcl
+  hypothesis gwmulcl.1 |- ( ph -> G e. Grp )
+  hypothesis gwmulcl.2 |- ( ph -> N e. ZZ )
+  hypothesis gwmulcl.3 |- ( ph -> X e. ( Base ` G ) )
+  |- ( ph -> ( N ( .g ` G ) X ) e. ( Base ` G ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( .g ` G ) = ( .g ` G )
+  3 mulgcld 1 2 gwmulcl.1 gwmulcl.2 gwmulcl.3 |- ( ph -> ( N ( .g ` G ) X ) e. ( Base ` G ) )
+
+# An element is its first power.
+lemma gwone
+  hypothesis gwone.1 |- ( ph -> X e. ( Base ` G ) )
+  |- ( ph -> X = ( 1 ( .g ` G ) X ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( .g ` G ) = ( .g ` G )
+  3 mulg1 1 2 |- ( X e. ( Base ` G ) -> ( 1 ( .g ` G ) X ) = X )
+  4 syl gwone.1 3 |- ( ph -> ( 1 ( .g ` G ) X ) = X )
+  5 eqcomd 4 |- ( ph -> X = ( 1 ( .g ` G ) X ) )
+
+# A product put after X, its last factor left for the next step.
+lemma gwput
+  hypothesis gwput.1 |- ( ph -> G e. Grp )
+  hypothesis gwput.2 |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwput.3 |- ( ph -> Y e. ( Base ` G ) )
+  hypothesis gwput.4 |- ( ph -> Z e. ( Base ` G ) )
+  hypothesis gwput.5 |- ( ph -> ( X ( +g ` G ) Y ) = V )
+  |- ( ph -> ( X ( +g ` G ) ( Y ( +g ` G ) Z ) ) = ( V ( +g ` G ) Z ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( +g ` G ) = ( +g ` G )
+  3 grpassd 1 2 gwput.1 gwput.2 gwput.3 gwput.4 |- ( ph -> ( ( X ( +g ` G ) Y ) ( +g ` G ) Z ) = ( X ( +g ` G ) ( Y ( +g ` G ) Z ) ) )
+  4 oveq1d gwput.5 |- ( ph -> ( ( X ( +g ` G ) Y ) ( +g ` G ) Z ) = ( V ( +g ` G ) Z ) )
+  5 eqtr3d 3 4 |- ( ph -> ( X ( +g ` G ) ( Y ( +g ` G ) Z ) ) = ( V ( +g ` G ) Z ) )
+
+# Two powers of one element, side by side, are one.
+lemma gwjoin
+  hypothesis gwjoin.1 |- ( ph -> G e. Grp )
+  hypothesis gwjoin.2 |- ( ph -> M e. ZZ )
+  hypothesis gwjoin.3 |- ( ph -> N e. ZZ )
+  hypothesis gwjoin.4 |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwjoin.5 |- ( ph -> ( M + N ) = K )
+  |- ( ph -> ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( K ( .g ` G ) X ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( .g ` G ) = ( .g ` G )
+  3 eqid |- ( +g ` G ) = ( +g ` G )
+  4 mulgdir 1 2 3 |- ( ( G e. Grp /\ ( M e. ZZ /\ N e. ZZ /\ X e. ( Base ` G ) ) ) -> ( ( M + N ) ( .g ` G ) X ) = ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) )
+  5 syl13anc gwjoin.1 gwjoin.2 gwjoin.3 gwjoin.4 4 |- ( ph -> ( ( M + N ) ( .g ` G ) X ) = ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) )
+  6 oveq1d gwjoin.5 |- ( ph -> ( ( M + N ) ( .g ` G ) X ) = ( K ( .g ` G ) X ) )
+  7 eqtr3d 5 6 |- ( ph -> ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( K ( .g ` G ) X ) )
+
+# Two powers whose exponents cancel are the identity.
+lemma gwjoin0
+  hypothesis gwjoin0.1 |- ( ph -> G e. Grp )
+  hypothesis gwjoin0.2 |- ( ph -> M e. ZZ )
+  hypothesis gwjoin0.3 |- ( ph -> N e. ZZ )
+  hypothesis gwjoin0.4 |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwjoin0.5 |- ( ph -> ( M + N ) = 0 )
+  |- ( ph -> ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( 0g ` G ) )
+  1 gwjoin gwjoin0.1 gwjoin0.2 gwjoin0.3 gwjoin0.4 gwjoin0.5 |- ( ph -> ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( 0 ( .g ` G ) X ) )
+  2 eqid |- ( Base ` G ) = ( Base ` G )
+  3 eqid |- ( 0g ` G ) = ( 0g ` G )
+  4 eqid |- ( .g ` G ) = ( .g ` G )
+  5 mulg0 2 3 4 |- ( X e. ( Base ` G ) -> ( 0 ( .g ` G ) X ) = ( 0g ` G ) )
+  6 syl gwjoin0.4 5 |- ( ph -> ( 0 ( .g ` G ) X ) = ( 0g ` G ) )
+  7 eqtrd 1 6 |- ( ph -> ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( 0g ` G ) )
+
+# The same at the end of a longer product.
+lemma gwjoinu
+  hypothesis gwjoinu.1 |- ( ph -> G e. Grp )
+  hypothesis gwjoinu.2 |- ( ph -> U e. ( Base ` G ) )
+  hypothesis gwjoinu.3 |- ( ph -> M e. ZZ )
+  hypothesis gwjoinu.4 |- ( ph -> N e. ZZ )
+  hypothesis gwjoinu.5 |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwjoinu.6 |- ( ph -> ( M + N ) = K )
+  |- ( ph -> ( ( U ( +g ` G ) ( M ( .g ` G ) X ) ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( U ( +g ` G ) ( K ( .g ` G ) X ) ) )
+  1 gwmulcl gwjoinu.1 gwjoinu.3 gwjoinu.5 |- ( ph -> ( M ( .g ` G ) X ) e. ( Base ` G ) )
+  2 gwmulcl gwjoinu.1 gwjoinu.4 gwjoinu.5 |- ( ph -> ( N ( .g ` G ) X ) e. ( Base ` G ) )
+  3 gwjoin gwjoinu.1 gwjoinu.3 gwjoinu.4 gwjoinu.5 gwjoinu.6 |- ( ph -> ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( K ( .g ` G ) X ) )
+  4 eqid |- ( Base ` G ) = ( Base ` G )
+  5 eqid |- ( +g ` G ) = ( +g ` G )
+  6 grpassd 4 5 gwjoinu.1 gwjoinu.2 1 2 |- ( ph -> ( ( U ( +g ` G ) ( M ( .g ` G ) X ) ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( U ( +g ` G ) ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) ) )
+  7 oveq2d 3 |- ( ph -> ( U ( +g ` G ) ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) ) = ( U ( +g ` G ) ( K ( .g ` G ) X ) ) )
+  8 eqtrd 6 7 |- ( ph -> ( ( U ( +g ` G ) ( M ( .g ` G ) X ) ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( U ( +g ` G ) ( K ( .g ` G ) X ) ) )
+
+# The same where the exponents cancel.
+lemma gwjoinu0
+  hypothesis gwjoinu0.1 |- ( ph -> G e. Grp )
+  hypothesis gwjoinu0.2 |- ( ph -> U e. ( Base ` G ) )
+  hypothesis gwjoinu0.3 |- ( ph -> M e. ZZ )
+  hypothesis gwjoinu0.4 |- ( ph -> N e. ZZ )
+  hypothesis gwjoinu0.5 |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwjoinu0.6 |- ( ph -> ( M + N ) = 0 )
+  |- ( ph -> ( ( U ( +g ` G ) ( M ( .g ` G ) X ) ) ( +g ` G ) ( N ( .g ` G ) X ) ) = U )
+  1 gwmulcl gwjoinu0.1 gwjoinu0.3 gwjoinu0.5 |- ( ph -> ( M ( .g ` G ) X ) e. ( Base ` G ) )
+  2 gwmulcl gwjoinu0.1 gwjoinu0.4 gwjoinu0.5 |- ( ph -> ( N ( .g ` G ) X ) e. ( Base ` G ) )
+  3 gwjoin0 gwjoinu0.1 gwjoinu0.3 gwjoinu0.4 gwjoinu0.5 gwjoinu0.6 |- ( ph -> ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( 0g ` G ) )
+  4 eqid |- ( Base ` G ) = ( Base ` G )
+  5 eqid |- ( +g ` G ) = ( +g ` G )
+  6 grpassd 4 5 gwjoinu0.1 gwjoinu0.2 1 2 |- ( ph -> ( ( U ( +g ` G ) ( M ( .g ` G ) X ) ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( U ( +g ` G ) ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) ) )
+  7 oveq2d 3 |- ( ph -> ( U ( +g ` G ) ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) ) = ( U ( +g ` G ) ( 0g ` G ) ) )
+  8 eqtrd 6 7 |- ( ph -> ( ( U ( +g ` G ) ( M ( .g ` G ) X ) ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( U ( +g ` G ) ( 0g ` G ) ) )
+  9 eqid |- ( 0g ` G ) = ( 0g ` G )
+  10 grpridd 4 5 9 gwjoinu0.1 gwjoinu0.2 |- ( ph -> ( U ( +g ` G ) ( 0g ` G ) ) = U )
+  11 eqtrd 8 10 |- ( ph -> ( ( U ( +g ` G ) ( M ( .g ` G ) X ) ) ( +g ` G ) ( N ( .g ` G ) X ) ) = U )
+
+# The identity before an element.
+lemma gwid1
+  hypothesis gwid1.1 |- ( ph -> G e. Grp )
+  hypothesis gwid1.2 |- ( ph -> X e. ( Base ` G ) )
+  |- ( ph -> ( ( 0g ` G ) ( +g ` G ) X ) = X )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( +g ` G ) = ( +g ` G )
+  3 eqid |- ( 0g ` G ) = ( 0g ` G )
+  4 grplidd 1 2 3 gwid1.1 gwid1.2 |- ( ph -> ( ( 0g ` G ) ( +g ` G ) X ) = X )
+
+# The identity after an element.
+lemma gwid2
+  hypothesis gwid2.1 |- ( ph -> G e. Grp )
+  hypothesis gwid2.2 |- ( ph -> X e. ( Base ` G ) )
+  |- ( ph -> ( X ( +g ` G ) ( 0g ` G ) ) = X )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( +g ` G ) = ( +g ` G )
+  3 eqid |- ( 0g ` G ) = ( 0g ` G )
+  4 grpridd 1 2 3 gwid2.1 gwid2.2 |- ( ph -> ( X ( +g ` G ) ( 0g ` G ) ) = X )
+
+# The inverse of a product.
+lemma gwinv
+  hypothesis gwinv.1 |- ( ph -> G e. Grp )
+  hypothesis gwinv.2 |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwinv.3 |- ( ph -> Y e. ( Base ` G ) )
+  |- ( ph -> ( ( invg ` G ) ` ( X ( +g ` G ) Y ) ) = ( ( ( invg ` G ) ` Y ) ( +g ` G ) ( ( invg ` G ) ` X ) ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( +g ` G ) = ( +g ` G )
+  3 eqid |- ( invg ` G ) = ( invg ` G )
+  4 grpinvadd 1 2 3 |- ( ( G e. Grp /\ X e. ( Base ` G ) /\ Y e. ( Base ` G ) ) -> ( ( invg ` G ) ` ( X ( +g ` G ) Y ) ) = ( ( ( invg ` G ) ` Y ) ( +g ` G ) ( ( invg ` G ) ` X ) ) )
+  5 syl3anc gwinv.1 gwinv.2 gwinv.3 4 |- ( ph -> ( ( invg ` G ) ` ( X ( +g ` G ) Y ) ) = ( ( ( invg ` G ) ` Y ) ( +g ` G ) ( ( invg ` G ) ` X ) ) )
+
+# A power to a negated exponent.
+lemma gwnegp
+  hypothesis gwnegp.1 |- ( ph -> G e. Grp )
+  hypothesis gwnegp.2 |- ( ph -> M e. ZZ )
+  hypothesis gwnegp.3 |- ( ph -> X e. ( Base ` G ) )
+  |- ( ph -> ( -u M ( .g ` G ) X ) = ( ( invg ` G ) ` ( M ( .g ` G ) X ) ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( .g ` G ) = ( .g ` G )
+  3 eqid |- ( invg ` G ) = ( invg ` G )
+  4 mulgneg 1 2 3 |- ( ( G e. Grp /\ M e. ZZ /\ X e. ( Base ` G ) ) -> ( -u M ( .g ` G ) X ) = ( ( invg ` G ) ` ( M ( .g ` G ) X ) ) )
+  5 syl3anc gwnegp.1 gwnegp.2 gwnegp.3 4 |- ( ph -> ( -u M ( .g ` G ) X ) = ( ( invg ` G ) ` ( M ( .g ` G ) X ) ) )
+
+# The inverse of a power.
+lemma gwneg
+  hypothesis gwneg.1 |- ( ph -> G e. Grp )
+  hypothesis gwneg.2 |- ( ph -> M e. ZZ )
+  hypothesis gwneg.3 |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwneg.4 |- ( ph -> -u M = K )
+  |- ( ph -> ( ( invg ` G ) ` ( M ( .g ` G ) X ) ) = ( K ( .g ` G ) X ) )
+  1 gwnegp gwneg.1 gwneg.2 gwneg.3 |- ( ph -> ( -u M ( .g ` G ) X ) = ( ( invg ` G ) ` ( M ( .g ` G ) X ) ) )
+  2 oveq1d gwneg.4 |- ( ph -> ( -u M ( .g ` G ) X ) = ( K ( .g ` G ) X ) )
+  3 eqtr3d 1 2 |- ( ph -> ( ( invg ` G ) ` ( M ( .g ` G ) X ) ) = ( K ( .g ` G ) X ) )
+
+# The inverse of the identity.
+lemma gwinv0
+  hypothesis gwinv0.1 |- ( ph -> G e. Grp )
+  |- ( ph -> ( ( invg ` G ) ` ( 0g ` G ) ) = ( 0g ` G ) )
+  1 eqid |- ( 0g ` G ) = ( 0g ` G )
+  2 eqid |- ( invg ` G ) = ( invg ` G )
+  3 grpinvid 1 2 |- ( G e. Grp -> ( ( invg ` G ) ` ( 0g ` G ) ) = ( 0g ` G ) )
+  4 syl gwinv0.1 3 |- ( ph -> ( ( invg ` G ) ` ( 0g ` G ) ) = ( 0g ` G ) )
+
+# A power of a power.
+lemma gwpow
+  hypothesis gwpow.1 |- ( ph -> G e. Grp )
+  hypothesis gwpow.2 |- ( ph -> N e. ZZ )
+  hypothesis gwpow.3 |- ( ph -> M e. ZZ )
+  hypothesis gwpow.4 |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwpow.5 |- ( ph -> ( N x. M ) = K )
+  |- ( ph -> ( N ( .g ` G ) ( M ( .g ` G ) X ) ) = ( K ( .g ` G ) X ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( .g ` G ) = ( .g ` G )
+  3 mulgass 1 2 |- ( ( G e. Grp /\ ( N e. ZZ /\ M e. ZZ /\ X e. ( Base ` G ) ) ) -> ( ( N x. M ) ( .g ` G ) X ) = ( N ( .g ` G ) ( M ( .g ` G ) X ) ) )
+  4 syl13anc gwpow.1 gwpow.2 gwpow.3 gwpow.4 3 |- ( ph -> ( ( N x. M ) ( .g ` G ) X ) = ( N ( .g ` G ) ( M ( .g ` G ) X ) ) )
+  5 oveq1d gwpow.5 |- ( ph -> ( ( N x. M ) ( .g ` G ) X ) = ( K ( .g ` G ) X ) )
+  6 eqtr3d 4 5 |- ( ph -> ( N ( .g ` G ) ( M ( .g ` G ) X ) ) = ( K ( .g ` G ) X ) )
+
+# A power of the identity.
+lemma gwpow0
+  hypothesis gwpow0.1 |- ( ph -> G e. Grp )
+  hypothesis gwpow0.2 |- ( ph -> N e. ZZ )
+  |- ( ph -> ( N ( .g ` G ) ( 0g ` G ) ) = ( 0g ` G ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( .g ` G ) = ( .g ` G )
+  3 eqid |- ( 0g ` G ) = ( 0g ` G )
+  4 mulgz 1 2 3 |- ( ( G e. Grp /\ N e. ZZ ) -> ( N ( .g ` G ) ( 0g ` G ) ) = ( 0g ` G ) )
+  5 syl2anc gwpow0.1 gwpow0.2 4 |- ( ph -> ( N ( .g ` G ) ( 0g ` G ) ) = ( 0g ` G ) )
+
+# A power by one factor more.
+lemma gwsuc
+  hypothesis gwsuc.1 |- ( ph -> G e. Grp )
+  hypothesis gwsuc.2 |- ( ph -> N e. ZZ )
+  hypothesis gwsuc.3 |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwsuc.4 |- ( ph -> ( N + 1 ) = K )
+  |- ( ph -> ( K ( .g ` G ) X ) = ( ( N ( .g ` G ) X ) ( +g ` G ) X ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( .g ` G ) = ( .g ` G )
+  3 eqid |- ( +g ` G ) = ( +g ` G )
+  4 mulgp1 1 2 3 |- ( ( G e. Grp /\ N e. ZZ /\ X e. ( Base ` G ) ) -> ( ( N + 1 ) ( .g ` G ) X ) = ( ( N ( .g ` G ) X ) ( +g ` G ) X ) )
+  5 syl3anc gwsuc.1 gwsuc.2 gwsuc.3 4 |- ( ph -> ( ( N + 1 ) ( .g ` G ) X ) = ( ( N ( .g ` G ) X ) ( +g ` G ) X ) )
+  6 oveq1d gwsuc.4 |- ( ph -> ( ( N + 1 ) ( .g ` G ) X ) = ( K ( .g ` G ) X ) )
+  7 eqtr3d 6 5 |- ( ph -> ( K ( .g ` G ) X ) = ( ( N ( .g ` G ) X ) ( +g ` G ) X ) )
+
+# The power 0.
+lemma gwzero
+  hypothesis gwzero.1 |- ( ph -> X e. ( Base ` G ) )
+  |- ( ph -> ( 0 ( .g ` G ) X ) = ( 0g ` G ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( 0g ` G ) = ( 0g ` G )
+  3 eqid |- ( .g ` G ) = ( .g ` G )
+  4 mulg0 1 2 3 |- ( X e. ( Base ` G ) -> ( 0 ( .g ` G ) X ) = ( 0g ` G ) )
+  5 syl gwzero.1 4 |- ( ph -> ( 0 ( .g ` G ) X ) = ( 0g ` G ) )

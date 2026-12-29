@@ -607,10 +607,7 @@ impl<'a> Elaborator<'a> {
             return Ok(Route::no("an equation other than a cited line's"));
         };
         let written = self.cited_read_here(&at.line, &at.written)?;
-        let node = match &out.read.respelt {
-            Some(respelt) => self.as_paired(&self.to_term(&written), &respelt.pairs),
-            None => self.to_term(&written),
-        };
+        let node = self.read_alike(&self.to_term(&written), &out.read);
         let Some([a, b]) = applied(&node, "wceq").map(|c| [&c[0], &c[1]]) else {
             return Ok(Route::no("a cited fact that is no equation"));
         };

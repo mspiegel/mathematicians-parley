@@ -243,10 +243,12 @@ pub struct Reading<'a> {
     bound: Option<&'a BoundAbove<'a>>,
 }
 
-/// The letters one binder of the ground binds, and those of the binders it
-/// stands in.
+/// The letters one binder of the ground binds, those the pattern's binder
+/// beside it binds, and those of the binders the two stand in.
 struct BoundAbove<'a> {
     letters: Vec<Symbol>,
+    /// The pattern's letters, as `bound_as` spells them.
+    pattern: Vec<Symbol>,
     outer: Option<&'a BoundAbove<'a>>,
 }
 
@@ -256,6 +258,13 @@ impl BoundAbove<'_> {
         let names = free_names(node, &ctx.binders);
         self.letters.iter().any(|l| names.contains(l.as_str()))
             || self.outer.is_some_and(|o| o.named_in(node, ctx))
+    }
+
+    /// Whether `letter` is one the pattern's binders bind here or further
+    /// out, which stands for the ground's letter and not for a value.
+    fn binds_in_pattern(&self, letter: Symbol) -> bool {
+        self.pattern.contains(&letter)
+            || self.outer.is_some_and(|o| o.binds_in_pattern(letter))
     }
 }
 
@@ -2114,6 +2123,9 @@ fn fit_each(
     let before = binding.len();
     if is_variable(pattern, variables) {
         if let Some(seen) = binding.get(&pattern.text()).cloned() {
+            if captured(pattern.text(), &seen, ctx) {
+                return false;
+            }
             let none = IndexMap::new();
             let Some(met) = alike_how(&seen, ground, ctx, &none, &none) else {
                 return false;
@@ -2136,10 +2148,27 @@ fn fit_each(
             binding.insert(pattern.text(), seen);
             return false;
         }
-        binding.insert(pattern.text(), value_outside(ground, ctx));
+        let value = value_outside(ground, ctx);
+        if captured(pattern.text(), &value, ctx) {
+            return false;
+        }
+        binding.insert(pattern.text(), value);
         return then_kept(true, before, binding, then);
     }
     if applies_variable(pattern, variables, &ctx) {
+        let applied = pattern.children()[0].text();
+        if binding
+            .get(&applied)
+            .is_some_and(|seen| captured(applied, seen, ctx))
+        {
+            return false;
+        }
+        // A value read off here is held to the same as one met before.
+        let then = &mut |b: &mut Binding| {
+            !b.get(&applied)
+                .is_some_and(|value| captured(applied, value, ctx))
+                && then(b)
+        };
         if ctx.props.get(&pattern.notation()).map(String::as_str) != Some("function") {
             let fits = property(pattern, ground, binding, sites, ctx);
             return then_kept(fits, before, binding, then);
@@ -2259,6 +2288,17 @@ fn value_outside(ground: &Node, ctx: Reading<'_>) -> Node {
             map_applied(ground, &ctx).filter(|rule| !above.named_in(rule, &ctx))
         })
         .unwrap_or_else(|| ground.clone())
+}
+
+/// Whether `value`, which the item's letter `letter` stands for, names a
+/// letter the ground binds above the place being matched. The value is said
+/// outside that binder, where the letter is another thing or nothing: p of
+/// "there is j ∈ ℤ with p < j" is not i against "there is i ∈ ℤ with i < i".
+/// A letter the pattern's own binder binds stands for the ground's there.
+fn captured(letter: Symbol, value: &Node, ctx: Reading<'_>) -> bool {
+    ctx.bound.is_some_and(|above| {
+        !above.binds_in_pattern(letter) && above.named_in(value, &ctx)
+    })
 }
 
 /// t(u) where t is bound already to a rule and u holds a letter of the item
@@ -2466,6 +2506,7 @@ fn fit_structure(
         first.extend(checking);
         let above = BoundAbove {
             letters: held.iter().map(|&i| ground.children()[i].text()).collect(),
+            pattern: held.iter().map(|&i| pattern.children()[i].text()).collect(),
             outer: ctx.bound,
         };
         let ctx = match held.is_empty() {
@@ -4838,7 +4879,7 @@ fn rule_substituted(
 }
 
 /// The sort a rule's body gives the letter it binds.
-fn letter_sort(body: &Node, letter: Symbol) -> Sort {
+pub(crate) fn letter_sort(body: &Node, letter: Symbol) -> Sort {
     body.walk()
         .into_iter()
         .find(|n| n.is_name() && n.text() == letter)

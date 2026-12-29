@@ -179,6 +179,16 @@ theorem heldTo_eq {α β : Type*} [Nonempty β] {f g : α → β} {X : Set α} :
     · rw [heldTo_apply f hx, heldTo_apply g hx, h hx]
     · simp [heldTo, hx]
 
+/-- f and g agree on X where f, one of the functions on X, is g held to X. -/
+theorem SameFunction.of_eq_heldTo {α β : Type*} [Nonempty β] {f g : α → β} {X : Set α}
+    (h : f = heldTo g X) : SameFunction f g X X :=
+  ⟨rfl, fun _ hx => h ▸ heldTo_apply g hx⟩
+
+/-- f and g agree on X where g, one of the functions on X, is f held to X. -/
+theorem SameFunction.of_heldTo_eq {α β : Type*} [Nonempty β] {f g : α → β} {X : Set α}
+    (h : heldTo f X = g) : SameFunction f g X X :=
+  (SameFunction.of_eq_heldTo h.symm).symm
+
 /-- f held to X takes a part of X where f does. -/
 theorem heldTo_mapsTo {α β : Type*} [Nonempty β] {f : α → β} {X Z : Set α} {Y : Set β}
     (hZ : Z ⊆ X) : Set.MapsTo (heldTo f X) Z Y ↔ Set.MapsTo f Z Y :=

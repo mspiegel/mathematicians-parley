@@ -306,6 +306,11 @@ function is the constant function on that function's domain, not on all of ℝ.
 a step follows: the multipliers, the combination, the disequality rescaled.
 The elaborator writes that making and looks for no other.
 
+- **`group algebra` takes each side to a word**, a product of powers `( n (
+  .g ` G ) x )` bracketed to the left, a factor at a time, by the lemmas of
+  `group-words.bridge`. Two sides that are one product end at one word. Where
+  the record uses a cited equation, the equation multiplied by the record's
+  multipliers stands between them (`calculators/groups.rs`).
 - **`algebra` takes one order**: atoms into ℂ, the one structural lemma the
   shape calls for, then the numerals.
 - **`inequalities` adds the cited facts**, each scaled by its recorded

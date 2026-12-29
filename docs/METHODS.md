@@ -21,8 +21,9 @@ The lemmas and tactics that prove what a method decides are each backend's:
 `src/metamath/` and `src/lean/`, with an overview in `METAMATH.md` and
 `LEAN.md`.
 
-Ten methods are specified below: the five closure methods (`inequalities`,
-`algebra`, `arithmetic`, `real arithmetic`, `membership`), `transitivity`,
+Eleven methods are specified below: the five closure methods (`inequalities`,
+`algebra`, `arithmetic`, `real arithmetic`, `membership`), `group algebra`,
+`transitivity`,
 `antisymmetry`, `inspection`, `join`, and `contradiction`. So are the reasons
 a chain line or a substitute row gives (below, "A reason on a chain line, and
 substitute rows"). The rest are not yet: the citation form, the block methods
@@ -676,6 +677,77 @@ the other cited equations of numbers, as any `algebra` step does: (xᵀ·y)·(x�
 nonzero, as above. A matrix atom's entries are in the system its `let`
 lines give, said once. A matrix over a number, A/c, asks c ≠ 0 of a line
 the step cites or requires, as a quotient of numbers does.
+
+---
+
+## group algebra
+
+`group algebra` decides **an equation between two elements of a group**: one
+that holds in every group, or that follows from one equation the step cites.
+
+    1.  a^(m + 1)·b·b⁻¹·aⁿ = a^(m + n + 1)
+        group algebra
+
+    2.  a²·b = b·a⁻²
+        group algebra, from A1
+
+where A1 says b⁻¹·a²·b = a⁻². Line 2 is A1 with b multiplied on the left.
+
+### Atoms
+
+An atom is a term of the group that `·`, `⁻¹` and powers do not build, and
+that is not the group's identity: a letter, or f(g).
+
+A product raised to an exponent that writes no numeral, (a·b)ⁿ, is taken as a
+power of one element, that product, whose own brackets do not matter, and
+((a·b)²)ⁿ is (a·b)²ⁿ. Where
+such powers side by side come to a numeral, (a·b)ⁿ⁺¹·(a·b)⁻ⁿ, the product is
+written out.
+
+An exponent is read as `algebra` reads a number, as a polynomial with whole
+coefficients. A power whose exponent is none, a^(n/2), is an atom.
+
+### Facts in
+
+The equations between elements of the claim's group that the cited lines say.
+A define the step cites is read out in the claim and in those lines.
+
+### The procedure
+
+1. Read each side as a word, a row of powers of atoms: brackets are dropped,
+   e is left out, an inverse turns its row round, powers of one atom that
+   stand side by side are one power with the exponents added, and a power
+   whose exponent is 0 is dropped. A product to a numeral is written out, up
+   to 64 factors in all; past that it is a power of one element.
+2. Two sides that are one word are equal.
+3. Otherwise try each cited equation u = v, once, either way round. The claim
+   l = r follows from it where l = p·u·q and p·v·q = r for some p and q. That
+   is so where l·r⁻¹ = p·(u·v⁻¹)·p⁻¹, two words that are conjugates: each is
+   stripped of what its two ends cancel, and the rows left are the same but
+   for where they start. The shortest p and q found are recorded.
+
+### Refusals
+
+- **An equation that needs an equation twice**, or two equations.
+  a²·b = b·a² takes a·b = b·a twice, and is two lines of a calculation.
+- **What takes an induction.** (a·b)ⁿ·a = a·(b·a)ⁿ holds in every group, and
+  its two sides are two words here.
+- **An order of factors changed with nothing cited.** Nothing commutes. Two
+  elements that do are said to by a line, x·y = y·x, which is an equation
+  used once as any other is.
+- **A cited equation as it stands**, or turned round, which is `restate`.
+- **An equation between numbers or matrices**, which is `algebra`'s;
+  `algebra` refuses one between elements of a group.
+
+### Hypotheses
+
+Each atom is in the group, by its `let` line, a cited line or a requires line.
+Each exponent is an integer, as any power of a group's element asks.
+
+### Why it ends
+
+A word is finite and each merging makes it shorter. The conjugates tried of
+one cited equation are as many as its word has powers, twice.
 
 ---
 

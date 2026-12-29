@@ -1,4 +1,4 @@
-import definition         tests/elaborator/a-phrase-about-a-group/torsion-free
+import definition         proofs/annals/unit-conjecture/torsion-free
 
 theorem a-torsion-free-group-given
   note        What else a group "there is" is, said in a sentence of its own.

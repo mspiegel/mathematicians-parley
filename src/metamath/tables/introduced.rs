@@ -627,8 +627,9 @@ impl<'a> Elaborator<'a> {
     ) -> Checked<Option<Proof>> {
         let set = self.rpn(&self.to_term(&line).children()[1]);
         // A member of S ∖ {c} is a member of S (`membership::stated_system`),
-        // carried by `eldifi` into S and on into the system asked.
-        if self.taken_from(&set).is_some() {
+        // carried by `eldifi` into S and on into the system asked; one of a
+        // listed set is a member of what holds each element (`elements_within`).
+        if self.taken_from(&set).is_some() || listed_parts(&self.to_term(&set)) {
             let one = Facts::new();
             self.know(&one, line, proof);
             let Some(held) = self.held(&one, &t!(said, &set, "wcel"), scope)? else {
@@ -802,10 +803,15 @@ impl<'a> Elaborator<'a> {
     /// where a set is wanted (`page_set`), so that a member of ℝ ∖ {2} is
     /// in ℝ and one of (0, 1) in ℝ. None for any other set.
     pub(in crate::metamath) fn set_system(&self, set: &Rpn) -> Checked<Option<System>> {
+        let letters: citing::Introduced = self
+            .sets
+            .iter()
+            .filter_map(|(letter, held)| Some((letter.clone(), held.system?)))
+            .collect();
         Ok(self
             .page_set(&self.to_term(set))?
             .as_ref()
-            .and_then(citing::set_system))
+            .and_then(|page| citing::set_system(page, &letters)))
     }
 
     /// The row of `rules::INTERVAL_WITHIN` for an interval (a, b) or
@@ -981,7 +987,75 @@ impl<'a> Elaborator<'a> {
             proof =
                 take!(self.out_of_interval(said, set, interval, proof, scope, facts)?);
         }
+        if listed_parts(&self.to_term(set)) {
+            let inside = t!(base);
+            let within = take!(self.elements_within(
+                &self.to_term(set),
+                &inside,
+                scope,
+                facts
+            )?);
+            proof = pf!(self.b; scope, set, &inside, said, within, proof, "sseldd");
+        }
         self.carried_within(said, base, system, proof, scope)
+    }
+
+    /// ( scope -> set C_ system ) for a listed set, each element in the
+    /// system by the membership the page says once of it, as the checker
+    /// read the set (`citing::listed_system`): set.mm's singleton, pair and
+    /// triple, and a longer list as the triple joined with a singleton for
+    /// each further element. A decline where an element is not.
+    fn elements_within(
+        &mut self,
+        set: &Term,
+        system: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let parts: Vec<Rpn> = set.children().iter().map(|c| self.rpn(c)).collect();
+        if set.label() == Some("cun") {
+            let mut inside = Vec::new();
+            for part in set.children() {
+                inside.push(take!(self.elements_within(part, system, scope, facts)?));
+            }
+            return Ok(Built(self.b.ap(
+                "unssd",
+                &binds! {"ph" => scope, "A" => &parts[0], "B" => &parts[1], "C" => system},
+                &inside.iter().collect::<Vec<_>>(),
+            )));
+        }
+        let mut held = Vec::new();
+        for part in &parts {
+            held.push(take!(self.part(part, system, scope, facts)?));
+        }
+        let held: Vec<&Proof> = held.iter().collect();
+        Ok(match (set.label(), parts.as_slice()) {
+            (Some("csn"), [a]) => Built(self.b.ap(
+                "snssd",
+                &binds! {"ph" => scope, "A" => a, "B" => system},
+                &held,
+            )),
+            (Some("cpr"), [a, b]) => Built(self.b.ap(
+                "prssd",
+                &binds! {"ph" => scope, "A" => a, "B" => b, "C" => system},
+                &held,
+            )),
+            (Some("ctp"), [a, b, c]) => {
+                let law = self.b.ap(
+                    "tpssi",
+                    &binds! {"A" => a, "B" => b, "C" => c, "D" => system},
+                    &[],
+                );
+                Built(self.b.ap(
+                    "syl3anc",
+                    &binds! {"ph" => scope, "ps" => t!(a, system, "wcel"),
+                    "ch" => t!(b, system, "wcel"), "th" => t!(c, system, "wcel"),
+                    "ta" => t!(self.rpn(set), system, "wss")},
+                    &[held[0], held[1], held[2], &law],
+                ))
+            }
+            _ => Route::no(format!("{} is no listed set", self.rpn(set))),
+        })
     }
 
     /// ( scope -> said e. system ) from `held`, ( scope -> said e. set ),
@@ -1751,4 +1825,16 @@ fn free_variables(term: &Term, bound: &mut Vec<String>) -> BTreeSet<String> {
     }
     bound.truncate(depth);
     out
+}
+
+/// Whether a kernel term is a set the page lists, as set.mm builds one: a
+/// singleton, a pair, a triple, or one of these joined with a singleton.
+fn listed_parts(set: &Term) -> bool {
+    match (set.label(), set.children()) {
+        (Some("csn" | "cpr" | "ctp"), _) => true,
+        (Some("cun"), [from, last]) => {
+            listed_parts(from) && last.label() == Some("csn")
+        }
+        _ => false,
+    }
 }

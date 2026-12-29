@@ -14,7 +14,7 @@ use indexmap::IndexMap;
 use crate::formula::{Node, Whole};
 use crate::rules::System;
 
-use super::once::set_system;
+use super::once::{introduction, set_system, Introduced};
 use crate::notations::{APPLICATION, FUNCTION_TYPE, INTEGER_RANGE, MEMBERSHIP};
 
 /// The number system each letter is in by the lines putting it in sets of
@@ -25,6 +25,7 @@ pub fn element_systems(
     lines: &[&Node],
     sets: &IndexMap<String, System>,
 ) -> IndexMap<String, System> {
+    let letters = letters_said(lines);
     let mut out: IndexMap<String, System> = IndexMap::new();
     for node in lines.iter().flat_map(|l| l.walk()) {
         let [x, set] = node.children() else {
@@ -33,7 +34,7 @@ pub fn element_systems(
         if node.notation() != MEMBERSHIP || !x.is_name() {
             continue;
         }
-        let system = match set_system(set) {
+        let system = match set_system(set, &letters) {
             Some(s) => s,
             None if set.is_name() => match sets.get(&*set.text()) {
                 Some(s) => *s,
@@ -60,7 +61,8 @@ pub fn function_systems(
     lines: &[&Node],
     sets: &IndexMap<String, System>,
 ) -> IndexMap<String, Between> {
-    let system = |set: &Node| match set_system(set) {
+    let letters = letters_said(lines);
+    let system = |set: &Node| match set_system(set, &letters) {
         Some(s) => Some(s),
         None if set.is_name() => sets.get(&*set.text()).copied(),
         None => None,
@@ -81,6 +83,25 @@ pub fn function_systems(
     out
 }
 
+/// The number system each letter a line puts in a set is in, each read with
+/// those of the lines before it, as a listed set names them: x of `x ∈ {u,
+/// v}` in ℤ where `u ∈ ℤ` and `v ∈ ℤ` come first.
+pub fn letters_said(lines: &[&Node]) -> Introduced {
+    let mut out = Introduced::new();
+    for node in lines.iter().flat_map(|l| l.walk()) {
+        if let Some((letter, system)) = introduction(&node, &out) {
+            out.entry(letter)
+                .and_modify(|held| {
+                    if held.within(system) {
+                        *held = system;
+                    }
+                })
+                .or_insert(system);
+        }
+    }
+    out
+}
+
 /// The systems of a function's domain and codomain (`function_systems`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Between {
@@ -94,6 +115,7 @@ pub struct Between {
 /// of a function a line types holds the numbers of the set it maps from,
 /// the domain of f of `f : D → ℝ` D's.
 pub fn set_letter_systems(lines: &[&Node]) -> IndexMap<String, System> {
+    let letters = letters_said(lines);
     let mut found: IndexMap<String, System> = IndexMap::new();
     // A letter found makes a set of numbers of a line read earlier: until
     // no more are. A set of numbers that is a subset of a letter says
@@ -105,6 +127,7 @@ pub fn set_letter_systems(lines: &[&Node]) -> IndexMap<String, System> {
             let placed = Placed {
                 sets: &found,
                 domains: &domains,
+                letters: &letters,
             };
             let said =
                 subset_system(&node, &placed).or_else(|| joined_system(&node, &placed));
@@ -119,10 +142,12 @@ pub fn set_letter_systems(lines: &[&Node]) -> IndexMap<String, System> {
 }
 
 /// What the lines have placed so far (`set_letter_systems`): the system of
-/// each set letter found, and of each function letter's domain.
+/// each set letter found, of each function letter's domain, and of each
+/// letter the lines introduce.
 struct Placed<'a> {
     sets: &'a IndexMap<String, System>,
     domains: &'a IndexMap<String, System>,
+    letters: &'a Introduced,
 }
 
 /// The system of the domain of each function letter a line types from a
@@ -145,7 +170,7 @@ fn members_system(set: &Node, found: &Placed<'_>) -> Option<System> {
     if set.is_name() {
         return found.sets.get(&*set.text()).copied();
     }
-    if let Some(system) = set_system(set) {
+    if let Some(system) = set_system(set, found.letters) {
         return Some(system);
     }
     match (&*set.notation_name(), set.children()) {

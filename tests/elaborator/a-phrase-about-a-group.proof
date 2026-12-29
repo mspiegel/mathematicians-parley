@@ -1,7 +1,4 @@
-define torsion-free: P is torsion-free means
-       for all g ∈ P, for all n ∈ ℕ, if gⁿ = e then g = e,
-       where P is a group with operation · and identity e              (T1)
-       reads only the identity of P has a power that is the identity
+import definition         proofs/annals/unit-conjecture/torsion-free
 
 define trivial: P is trivial means for all g ∈ P, g = e,
        where P is a group with operation · and identity e              (T2)
@@ -17,7 +14,7 @@ theorem roots-of-the-identity
   then g = e
 
 1.  for all h ∈ G, for all n ∈ ℕ, if hⁿ = e then h = e
-    T1, from H3
+    def:torsion-free, from H3
 
 2.  g = e
     instantiate h := g, n := 2 in line 1, from H2, H4
@@ -29,7 +26,7 @@ theorem powers-in-a-torsion-free-group
   then G is torsion-free
 
 1.  G is torsion-free
-    T1, from H2
+    def:torsion-free, from H2
 
 theorem cubes-of-the-identity
   let G be a group with operation · and identity e                    (H1)
@@ -39,7 +36,7 @@ theorem cubes-of-the-identity
   then g = e
 
 1.  for all h ∈ G, for all n ∈ ℕ, if hⁿ = e then h = e
-    T1, from H3
+    def:torsion-free, from H3
 
 2.  g = e
     instantiate h := g, n := 3 in line 1, from H2, H4

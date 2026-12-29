@@ -1332,17 +1332,17 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "say a phrase about a group whose identity has another letter",
             vec![
-                edit("tests/elaborator/a-phrase-about-a-group.proof", Some("where P is a group with operation · and identity e".to_string()), "where P is a group with operation · and identity c".to_string()),
-                edit("tests/elaborator/a-phrase-about-a-group.proof", Some("for all g ∈ P, for all n ∈ ℕ, if gⁿ = e then g = e".to_string()), "for all g ∈ P, for all n ∈ ℕ, if gⁿ = c then g = c".to_string()),
+                edit("proofs/annals/unit-conjecture.proof", Some("where P is a group with operation · and identity e".to_string()), "where P is a group with operation · and identity c".to_string()),
+                edit("proofs/annals/unit-conjecture.proof", Some("for all g ∈ P, for all n ∈ ℕ, if gⁿ = e then g = e".to_string()), "for all g ∈ P, for all n ∈ ℕ, if gⁿ = c then g = c".to_string()),
             ],
-            "G is torsion-free is said of a group with identity c, and no `let` line of the theorem introduces G as one",
+            "P is torsion-free is said of a group with identity c, and no `let` line of the theorem introduces P as one",
         ),
         case(
             "leave out the `where` part saying a phrase is about a group, so that it is about numbers",
             vec![
-                edit("tests/elaborator/a-phrase-about-a-group.proof", Some(",\n       where P is a group with operation · and identity e              (T1)".to_string()), "              (T1)".to_string()),
+                edit("proofs/annals/unit-conjecture.proof", Some(",\n       where P is a group with operation · and identity e              (T1)".to_string()), "              (T1)".to_string()),
             ],
-            "G: a set of group elements of G where a set of numbers is wanted",
+            "P: a set of group elements of P where a set of numbers is wanted",
         ),
         // A phrase's `where` part says a slot is a set or a function, a kind
         // and no fact, for a slot its meaning leaves open.

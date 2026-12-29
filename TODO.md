@@ -81,6 +81,21 @@ a bridge, `none`. This changes the record format (`DATABASE.md`), the
 checker's matching of records with proofs, and about 90 records, so it is
 shown first.
 
+## A group made on the page
+
+A proof can take a group only from a `let` line or from a theorem that says
+there is one. So `free-group`, `quotient-group` and `permutation-group` are
+proved by each backend and not in Parley, though the group laws of the last
+two are ordinary steps.
+
+To do: one basic record in place of the special ones. Where a set X has an
+operation that satisfies the group laws, there is a group S and j : S → X,
+one-to-one and onto, that takes g·h to j(g) and j(h) combined by it.
+`permutation-group` is then proved in Parley, and perhaps `quotient-group`.
+`free-group` also needs a notation for strings of letters. The proofs need a
+record the library lacks: two functions with the same values are equal. None
+of this has been tried.
+
 ## Another wording for an unwritten "for all"
 
 A define's sentences bind a letter the meaning leaves unbound with a range

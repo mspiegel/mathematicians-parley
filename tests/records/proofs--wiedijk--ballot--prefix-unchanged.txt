@@ -9,7 +9,7 @@ requires line on line 221 cites stdlib/sets/union-empty group 0; Y := {1, …, i
 requires line on line 231 cites stdlib/sets/difference-by-union group 0; X := {1, …, i}, Y := T, Z := {p}; concludes 0 AsWritten; from no line; supplied by ; letters X none from none, Y none from none, Z none from none; facing straight; met as written
 requires line on line 232 cites stdlib/sets/difference-absent group 0; Y := {1, …, i} ∖ T, a := p; concludes 0 AsWritten; from no line; supplied by 1.1 5 sentence 0, 1.1 a of its kind by H3; letters Y none from none, a none from cz; facing straight; met as written
 finite G, by Define("G")
-set T holds numbers of cn
+set T holds numbers of cz
 step 1.2 sentence 0 part 0 adds [H4 sentence 0] as 1 times the claim denied + 1 times H4 sentence 0
 step 7 joins in sentence 0 [3 sentence 0]
 step 7 joins in sentence 1 [6 sentence 0]

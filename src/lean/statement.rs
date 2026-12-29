@@ -199,7 +199,7 @@ pub fn introduces(node: &Node) -> Option<(String, System)> {
     if set.notation() != NUMBER_SYSTEMS {
         return None;
     }
-    let (letter, system) = citing::introduction(node)?;
+    let (letter, system) = citing::introduction(node, &citing::Introduced::new())?;
     Some((letter, System::recorded(system)))
 }
 
@@ -245,7 +245,7 @@ pub fn range_letter(node: &Node) -> Option<String> {
     if set.notation() != INTEGER_RANGE {
         return None;
     }
-    citing::introduction(node).map(|(letter, _)| letter)
+    citing::introduction(node, &citing::Introduced::new()).map(|(letter, _)| letter)
 }
 
 /// A letter a line introduces in or under a set, or as a map between sets.

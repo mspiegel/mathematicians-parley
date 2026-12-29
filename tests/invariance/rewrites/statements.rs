@@ -808,6 +808,7 @@ pub(super) fn naming_follows(
                 // A chain's lines meet as they are written, so naming a part
                 // in some of them and not others parts what met.
                 Method::Algebra
+                | Method::GroupAlgebra
                 | Method::Arithmetic
                 | Method::RealArithmetic
                 | Method::Inequalities

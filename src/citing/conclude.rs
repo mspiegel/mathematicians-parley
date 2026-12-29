@@ -280,13 +280,19 @@ pub fn not_numbers(
     // binder, as a `let` over that set says it (`set_system`): x of "for
     // all x ∈ ℝ ∖ {0}" is in ℝ. What is left is spelt in the instance's
     // letters where the two bind different ones.
+    let mut letters = Introduced::new();
+    for fact in given {
+        if let Some((letter, system)) = super::once::introduction(fact, &letters) {
+            letters.insert(letter, system);
+        }
+    }
     let mut bound = Introduced::new();
     for node in claim.walk().into_iter().chain(instance.walk()) {
         if let [name, set, _] = node.children() {
             let binds = library.ctx.existences.contains(&node.notation())
                 || library.every.contains(&node.notation());
             if binds && name.is_name() {
-                if let Some(system) = super::once::set_system(set) {
+                if let Some(system) = super::once::set_system(set, &letters) {
                     bound.insert(name.text().to_string(), system);
                 }
             }

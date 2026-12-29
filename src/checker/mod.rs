@@ -1464,6 +1464,7 @@ pub fn define_values_of(
             _ => None,
         })
         .collect();
+    let letters = number_sets::letters_said(&page_in_order(record));
     let mut out: IndexMap<String, Vec<record::ValuesSaid>> = IndexMap::new();
     for (i, step) in thm.steps.iter().enumerate() {
         let lines: Vec<&Node> = step
@@ -1472,7 +1473,7 @@ pub fn define_values_of(
             .iter()
             .filter_map(|s| record.page.get(s))
             .collect();
-        let system_of = |set: &Node| match citing::set_system(set) {
+        let system_of = |set: &Node| match citing::set_system(set, &letters) {
             Some(s) => Some(s),
             None if set.is_name() => record.set_systems.get(&*set.text()).copied(),
             None => None,
@@ -3991,6 +3992,7 @@ fn method_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known
     formulas::check_arithmetic_holds(report, thm, k, targets);
     formulas::check_real_arithmetic_holds(report, thm, k, targets);
     formulas::check_algebra_holds(report, thm, k, library);
+    formulas::check_group_algebra_holds(report, thm, k, library);
     formulas::check_inequalities_holds(report, thm, k, targets);
     formulas::check_transitivity(report, thm, k, targets);
     formulas::check_antisymmetry(report, thm, k, targets);
@@ -4024,6 +4026,7 @@ fn link_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known<'
     formulas::check_arithmetic_holds(report, thm, k, targets);
     formulas::check_real_arithmetic_holds(report, thm, k, targets);
     formulas::check_algebra_holds(report, thm, k, library);
+    formulas::check_group_algebra_holds(report, thm, k, library);
     formulas::check_closed_by_arithmetic(report, thm, k, targets);
     formulas::check_closed_by_real_arithmetic(report, thm, k, targets);
     citations::check_hypotheses(report, thm, library, k);
@@ -4099,6 +4102,7 @@ fn check_passes(
     formulas::check_arithmetic_holds(report, thm, k, targets);
     formulas::check_real_arithmetic_holds(report, thm, k, targets);
     formulas::check_algebra_holds(report, thm, k, library);
+    formulas::check_group_algebra_holds(report, thm, k, library);
     formulas::check_inequalities_holds(report, thm, k, targets);
     formulas::check_inequality_rows(report, thm, k, targets);
     formulas::check_requires_manipulations(report, thm, k, targets);

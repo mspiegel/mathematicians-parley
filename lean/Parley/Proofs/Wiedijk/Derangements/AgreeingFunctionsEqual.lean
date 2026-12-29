@@ -145,7 +145,7 @@ lemma agreeing_functions_equal {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.
           -- 18.4.4.1.1. calculation
           have r1210_1 : Set.MapsTo τ A A ∧ Set.InjOn τ A := by exact (s17 τ hK5)
           calc σ x = τ x := by exact (hA1 x hK7)
-            _ = ρ x := by rw [hC1.symm]
+            _ = ρ x := congrArg (fun t : α → α => t x) hC1.symm
             _ = h x := (s18_4_2b x hK7)
         -- 18.4.4.2. exhibit, from 18.1, 18.4.4.1
         exact ⟨σ, s18_1, s18_4_4_1⟩

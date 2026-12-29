@@ -1779,6 +1779,11 @@ impl<'a> Elaborator<'a> {
         }
         if node.children().is_empty() {
             let said = self.term(node)?;
+            // The group an element is of names the operation of a product or
+            // a power of it (`group_part`).
+            if let Some(Whole::GroupElement(Some(_))) = node.sort().full() {
+                return Ok(Node::literal_of(node.sort().clone(), &said));
+            }
             return Ok(literal(&said));
         }
         // A library function's name stands for no term, and stays as written.

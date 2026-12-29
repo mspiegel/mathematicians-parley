@@ -49,7 +49,7 @@ use super::doc::{Op, TermKind};
 use super::expr::System;
 use super::templates::Num;
 use crate::checker::record::HeldByLines;
-use crate::citing::{range_system, HypothesisAt};
+use crate::citing::{listed_system, range_system, HypothesisAt, Introduced};
 use crate::corpus::{DefineParts, Recursion};
 use crate::notations::{INTEGER_RANGE, MEMBERSHIP, NUMBER_SYSTEMS, WITHOUT};
 use crate::sorts::introduction::{Form, Introduction};
@@ -652,6 +652,9 @@ enum SaidFrom {
     /// A range {a, …, b} from a numeral, which lies inside the system
     /// (`rules::RANGE_WITHIN`), by the row's Lean lemma from a's own bound.
     Range { lemma: &'static str },
+    /// A listed set, {2, 5}, whose elements the page says once are each in
+    /// the system (`citing::listed_system`), with points taken out or not.
+    Listed { membership: Node },
 }
 
 impl SystemSaid {
@@ -662,9 +665,18 @@ impl SystemSaid {
     /// (Finset.mem_Icc.mp h).1` (`range_bound`). None of a range line Lean
     /// states as a witness, `∃ m : ℤ, ↑m = f a ∧ m ∈ Finset.Icc 0 (p − 1)`
     /// of a term it does not compute as a whole number: the bound is of the
-    /// witness, not of the line.
-    fn of_system(&self, line: Printed, says: Option<&Printed>) -> Option<Printed> {
+    /// witness, not of the line. A member of a listed set is in the system
+    /// as each element is (`Proof::listed_bound`).
+    fn of_system(
+        &self,
+        proof: &Proof,
+        line: Printed,
+        says: Option<&Printed>,
+    ) -> Option<Printed> {
         match self.from {
+            SaidFrom::Listed { ref membership } => {
+                proof.listed_bound(membership, line, self.system)
+            }
             SaidFrom::TakenOut(n) => Some(fields(line, &vec!["1"; n])),
             SaidFrom::Range { lemma } => {
                 if says.is_some_and(|s| {
@@ -750,8 +762,9 @@ fn integer_read_without(
 /// a line stating it (`membership::shown`, `stated_system`): S a number
 /// system, one with points taken out, ℕ of `x ∈ ℕ ∖ {1}`, or a range lying
 /// inside one, ℕ of `x ∈ {1, …, n}` (`citing::range_system`), where Lean
-/// states that system's membership as a bound; None of another fact.
-fn system_said(fact: &Node) -> Option<SystemSaid> {
+/// states that system's membership as a bound; or a listed set of members of
+/// one, by `letters`, those in scope. None of another fact.
+fn system_said(fact: &Node, letters: &Introduced) -> Option<SystemSaid> {
     let [_, set] = fact.children() else {
         return None;
     };
@@ -771,6 +784,14 @@ fn system_said(fact: &Node) -> Option<SystemSaid> {
     while let ([from, _], true) = (set.children(), set.spelling() == WITHOUT) {
         set = from;
         taken_out += 1;
+    }
+    if let Some(system) = listed_system(set, letters) {
+        return Some(SystemSaid {
+            system,
+            from: SaidFrom::Listed {
+                membership: fact.clone(),
+            },
+        });
     }
     if set.notation() != NUMBER_SYSTEMS {
         return None;

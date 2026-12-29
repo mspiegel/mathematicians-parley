@@ -1667,7 +1667,7 @@ fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
             // A step said of every member introduces the member as the same
             // step's block would by its `let`: j of "for all j ∈ {1, …, m}"
             // is in ℕ, the system the range is in (`SYNTAX.md`).
-            if let Some((letter, system)) = citing::introduction(&member) {
+            if let Some((letter, system)) = citing::introduction(&member, &letters) {
                 letters.insert(letter, system);
             }
             let mut facts = facts;
@@ -1726,7 +1726,7 @@ fn introduced_by(known: &Known, introducing: &[IntroducingLine]) -> Introduced {
     let mut out = Introduced::new();
     for line in introducing {
         for node in known.said_parts(&line.stated).into_iter().flatten() {
-            if let Some((letter, system)) = introduction(&node) {
+            if let Some((letter, system)) = introduction(&node, &out) {
                 out.insert(letter, system);
             }
         }
@@ -1752,13 +1752,15 @@ fn places_by(
     introducing: &[IntroducingLine],
 ) -> IndexMap<String, FirstAt> {
     let mut out = IndexMap::new();
+    let mut letters = Introduced::new();
     for line in introducing {
         let says = known.says(&line.stated);
         let own = known.sentence_count(&line.stated);
         for node in known.said_parts(&line.stated).into_iter().flatten() {
-            let Some((letter, _)) = introduction(&node) else {
+            let Some((letter, system)) = introduction(&node, &letters) else {
                 continue;
             };
+            letters.insert(letter.clone(), system);
             match said_place(known, line, &node, &says, own) {
                 Some(at) => {
                     out.insert(letter, at);

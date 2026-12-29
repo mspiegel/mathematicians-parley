@@ -7,8 +7,8 @@ use indexmap::IndexMap;
 use crate::formula::symbol::Symbol;
 use crate::formula::Node;
 use crate::matching::{
-    fresh_letters, fresh_letters_given, groups_put, renamed_letter, substitute_apart,
-    Binding, Context,
+    fresh_letters, fresh_letters_given, groups_put, letter_sort, renamed_letter,
+    substitute_apart, Binding, Context,
 };
 use crate::notations::PROPERTY_OF;
 use crate::outcome::{Built, Declined, Route};
@@ -83,6 +83,17 @@ pub fn filled(node: &Node, bound: &Binding, ctx: &Context) -> Node {
     put_in(&node.with_groups(&groups_put(bound)), bound, ctx)
 }
 
+/// `given`, what a rule is applied at, of the sort its body `body` has the
+/// rule's `letter` in where its own is not known. The t of {t ∈ X : P(t)} is
+/// an element of any set X, and only the rule put for P, x ↦ x⁻¹ ∈ N, says
+/// that it is an element of a group, and of which.
+fn sorted_as(given: Node, body: &Node, letter: Symbol) -> Node {
+    if !given.is_name() || !given.sort().is_unknown() {
+        return given;
+    }
+    Node::name(letter_sort(body, letter), &given.text())
+}
+
 /// `filled`, with the elements' groups as the tree has them.
 fn put_in(node: &Node, bound: &Binding, ctx: &Context) -> Node {
     if node.is_name() {
@@ -98,8 +109,10 @@ fn put_in(node: &Node, bound: &Binding, ctx: &Context) -> Node {
         if let Some(rule) = bound.get(&node.children()[0].text()) {
             if rule.notation() == PROPERTY_OF {
                 let mut at = Binding::new();
-                at.insert(rule.text(), put_in(&node.children()[1], bound, ctx));
-                return substitute_apart(&rule.children()[0], &at, ctx);
+                let body = &rule.children()[0];
+                let given = put_in(&node.children()[1], bound, ctx);
+                at.insert(rule.text(), sorted_as(given, body, rule.text()));
+                return substitute_apart(body, &at, ctx);
             }
         }
     }

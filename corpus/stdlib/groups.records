@@ -223,13 +223,13 @@ theorem quotient-group
 
 theorem permutation-group
   let X be a set                                                      (H1)
-  then        there is a group S with operation · and identity i with there is j : S → the permutations of X with (for all g, h ∈ S, j(g·h) = j(g) ∘ j(h)) and (for all σ ∈ the permutations of X, there is g ∈ S with j(g) = σ)
+  then        there is a group S with operation · and identity i with there is j : S → the permutations of X with (for all g, h ∈ S, j(g·h) = j(g) ∘ j(h)) and (for all g, h ∈ S, if (for all x ∈ X, j(g)(x) = j(h)(x)) then g = h) and (for all σ ∈ the permutations of X, there is g ∈ S with j(g) = σ)
   metamath-proof metamath-bridges/group-existence/gexperm
   metamath-hypotheses none
   lean-proof  lean-bridges/groups/permutation_group
-  note        The permutations of X are a group under composition. S has an
+  note        The permutations of X are a group under composition. S has one
               element for each, so that a map into S says how a group acts
-              on X. set.mm's SymGrp, and Mathlib's Equiv.Perm.
+              on X, and elements of S that move X alike are the same. set.mm's SymGrp, and Mathlib's Equiv.Perm.
 
 definition permutation
   let X be a set                                                      (H1)

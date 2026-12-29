@@ -100,6 +100,11 @@ pub const CONGRUENCE: &[(&str, &[usize], &str)] = &[
     // the rules of g⁽ᵏ⁾ hold g, which a "for all g" binds.
     ("cmpo", &[4], "mpoeq3dv"),
     ("cfrecs", &[2], "gfrecseq3d"),
+    // A composition, as the permutation a product goes to, j(g) ∘ j(h), holds
+    // the letters a "for all g, h" binds.
+    ("ccom", &[0], "coeq1d"),
+    ("ccom", &[1], "coeq2d"),
+    ("ccom", &[0, 1], "coeq12d"),
     ("cun", &[0], "uneq1d"),
     ("cun", &[1], "uneq2d"),
     ("cun", &[0, 1], "uneq12d"),

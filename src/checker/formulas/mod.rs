@@ -82,6 +82,7 @@ pub use self::ends::{
     check_ends_numbered, check_place_systems, ended_meetings, ended_written_out,
     ends_unnumbered, places_at, proof_end_read, Link,
 };
+pub use self::group_words::check_group_algebra_holds;
 pub(in crate::checker) use self::identities::met_by;
 pub use self::identities::{
     check_identities_numbered, cleared_with_drops, identities_read, restate_refused,
@@ -96,7 +97,7 @@ pub use self::letters::{
 };
 pub use self::partial::{check_conditions, check_file_define, conditions};
 pub(in crate::checker) use self::partial::{
-    numerals_decide, numerals_place, says_again,
+    numerals_decide, numerals_place, permuted_domain, says_again, HeldAt,
 };
 pub(super) use self::relations::define_equation;
 use self::relations::*;
@@ -116,6 +117,7 @@ pub use self::rows::{
 mod clashes;
 mod closures;
 mod ends;
+mod group_words;
 mod identities;
 mod letters;
 mod partial;

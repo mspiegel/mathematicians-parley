@@ -1,0 +1,22 @@
+import mundane theorem    stdlib/sets/set-builder-subset
+
+theorem elements-with-an-inverse-in-a-set
+  note        The theorem cited is about any property of the elements of any
+              set, and its own letter is of no group. That x is an element of
+              P, which x⁻¹ needs, is the property's to say.
+  let P be a group with operation · and identity e                    (H1)
+  let N ⊆ P                                                           (H2)
+  then {x ∈ P : x⁻¹ ∈ N} ⊆ P
+
+1.  {x ∈ P : x⁻¹ ∈ N} ⊆ P
+    mun:set-builder-subset
+
+theorem elements-with-a-square-in-a-set
+  let P be a group with operation · and identity e                    (H1)
+  let N ⊆ P                                                           (H2)
+  let S = {x ∈ P : x² ∈ N and x·x⁻¹ ∈ N}                              (D1)
+         reads the elements of P whose square and whose x·x⁻¹ are in N
+  then S ⊆ P
+
+1.  S ⊆ P
+    mun:set-builder-subset, from D1

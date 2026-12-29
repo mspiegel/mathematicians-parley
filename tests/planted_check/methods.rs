@@ -543,6 +543,80 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 37 says an equation 14 says, which is `restate 14`, not algebra",
         ),
+        // `group algebra` decides what holds in every group, or by one cited
+        // equation used once, and nothing commutes (`METHODS.md`).
+        case(
+            "turn two elements of a group round with nothing cited",
+            vec![edit(
+                "tests/elaborator/group-algebra.proof",
+                Some("1.  a²·b = b·a⁻²\n    group algebra, from A1".to_string()),
+                "1.  a²·b = b·a⁻²\n    group algebra".to_string(),
+            )],
+            "the two sides of a²·b = b·a⁻² do not come to one product, and step 1 cites no equation that makes them one",
+        ),
+        case(
+            "a wrong sign in a group's exponent",
+            vec![edit(
+                "tests/elaborator/group-algebra.proof",
+                Some("1.  a²·b = b·a⁻²\n    group algebra, from A1".to_string()),
+                "1.  a²·b = b·a²\n    group algebra, from A1".to_string(),
+            )],
+            "the two sides of a²·b = b·a² do not come to one product, nor are they made one by an equation step 1 cites, multiplied on the left and the right and used once",
+        ),
+        case(
+            "a group's equation that takes a cited one twice",
+            vec![edit(
+                "tests/elaborator/group-algebra.proof",
+                Some("1.  a²·b = b·a⁻²\n    group algebra, from A1".to_string()),
+                "1.  a⁴·b = b·a⁻⁴\n    group algebra, from A1".to_string(),
+            )],
+            "the two sides of a⁴·b = b·a⁻⁴ do not come to one product, nor are they made one by an equation step 1 cites, multiplied on the left and the right and used once",
+        ),
+        case(
+            "cite an equation group algebra does not use",
+            vec![edit(
+                "tests/elaborator/group-algebra.proof",
+                Some("1.  a²·b = b·a⁻²\n    group algebra, from A1".to_string()),
+                "1.  a²·b = b·a⁻²\n    group algebra, from A1, A2".to_string(),
+            )],
+            "step 1 cites A2 and uses nothing it says",
+        ),
+        case(
+            "give group algebra for a cited equation turned round",
+            vec![edit(
+                "tests/elaborator/group-algebra.proof",
+                Some("1.  a²·b = b·a⁻²\n    group algebra, from A1".to_string()),
+                "1.  a⁻² = b⁻¹·a²·b\n    group algebra, from A1".to_string(),
+            )],
+            "step 1 says an equation A1 says, which is `restate A1`, not group algebra",
+        ),
+        case(
+            "give group algebra for an equation of numbers",
+            vec![edit(
+                "tests/elaborator/group-algebra.proof",
+                Some("1.  a²·b = b·a⁻²\n    group algebra, from A1".to_string()),
+                "1.  2 + 2 = 4\n    group algebra".to_string(),
+            )],
+            "2 + 2 = 4 is no equation between two elements of a group, which is what group algebra decides",
+        ),
+        case(
+            "give algebra for an equation of a group's elements",
+            vec![edit(
+                "tests/elaborator/group-algebra.proof",
+                Some("1.  a²·b = b·a⁻²\n    group algebra, from A1".to_string()),
+                "1.  a²·b = b·a⁻²\n    algebra, from A1".to_string(),
+            )],
+            "a²·b = b·a⁻² is an equation between elements of a group, which group algebra decides",
+        ),
+        case(
+            "take a value to be in a group with no line saying so",
+            vec![edit(
+                "tests/elaborator/group-algebra.proof",
+                Some("2.  f(g)·k·(f(g)·k)⁻¹·i = i\n    group algebra, from 1".to_string()),
+                "2.  f(g)·k·(f(g)·k)⁻¹·i = i\n    group algebra".to_string(),
+            )],
+            "nothing says f(g) ∈ K, which step 2 needs",
+        ),
         // An induction over the parts of a set holds of a finite set only,
         // starts at ∅, opens its step with the member it adds, and ends it
         // on the statement at Y ∪ {a}.

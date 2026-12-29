@@ -1700,8 +1700,8 @@ impl MembershipIn {
 }
 
 /// The letter a "for all" binds, put in the number system its set lies in,
-/// a number system, a range or an interval, and where the set is a range,
-/// as running over it. Any other set, ℝ ∖ {0}, puts the letter in no
+/// a number system, a range, an interval or a listed set whose elements
+/// are in one, and where the set is a range, as running over it. Any other set, ℝ ∖ {0}, puts the letter in no
 /// system: what the member is is said by the step's requires lines
 /// (`SYNTAX.md`, a step said of every member). False where the letter is
 /// no name.
@@ -1717,7 +1717,9 @@ pub(super) fn member_of(
     let system = match set.notation() {
         NUMBER_SYSTEMS => System::of_sign(&set.text()),
         INTEGER_RANGE => citing::range_system(set),
-        _ => match citing::interval_system(set) {
+        _ => match citing::interval_system(set)
+            .or_else(|| citing::listed_system(set, letters))
+        {
             Some(system) => Some(system),
             None => return true,
         },

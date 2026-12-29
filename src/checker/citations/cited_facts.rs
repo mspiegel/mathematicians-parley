@@ -151,7 +151,8 @@ pub(super) fn requires_parts(
             if let Some(citing::ReadAtMember { member, .. }) =
                 claimed_member(claim, library.env.g)
             {
-                if let Some((letter, system)) = citing::introduction(&member) {
+                if let Some((letter, system)) = citing::introduction(&member, &in_scope)
+                {
                     in_scope.insert(letter, system);
                 }
                 read.push(member);

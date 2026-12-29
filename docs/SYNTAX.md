@@ -95,6 +95,10 @@ theorem even-square
   `f = g` says the two have one domain and the same value at each point
   of it, as `let P be the Taylor polynomial of f of degree n at c` says
   of P. `{f, g}` is not read yet.
+  A step that puts g for f in f(c) says that c is in the domain: X of a line
+  `f : X → Y`, or X where f is one of the permutations of X, as σ of `let σ ∈
+  the permutations of X` is, and j(s) of `j : S → the permutations of X` with
+  s ∈ S.
   **A letter names one thing.** A `let` line or an `obtain` introduces a
   letter not in use where it stands: after `let n ∈ ℕ`, no `let n ∈ ℤ` and no
   `obtain n`, since what is said of the second n would read as said of the
@@ -796,9 +800,10 @@ step of its own.
 | `exhibit, from L` | the claim is a bare "there is" sentence; the lines L state its body with some value in place of the bound variable, and the reader finds the value by comparing. The value is never written, since by the literal-instance rule the cited lines determine it. Where that body is a "there is" again, a line may state it whole, and no value of its letter is asked: "there is g ∈ S with j(g) = u" shows "there is f : S → T with there is g ∈ S with f(g) = u". Where the "there is" is a sentence of a cited definition, no keyword is used: `def:divides d := 2, n := p², from 2.3` proves "2 divides p²" from a line stating p² = 2k for some k, by the ↔ convention |
 | `substitute e (line L1) into line L2` | replace by the equation e, which is part of line L1, inside line L2. A claim in one of two spellings is made by making the other (Spellings of one formula): with H12 `Q is not on line XY`, `substitute line HK = line XY (line 8) into H12` puts line HK into Q ∉ line XY to make `Q is not on line HK` |
 | `substitute e (line L1)` | the claim is t = t′, where t′ is t with one side of e, which is part of line L1, replaced by the other |
-| `substitute`, then rows | one substitution after another, a row to each. The first row is a line the step cites, written out, with its number or label as its reason. Each row after it is the row above with one term put for another, in as many places as the row shows. Its reason says why the two terms are equal: `algebra`, `arithmetic`, `substitute line L`, or a theorem or definition. The last row is the claim, or the claim in its other form |
+| `substitute`, then rows | one substitution after another, a row to each. The first row is a line the step cites, written out, with its number or label as its reason. Each row after it is the row above with one term put for another, in as many places as the row shows. Its reason says why the two terms are equal: `algebra`, `group algebra`, `arithmetic`, `substitute line L`, or a theorem or definition. The last row is the claim, or the claim in its other form |
 | `instantiate v := t in line L, from L2` | line L claims "for all v ∈ X, B"; the claim is B with t in place of v, and L2 supplies t ∈ X, or says what t is built from as a cited item's lines do: L2 saying q ∈ ℕ₀ supplies 3q + 1 ∈ ℕ₀, though a `let` put q in ℤ (below, "A term that a line the step names"). Several variables may be given at once. L may also be a hypothesis or supposition label. L is never an item: a definition whose sentence is a "for all" is first claimed by a numbered step citing it, and that number is instantiated. This is the rule that keeps an item out of `from` applied to the other slot that says where a fact comes from, and for the same reason, that a reader can look at everything a step names |
 | `algebra, from L` | ring and field identities, starting from the equations in L |
+| `group algebra, from L` | an equation between two elements of a group: the two sides are one product once brackets, the identity and g·g⁻¹ are gone and powers of one element are put together, or are made so by one equation of L, multiplied on the left and the right. Nothing commutes unless that equation says so (`METHODS.md`) |
 | `arithmetic` | a fact about closed numerals: value, order, or membership in ℕ ℤ ℚ ℝ |
 | `real arithmetic` | a fact about closed terms with square roots of rationals, π, e, logarithms and exponentials of rationals, and sines and cosines of multiples of π/4 and π/6: value, disequality and order where `METHODS.md` says they are decided, membership in ℝ, and membership in ℕ ℤ ℚ where the value is rational |
 | `inequalities, from L` | the lines L added side by side, as they stand, with the bounds a membership gives, closed numeral facts, a disequality taken both ways and a negation turned round taken without being written (`METHODS.md`, inequalities); with nothing in L to add, those alone |
@@ -812,7 +817,7 @@ step of its own.
 | `induction on k starting at m`, with parts `base` and `step` | the claim is "for all k ∈ X, P(k)", X being ℕ or ℕ₀ and m its first element; the `base` part's last step claims P(m); the `step` part opens with `let k ∈ X (K)` and `assume step N is true for k, the induction hypothesis (IH)` (or, where the theorem is proved `by` the induction, `assume the theorem is true for k, the induction hypothesis (IH)`, or `assume G is true for k, …` where a `suffices` line labelled G names what the induction proves), those two lines in that order and no other before any `by` line (Blocks), N being the induction's number, and its last step claims P(k + 1), with P read off the claim. A claim about only some k, "for all k ∈ ℕ₀ with k ≤ n, S", is the formula "for all k ∈ ℕ₀, if k ≤ n then S", so P(k) is "if k ≤ n then S": the base claims "if 0 ≤ n then …", and each part proves its "if" by a `proof` block opening `assume`. The starting point is written even when the set fixes it, so that every induction reads the same way and inductions from 2 or 4 need no new form. k is a letter of the induction's own: one the theorem or a block around the induction has already introduced would be two things at once, and a reader could not tell which a line means. P(k) mentions k: a statement that does not is no induction, and is a step of its own. The claim is one sentence. Over the parts of a finite set, the claim is "for all Y ⊆ X, P(Y)" and the start ∅, and a requires line says X is finite. The `step` part opens with `let Y ⊆ X (K)`, the induction hypothesis and `let a ∈ X ∖ Y`, those three lines in that order, and its last step claims P(Y ∪ {a}) |
 | `cases, from L`, with one `case` part per disjunct, two or more: one case is no case split, and is a plain step; or `cases, from L1, …, Lk`, with one `case` part per combination of a disjunct of each line | L claims "P or Q": the line as a whole is the "or", as written or, for a "for all" line cited inside a block, read at the block's letter (What a cited line says); a line saying the "or" and something besides is not it; each part opens with `assume` of its disjunct, labelled, in the order of L (under several lines, one `assume` per line, of that line's disjunct, in the order the step cites the lines, the combinations in order with the first line's disjuncts varying slowest; each line claims its own disjuncts joined by "or"), and its last step claims the same formula as the step above the block |
 | `both directions`, with two `direction` parts | the claim is "A ↔ B"; the first part opens with `assume A`, labelled, and its last step claims B; the second opens with `assume B` and its last step claims A. It is how a textbook proves "if and only if", a direction at a time |
-| `calculation`, then a chain | each line of the chain is `rel t  reason`, where rel is =, ≤, <, ≥ or >, or `≡ t (mod n)`, and the reason is one of these: a line number or label whose claim is exactly the previous term rel t; `arithmetic` or `real arithmetic`, where the previous term and t differ only in pieces with no letter in them, each piece worked out, or where the line is a congruence of numerals alone; or any other reason a step claiming "previous term rel t" could give: `algebra` or `algebra, from L`, `substitute line L`, `instantiate v := t in line L`, a theorem or definition cited as a step cites it, or a define's label alone, with no `from`: a define that needs lines to apply is cited by a step of its own, which a chain line then cites by number. Their requires lines go under the calculation step. The chain goes one way, its orders all ≤ and < or all ≥ and >; the claim is first term rel last term, with rel being = if every line is =, ≤ if every line is = or ≤, < if any line is <, ≥ and > the same way going down, and ≡ (mod n) if any line is ≡, every ≡ line saying the same n, none mixed with an order, and every line after the first ≡ a ≡ too (`GRAMMAR.md`). A calculation opens no block: its chain is all of it. A chain that says ≡ relates integers: each term is one, said once, by a line a link cites, or beside one in an equation such a line says |
+| `calculation`, then a chain | each line of the chain is `rel t  reason`, where rel is =, ≤, <, ≥ or >, or `≡ t (mod n)`, and the reason is one of these: a line number or label whose claim is exactly the previous term rel t; `arithmetic` or `real arithmetic`, where the previous term and t differ only in pieces with no letter in them, each piece worked out, or where the line is a congruence of numerals alone; or any other reason a step claiming "previous term rel t" could give: `algebra` or `algebra, from L`, `group algebra` in the same way, `substitute line L`, `instantiate v := t in line L`, a theorem or definition cited as a step cites it, or a define's label alone, with no `from`: a define that needs lines to apply is cited by a step of its own, which a chain line then cites by number. Their requires lines go under the calculation step. The chain goes one way, its orders all ≤ and < or all ≥ and >; the claim is first term rel last term, with rel being = if every line is =, ≤ if every line is = or ≤, < if any line is <, ≥ and > the same way going down, and ≡ (mod n) if any line is ≡, every ≡ line saying the same n, none mixed with an order, and every line after the first ≡ a ≡ too (`GRAMMAR.md`). A calculation opens no block: its chain is all of it. A chain that says ≡ relates integers: each term is one, said once, by a line a link cites, or beside one in an equation such a line says |
 
 `L` is a list of line numbers, hypothesis labels and supposition labels,
 and nothing else: an item's sentence that a step needs as a fact is first
@@ -913,6 +918,13 @@ of
   where a is 1 and k ∈ ℕ₀ where a is 0, as a sum's index is, with every
   number system containing that one. What else the range says, a ≤ k and
   k ≤ b, is cited, by the line that says the range;
+- a letter introduced in a listed set, `let m ∈ {0, 1}`: in every number
+  system that all the listed things are in by this same rule, read with the
+  letters in scope where the set is written. m ∈ {0, 1} is in ℕ₀, ℤ, ℚ, ℝ
+  and ℂ; m ∈ {−1, 1/2} is in ℚ, ℝ and ℂ; and x ∈ {u, v} is in ℤ where u
+  and v are, and in no number system where they are elements of a group.
+  Points taken out change nothing. That m is one of the things listed is
+  cited, by the line that says the set;
 - a letter introduced in an interval, `let x ∈ (a, b)` or `let x ∈ [a, b]`,
   or in one with points taken out, `let x ∈ (a, b) ∖ {c}`: x ∈ ℝ and x ∈ ℂ,
   by the interval's shape. A closed interval's ends must be real numbers by
@@ -1020,7 +1032,9 @@ line the step names saying q ∈ ℕ₀ puts q there though a `let` or an
 `obtain` put it in ℤ, the narrower system standing. A line putting a letter
 in a range puts it in ℤ, as a `let` does, and in ℕ where the range starts
 at 1 and ℕ₀ where it starts at 0: r ∈ {0, …, n − 1} says r ∈ ℕ₀, and its
-bounds, 0 ≤ r and r ≤ n − 1, are what else it says. A step said of every
+bounds, 0 ≤ r and r ≤ n − 1, are what else it says. A line putting a term in a
+listed set, f(x) ∈ {0, 1}, puts it in the systems holding each thing listed,
+as a `let` does. A step said of every
 member of a range, "for all j ∈ {1, …, m}, …" justified as at a member,
 introduces j as its block's `let` would. Everything else a step needs to be
 a number is written as before: a defined name, a function's value outside a
@@ -2174,7 +2188,11 @@ Three consequences:
   variable quietly renamed, and the text carries the condition in words, as
   `READERS.md` allows: "x does not appear in the expression". Renaming in
   silence would make the machine do something the page does not show. No
-  substitution in the corpus is near this.
+  substitution in the corpus is near this. A citation is held to the same:
+  what a letter of the cited item stands for, written as a pair or read off
+  the lines, may not name a letter bound where it lands. An item concluding
+  "there is j ∈ ℤ with p < j" gives "there is j ∈ ℤ with i < j" at p := i,
+  and never "there is i ∈ ℤ with i < i".
 - **An unwritten pattern abstracts every occurrence.** Where P is read off a
   claim rather than written, as in an induction, it is the claim with every
   occurrence of the variable abstracted. That is what turns n(n + 1)/2 into

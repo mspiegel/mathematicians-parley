@@ -740,6 +740,9 @@ lands, the step is rejected and the text carries a variable condition in words
 rather than the variable being renamed in silence. The checker enforces this
 without a formula parser, by reading the binders of the target line, and no
 substitution in the corpus comes close.
+Where an item is cited, the match that finds what its letters stand for
+gives none of them a term naming a letter bound where it lands
+(`SYNTAX.md`), and goes on to the next way the item fits.
 
 ## Files
 
@@ -1240,6 +1243,7 @@ The eighteen heads and the slots each admits:
   | `substitute`                                  -- rows follow
   | `instantiate` <instantiation> <target> [ `,` <from> ]
   | `algebra` [ `,` <from> ]
+  | `group algebra` [ `,` <from> ]
   | `arithmetic`
   | `real arithmetic`
   | `inequalities` [ `,` <from> ]                  -- with no `from`, rows may follow
@@ -1331,6 +1335,7 @@ Blocks): a contradiction block takes none, and a `proof` block no `by proof`.
 <modulus>    ::= `(mod` <term> `)`
 <citation>   ::= <ref> | `arithmetic` | `real arithmetic` | <line reason>
 <line reason> ::= `algebra` [ `,` <from> ]
+               | `group algebra` [ `,` <from> ]
                | `substitute` ( `line` <number> | <label> )
                | `instantiate` <instantiation> <target> [ `,` <from> ]
                | <prefix> <cited> [ <instantiation> ] [ `,` <from> ]
@@ -1348,8 +1353,8 @@ The citation is separated from the term by two or more spaces in every chain
 line. A parser should not rely on that. Read it by its words instead:
 
 - The citation starts at the first word after the relation that opens a
-  reason: `algebra`, `arithmetic`, `real arithmetic`, `substitute`,
-  `instantiate`, or a cited item such as `def:divides`.
+  reason: `algebra`, `group algebra`, `arithmetic`, `real arithmetic`,
+  `substitute`, `instantiate`, or a cited item such as `def:divides`.
 - Where no word opens a reason, the citation is the last word, a step
   number or a label.
 - So a line ending `real arithmetic` cites that method, and its term does

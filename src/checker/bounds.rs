@@ -291,7 +291,7 @@ fn part_bounds_in(node: &Node, ask: &ScopeAsk<'_>, out: &mut PartBounds) {
     {
         part_bounds_in(set, ask, out);
         let mut letters = ask.letters.clone();
-        match set_system(set) {
+        match set_system(set, &ask.letters) {
             Some(system) => letters.insert(letter.text().to_string(), system),
             None => letters.shift_remove(&*letter.text()),
         };

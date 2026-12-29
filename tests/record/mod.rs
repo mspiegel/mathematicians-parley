@@ -1103,6 +1103,26 @@ fn algebra_made(made: &AlgebraMade, flipped: bool, g: &Grammar) -> String {
                 .collect();
             format!("by coordinate: {}", each.join("; "))
         }
+        AlgebraMade::Group(made) => match &made.used {
+            None => format!("one product in {}", made.group),
+            Some(used) => {
+                let by = |m: &Option<Node>| match m {
+                    Some(m) => g.print(m),
+                    None => "nothing".to_string(),
+                };
+                let turned = match used.turned != flipped {
+                    true => " turned round",
+                    false => "",
+                };
+                format!(
+                    "{}{turned} between {} and {} in {}",
+                    order_fact(&used.fact),
+                    by(&used.before),
+                    by(&used.after),
+                    made.group
+                )
+            }
+        },
         AlgebraMade::Matrices(made) => {
             let terms: Vec<String> = made
                 .terms

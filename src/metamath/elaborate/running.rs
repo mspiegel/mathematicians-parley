@@ -1475,7 +1475,9 @@ impl<'a> Elaborator<'a> {
     ) -> Checked<Route<Option<Proof>>> {
         let made = match how {
             How::Named(m) => match m {
-                Method::Algebra => self.algebra(step, term, scope, facts, lines)?,
+                Method::Algebra | Method::GroupAlgebra => {
+                    self.algebra(step, term, scope, facts, lines)?
+                }
                 Method::Arithmetic => self.arithmetic(step, term, scope, facts)?,
                 Method::RealArithmetic => {
                     self.real_arithmetic(step, term, scope, facts)?

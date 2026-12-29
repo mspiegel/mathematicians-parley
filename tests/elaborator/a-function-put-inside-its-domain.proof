@@ -1,3 +1,5 @@
+import mundane theorem    stdlib/functions/function-value
+
 theorem a-function-put-inside-its-domain
   note        f has no value at 0, so a step putting the map for f says the
               point is in f's domain.
@@ -67,3 +69,43 @@ theorem a-function-put-in-a-row
     substitute
       f(x) < 5       H4
       x + 1 < 5      substitute H3
+
+theorem a-point-a-calculation-requires
+  note        A calculation row rests on the requires lines of its step.
+  let X be a set                                                      (H1)
+  let Y be a set                                                      (H2)
+  let p : Y → X                                                       (H3)
+  let f : X → ℝ                                                       (H4)
+  let g : X → ℝ                                                       (H5)
+  assume f = g                                                        (H6)
+  let y ∈ Y                                                           (H7)
+  then f(p(y)) = g(p(y))
+
+1.  p(y) ∈ X
+    mun:function-value f := p, x := y, from H7
+
+2.  f(p(y)) = g(p(y))
+    calculation
+    f(p(y)) = g(p(y))      substitute H6
+    requires p(y) ∈ X: from 1
+
+theorem a-point-a-substitute-row-requires
+  note        So does a substitute row.
+  let X be a set                                                      (H1)
+  let Y be a set                                                      (H2)
+  let p : Y → X                                                       (H3)
+  let f : X → ℝ                                                       (H4)
+  let g : X → ℝ                                                       (H5)
+  assume f = g                                                        (H6)
+  let y ∈ Y                                                           (H7)
+  assume f(p(y)) = 2                                                  (H8)
+  then g(p(y)) = 2
+
+1.  p(y) ∈ X
+    mun:function-value f := p, x := y, from H7
+
+2.  g(p(y)) = 2
+    substitute
+      f(p(y)) = 2      H8
+      g(p(y)) = 2      substitute H6
+    requires p(y) ∈ X: from 1

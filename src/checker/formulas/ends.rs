@@ -8,6 +8,7 @@ use crate::checker::record::MetTrees;
 use crate::citing::{Cite, PlaceSystems};
 use crate::corpus;
 use crate::matching::{self, Context, Unfolds};
+use crate::methods::group_algebra::group_of;
 use crate::notations::MEMBERSHIP;
 use crate::sorts::statement_definitions;
 use crate::Route;
@@ -1918,6 +1919,21 @@ pub(super) fn algebra_holds(
     else {
         return false;
     };
+    // What it takes for numbers are elements of a group, whose product is
+    // another method's.
+    if read
+        .claimed
+        .children()
+        .iter()
+        .any(|side| group_of(side).is_some())
+    {
+        let said = format!(
+            "{} is an equation between elements of a group, which group algebra decides",
+            at.claim
+        );
+        report.say(&thm.path, at.line, at.said(said));
+        return true;
+    }
     let labels = FloatLabels::new(IndexMap::new());
     let shown: Vec<&Node> = iter::once(&read.claimed).chain(&read.lines).collect();
     let render = |t: &Term| printed(t, &shown, known, targets, &labels);

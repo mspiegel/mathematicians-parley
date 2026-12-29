@@ -21,6 +21,7 @@ $d A h $.
 $d A j $.
 $d A k $.
 $d A m $.
+$d A x $.
 $d G f $.
 $d G g $.
 $d G h $.
@@ -1790,9 +1791,10 @@ lemma gexquot
 
 
 lemma gexperm
-  |- ( A e. _V -> E. m e. Grp E. j e. ( ( Base ` ( SymGrp ` A ) ) ^m ( Base ` m ) ) ( A. g e. ( Base
-      ` m ) A. h e. ( Base ` m ) ( j ` ( g ( +g ` m ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) /\ A. k e.
-      ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` m ) ( j ` g ) = k ) )
+  |- ( A e. _V -> E. m e. Grp E. j e. ( ( Base ` ( SymGrp ` A ) ) ^m ( Base ` m ) ) ( ( A. g e. (
+      Base ` m ) A. h e. ( Base ` m ) ( j ` ( g ( +g ` m ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) /\ A.
+      g e. ( Base ` m ) A. h e. ( Base ` m ) ( A. x e. A ( ( j ` g ) ` x ) = ( ( j ` h ) ` x ) -> g
+      = h ) ) /\ A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` m ) ( j ` g ) = k ) )
   1 eqid |- ( SymGrp ` A ) = ( SymGrp ` A )
   2 symggrp 1 |- ( A e. _V -> ( SymGrp ` A ) e. Grp )
   3 f1oi |- ( _I |` ( Base ` ( SymGrp ` A ) ) ) : ( Base ` ( SymGrp ` A ) ) -1-1-onto-> ( Base ` (
@@ -1872,106 +1874,202 @@ lemma gexperm
       ` ( SymGrp ` A ) ) ) ` g ) = k
   41 a1i 40 |- ( A e. _V -> A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` ( SymGrp ` A ) ) ( (
       _I |` ( Base ` ( SymGrp ` A ) ) ) ` g ) = k )
-  42 jca 32 41 |- ( A e. _V -> ( A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) )
+  42 symgbasf 1 17 |- ( g e. ( Base ` ( SymGrp ` A ) ) -> g : A --> A )
+  43 ffnd 42 |- ( g e. ( Base ` ( SymGrp ` A ) ) -> g Fn A )
+  44 syl 13 43 |- ( ( A e. _V /\ ( g e. ( Base ` ( SymGrp ` A ) ) /\ h e. ( Base ` ( SymGrp ` A ) )
+      ) ) -> g Fn A )
+  45 symgbasf 1 17 |- ( h e. ( Base ` ( SymGrp ` A ) ) -> h : A --> A )
+  46 ffnd 45 |- ( h e. ( Base ` ( SymGrp ` A ) ) -> h Fn A )
+  47 syl 15 46 |- ( ( A e. _V /\ ( g e. ( Base ` ( SymGrp ` A ) ) /\ h e. ( Base ` ( SymGrp ` A ) )
+      ) ) -> h Fn A )
+  48 eqfnfv |- ( ( g Fn A /\ h Fn A ) -> ( g = h <-> A. x e. A ( g ` x ) = ( h ` x ) ) )
+  49 syl2anc 44 47 48 |- ( ( A e. _V /\ ( g e. ( Base ` ( SymGrp ` A ) ) /\ h e. ( Base ` ( SymGrp `
+      A ) ) ) ) -> ( g = h <-> A. x e. A ( g ` x ) = ( h ` x ) ) )
+  50 biimprd 49 |- ( ( A e. _V /\ ( g e. ( Base ` ( SymGrp ` A ) ) /\ h e. ( Base ` ( SymGrp ` A ) )
+      ) ) -> ( A. x e. A ( g ` x ) = ( h ` x ) -> g = h ) )
+  51 fveq1d 27 |- ( ( A e. _V /\ ( g e. ( Base ` ( SymGrp ` A ) ) /\ h e. ( Base ` ( SymGrp ` A ) )
+      ) ) -> ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g ) ` x ) = ( g ` x ) )
+  52 fveq1d 29 |- ( ( A e. _V /\ ( g e. ( Base ` ( SymGrp ` A ) ) /\ h e. ( Base ` ( SymGrp ` A ) )
+      ) ) -> ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` h ) ` x ) = ( h ` x ) )
+  53 eqeq12d 51 52 |- ( ( A e. _V /\ ( g e. ( Base ` ( SymGrp ` A ) ) /\ h e. ( Base ` ( SymGrp ` A
+      ) ) ) ) -> ( ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g ) ` x ) = ( ( ( _I |` ( Base ` (
+      SymGrp ` A ) ) ) ` h ) ` x ) <-> ( g ` x ) = ( h ` x ) ) )
+  54 ralbidv 53 |- ( ( A e. _V /\ ( g e. ( Base ` ( SymGrp ` A ) ) /\ h e. ( Base ` ( SymGrp ` A ) )
+      ) ) -> ( A. x e. A ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g ) ` x ) = ( ( ( _I |` ( Base `
+      ( SymGrp ` A ) ) ) ` h ) ` x ) <-> A. x e. A ( g ` x ) = ( h ` x ) ) )
+  55 sylbid 54 50 |- ( ( A e. _V /\ ( g e. ( Base ` ( SymGrp ` A ) ) /\ h e. ( Base ` ( SymGrp ` A )
+      ) ) ) -> ( A. x e. A ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g ) ` x ) = ( ( ( _I |` ( Base
+      ` ( SymGrp ` A ) ) ) ` h ) ` x ) -> g = h ) )
+  56 ralrimivva 55 |- ( A e. _V -> A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A )
+      ) ( A. x e. A ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g ) ` x ) = ( ( ( _I |` ( Base ` (
+      SymGrp ` A ) ) ) ` h ) ` x ) -> g = h ) )
+  57 jca 32 56 |- ( A e. _V -> ( A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) )
       ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) = ( ( ( _I |` ( Base
-      ` ( SymGrp ` A ) ) ) ` g ) o. ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` h ) ) /\ A. k e. ( Base
-      ` ( SymGrp ` A ) ) E. g e. ( Base ` ( SymGrp ` A ) ) ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g
-      ) = k ) )
-  43 jca 10 42 |- ( A e. _V -> ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) e. ( ( Base ` ( SymGrp ` A ) )
-      ^m ( Base ` ( SymGrp ` A ) ) ) /\ ( A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` (
+      ` ( SymGrp ` A ) ) ) ` g ) o. ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` h ) ) /\ A. g e. ( Base
+      ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( A. x e. A ( ( ( _I |` ( Base ` ( SymGrp
+      ` A ) ) ) ` g ) ` x ) = ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` h ) ` x ) -> g = h ) ) )
+  58 jca 57 41 |- ( A e. _V -> ( ( A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A )
+      ) ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) = ( ( ( _I |` (
+      Base ` ( SymGrp ` A ) ) ) ` g ) o. ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` h ) ) /\ A. g e. (
+      Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( A. x e. A ( ( ( _I |` ( Base ` (
+      SymGrp ` A ) ) ) ` g ) ` x ) = ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` h ) ` x ) -> g = h )
+      ) /\ A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` ( SymGrp ` A ) ) ( ( _I |` ( Base ` (
+      SymGrp ` A ) ) ) ` g ) = k ) )
+  59 jca 10 58 |- ( A e. _V -> ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) e. ( ( Base ` ( SymGrp ` A ) )
+      ^m ( Base ` ( SymGrp ` A ) ) ) /\ ( ( A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` (
       SymGrp ` A ) ) ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) = ( (
       ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g ) o. ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` h ) ) /\
-      A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` ( SymGrp ` A ) ) ( ( _I |` ( Base ` (
-      SymGrp ` A ) ) ) ` g ) = k ) ) )
-  44 fveq1 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( j ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) =
+      A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( A. x e. A ( ( ( _I |` (
+      Base ` ( SymGrp ` A ) ) ) ` g ) ` x ) = ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` h ) ` x ) ->
+      g = h ) ) /\ A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` ( SymGrp ` A ) ) ( ( _I |` (
+      Base ` ( SymGrp ` A ) ) ) ` g ) = k ) ) )
+  60 fveq1 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( j ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) =
       ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) )
-  45 fveq1 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( j ` g ) = ( ( _I |` ( Base ` ( SymGrp `
+  61 fveq1 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( j ` g ) = ( ( _I |` ( Base ` ( SymGrp `
       A ) ) ) ` g ) )
-  46 fveq1 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( j ` h ) = ( ( _I |` ( Base ` ( SymGrp `
+  62 fveq1 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( j ` h ) = ( ( _I |` ( Base ` ( SymGrp `
       A ) ) ) ` h ) )
-  47 coeq12d 45 46 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( ( j ` g ) o. ( j ` h ) ) = ( (
+  63 coeq12d 61 62 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( ( j ` g ) o. ( j ` h ) ) = ( (
       ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g ) o. ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` h ) ) )
-  48 eqeq12d 44 47 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( ( j ` ( g ( +g ` ( SymGrp ` A )
+  64 eqeq12d 60 63 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( ( j ` ( g ( +g ` ( SymGrp ` A )
       ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) <-> ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` ( g ( +g ` (
       SymGrp ` A ) ) h ) ) = ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g ) o. ( ( _I |` ( Base ` (
       SymGrp ` A ) ) ) ` h ) ) ) )
-  49 2ralbidv 48 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( A. g e. ( Base ` ( SymGrp ` A ) )
+  65 2ralbidv 64 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( A. g e. ( Base ` ( SymGrp ` A ) )
       A. h e. ( Base ` ( SymGrp ` A ) ) ( j ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) = ( ( j ` g ) o. ( j
       ` h ) ) <-> A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( ( _I |` (
       Base ` ( SymGrp ` A ) ) ) ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) = ( ( ( _I |` ( Base ` ( SymGrp
       ` A ) ) ) ` g ) o. ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` h ) ) ) )
-  50 eqeq1d 45 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( ( j ` g ) = k <-> ( ( _I |` ( Base
+  66 eqeq1d 61 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( ( j ` g ) = k <-> ( ( _I |` ( Base
       ` ( SymGrp ` A ) ) ) ` g ) = k ) )
-  51 rexbidv 50 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( E. g e. ( Base ` ( SymGrp ` A ) )
+  67 rexbidv 66 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( E. g e. ( Base ` ( SymGrp ` A ) )
       ( j ` g ) = k <-> E. g e. ( Base ` ( SymGrp ` A ) ) ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g
       ) = k ) )
-  52 ralbidv 51 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( A. k e. ( Base ` ( SymGrp ` A ) )
+  68 ralbidv 67 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( A. k e. ( Base ` ( SymGrp ` A ) )
       E. g e. ( Base ` ( SymGrp ` A ) ) ( j ` g ) = k <-> A. k e. ( Base ` ( SymGrp ` A ) ) E. g e.
       ( Base ` ( SymGrp ` A ) ) ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g ) = k ) )
-  53 anbi12d 49 52 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( ( A. g e. ( Base ` ( SymGrp ` A
+  69 fveq1d 61 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( ( j ` g ) ` x ) = ( ( ( _I |` (
+      Base ` ( SymGrp ` A ) ) ) ` g ) ` x ) )
+  70 fveq1d 62 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( ( j ` h ) ` x ) = ( ( ( _I |` (
+      Base ` ( SymGrp ` A ) ) ) ` h ) ` x ) )
+  71 eqeq12d 69 70 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( ( ( j ` g ) ` x ) = ( ( j ` h )
+      ` x ) <-> ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g ) ` x ) = ( ( ( _I |` ( Base ` ( SymGrp
+      ` A ) ) ) ` h ) ` x ) ) )
+  72 ralbidv 71 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( A. x e. A ( ( j ` g ) ` x ) = ( (
+      j ` h ) ` x ) <-> A. x e. A ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g ) ` x ) = ( ( ( _I |`
+      ( Base ` ( SymGrp ` A ) ) ) ` h ) ` x ) ) )
+  73 imbi1d 72 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( ( A. x e. A ( ( j ` g ) ` x ) = ( (
+      j ` h ) ` x ) -> g = h ) <-> ( A. x e. A ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g ) ` x ) =
+      ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` h ) ` x ) -> g = h ) ) )
+  74 2ralbidv 73 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( A. g e. ( Base ` ( SymGrp ` A ) )
+      A. h e. ( Base ` ( SymGrp ` A ) ) ( A. x e. A ( ( j ` g ) ` x ) = ( ( j ` h ) ` x ) -> g = h )
+      <-> A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( A. x e. A ( ( ( _I
+      |` ( Base ` ( SymGrp ` A ) ) ) ` g ) ` x ) = ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` h ) ` x
+      ) -> g = h ) ) )
+  75 anbi12d 65 74 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( ( A. g e. ( Base ` ( SymGrp ` A
       ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( j ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) = ( ( j ` g ) o.
-      ( j ` h ) ) /\ A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` ( SymGrp ` A ) ) ( j ` g ) =
-      k ) <-> ( A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( ( _I |` ( Base
-      ` ( SymGrp ` A ) ) ) ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) = ( ( ( _I |` ( Base ` ( SymGrp ` A )
-      ) ) ` g ) o. ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` h ) ) /\ A. k e. ( Base ` ( SymGrp ` A )
-      ) E. g e. ( Base ` ( SymGrp ` A ) ) ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g ) = k ) ) )
-  54 rspcev 53 |- ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) e. ( ( Base ` ( SymGrp ` A ) ) ^m ( Base `
-      ( SymGrp ` A ) ) ) /\ ( A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) (
-      ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) = ( ( ( _I |` ( Base `
-      ( SymGrp ` A ) ) ) ` g ) o. ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` h ) ) /\ A. k e. ( Base `
-      ( SymGrp ` A ) ) E. g e. ( Base ` ( SymGrp ` A ) ) ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g )
-      = k ) ) -> E. j e. ( ( Base ` ( SymGrp ` A ) ) ^m ( Base ` ( SymGrp ` A ) ) ) ( A. g e. ( Base
-      ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( j ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) =
-      ( ( j ` g ) o. ( j ` h ) ) /\ A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` ( SymGrp ` A
-      ) ) ( j ` g ) = k ) )
-  55 syl 43 54 |- ( A e. _V -> E. j e. ( ( Base ` ( SymGrp ` A ) ) ^m ( Base ` ( SymGrp ` A ) ) ) (
-      A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( j ` ( g ( +g ` ( SymGrp
-      ` A ) ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) /\ A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base
-      ` ( SymGrp ` A ) ) ( j ` g ) = k ) )
-  56 jca 2 55 |- ( A e. _V -> ( ( SymGrp ` A ) e. Grp /\ E. j e. ( ( Base ` ( SymGrp ` A ) ) ^m (
-      Base ` ( SymGrp ` A ) ) ) ( A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A )
-      ) ( j ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) /\ A. k e. ( Base ` (
-      SymGrp ` A ) ) E. g e. ( Base ` ( SymGrp ` A ) ) ( j ` g ) = k ) ) )
-  57 fveq2 |- ( m = ( SymGrp ` A ) -> ( Base ` m ) = ( Base ` ( SymGrp ` A ) ) )
-  58 oveq2d 57 |- ( m = ( SymGrp ` A ) -> ( ( Base ` ( SymGrp ` A ) ) ^m ( Base ` m ) ) = ( ( Base `
+      ( j ` h ) ) /\ A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( A. x e. A
+      ( ( j ` g ) ` x ) = ( ( j ` h ) ` x ) -> g = h ) ) <-> ( A. g e. ( Base ` ( SymGrp ` A ) ) A.
+      h e. ( Base ` ( SymGrp ` A ) ) ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` ( g ( +g ` ( SymGrp ` A
+      ) ) h ) ) = ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g ) o. ( ( _I |` ( Base ` ( SymGrp ` A )
+      ) ) ` h ) ) /\ A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( A. x e. A
+      ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g ) ` x ) = ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) )
+      ` h ) ` x ) -> g = h ) ) ) )
+  76 anbi12d 75 68 |- ( j = ( _I |` ( Base ` ( SymGrp ` A ) ) ) -> ( ( ( A. g e. ( Base ` ( SymGrp `
+      A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( j ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) = ( ( j ` g )
+      o. ( j ` h ) ) /\ A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( A. x
+      e. A ( ( j ` g ) ` x ) = ( ( j ` h ) ` x ) -> g = h ) ) /\ A. k e. ( Base ` ( SymGrp ` A ) )
+      E. g e. ( Base ` ( SymGrp ` A ) ) ( j ` g ) = k ) <-> ( ( A. g e. ( Base ` ( SymGrp ` A ) ) A.
+      h e. ( Base ` ( SymGrp ` A ) ) ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` ( g ( +g ` ( SymGrp ` A
+      ) ) h ) ) = ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g ) o. ( ( _I |` ( Base ` ( SymGrp ` A )
+      ) ) ` h ) ) /\ A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( A. x e. A
+      ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g ) ` x ) = ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) )
+      ` h ) ` x ) -> g = h ) ) /\ A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` ( SymGrp ` A )
+      ) ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` g ) = k ) ) )
+  77 rspcev 76 |- ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) e. ( ( Base ` ( SymGrp ` A ) ) ^m ( Base `
+      ( SymGrp ` A ) ) ) /\ ( ( A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) )
+      ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) = ( ( ( _I |` ( Base
+      ` ( SymGrp ` A ) ) ) ` g ) o. ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` h ) ) /\ A. g e. ( Base
+      ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( A. x e. A ( ( ( _I |` ( Base ` ( SymGrp
+      ` A ) ) ) ` g ) ` x ) = ( ( ( _I |` ( Base ` ( SymGrp ` A ) ) ) ` h ) ` x ) -> g = h ) ) /\ A.
+      k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` ( SymGrp ` A ) ) ( ( _I |` ( Base ` ( SymGrp `
+      A ) ) ) ` g ) = k ) ) -> E. j e. ( ( Base ` ( SymGrp ` A ) ) ^m ( Base ` ( SymGrp ` A ) ) ) (
+      ( A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( j ` ( g ( +g ` (
+      SymGrp ` A ) ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) /\ A. g e. ( Base ` ( SymGrp ` A ) ) A. h e.
+      ( Base ` ( SymGrp ` A ) ) ( A. x e. A ( ( j ` g ) ` x ) = ( ( j ` h ) ` x ) -> g = h ) ) /\ A.
+      k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` ( SymGrp ` A ) ) ( j ` g ) = k ) )
+  78 syl 59 77 |- ( A e. _V -> E. j e. ( ( Base ` ( SymGrp ` A ) ) ^m ( Base ` ( SymGrp ` A ) ) ) (
+      ( A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( j ` ( g ( +g ` (
+      SymGrp ` A ) ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) /\ A. g e. ( Base ` ( SymGrp ` A ) ) A. h e.
+      ( Base ` ( SymGrp ` A ) ) ( A. x e. A ( ( j ` g ) ` x ) = ( ( j ` h ) ` x ) -> g = h ) ) /\ A.
+      k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` ( SymGrp ` A ) ) ( j ` g ) = k ) )
+  79 jca 2 78 |- ( A e. _V -> ( ( SymGrp ` A ) e. Grp /\ E. j e. ( ( Base ` ( SymGrp ` A ) ) ^m (
+      Base ` ( SymGrp ` A ) ) ) ( ( A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A
+      ) ) ( j ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) /\ A. g e. ( Base ` (
+      SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( A. x e. A ( ( j ` g ) ` x ) = ( ( j ` h ) `
+      x ) -> g = h ) ) /\ A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` ( SymGrp ` A ) ) ( j `
+      g ) = k ) ) )
+  80 fveq2 |- ( m = ( SymGrp ` A ) -> ( Base ` m ) = ( Base ` ( SymGrp ` A ) ) )
+  81 oveq2d 80 |- ( m = ( SymGrp ` A ) -> ( ( Base ` ( SymGrp ` A ) ) ^m ( Base ` m ) ) = ( ( Base `
       ( SymGrp ` A ) ) ^m ( Base ` ( SymGrp ` A ) ) ) )
-  59 fveq2 |- ( m = ( SymGrp ` A ) -> ( +g ` m ) = ( +g ` ( SymGrp ` A ) ) )
-  60 oveqd 59 |- ( m = ( SymGrp ` A ) -> ( g ( +g ` m ) h ) = ( g ( +g ` ( SymGrp ` A ) ) h ) )
-  61 fveq2d 60 |- ( m = ( SymGrp ` A ) -> ( j ` ( g ( +g ` m ) h ) ) = ( j ` ( g ( +g ` ( SymGrp ` A
+  82 fveq2 |- ( m = ( SymGrp ` A ) -> ( +g ` m ) = ( +g ` ( SymGrp ` A ) ) )
+  83 oveqd 82 |- ( m = ( SymGrp ` A ) -> ( g ( +g ` m ) h ) = ( g ( +g ` ( SymGrp ` A ) ) h ) )
+  84 fveq2d 83 |- ( m = ( SymGrp ` A ) -> ( j ` ( g ( +g ` m ) h ) ) = ( j ` ( g ( +g ` ( SymGrp ` A
       ) ) h ) ) )
-  62 eqeq1d 61 |- ( m = ( SymGrp ` A ) -> ( ( j ` ( g ( +g ` m ) h ) ) = ( ( j ` g ) o. ( j ` h ) )
+  85 eqeq1d 84 |- ( m = ( SymGrp ` A ) -> ( ( j ` ( g ( +g ` m ) h ) ) = ( ( j ` g ) o. ( j ` h ) )
       <-> ( j ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) ) )
-  63 raleqbidv 57 62 |- ( m = ( SymGrp ` A ) -> ( A. h e. ( Base ` m ) ( j ` ( g ( +g ` m ) h ) ) =
+  86 raleqbidv 80 85 |- ( m = ( SymGrp ` A ) -> ( A. h e. ( Base ` m ) ( j ` ( g ( +g ` m ) h ) ) =
       ( ( j ` g ) o. ( j ` h ) ) <-> A. h e. ( Base ` ( SymGrp ` A ) ) ( j ` ( g ( +g ` ( SymGrp ` A
       ) ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) ) )
-  64 raleqbidv 57 63 |- ( m = ( SymGrp ` A ) -> ( A. g e. ( Base ` m ) A. h e. ( Base ` m ) ( j ` (
+  87 raleqbidv 80 86 |- ( m = ( SymGrp ` A ) -> ( A. g e. ( Base ` m ) A. h e. ( Base ` m ) ( j ` (
       g ( +g ` m ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) <-> A. g e. ( Base ` ( SymGrp ` A ) ) A. h e.
       ( Base ` ( SymGrp ` A ) ) ( j ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) = ( ( j ` g ) o. ( j ` h ) )
       ) )
-  65 rexeqdv 57 |- ( m = ( SymGrp ` A ) -> ( E. g e. ( Base ` m ) ( j ` g ) = k <-> E. g e. ( Base `
+  88 rexeqdv 80 |- ( m = ( SymGrp ` A ) -> ( E. g e. ( Base ` m ) ( j ` g ) = k <-> E. g e. ( Base `
       ( SymGrp ` A ) ) ( j ` g ) = k ) )
-  66 ralbidv 65 |- ( m = ( SymGrp ` A ) -> ( A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` m )
+  89 ralbidv 88 |- ( m = ( SymGrp ` A ) -> ( A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` m )
       ( j ` g ) = k <-> A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` ( SymGrp ` A ) ) ( j ` g
       ) = k ) )
-  67 anbi12d 64 66 |- ( m = ( SymGrp ` A ) -> ( ( A. g e. ( Base ` m ) A. h e. ( Base ` m ) ( j ` (
-      g ( +g ` m ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) /\ A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. (
-      Base ` m ) ( j ` g ) = k ) <-> ( A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp `
-      A ) ) ( j ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) /\ A. k e. ( Base `
-      ( SymGrp ` A ) ) E. g e. ( Base ` ( SymGrp ` A ) ) ( j ` g ) = k ) ) )
-  68 rexeqbidv 58 67 |- ( m = ( SymGrp ` A ) -> ( E. j e. ( ( Base ` ( SymGrp ` A ) ) ^m ( Base ` m
-      ) ) ( A. g e. ( Base ` m ) A. h e. ( Base ` m ) ( j ` ( g ( +g ` m ) h ) ) = ( ( j ` g ) o. (
-      j ` h ) ) /\ A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` m ) ( j ` g ) = k ) <-> E. j
-      e. ( ( Base ` ( SymGrp ` A ) ) ^m ( Base ` ( SymGrp ` A ) ) ) ( A. g e. ( Base ` ( SymGrp ` A
-      ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( j ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) = ( ( j ` g ) o.
-      ( j ` h ) ) /\ A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` ( SymGrp ` A ) ) ( j ` g ) =
-      k ) ) )
-  69 rspcev 68 |- ( ( ( SymGrp ` A ) e. Grp /\ E. j e. ( ( Base ` ( SymGrp ` A ) ) ^m ( Base ` (
-      SymGrp ` A ) ) ) ( A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( j ` (
-      g ( +g ` ( SymGrp ` A ) ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) /\ A. k e. ( Base ` ( SymGrp ` A
-      ) ) E. g e. ( Base ` ( SymGrp ` A ) ) ( j ` g ) = k ) ) -> E. m e. Grp E. j e. ( ( Base ` (
-      SymGrp ` A ) ) ^m ( Base ` m ) ) ( A. g e. ( Base ` m ) A. h e. ( Base ` m ) ( j ` ( g ( +g `
-      m ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) /\ A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` m
-      ) ( j ` g ) = k ) )
-  70 syl 56 69 |- ( A e. _V -> E. m e. Grp E. j e. ( ( Base ` ( SymGrp ` A ) ) ^m ( Base ` m ) ) (
+  90 raleqdv 80 |- ( m = ( SymGrp ` A ) -> ( A. h e. ( Base ` m ) ( A. x e. A ( ( j ` g ) ` x ) = (
+      ( j ` h ) ` x ) -> g = h ) <-> A. h e. ( Base ` ( SymGrp ` A ) ) ( A. x e. A ( ( j ` g ) ` x )
+      = ( ( j ` h ) ` x ) -> g = h ) ) )
+  91 raleqbidv 80 90 |- ( m = ( SymGrp ` A ) -> ( A. g e. ( Base ` m ) A. h e. ( Base ` m ) ( A. x
+      e. A ( ( j ` g ) ` x ) = ( ( j ` h ) ` x ) -> g = h ) <-> A. g e. ( Base ` ( SymGrp ` A ) ) A.
+      h e. ( Base ` ( SymGrp ` A ) ) ( A. x e. A ( ( j ` g ) ` x ) = ( ( j ` h ) ` x ) -> g = h ) )
+      )
+  92 anbi12d 87 91 |- ( m = ( SymGrp ` A ) -> ( ( A. g e. ( Base ` m ) A. h e. ( Base ` m ) ( j ` (
+      g ( +g ` m ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) /\ A. g e. ( Base ` m ) A. h e. ( Base ` m ) (
+      A. x e. A ( ( j ` g ) ` x ) = ( ( j ` h ) ` x ) -> g = h ) ) <-> ( A. g e. ( Base ` ( SymGrp `
+      A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( j ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) = ( ( j ` g )
+      o. ( j ` h ) ) /\ A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( A. x
+      e. A ( ( j ` g ) ` x ) = ( ( j ` h ) ` x ) -> g = h ) ) ) )
+  93 anbi12d 92 89 |- ( m = ( SymGrp ` A ) -> ( ( ( A. g e. ( Base ` m ) A. h e. ( Base ` m ) ( j `
+      ( g ( +g ` m ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) /\ A. g e. ( Base ` m ) A. h e. ( Base ` m )
+      ( A. x e. A ( ( j ` g ) ` x ) = ( ( j ` h ) ` x ) -> g = h ) ) /\ A. k e. ( Base ` ( SymGrp `
+      A ) ) E. g e. ( Base ` m ) ( j ` g ) = k ) <-> ( ( A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. (
+      Base ` ( SymGrp ` A ) ) ( j ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) = ( ( j ` g ) o. ( j ` h ) )
+      /\ A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( A. x e. A ( ( j ` g )
+      ` x ) = ( ( j ` h ) ` x ) -> g = h ) ) /\ A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` (
+      SymGrp ` A ) ) ( j ` g ) = k ) ) )
+  94 rexeqbidv 81 93 |- ( m = ( SymGrp ` A ) -> ( E. j e. ( ( Base ` ( SymGrp ` A ) ) ^m ( Base ` m
+      ) ) ( ( A. g e. ( Base ` m ) A. h e. ( Base ` m ) ( j ` ( g ( +g ` m ) h ) ) = ( ( j ` g ) o.
+      ( j ` h ) ) /\ A. g e. ( Base ` m ) A. h e. ( Base ` m ) ( A. x e. A ( ( j ` g ) ` x ) = ( ( j
+      ` h ) ` x ) -> g = h ) ) /\ A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` m ) ( j ` g ) =
+      k ) <-> E. j e. ( ( Base ` ( SymGrp ` A ) ) ^m ( Base ` ( SymGrp ` A ) ) ) ( ( A. g e. ( Base
+      ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( j ` ( g ( +g ` ( SymGrp ` A ) ) h ) ) =
+      ( ( j ` g ) o. ( j ` h ) ) /\ A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A
+      ) ) ( A. x e. A ( ( j ` g ) ` x ) = ( ( j ` h ) ` x ) -> g = h ) ) /\ A. k e. ( Base ` (
+      SymGrp ` A ) ) E. g e. ( Base ` ( SymGrp ` A ) ) ( j ` g ) = k ) ) )
+  95 rspcev 94 |- ( ( ( SymGrp ` A ) e. Grp /\ E. j e. ( ( Base ` ( SymGrp ` A ) ) ^m ( Base ` (
+      SymGrp ` A ) ) ) ( ( A. g e. ( Base ` ( SymGrp ` A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( j `
+      ( g ( +g ` ( SymGrp ` A ) ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) /\ A. g e. ( Base ` ( SymGrp `
+      A ) ) A. h e. ( Base ` ( SymGrp ` A ) ) ( A. x e. A ( ( j ` g ) ` x ) = ( ( j ` h ) ` x ) -> g
+      = h ) ) /\ A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` ( SymGrp ` A ) ) ( j ` g ) = k )
+      ) -> E. m e. Grp E. j e. ( ( Base ` ( SymGrp ` A ) ) ^m ( Base ` m ) ) ( ( A. g e. ( Base ` m
+      ) A. h e. ( Base ` m ) ( j ` ( g ( +g ` m ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) /\ A. g e. (
+      Base ` m ) A. h e. ( Base ` m ) ( A. x e. A ( ( j ` g ) ` x ) = ( ( j ` h ) ` x ) -> g = h ) )
+      /\ A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` m ) ( j ` g ) = k ) )
+  96 syl 79 95 |- ( A e. _V -> E. m e. Grp E. j e. ( ( Base ` ( SymGrp ` A ) ) ^m ( Base ` m ) ) ( (
       A. g e. ( Base ` m ) A. h e. ( Base ` m ) ( j ` ( g ( +g ` m ) h ) ) = ( ( j ` g ) o. ( j ` h
-      ) ) /\ A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` m ) ( j ` g ) = k ) )
+      ) ) /\ A. g e. ( Base ` m ) A. h e. ( Base ` m ) ( A. x e. A ( ( j ` g ) ` x ) = ( ( j ` h ) `
+      x ) -> g = h ) ) /\ A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` m ) ( j ` g ) = k ) )

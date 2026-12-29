@@ -3,7 +3,9 @@
 use std::{iter, slice};
 
 use super::*;
-use crate::checker::formulas::{numerals_decide, numerals_place, says_again};
+use crate::checker::formulas::{
+    numerals_decide, numerals_place, permuted_domain, says_again, HeldAt,
+};
 use crate::checker::library::{said_in_scope, Said};
 use crate::checker::record::{
     AppliedDomain, Applies, BinderLetter, Cited, ConclusionDomains, DefineSide,
@@ -806,7 +808,8 @@ struct PutUnsaid {
 /// For each substitution that puts another function for f, by the line it
 /// is on, each application of f in what it is put into, with what says the
 /// argument is in f's domain, D of `let f : D → ℝ`, or `the domain of f`
-/// where no line types f, as none does f′: the binder that gives it there
+/// where no line types f, as none does f′, or X where f is one of the
+/// permutations of X (`permuted_domain`): the binder that gives it there
 /// (`binder_placed`), or what places any argument at the reason
 /// (`DomainPlacing::place_argument`).
 ///
@@ -822,102 +825,138 @@ pub fn functions_put(
     let mut out = FunctionsPut::default();
     for StepReason { step, reason } in &theorem_reasons(thm, known) {
         let line = reason.just.line;
-        let Some(s) = substituted.iter().find_map(|by_line| by_line.get(&line)) else {
-            continue;
-        };
-        let [left, right] = s.equation.children() else {
-            continue;
-        };
-        let (function, other) = match s.put.turned {
-            false => (left, right),
-            true => (right, left),
-        };
-        let applied_at = s.start.walk().into_iter().filter_map(|node| {
-            match (node.notation(), node.children()) {
-                (APPLICATION, [f, arg]) if f.spelt_alike(function) => Some(arg.clone()),
-                _ => None,
-            }
-        });
-        let mut args: Vec<Node> = Vec::new();
-        for arg in applied_at {
-            if !args.iter().any(|a| a.spelt_alike(&arg)) {
-                args.push(arg);
-            }
-        }
-        if args.is_empty() {
+        // A substitute row is recorded as the change it makes to the row above,
+        // and its reason as what proves that change, f = g by `substitute f =
+        // g`: the first writes the application.
+        let recorded: Vec<&Substituted> = substituted
+            .iter()
+            .filter_map(|by_line| by_line.get(&line))
+            .collect();
+        if recorded.is_empty() {
             continue;
         }
-        let Some(placing) = DomainPlacing::new(thm, step, reason, known, library)
-        else {
-            continue;
-        };
-        let typed = typed_in_scope(known, step);
-        // A function no line types, f′ or f⁽ᵏ⁾, is asked of its own domain.
-        let own = |f: &Node| page::made(known.env.g, DOMAIN_OF, vec![f.clone()]);
-        let domain = domain_typed(function, &typed).unwrap_or_else(|| own(function));
-        let in_reach = types_in_reach(step, reason, known);
-        let mut found: Vec<AppliedDomain> = Vec::new();
-        for arg in &args {
-            let place = |within: Node| {
-                let fact = page::made(known.env.g, IN, vec![arg.clone(), within]);
-                let asked = ArgAsked { arg, fact: &fact };
-                binder_placed(asked, &s.start, known, library)
-                    .or_else(|| placing.place_argument(asked))
+        // A row holds the requires lines of its step (`Step::requires_under`).
+        let mut reason = reason.clone();
+        if reason.line != step.line {
+            reason.requires = step.requires_under(reason.line).cloned().collect();
+        }
+        let reason = &reason;
+        for s in recorded {
+            let [left, right] = s.equation.children() else {
+                continue;
             };
-            let read_at = match (other.notation(), other.children()) {
-                (MAP, [_, set, _]) if s.meeting.applies_map() => place(set.clone()),
-                _ => None,
+            let (function, other) = match s.put.turned {
+                false => (left, right),
+                true => (right, left),
             };
-            if let Some(said) = read_at {
-                out.maps.entry(line).or_default().push(AppliedDomain {
-                    applies: Applies::Map,
-                    binders: binder_letters(&s.start, arg, known),
-                    arg: arg.clone(),
-                    said,
-                });
+            let applied_at = s.start.walk().into_iter().filter_map(|node| {
+                match (node.notation(), node.children()) {
+                    (APPLICATION, [f, arg]) if f.spelt_alike(function) => {
+                        Some(arg.clone())
+                    }
+                    _ => None,
+                }
+            });
+            let mut args: Vec<Node> = Vec::new();
+            for arg in applied_at {
+                if !args.iter().any(|a| a.spelt_alike(&arg)) {
+                    args.push(arg);
+                }
             }
-            // A letter the statement runs over `the domain of f` is asked of
-            // that set, which is D said another way; any other argument of D.
-            let own_domain = s
-                .start
-                .walk()
-                .into_iter()
-                .filter_map(|n| binder_set(&n, arg))
-                .find(|set| {
-                    set.notation() == DOMAIN
-                        && set.children().iter().all(|of| of.spelt_alike(function))
-                });
-            let within = own_domain.unwrap_or_else(|| domain.clone());
-            if let Some(said) = place(within) {
-                found.push(AppliedDomain {
-                    applies: Applies::Typed,
-                    binders: binder_letters(&s.start, arg, known),
-                    arg: arg.clone(),
-                    said,
-                });
+            if args.is_empty() {
                 continue;
             }
-            let given = [function, other]
-                .into_iter()
-                .flat_map(|f| domains_given(f, &in_reach))
-                .chain([own(function), own(other)]);
-            let mut elsewhere = given.map(place);
-            if !elsewhere.any(|said| said.is_some()) {
-                out.unsaid.push(PutUnsaid {
-                    line,
-                    called: reason.called(),
-                    function: function.clone(),
-                    arg: arg.clone(),
-                    fact: page::made(
-                        known.env.g,
-                        IN,
-                        vec![arg.clone(), domain.clone()],
-                    ),
-                });
+            let Some(placing) = DomainPlacing::new(thm, step, reason, known, library)
+            else {
+                continue;
+            };
+            let typed = typed_in_scope(known, step);
+            // A function no line types, f′ or f⁽ᵏ⁾, is asked of its own domain.
+            let own = |f: &Node| page::made(known.env.g, DOMAIN_OF, vec![f.clone()]);
+            let in_reach = types_in_reach(step, reason, known);
+            // A permutation of X is a function on X, though no line types it.
+            let permuted = |f: &Node| {
+                let held = HeldAt {
+                    facts: &placing.cited,
+                    step,
+                    known,
+                };
+                permuted_domain(f, &in_reach, held, |arg, from| {
+                    let fact =
+                        page::made(known.env.g, IN, vec![arg.clone(), from.clone()]);
+                    placing
+                        .place_argument(ArgAsked { arg, fact: &fact })
+                        .is_some()
+                })
+            };
+            let domain = domain_typed(function, &typed)
+                .or_else(|| permuted(function))
+                .unwrap_or_else(|| own(function));
+            let mut found: Vec<AppliedDomain> = Vec::new();
+            for arg in &args {
+                let place = |within: Node| {
+                    let fact = page::made(known.env.g, IN, vec![arg.clone(), within]);
+                    let asked = ArgAsked { arg, fact: &fact };
+                    binder_placed(asked, &s.start, known, library)
+                        .or_else(|| placing.place_argument(asked))
+                };
+                let read_at = match (other.notation(), other.children()) {
+                    (MAP, [_, set, _]) if s.meeting.applies_map() => place(set.clone()),
+                    _ => None,
+                };
+                if let Some(said) = read_at {
+                    out.maps.entry(line).or_default().push(AppliedDomain {
+                        applies: Applies::Map,
+                        binders: binder_letters(&s.start, arg, known),
+                        arg: arg.clone(),
+                        said,
+                    });
+                }
+                // A letter the statement runs over `the domain of f` is asked of
+                // that set, which is D said another way; any other argument of D.
+                let own_domain = s
+                    .start
+                    .walk()
+                    .into_iter()
+                    .filter_map(|n| binder_set(&n, arg))
+                    .find(|set| {
+                        set.notation() == DOMAIN
+                            && set.children().iter().all(|of| of.spelt_alike(function))
+                    });
+                let within = own_domain.unwrap_or_else(|| domain.clone());
+                if let Some(said) = place(within) {
+                    found.push(AppliedDomain {
+                        applies: Applies::Typed,
+                        binders: binder_letters(&s.start, arg, known),
+                        arg: arg.clone(),
+                        said,
+                    });
+                    continue;
+                }
+                let given = [function, other]
+                    .into_iter()
+                    .flat_map(|f| {
+                        domains_given(f, &in_reach).into_iter().chain(permuted(f))
+                    })
+                    .chain([own(function), own(other)]);
+                let mut elsewhere = given.map(place);
+                if !elsewhere.any(|said| said.is_some()) {
+                    out.unsaid.push(PutUnsaid {
+                        line,
+                        called: reason.called(),
+                        function: function.clone(),
+                        arg: arg.clone(),
+                        fact: page::made(
+                            known.env.g,
+                            IN,
+                            vec![arg.clone(), domain.clone()],
+                        ),
+                    });
+                }
             }
-        }
-        if !found.is_empty() {
-            out.placed.insert(line, found);
+            if !found.is_empty() {
+                out.placed.entry(line).or_default().extend(found);
+            }
         }
     }
     out
@@ -1343,7 +1382,7 @@ impl<'a> DomainPlacing<'a> {
         // A claim said of every member of a number system introduces its
         // letter there, k of "for all k ∈ ℕ₀, F(k + 2) = …".
         if let Some((letter, system)) = citing::claimed_member(&claim, known.env.g)
-            .and_then(|at| citing::introduction(&at.member))
+            .and_then(|at| citing::introduction(&at.member, &letters))
         {
             letters.insert(letter, system);
         }
@@ -3362,15 +3401,18 @@ pub(super) fn index_range_within(
     if !arg.is_name() {
         return None;
     }
+    // One set inside another is asked, and a listed set naming letters is
+    // inside none by its shape.
+    let none = Introduced::new();
     // A map's letter runs over the map's set.
     if let Some(set) = map_set(formulas, arg) {
-        let runs = citing::set_system(&set)?;
-        let inside = citing::set_system(domain)?;
+        let runs = citing::set_system(&set, &none)?;
+        let inside = citing::set_system(domain, &none)?;
         return Some(runs.within(inside));
     }
     let range = sum_range(formulas, arg, known, ctx)?;
     let runs = citing::range_system(&range)?;
-    let inside = citing::set_system(domain)?;
+    let inside = citing::set_system(domain, &none)?;
     Some(runs.within(inside))
 }
 

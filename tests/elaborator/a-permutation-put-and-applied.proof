@@ -1,0 +1,63 @@
+theorem a-value-of-the-integers
+  note        j(s) is one of the permutations of ℤ, and f a function on ℤ
+              that is equal to it, so f's values are its.
+  let S be a set                                                      (H1)
+  let j : S → the permutations of ℤ                                   (H2)
+  let s ∈ S                                                           (H3)
+  let f : ℤ → ℤ                                                       (H4)
+  assume j(s) = f                                                     (H5)
+  assume j(s) : ℤ → ℤ                                                 (H6)
+  let x ∈ ℤ                                                           (H7)
+  then j(s)(x) = f(x)
+
+1.  j(s)(x) = f(x)
+    substitute H5
+
+theorem a-value-of-any-set
+  let X be a set                                                      (H1)
+  let σ ∈ the permutations of X                                       (H2)
+  let f : X → X                                                       (H3)
+  assume σ = f                                                        (H4)
+  assume σ : X → X                                                    (H5)
+  let x ∈ X                                                           (H6)
+  then σ(x) = f(x)
+
+1.  σ(x) = f(x)
+    substitute H4
+
+theorem a-value-put-the-other-way
+  let σ ∈ the permutations of ℤ                                       (H1)
+  let f : ℤ → ℤ                                                       (H2)
+  assume f = σ                                                        (H3)
+  let x ∈ ℤ                                                           (H4)
+  assume f(x) = x + 1                                                 (H5)
+  then σ(x) = x + 1
+
+1.  σ(x) = x + 1
+    substitute f = σ (H3) into H5
+
+theorem two-permutations
+  note        Neither σ nor τ is typed by a line: a permutation of X is a
+              function on X.
+  let X be a set                                                      (H1)
+  let σ ∈ the permutations of X                                       (H2)
+  let τ ∈ the permutations of X                                       (H3)
+  assume σ = τ                                                        (H4)
+  let x ∈ X                                                           (H5)
+  then σ(x) = τ(x)
+
+1.  σ(x) = τ(x)
+    substitute H4
+
+theorem two-values-of-a-map-into-permutations
+  let S be a set                                                      (H1)
+  let X be a set                                                      (H2)
+  let j : S → the permutations of X                                   (H3)
+  let s ∈ S                                                           (H4)
+  let σ ∈ the permutations of X                                       (H5)
+  assume j(s) = σ                                                     (H6)
+  let x ∈ X                                                           (H7)
+  then j(s)(x) = σ(x)
+
+1.  j(s)(x) = σ(x)
+    substitute H6

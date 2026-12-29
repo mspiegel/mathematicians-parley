@@ -463,7 +463,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "import a hyphenated phrase and neither cite it nor write it",
             vec![
-                edit("tests/elaborator/a-phrase-with-and.proof", Some("define common-divisor:".to_string()), "import definition         tests/elaborator/a-phrase-about-a-group/torsion-free\n\ndefine common-divisor:".to_string()),
+                edit("tests/elaborator/a-phrase-with-and.proof", Some("define common-divisor:".to_string()), "import definition         proofs/annals/unit-conjecture/torsion-free\n\ndefine common-divisor:".to_string()),
             ],
             "imports torsion-free and neither cites it nor writes its phrase",
         ),

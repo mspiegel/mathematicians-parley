@@ -178,7 +178,8 @@ follow:
 - `the functions from X to Y` is the set of functions that take X into Y and
   have one value everywhere off X. Each member is then one function of the
   page's, and the set has as many members as the page's. A page's function
-  put where a member is wanted is `heldTo f X`.
+  put where a member is wanted is `heldTo f X`. The equation `j s = heldTo σ
+  X` gives j(s)(x) = σ(x) for x in X (`SameFunction.of_eq_heldTo`).
 - The page's ℕ, standing as a set, is `{n : ℤ | 0 < n}`, so that a map from
   it into ℤ has one type in and out.
 
@@ -377,6 +378,10 @@ choices that are not plain from the generated proof:
 - **`algebra`** is `ring1`, or `linear_combination` with the checker's
   multipliers. `ring_nf` is used only where two terms read as one differ
   inside a function's argument or an exponent, which `ring1` holds as atoms.
+- **`group algebra`** is the bridges' `group_words`, which flattens a product
+  and merges its powers. Mathlib's `group` leaves b·a·a and (a·b)² as they
+  are. Where the record uses a cited
+  equation, it is `multiplied_equation` between the record's two multipliers.
 - **`inequalities`** is `linarith only` over the facts the record's
   combination uses. A disequality is split first, since `linarith` does not
   use one.

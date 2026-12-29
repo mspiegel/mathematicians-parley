@@ -28,12 +28,12 @@ namespace Parley.Tests.Stdlib.GroupsThereAre.APermutationOfTheIntegers
 theorem a_permutation_of_the_integers.{u} (σ : ℤ → ℤ) (hH1 : σ ∈ LeanBridges.Functions.permutations (Set.univ : Set ℤ)) :
     (∃ S : Type u, ∃ _ : Group S, ∃ j : S → ℤ → ℤ, Set.MapsTo j (Set.univ : Set S) (LeanBridges.Functions.permutations (Set.univ : Set ℤ)) ∧ (∃ g ∈ (Set.univ : Set S), j g = σ)) := by
   -- 1. thm:permutation-group
-  have s1 : ∃ S : Type u, ∃ _ : Group S, ∃ j : S → ℤ → ℤ, Set.MapsTo j (Set.univ : Set S) (LeanBridges.Functions.permutations (Set.univ : Set ℤ)) ∧ ((∀ g ∈ (Set.univ : Set S), ∀ h ∈ (Set.univ : Set S), j (g * h) = LeanBridges.Functions.heldTo ((j g) ∘ (j h)) (Set.univ : Set ℤ)) ∧ (∀ σ ∈ LeanBridges.Functions.permutations (Set.univ : Set ℤ), ∃ g ∈ (Set.univ : Set S), j g = σ)) := by exact (Parley.Items.Stdlib.Groups.thm_permutation_group.{u} (X := (Set.univ : Set ℤ)))
+  have s1 : ∃ S : Type u, ∃ _ : Group S, ∃ j : S → ℤ → ℤ, Set.MapsTo j (Set.univ : Set S) (LeanBridges.Functions.permutations (Set.univ : Set ℤ)) ∧ (((∀ g ∈ (Set.univ : Set S), ∀ h ∈ (Set.univ : Set S), j (g * h) = LeanBridges.Functions.heldTo ((j g) ∘ (j h)) (Set.univ : Set ℤ)) ∧ (∀ g ∈ (Set.univ : Set S), ∀ h ∈ (Set.univ : Set S), (∀ x : ℤ, (j g) x = (j h) x) → g = h)) ∧ (∀ σ ∈ LeanBridges.Functions.permutations (Set.univ : Set ℤ), ∃ g ∈ (Set.univ : Set S), j g = σ)) := by simpa only [Set.mem_univ, forall_const, true_and] using (Parley.Items.Stdlib.Groups.thm_permutation_group.{u} (X := (Set.univ : Set ℤ)))
   -- 2. obtain S, i, j from line 1
-  obtain ⟨S, _, j, s2a, ⟨s2b, s2c⟩⟩ := s1
+  obtain ⟨S, _, j, s2a, ⟨⟨s2b, s2c⟩, s2d⟩⟩ := s1
   -- 3. instantiate τ := σ in line 2, from H1
-  have s3 : ∃ g ∈ (Set.univ : Set S), j g = σ := by exact (s2c σ hH1)
+  have s3 : ∃ g ∈ (Set.univ : Set S), j g = σ := by exact (s2d σ hH1)
   -- 4. exhibit, from 2, 3
-  exact ⟨S, inferInstance, j, s2a, (s2c σ hH1)⟩
+  exact ⟨S, inferInstance, j, s2a, (s2d σ hH1)⟩
 
 end Parley.Tests.Stdlib.GroupsThereAre.APermutationOfTheIntegers

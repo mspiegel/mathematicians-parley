@@ -11,7 +11,9 @@ use super::super::{doc, expr, tactics as t};
 use super::*;
 use crate::citing::bounds::Bound;
 use crate::citing::finite::{FiniteBy, Making};
-use crate::citing::{claimed_member, finite, reason_within, OnceReason, SaidOnceFact};
+use crate::citing::{
+    claimed_member, finite, listed, reason_within, OnceReason, SaidOnceFact,
+};
 use crate::corpus::{Define, DefineParts};
 use crate::formula::node::Sort;
 use crate::formula::page;
@@ -2535,13 +2537,23 @@ impl<'a> Proof<'a> {
     /// `0 < n` of a letter the line in scope that introduces it puts in ℕ,
     /// which Lean states so; or in a range from a numeral at least 1, `k ∈
     /// {1, …, n}`, by the range's lower bound, `lt_of_lt_of_le (by norm_num)
-    /// (Finset.mem_Icc.mp h).1`. None where no line in scope introduces it
-    /// so.
+    /// (Finset.mem_Icc.mp h).1`; or in a listed set of positive integers
+    /// (`listed_bound`), as a "for all" the step claims may too. None where
+    /// no line in scope introduces it so.
     pub(super) fn letter_positive(&self, e: &Node) -> Option<Printed> {
         if !e.is_name() {
             return None;
         }
-        self.trees.values().flatten().find_map(|s| {
+        let listed = |node: &Node, proof: &Printed| {
+            let named = node.children().first().is_some_and(|x| x.spelt_alike(e));
+            named
+                .then(|| self.listed_bound(node, proof.clone(), rules::System::N))
+                .flatten()
+        };
+        let introduced = self.trees.values().flatten().find_map(|s| {
+            if let Some(bound) = listed(&s.node, &s.proof) {
+                return Some(bound);
+            }
             if let Some((letter, system)) = super::super::statement::introduces(&s.node)
             {
                 return (letter.as_str() == &*e.text()
@@ -2562,7 +2574,53 @@ impl<'a> Proof<'a> {
                 set_lemma,
                 s.proof.clone(),
             ))
+        });
+        introduced.or_else(|| {
+            let (node, proof) = self.claim_member()?;
+            listed(&node, &proof)
         })
+    }
+
+    /// `0 < x`, or `0 ≤ x` where `system` is ℕ₀, from `proof` of the page's
+    /// `membership`, x in a listed set, points taken out or not: x is one
+    /// element or another, `Or.elim`, and each has the bound as the page
+    /// says once it is in the system. `x ∈ {a, b}` is `x = a ∨ x = b` in
+    /// Lean. None for any other sentence, or where an element's bound is not
+    /// written.
+    pub(super) fn listed_bound(
+        &self,
+        membership: &Node,
+        proof: Printed,
+        system: rules::System,
+    ) -> Option<Printed> {
+        let ([_, set], MEMBERSHIP) = (membership.children(), membership.notation())
+        else {
+            return None;
+        };
+        let (mut set, mut proof) = (set, proof);
+        while let ([from, _], true) = (set.children(), set.spelling() == WITHOUT) {
+            set = from;
+            proof = fields(proof, &["1"]);
+        }
+        let given = self.writer.said_once_given();
+        let nonzero = |d: &Node| membership::nonzero(d, &given);
+        let bounds: Vec<Printed> = listed(set)?
+            .iter()
+            .map(|e| {
+                let reason =
+                    reason_within(e, system, &given.letters, &nonzero, &|_, _| None)?;
+                match system {
+                    rules::System::N => self.positive_by(e, &reason, &[]),
+                    rules::System::N0 => self.nonneg_by(e, &reason, &[]),
+                    _ => None,
+                }
+            })
+            .collect::<Option<_>>()?;
+        let lemma = match system {
+            rules::System::N => "lt_of_lt_of_eq",
+            _ => "le_of_le_of_eq",
+        };
+        Some(one_of_listed(lemma, &bounds, proof))
     }
 
     /// `0 ≤ t` of a term a line in scope bounds below at 0 or above
@@ -2660,6 +2718,11 @@ impl<'a> Proof<'a> {
                             LeanType::Prop,
                         )
                     })
+                })
+                // A line the step names saying e is in a listed set.
+                .or_else(|| {
+                    let line = self.named_line(&[], e, rules::System::N0)?;
+                    Some(nonneg_of(line.system, line.name))
                 }),
             (OnceReason::Numeral, _) => Some(norm_num_term()),
             (OnceReason::Letter, _) => self.letter_nonneg(e),
@@ -3107,5 +3170,40 @@ impl<'a> Proof<'a> {
                 .map(|have| super::super::tactics::hyp(have)),
             FiniteBy::Bound(_) | FiniteBy::MemberOf(_) => None,
         }
+    }
+}
+
+/// The bound of x from `held`, x one of a list: `lemma b (Eq.symm h)` of the
+/// element x is, b that element's of `bounds`, by `Or.elim` down the list.
+fn one_of_listed(lemma: &str, bounds: &[Printed], held: Printed) -> Printed {
+    let applied = |name: &str, args: Vec<Printed>| {
+        let args = args
+            .into_iter()
+            .map(super::super::tactics::bracket)
+            .collect();
+        Printed::applied(name, doc::Source::Mathlib, args, LeanType::Prop)
+    };
+    let is = |bound: &Printed, h: Printed| {
+        applied(lemma, vec![bound.clone(), applied("Eq.symm", vec![h])])
+    };
+    let under = |body: Printed| Printed {
+        kind: TermKind::Lambda {
+            letters: vec!["h".to_string()],
+            body: Box::new(body),
+        },
+        ty: None,
+    };
+    let h = || super::super::tactics::hyp("h");
+    match bounds {
+        [last] => is(last, held),
+        [first, rest @ ..] => applied(
+            "Or.elim",
+            vec![
+                held,
+                under(is(first, h())),
+                under(one_of_listed(lemma, rest, h())),
+            ],
+        ),
+        [] => held,
     }
 }

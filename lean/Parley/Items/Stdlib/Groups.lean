@@ -116,7 +116,7 @@ theorem thm_quotient_group.{u} {G : Type u} [Group G] (R : Set G) (h1 : R ∈ �
   LeanBridges.Groups.quotient_group R h1
 
 theorem thm_permutation_group.{u} {β : Type*} [Nonempty β] [Small.{u} β] (X : Set β) :
-    ∃ S : Type u, ∃ _ : Group S, ∃ j : S → β → β, Set.MapsTo j (Set.univ : Set S) (LeanBridges.Functions.permutations X) ∧ ((∀ g ∈ (Set.univ : Set S), ∀ h ∈ (Set.univ : Set S), j (g * h) = LeanBridges.Functions.heldTo ((j g) ∘ (j h)) X) ∧ (∀ σ ∈ LeanBridges.Functions.permutations X, ∃ g ∈ (Set.univ : Set S), j g = σ)) :=
+    ∃ S : Type u, ∃ _ : Group S, ∃ j : S → β → β, Set.MapsTo j (Set.univ : Set S) (LeanBridges.Functions.permutations X) ∧ (((∀ g ∈ (Set.univ : Set S), ∀ h ∈ (Set.univ : Set S), j (g * h) = LeanBridges.Functions.heldTo ((j g) ∘ (j h)) X) ∧ (∀ g ∈ (Set.univ : Set S), ∀ h ∈ (Set.univ : Set S), (∀ x ∈ X, (j g) x = (j h) x) → g = h)) ∧ (∀ σ ∈ LeanBridges.Functions.permutations X, ∃ g ∈ (Set.univ : Set S), j g = σ)) :=
   LeanBridges.Groups.permutation_group X
 
 theorem def_permutation {α : Type*} [Nonempty α] (X : Set α) (f : α → α) :

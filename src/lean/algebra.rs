@@ -1199,7 +1199,7 @@ fn poly_term(
 }
 
 /// A term bracketed unless it binds at least as tightly as `need`.
-fn at_least(term: Printed, need: u32) -> Printed {
+pub(super) fn at_least(term: Printed, need: u32) -> Printed {
     match term.prec() < need {
         true => t::bracket(term),
         false => term,
