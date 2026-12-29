@@ -216,11 +216,9 @@ Lean after each theorem is written (`src/lean/theorem/rests.rs`).
     it, the lines below it whose reason is a bare `from`, and what each of
     those implies (`READERS.md`, what a membership says). So `requires A ∈ ℂ:
     membership` under `requires A ∈ ℝ` is refused, and a letter's or a
-    numeral's membership is not written at all. A line below with any other
-    reason may rest on this one, as `2^p − 1 ∈ ℕ: mun:prime-nat` rests on
-    `2^p − 1 ∈ ℤ` above it. A requires line below does not see the step's own
-    citations (R2), so a line saying only what those give is refused only
-    where no line below needs it.
+    numeral's membership is not written at all. A requires line below does
+    not see the step's own citations (R2), so a line saying only what those
+    give is refused only where no line below needs it.
   - **Each line a reason names, and each requires line, is needed.** Each is
     taken away in turn and the step checked again as a theorem of that one
     step. One whose absence leaves nothing newly wrong does no work. Two lines

@@ -365,14 +365,9 @@ The rule: a disequality whose argument runs through `<` or `≤` is
 
 `inequalities` takes a disequality only from a line it cites, and takes it
 both ways, below and above: Bezout's 3.1 cites the supposition `r ≠ 0` and
-`0 ≤ r`, and the case below contradicts the second. From a requires line
-above the one being proved it takes orders and equations, and not two terms
-differing: a disequality written above is there for a divisor, which
-`membership` and `algebra` ask. Nor does it take one a membership only
-implies: `k ∈ ℕ` says k ≠ 0 for a divisor, and the order it says, k ≥ 1, is
-what `inequalities` takes from it. The checker and the elaborator read which
-lines are above from one place (`Step::requires_above`), and neither counts
-a disequality above as asked for by an `inequalities` line below it.
+`0 ≤ r`, and the case below contradicts the second. It does not take one a
+membership only implies: `k ∈ ℕ` says k ≠ 0 for a divisor, and the order it
+says, k ≥ 1, is what `inequalities` takes from it.
 
 ### Why it ends
 
@@ -1169,7 +1164,7 @@ value, a sum, a remainder or a binomial coefficient in it.
 
 The step's requires lines and the lines it cites, read for what they say
 (`SYNTAX.md`: `let k ∈ ℕ` also says k ∈ ℝ and k ≠ 0); a requires line's are
-the lines its reason names and the requires lines above it. A defined name
+the lines its reason names. A defined name
 is read as its rule, T(k) as k(k + 1)/2, where the step cites its define, as
 it is wherever a formula is compared: `1/T(k) ∈ ℝ: membership, from D1, 2.2`,
 where 2.2 says k(k + 1)/2 ≠ 0. A type the step cites, `a : {1, …, n} → ℝ`,

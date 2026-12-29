@@ -102,11 +102,11 @@ cited item demands it, not because there is a subtlety to find. A step that
 bundles a dull fact together with a claim used in the argument is split, so
 that each line has one role.
 
-A dull fact has no numbered line of its own, however many steps it serves.
-Each step that needs it carries the requires line, word for word, and a dull
-fact another one rests on is a requires line written above it on the same
-step, which the line below rests on (`SYNTAX.md`: a requires line rests on its
-reason and on the requires lines above it). In the intermediate value proof
+A dull fact has no numbered line of its own, however many steps it serves,
+except where another requires line rests on it. Each step that needs it
+carries the requires line, word for word. A dull fact another one rests on is
+a numbered step, which that line cites (`SYNTAX.md`: a requires line rests
+only on its own reason). In the intermediate value proof
 x₁ ∈ ℝ is never a step: each step that uses it writes `requires x₁ ∈ ℝ`,
 citing the lemma that a minimum of two reals is real. The repetition is the
 price of each step saying everything it rests on where it is read. One kind of dull fact
