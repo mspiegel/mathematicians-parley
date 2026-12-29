@@ -106,16 +106,15 @@ A dull fact has no numbered line of its own, however many steps it serves,
 except where another requires line rests on it. Each step that needs it
 carries the requires line, word for word. A dull fact another one rests on is
 a numbered step, which that line cites (`SYNTAX.md`: a requires line rests
-only on its own reason). In the intermediate value proof
-x₁ ∈ ℝ is never a step: each step that uses it writes `requires x₁ ∈ ℝ`,
-citing the lemma that a minimum of two reals is real. The repetition is the
-price of each step saying everything it rests on where it is read. One kind of dull fact
-stays a numbered step: a fact said of every member whose own reason needs
-facts said at the member, as `For all x ∈ [a, b], g(x) ∈ ℝ` in the mean value
-proof needs the slope's membership. A requires line has no requires
-lines of its own, so such a fact is one line, `membership`, with its requires
-lines under it (steps 7 and 9 of the mean value proof, step 5 of the proof
-that ℚ is countable).
+only on its own reason). In the proof about perfect numbers p − 1 ∈ ℕ₀ is
+never a step: each of the seven steps that use it writes `requires p − 1 ∈
+ℕ₀`, citing the theorem that a natural number less 1 is in ℕ₀. The repetition
+is the price of each step saying everything it rests on where it is read. One
+kind of dull fact stays a numbered step: a fact said of every member whose own
+reason needs facts said at the member, as `For all x ∈ ℚ, g(x) ∈ ℕ` in the
+proof that ℚ is countable needs `numer(x) ∈ ℤ`. A requires line has no
+requires lines of its own, so such a fact is one step, `membership`, with its
+requires lines under it (step 5 of that proof).
 
 The viewer may collapse dull facts by default, since it can tell them apart
 mechanically. That is a viewer setting and changes nothing in the text.
