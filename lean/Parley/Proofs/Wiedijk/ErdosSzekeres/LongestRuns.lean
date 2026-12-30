@@ -54,9 +54,9 @@ namespace Parley.Proofs.Wiedijk.ErdosSzekeres.LongestRuns
 
 lemma longest_runs (N : ℤ) (hH1 : 0 < N) (r : ℤ) (hH2 : 0 < r) (c : ℤ → ℝ) (hH4 : ¬ (∃ S ∈ 𝒫 (Set.Icc (1 : ℤ) N : Set ℤ), r ≤ (S.ncard : ℤ) ∧ (∀ i ∈ S, ∀ j ∈ S, i < j → c i < c j))) :
     (∃ L : ℤ → ℤ, Set.MapsTo L (Set.Icc (1 : ℤ) N : Set ℤ) (Set.Icc (1 : ℤ) (r - 1) : Set ℤ) ∧ (∀ i : ℤ, i ∈ Finset.Icc 1 N → (∀ j : ℤ, j ∈ Finset.Icc 1 N → i < j ∧ c i < c j → L i < L j))) := by
-  set U : ℤ → Set (Set ℤ) := fun k : ℤ => {S ∈ 𝒫 (Set.Icc (1 : ℤ) k : Set ℤ) | k ∈ S ∧ (∀ p ∈ S, ∀ q ∈ S, p < q → c p < c q)} with hD3
-  set I : ℤ → Set ℤ := fun k : ℤ => (fun S : Set ℤ => (S.ncard : ℤ)) '' (U k) with hD4
-  set L : ℤ → ℤ := fun k : ℤ => sSup (I k) with hD5
+  set! U : ℤ → Set (Set ℤ) := fun k : ℤ => {S ∈ 𝒫 (Set.Icc (1 : ℤ) k : Set ℤ) | k ∈ S ∧ (∀ p ∈ S, ∀ q ∈ S, p < q → c p < c q)} with hD3
+  set! I : ℤ → Set ℤ := fun k : ℤ => (fun S : Set ℤ => (S.ncard : ℤ)) '' (U k) with hD4
+  set! L : ℤ → ℤ := fun k : ℤ => sSup (I k) with hD5
   -- 1. proof
   have s1 : ∀ k : ℤ, k ∈ Finset.Icc 1 N → ((L k ∈ I k ∧ (∀ s ∈ I k, s ≤ L k)) ∧ True) ∧ L k ∈ Finset.Icc (1 : ℤ) (r - 1) := by
     intro k hK1

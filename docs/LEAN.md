@@ -327,13 +327,20 @@ instance of the notation's swap lemma, never by a list for `simp` to search.
 
 ## Defines and recursions
 
-- A define in a proof is a `set`. One the header gives is a letter with its
-  definition as a hypothesis, so that a citation can give its own function
-  and prove the equation by `rfl`. Where the citing header lets that function
-  too, it is given by its name, with that header's hypothesis.
-- `set` also puts the new name into the defines above it. After `set J := {x
-  ∈ X | 0 < x}`, the equation of an S set to be the size of that set says
-  `S = |J|`.
+- A define in a proof is a `set!`, which gives the name and its equation and
+  changes nothing above it. Mathlib's usual `set` also puts the name for the
+  value in every line above, so that after `let r = 1 + x` the equation of an
+  earlier `m = x·(1 + x)` would say `m = x * r`, and a step that cites m alone
+  would meet an r the page does not give it.
+- A define the header gives is written out in the statement, where its name
+  does not stand yet. Once `set!` has named it, the goal and each header line
+  the page writes with the name are restated so, `change p * u = v at hH4`.
+  One the statement writes in another type, `(2 * (N : ℚ) + 1)` of an integer
+  M = 2N + 1, stays as it is, and the steps move the cast.
+- A function the header gives is a letter with its definition as a
+  hypothesis, so that a citation can give its own function and prove the
+  equation by `rfl`. Where the citing header lets that function too, it is
+  given by its name, with that header's hypothesis.
 - A define whose value is a number system, `let W = ℤ`, is written out
   wherever it stands, since Lean holds ℤ as a type and not as a set.
 - **A phrase define is written out as its meaning wherever it stands**, so

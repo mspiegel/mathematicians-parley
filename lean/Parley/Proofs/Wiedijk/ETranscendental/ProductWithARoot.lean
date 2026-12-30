@@ -88,7 +88,7 @@ lemma product_with_a_root (p : ℤ) (hH1 : 0 ≤ p) (k : ℤ) (hH2 : 0 < k) :
       have s4_3 : ∃ g : ℝ → ℝ, Set.MapsTo g (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ (((∃ m : ℤ, (m : ℝ) = g 0) ∧ (∀ q : ℤ, 0 ≤ q → (∀ p : ℝ → ℝ, Set.MapsTo p (Set.univ : Set ℝ) (Set.univ : Set ℝ) → (∀ x : ℝ, p x = x ^ q.toNat * g x) → (∃ N : ℤ, True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (LeanBridges.Counting.factorial q : ℝ) * g 0 + (LeanBridges.Counting.factorial (q + 1) : ℝ) * (N : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(p x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))))))) ∧ (∀ x : ℝ, (∏ i ∈ Finset.Icc (1 : ℤ) m, ((x + (k : ℝ) - (i : ℝ)) ^ p.toNat : ℝ)) = x ^ p.toNat * g x)) := by exact (Parley.Items.Stdlib.Reasoning.mun_modus_ponens (P := k ≤ m) (Q := ∃ g : ℝ → ℝ, Set.MapsTo g (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ (((∃ m : ℤ, (m : ℝ) = g 0) ∧ (∀ q : ℤ, 0 ≤ q → (∀ p : ℝ → ℝ, Set.MapsTo p (Set.univ : Set ℝ) (Set.univ : Set ℝ) → (∀ x : ℝ, p x = x ^ q.toNat * g x) → (∃ N : ℤ, True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (LeanBridges.Counting.factorial q : ℝ) * g 0 + (LeanBridges.Counting.factorial (q + 1) : ℝ) * (N : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(p x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))))))) ∧ (∀ x : ℝ, (∏ i ∈ Finset.Icc (1 : ℤ) m, ((x + (k : ℝ) - (i : ℝ)) ^ p.toNat : ℝ)) = x ^ p.toNat * g x))) hIH s4_2)
       -- 4.4. obtain G from line 4.3
       obtain ⟨G, _, ⟨s4_4a, s4_4b⟩⟩ := s4_3
-      set g : ℝ → ℝ := fun x : ℝ => (x - ((m : ℝ) + 1 - (k : ℝ))) ^ p.toNat * G x with hD3
+      set! g : ℝ → ℝ := fun x : ℝ => (x - ((m : ℝ) + 1 - (k : ℝ))) ^ p.toNat * G x with hD3
       -- 4.5. membership, from D3, 4.4
       -- 4.6. mun:function-into, from 4.5
       -- 4.7. D3
@@ -113,7 +113,7 @@ lemma product_with_a_root (p : ℤ) (hH1 : 0 ≤ p) (k : ℤ) (hH2 : 0 < k) :
       -- 4.11. exhibit, from 4.6, 4.9, 4.10
       exact ⟨g, Set.mapsTo_univ _ _, ⟨s4_9, s4_10⟩⟩
     · skip
-      set h : ℝ → ℝ := fun x : ℝ => ∏ i ∈ Finset.Icc (1 : ℤ) m, ((x + (k : ℝ) - (i : ℝ)) ^ p.toNat : ℝ) with hD4
+      set! h : ℝ → ℝ := fun x : ℝ => ∏ i ∈ Finset.Icc (1 : ℤ) m, ((x + (k : ℝ) - (i : ℝ)) ^ p.toNat : ℝ) with hD4
       -- 4.12. proof
       -- what this block shows, Lean's types give
       -- 4.13. mun:function-into, from 4.12

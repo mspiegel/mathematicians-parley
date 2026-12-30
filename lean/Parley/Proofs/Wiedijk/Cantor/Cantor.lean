@@ -27,7 +27,7 @@ namespace Parley.Proofs.Wiedijk.Cantor.Cantor
 
 theorem cantor {α : Type*} [Nonempty α] (A : Set α) (f : α → Set α) (hH2 : Set.MapsTo f A (𝒫 A)) :
     (∃ B ∈ 𝒫 A, ∀ x ∈ A, ¬ f x = B) := by
-  set B : Set α := {x ∈ A | ¬ x ∈ f x} with hD1
+  set! B : Set α := {x ∈ A | ¬ x ∈ f x} with hD1
   -- 1. mun:set-builder-subset, from D1
   have s1 : B ⊆ A := by exact (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun x : α => ¬ x ∈ f x)) (X := A))
   -- 2. proof

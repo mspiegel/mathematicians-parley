@@ -51,8 +51,8 @@ theorem squeeze_for_limits (f : ℝ → ℝ) (g : ℝ → ℝ) (h : ℝ → ℝ)
     obtain ⟨q, ⟨⟨s6a, s6b⟩, s6c⟩⟩ := s3
     -- 7. obtain r from line 4
     obtain ⟨r, ⟨⟨s7a, s7b⟩, s7c⟩⟩ := s4
-    set m : ℝ := min p q with hD1
-    set n : ℝ := min m r with hD2
+    set! m : ℝ := min p q with hD1
+    set! n : ℝ := min m r with hD2
     -- 8. mun:lt-min z := 0, x := p, y := q, from 5, 6
     have s8 : 0 < min p q := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := q))).mpr ⟨s5a, s6a⟩
     -- 9. inequalities, from D1, 8

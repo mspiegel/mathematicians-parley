@@ -32,7 +32,8 @@ namespace Parley.Tests.Elaborator.Vectors.AMatrixAndItsNegation
 
 theorem a_matrix_and_its_negation (n : ℤ) (hH1 : 0 < n) (m : ℤ) (hH2 : 0 < m) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ) :
     A + -A = (0 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ) := by
-  set O : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ := (0 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ) with hD1
+  set! O : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ := (0 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ) with hD1
+  change A + -A = O
   -- 1. algebra, from D1
   simp only [hD1] at ⊢
   push_cast at ⊢

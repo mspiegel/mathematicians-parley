@@ -28,7 +28,7 @@ namespace Parley.Tests.Elaborator.ALetRequiringAValueMembership.ALetWhoseRequire
 
 theorem a_let_whose_requires_line_gives_a_value_membership (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ) (hH2 : Set.MapsTo f D (Set.univ : Set ℝ)) (c : ℝ) (hH3 : c ∈ D) (e : ℝ) :
     e ≤ max e (f c + 1) := by
-  set M : ℝ := max e (f c + 1) with hD1
+  set! M : ℝ := max e (f c + 1) with hD1
   -- 1. mun:le-max x := e, y := f(c) + 1, from D1
   have s1a : e ≤ M := by exact (Parley.Items.Stdlib.Numbers.mun_le_max_1 (x := e) (y := f c + 1))
   have s1b : f c + 1 ≤ M := by exact (Parley.Items.Stdlib.Numbers.mun_le_max_2 (x := e) (y := f c + 1))

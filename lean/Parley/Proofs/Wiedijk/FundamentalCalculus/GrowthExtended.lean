@@ -37,7 +37,7 @@ namespace Parley.Proofs.Wiedijk.FundamentalCalculus.GrowthExtended
 
 lemma growth_extended (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ) (hH4 : Set.MapsTo f (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ)) (h : ℝ → ℝ) (hH5 : Set.MapsTo h (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ)) (s : ℝ) (hH6 : s ∈ (Set.Icc a b : Set ℝ)) (t : ℝ) (hH7 : t ∈ (Set.Icc a b : Set ℝ)) (hH8 : s ≤ t) (hH9 : h a = 0 ∧ (∀ u : ℝ, ∀ v : ℝ, ∀ M : ℝ, ((a ≤ u ∧ u ≤ v) ∧ v ≤ s) ∧ (∀ w ∈ (Set.Icc u v : Set ℝ), f w ≤ M) → h v - h u ≤ (v - u) * M)) (m : ℝ) (hH11 : ∀ w ∈ (Set.Icc s t : Set ℝ), m ≤ f w) :
     (∃ k : ℝ → ℝ, Set.MapsTo k (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) ∧ ((k a = 0 ∧ (∀ u : ℝ, ∀ v : ℝ, ∀ M : ℝ, ((a ≤ u ∧ u ≤ v) ∧ v ≤ t) ∧ (∀ w ∈ (Set.Icc u v : Set ℝ), f w ≤ M) → k v - k u ≤ (v - u) * M)) ∧ k t = h s + (t - s) * m)) := by
-  set k : ℝ → ℝ := fun x : ℝ => @ite _ (x ≤ s) (Classical.propDecidable (x ≤ s)) (h x) (h s + (x - s) * m) with hD4
+  set! k : ℝ → ℝ := fun x : ℝ => @ite _ (x ≤ s) (Classical.propDecidable (x ≤ s)) (h x) (h s + (x - s) * m) with hD4
   -- 1. D1 x := s, from H9
   have s1 : h a = 0 ∧ (∀ u : ℝ, ∀ v : ℝ, ∀ M : ℝ, ((a ≤ u ∧ u ≤ v) ∧ v ≤ s) ∧ (∀ w ∈ (Set.Icc u v : Set ℝ), f w ≤ M) → h v - h u ≤ (v - u) * M) := ⟨hH9.1, hH9.2⟩
   -- 2. def:interval x := s, from H6

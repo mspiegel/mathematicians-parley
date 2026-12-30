@@ -35,7 +35,7 @@ theorem a_quotient_of_an_obtained_group.{u} (hH1 : ∃ F : Type u, ∃ _ : Group
   obtain ⟨F, _, c, s1a, s1b⟩ := hH1
   -- 2. axi:group-closed a := c, b := c, from 1
   have s2 : c * c ∈ (Set.univ : Set F) := by exact (Parley.Items.Stdlib.Groups.axi_group_closed (G := F) (a := c) (b := c) (Set.mem_univ _) (Set.mem_univ _))
-  set R : Set F := ({c * c, c} : Set F) with hD1
+  set! R : Set F := ({c * c, c} : Set F) with hD1
   have hD1_finite : R.Finite := by rw [hD1]; exact Set.toFinite _
   -- 3. mun:pair-subset, from 1, 2
   have s3 : ({c * c, c} : Set F) ⊆ (Set.univ : Set F) := by exact (Parley.Items.Stdlib.Sets.mun_pair_subset (X := (Set.univ : Set F)) (a := c * c) (b := c) (Set.mem_univ _) (Set.mem_univ _))

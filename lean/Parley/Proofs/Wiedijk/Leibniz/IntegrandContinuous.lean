@@ -47,10 +47,10 @@ namespace Parley.Proofs.Wiedijk.Leibniz.IntegrandContinuous
 lemma integrand_continuous (m : ℤ) (hH1 : 0 ≤ m) (g : ℝ → ℝ) (hH3 : ∀ x : ℝ, g x = x ^ m.toNat / (1 + x ^ 2)) :
     ((Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) ∧ (∀ c : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - c) < δ → abs (g x - g c) < ε)))) := by
   have r383_1 : ∀ x : ℝ, 1 + x ^ 2 ≠ 0 := by intro x; (exact (Parley.Proofs.Wiedijk.Leibniz.OnePlusSquareNotZero.one_plus_square_not_zero (x := x)))
-  set u : ℝ → ℝ := fun x : ℝ => x ^ m.toNat with hD1
-  set o : ℝ → ℝ := fun x : ℝ => (1 : ℝ) with hD2
-  set s : ℝ → ℝ := fun x : ℝ => x ^ 2 with hD3
-  set v : ℝ → ℝ := fun x : ℝ => 1 + x ^ 2 with hD4
+  set! u : ℝ → ℝ := fun x : ℝ => x ^ m.toNat with hD1
+  set! o : ℝ → ℝ := fun x : ℝ => (1 : ℝ) with hD2
+  set! s : ℝ → ℝ := fun x : ℝ => x ^ 2 with hD3
+  set! v : ℝ → ℝ := fun x : ℝ => 1 + x ^ 2 with hD4
   -- 1. mun:subset-self X := ℝ
   have s1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
   -- 2. thm:continuous-power D := ℝ, n := m, from D1, 1

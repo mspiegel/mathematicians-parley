@@ -159,7 +159,7 @@ impl<'a> Proof<'a> {
             );
         }
         // A value of integers, k + 1, is the letter as any define's value
-        // is: Lean's `set` of it, which a step citing the define unfolds
+        // is: Lean's `set!` of it, which a step citing the define unfolds
         // (`cited_defines`); its kind said as an order of the value, 0 < k +
         // 1, which the `set` makes an order of the letter.
         let integer = self
@@ -684,7 +684,7 @@ impl<'a> Proof<'a> {
     }
 
     /// A define of a function of one number in a proof, `let S(m) =
-    /// Σ(j = 1 to m) 3^j, for m ∈ ℕ`: Lean's `set` of a function from the
+    /// Σ(j = 1 to m) 3^j, for m ∈ ℕ`: Lean's `set!` of a function from the
     /// type of the set its argument runs over to the least type holding its
     /// value, whose hypothesis, named by the label, a step citing the define
     /// unfolds it by (`written_out`).
@@ -838,6 +838,7 @@ impl<'a> Proof<'a> {
                 ty: function,
                 value: lambda,
                 with: label.clone(),
+                folds: false,
             },
             line.line,
             Spot::Statement,
@@ -862,7 +863,7 @@ impl<'a> Proof<'a> {
     }
 
     /// A define of a function of several arguments in a proof, `let V(a, b)
-    /// = a·b + 1, for a ∈ ℝ, b ∈ ℝ`: Lean's `set` of a function taking each
+    /// = a·b + 1, for a ∈ ℝ, b ∈ ℝ`: Lean's `set!` of a function taking each
     /// argument's numbers or things in turn into what the value is among,
     /// `set V : ℝ → ℝ → ℝ := fun a b => a * b + 1 with hD1`, each argument's
     /// set and the value as the checker read them (`header_reading`). A
@@ -924,6 +925,7 @@ impl<'a> Proof<'a> {
                 ty: function,
                 value: lambda,
                 with: label.clone(),
+                folds: false,
             },
             line.line,
             Spot::Statement,
@@ -954,7 +956,7 @@ impl<'a> Proof<'a> {
     }
 
     /// A define of a function on a set of members other than numbers, `let
-    /// t(c) = g·c, for c ∈ H` of a subgroup H: Lean's `set` of a map from
+    /// t(c) = g·c, for c ∈ H` of a subgroup H: Lean's `set!` of a map from
     /// the members' type to the value's, `set t : G → G := fun c => g * c`,
     /// as a function the header lets on such a set is (`header_function`).
     /// Its domain is the set, within which the page applies it.
@@ -1053,6 +1055,7 @@ impl<'a> Proof<'a> {
                 ty: function,
                 value: lambda,
                 with: label.clone(),
+                folds: false,
             },
             line.line,
             Spot::Statement,
@@ -1066,7 +1069,7 @@ impl<'a> Proof<'a> {
     }
 
     /// A define of a matrix entry by entry in a proof, `let E(x, y) = …, for
-    /// x ∈ {1, …, n}, y ∈ {1, …, m}` (`Shapes::entrywise`): Lean's `set` of
+    /// x ∈ {1, …, n}, y ∈ {1, …, m}` (`Shapes::entrywise`): Lean's `set!` of
     /// the bridges' `ofEntries` at its `Matrix` type, whose hypothesis,
     /// named by the label, a step citing the define rewrites an entry by
     /// (`entry_ofEntries`).
@@ -1085,6 +1088,7 @@ impl<'a> Proof<'a> {
                 ty,
                 value: matrix,
                 with: label.clone(),
+                folds: false,
             },
             line.line,
             Spot::Statement,
@@ -1095,7 +1099,7 @@ impl<'a> Proof<'a> {
     }
 
     /// A define of the theorem's file, outside the theorem, that its
-    /// statement is read with: Lean's `set`, of the least type holding the
+    /// statement is read with: Lean's `set!`, of the least type holding the
     /// term it names, its equation named by the name.
     pub(super) fn define_outside(&mut self, name: &str, body: &Node) -> Route<()> {
         // A set it names, B = {1, 2} or {1, …, 9}: the set, of the type its
@@ -1118,6 +1122,7 @@ impl<'a> Proof<'a> {
                     ty: ty.lean_type(),
                     value,
                     with: outside_label(name),
+                    folds: false,
                 },
                 self.thm.line,
                 Spot::Statement,
@@ -1142,6 +1147,7 @@ impl<'a> Proof<'a> {
                 ty: self.writer.num_type(ty),
                 value,
                 with: outside_label(name),
+                folds: false,
             },
             line,
             Spot::Statement,

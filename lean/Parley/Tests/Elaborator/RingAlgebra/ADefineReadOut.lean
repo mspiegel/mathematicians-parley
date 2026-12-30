@@ -36,7 +36,8 @@ namespace Parley.Tests.Elaborator.RingAlgebra.ADefineReadOut
 
 theorem a_define_read_out {G : Type*} [Group G] (x : G) (hH2 : x ∈ (Set.univ : Set G)) (u : MonoidAlgebra (ZMod 2) G) (hH3 : u ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G))) :
     ((1 : MonoidAlgebra (ZMod 2) G) + LeanBridges.GroupRings.element x) * ((1 : MonoidAlgebra (ZMod 2) G) + LeanBridges.GroupRings.element x) * u = ((1 : MonoidAlgebra (ZMod 2) G) + LeanBridges.GroupRings.element (x ^ (2 : ℤ))) * u := by
-  set p : MonoidAlgebra (ZMod 2) G := (1 : MonoidAlgebra (ZMod 2) G) + LeanBridges.GroupRings.element x with hD1
+  set! p : MonoidAlgebra (ZMod 2) G := (1 : MonoidAlgebra (ZMod 2) G) + LeanBridges.GroupRings.element x with hD1
+  change p * p * u = ((1 : MonoidAlgebra (ZMod 2) G) + LeanBridges.GroupRings.element (x ^ (2 : ℤ))) * u
   -- 1. ring algebra, from D1
   simp only [hD1] at ⊢
   push_cast at ⊢

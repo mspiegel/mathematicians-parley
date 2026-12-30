@@ -1,0 +1,27 @@
+theorem a-define-named-in-one-above-it
+  note        m and H4 write 1 + x out, which D2 below them names r. Steps 1
+              and 2 read them as they are written, and neither cites D2.
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let v ∈ 𝔽₂[G]                                                       (H3)
+  assume v = x·(1 + x)                                                (H4)
+  then v·(1 + x) = x + x³
+
+let m = x·(1 + x)                                                     (D1)
+    reads the element x + x²
+
+let r = 1 + x                                                         (D2)
+    reads one factor of it
+
+1.  m = x + x²
+    ring algebra, from D1
+
+2.  v = x + x²
+    ring algebra, from H4
+
+3.  v·(1 + x) = x + x³
+    calculation
+    v·(1 + x) = (x + x²)·(1 + x)     substitute line 2
+              = m·(1 + x)            substitute line 1
+              = r·r·x                ring algebra, from D1, D2
+              = x + x³               ring algebra, from D2

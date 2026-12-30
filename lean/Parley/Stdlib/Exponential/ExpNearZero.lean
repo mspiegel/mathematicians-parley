@@ -42,7 +42,7 @@ namespace Parley.Stdlib.Exponential.ExpNearZero
 
 theorem exp_near_zero (t : ℝ) (hH2 : abs t ≤ 1 / 2) :
     abs (Real.exp t - 1 - t) ≤ 2 * t ^ 2 := by
-  set u : ℝ := Real.exp t - 1 - t with hD1
+  set! u : ℝ := Real.exp t - 1 - t with hD1
   -- 1. thm:one-plus-at-most-exp x := t
   have s1 : 1 + t ≤ Real.exp t := by exact (Parley.Items.Stdlib.Logarithms.thm_one_plus_at_most_exp (x := t))
   -- 2. inequalities

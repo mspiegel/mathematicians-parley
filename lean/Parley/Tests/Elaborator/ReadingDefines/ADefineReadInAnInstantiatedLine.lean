@@ -23,7 +23,7 @@ namespace Parley.Tests.Elaborator.ReadingDefines.ADefineReadInAnInstantiatedLine
 
 theorem a_define_read_in_an_instantiated_line (a : ℝ) (hH2 : ∀ x : ℝ, x + (a + 1) > x) :
     2 + (a + 1) > 2 := by
-  set e : ℝ := a + 1 with hD1
+  set! e : ℝ := a + 1 with hD1
   -- 1. substitute e = a + 1 (D1) into H2
   have s1 : ∀ x : ℝ, x + e > x := Eq.subst (motive := (fun t : ℝ => ∀ x : ℝ, x + t > x)) hD1.symm hH2
   -- 2. instantiate x := 2 in line 1, from D1

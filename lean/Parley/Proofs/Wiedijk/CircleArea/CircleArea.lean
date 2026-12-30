@@ -74,9 +74,9 @@ namespace Parley.Proofs.Wiedijk.CircleArea.CircleArea
 theorem circle_area (r : ℝ) (hH2 : r > 0) :
     LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun I => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Icc (-r) r : Set ℝ) ⊆ (Set.Icc (-r) r : Set ℝ)) ∧ (∀ n : ℤ, 0 < n → (∀ x : ℤ → ℝ, Set.MapsTo x (Set.Icc (0 : ℤ) n : Set ℤ) (Set.Icc (-r) r : Set ℝ) → (∀ c : ℤ → ℝ, Set.MapsTo c (Set.Icc (1 : ℤ) n : Set ℤ) (Set.Icc (-r) r : Set ℝ) → ((x 0 = -r ∧ x n = r) ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 n → 0 ≤ x k - x (k - 1) ∧ x k - x (k - 1) < δ)) ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 n → x (k - 1) ≤ c k ∧ c k ≤ x k) → abs ((∑ k ∈ Finset.Icc (1 : ℤ) n, (2 * Real.sqrt (r ^ 2 - c k ^ 2) * (x k - x (k - 1)) : ℝ)) - I) < ε))))) = Real.pi * r ^ 2 := by
   have r528_1 : ∀ t ∈ (Set.Icc (-r) r : Set ℝ), r ^ 2 - t ^ 2 ≥ 0 := by intro t h_t; (exact (Parley.Proofs.Wiedijk.CircleArea.RootDefined.root_defined (r := r) (t := t) h_t))
-  set f : ℝ → ℝ := fun t : ℝ => 2 * Real.sqrt (r ^ 2 - t ^ 2) with hD1
-  set g : ℝ → ℝ := fun θ : ℝ => -(r * Real.cos θ) with hD2
-  set w : ℝ → ℝ := fun θ : ℝ => θ - Real.sin θ * Real.cos θ with hD3
+  set! f : ℝ → ℝ := fun t : ℝ => 2 * Real.sqrt (r ^ 2 - t ^ 2) with hD1
+  set! g : ℝ → ℝ := fun θ : ℝ => -(r * Real.cos θ) with hD2
+  set! w : ℝ → ℝ := fun θ : ℝ => θ - Real.sin θ * Real.cos θ with hD3
   -- 1. inequalities
   have s1 : -r ≤ r := by linarith only [hH2]
   -- 2. D1
@@ -156,7 +156,7 @@ theorem circle_area (r : ℝ) (hH2 : r > 0) :
     exact Eq.subst (motive := (fun t : ℝ => t ∈ (Set.Icc (-r) r : Set ℝ))) s22_2.symm s22_1
   -- 23. mun:function-into, from 22
   have s23 : Set.MapsTo g (Set.univ : Set ℝ) (Set.Icc (-r) r : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := g) (X := (Set.univ : Set ℝ)) (Y := (Set.Icc (-r) r : Set ℝ)) (by simpa only [Set.mem_univ, forall_const] using s22))
-  set P : ℝ → ℝ := fun θ : ℝ => G (g θ) with hD4
+  set! P : ℝ → ℝ := fun θ : ℝ => G (g θ) with hD4
   -- 24. D4
   have s24 : ∀ θ : ℝ, P θ = G (g θ) := by simp (disch := omega) only [hD4, implies_true]
   -- 25. proof
@@ -165,7 +165,7 @@ theorem circle_area (r : ℝ) (hH2 : r > 0) :
   -- 27. thm:continuous-composite D := ℝ, E := [−r, r], f := G, h := P, from 7, 12, 13, 17, 23, 24, 26
   have s27 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) ∧ (∀ c : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - c) < δ → abs (P x - P c) < ε))) := by simpa only [Set.mem_univ, forall_const, gt_iff_lt] using (Parley.Stdlib.Continuity.ContinuousComposite.continuous_composite (D := (Set.univ : Set ℝ)) s13 (E := (Set.Icc (-r) r : Set ℝ)) s12 (g := g) s23 (f := G) (Set.mapsTo_univ _ _) (h := P) (Set.mapsTo_univ _ _) (by simpa only [Set.mem_univ, forall_const] using s24) (by simpa only [gt_iff_lt, Set.mem_univ, forall_const] using s17) s7b)
   -- 28. membership, from D3
-  set H : ℝ → ℝ := fun θ : ℝ => 1 * P θ - r ^ 2 * w θ with hD5
+  set! H : ℝ → ℝ := fun θ : ℝ => 1 * P θ - r ^ 2 * w θ with hD5
   -- 29. D5
   have s29 : ∀ θ : ℝ, H θ = 1 * P θ - r ^ 2 * w θ := by simp (disch := omega) only [hD5, implies_true]
   -- 30. proof

@@ -52,7 +52,7 @@ theorem taylor_polynomial_real (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) 
   have s1 : ∀ j : ℤ, j ∈ Finset.Icc 0 n → c ∈ (Parley.Items.Stdlib.Derivatives.nthDerivative f D j).2 := by exact (Parley.Stdlib.Derivatives.NthDerivativesDefined.nth_derivatives_defined (D := D) hH1 (f := f) (Set.mapsTo_univ _ _) (k := n) hH3 (c := c) hH5)
   -- 2. proof
   -- what this block shows, Lean's types give
-  set R : ℝ → ℝ := (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) with hD1
+  set! R : ℝ → ℝ := (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) with hD1
   -- 3. D1
   have s3 : R = (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) := by simp (disch := omega) only [hD1]
   -- 4. proof

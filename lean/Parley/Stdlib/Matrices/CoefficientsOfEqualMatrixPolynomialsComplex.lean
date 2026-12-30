@@ -55,8 +55,8 @@ theorem coefficients_of_equal_matrix_polynomials_complex (n : ℤ) (hH1 : 0 < n)
     have hK1_bounds := Finset.mem_Icc.mp hK1
     intro j hK2
     have hK2_bounds := Finset.mem_Icc.mp hK2
-    set p : ℤ → ℂ := fun m : ℤ => LeanBridges.Matrices.entry (X m) i j with hD1
-    set q : ℤ → ℂ := fun m : ℤ => LeanBridges.Matrices.entry (Y m) i j with hD2
+    set! p : ℤ → ℂ := fun m : ℤ => LeanBridges.Matrices.entry (X m) i j with hD1
+    set! q : ℤ → ℂ := fun m : ℤ => LeanBridges.Matrices.entry (Y m) i j with hD2
     -- 1.1. membership, from D1
     -- 1.2. mun:function-into, from 1.1
     -- 1.3. membership, from D2

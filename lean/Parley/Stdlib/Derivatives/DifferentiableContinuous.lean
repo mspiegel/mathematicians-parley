@@ -74,7 +74,7 @@ theorem differentiable_continuous (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ
   have s8 : abs L ≥ 0 := by
     have hI : abs L ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (L : ℂ))))
     exact hI
-  set B : ℝ := abs L + 1 with hD6
+  set! B : ℝ := abs L + 1 with hD6
   -- 9. inequalities, from D6, 8
   have s9 : B > 0 := by linarith only [s8, hD6]
   -- 10. proof
@@ -84,7 +84,7 @@ theorem differentiable_continuous (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ
     -- 10.1. mun:quotient-positive x := ε, y := B, from A1, 9
     have s10_1 : ε / B > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := ε) (y := B) hA1 s9)
     have r1213_1 : B ≠ 0 := ne_of_gt (by linarith only [s9])
-    set s : ℝ := min p (ε / B) with hD7
+    set! s : ℝ := min p (ε / B) with hD7
     -- 10.2. mun:lt-min z := 0, x := p, y := ε/B, from D7, 5, 10.1
     have r1218_1 : B ≠ 0 := ne_of_gt (by linarith only [s9])
     have s10_2 : 0 < s := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := ε / B))).mpr ⟨s5a, s10_1⟩

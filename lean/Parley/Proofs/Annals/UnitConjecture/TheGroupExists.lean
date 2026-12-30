@@ -47,9 +47,9 @@ theorem the_group_exists.{u} :
   have s1 : ∃ F : Type u, ∃ _ : Group F, ∃ c ∈ (Set.univ : Set F), ∃ d ∈ (Set.univ : Set F), (∀ H ∈ 𝒫 (Set.univ : Set F), (LeanBridges.Groups.IsSubgroup H ∧ c ∈ H) ∧ d ∈ H → H = (Set.univ : Set F)) ∧ (∀ K : Type u, ∀ _ : Group K, ∀ u ∈ (Set.univ : Set K), ∀ v ∈ (Set.univ : Set K), ∃ h : F → K, Set.MapsTo h (Set.univ : Set F) (Set.univ : Set K) ∧ ((h c = u ∧ h d = v) ∧ (∀ y ∈ (Set.univ : Set F), ∀ z ∈ (Set.univ : Set F), h (y * z) = h y * h z))) := by exact Parley.Proofs.Annals.UnitConjecture.FreeOnTwoLetters.free_on_two_letters.{u}
   -- 2. obtain F, i, c, d from line 1
   obtain ⟨F, _, c, s2a, d, s2b, ⟨s2c, s2d⟩⟩ := s1
-  set r : F := d⁻¹ * c ^ (2 : ℤ) * d * (c ^ (-2 : ℤ))⁻¹ with hD2
-  set s : F := c⁻¹ * d ^ (2 : ℤ) * c * (d ^ (-2 : ℤ))⁻¹ with hD3
-  set R : Set F := ({r, s} : Set F) with hD4
+  set! r : F := d⁻¹ * c ^ (2 : ℤ) * d * (c ^ (-2 : ℤ))⁻¹ with hD2
+  set! s : F := c⁻¹ * d ^ (2 : ℤ) * c * (d ^ (-2 : ℤ))⁻¹ with hD3
+  set! R : Set F := ({r, s} : Set F) with hD4
   have hD4_finite : R.Finite := by rw [hD4]; exact Set.toFinite _
   -- 3. lem:relator-in-the-group G := F, from D2, 2
   have s3 : r ∈ (Set.univ : Set F) := by exact (Parley.Proofs.Annals.UnitConjecture.RelatorInTheGroup.relator_in_the_group (G := F) (c := c) (Set.mem_univ _) (d := d) (Set.mem_univ _))
@@ -83,7 +83,7 @@ theorem the_group_exists.{u} :
   have s17 : ∀ H ∈ 𝒫 (Set.univ : Set P), (LeanBridges.Groups.IsSubgroup H ∧ q c ∈ H) ∧ q d ∈ H → H = (Set.univ : Set P) := by
     intro H hK1
     intro hA1
-    set S : Set F := {g ∈ (Set.univ : Set F) | q g ∈ H} with hD5
+    set! S : Set F := {g ∈ (Set.univ : Set F) | q g ∈ H} with hD5
     -- 17.1. lem:taken-into-a-subgroup G := F, K := P, f := q, from A1, D5, 8
     have s17_1 : LeanBridges.Groups.IsSubgroup S := by exact (Parley.Proofs.Annals.UnitConjecture.TakenIntoASubgroup.taken_into_a_subgroup (G := F) (K := P) (f := q) (Set.mapsTo_univ _ _) s8b (H := hA1.1.1.subgroup))
     -- 17.2. mun:set-builder-subset, from D5

@@ -28,8 +28,10 @@ namespace Parley.Tests.Elaborator.ADefineInAMatrixEquation.ANameInAnAssumption
 
 theorem a_name_in_an_assumption (x : ℝ) (y : ℝ) (hA1 : y = x * x + 1) :
     2 * y = 2 * x ^ 2 + 2 := by
-  set h : ℝ := x * x with hD1
+  set! h : ℝ := x * x with hD1
+  change y = h + 1 at hA1
   -- 1. algebra, from A1, D1
+  simp only [hD1] at hA1
   linear_combination (2) * hA1
 
 end Parley.Tests.Elaborator.ADefineInAMatrixEquation.ANameInAnAssumption

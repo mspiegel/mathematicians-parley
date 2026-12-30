@@ -45,10 +45,10 @@ theorem derivative_quotient_right (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ
   have s2 : ∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < e) := by exact (s1 e hH7)
   -- 3. obtain p from line 2
   obtain ⟨p, ⟨⟨s3a, s3b⟩, s3c⟩⟩ := s2
-  set m : ℝ := min p r with hD6
+  set! m : ℝ := min p r with hD6
   -- 4. mun:lt-min z := 0, x := p, y := r, from D6, H8, 3
   have s4 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := r))).mpr ⟨s3a, hH8⟩
-  set x₁ : ℝ := c + m / 2 with hD7
+  set! x₁ : ℝ := c + m / 2 with hD7
   -- 5. mun:punctured-interval-point a := c, from D7, 4
   have s5 : 0 < abs (x₁ - c) ∧ abs (x₁ - c) < m := ⟨by exact ((Parley.Stdlib.Limits.PuncturedIntervalPoint.punctured_interval_point (a := c) (m := m) s4)).1, by exact ((Parley.Stdlib.Limits.PuncturedIntervalPoint.punctured_interval_point (a := c) (m := m) s4)).2⟩
   -- 6. mun:lt-min z := |x₁ − c|, x := p, y := r, from D6, 5

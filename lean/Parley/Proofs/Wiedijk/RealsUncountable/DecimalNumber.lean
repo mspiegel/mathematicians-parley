@@ -71,9 +71,9 @@ lemma decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n �
     refine ⟨H, ?_, ?_⟩
     · rw [hH 0]; dsimp only; rw [dite_eq_left (show (0 : ℤ) = 0 by omega)]
     · intro k hk; rw [hH (k + 1)]; dsimp only; rw [dite_eq_right (show ¬ k + 1 = 0 by omega), dite_eq_left (show 1 ≤ k + 1 by omega)]; simp only [add_sub_cancel_right]
-  set S : Set ℝ := {y : ℝ | ∃ k : ℤ, 0 ≤ k ∧ y = (N k : ℝ) / 10 ^ k.toNat} with hD4
-  set L : ℤ → ℚ := fun k : ℤ => (N k : ℚ) / 10 ^ k.toNat with hD5
-  set U : ℤ → ℚ := fun k : ℤ => ((N k : ℚ) + 1) / 10 ^ k.toNat with hD6
+  set! S : Set ℝ := {y : ℝ | ∃ k : ℤ, 0 ≤ k ∧ y = (N k : ℝ) / 10 ^ k.toNat} with hD4
+  set! L : ℤ → ℚ := fun k : ℤ => (N k : ℚ) / 10 ^ k.toNat with hD5
+  set! U : ℤ → ℚ := fun k : ℤ => ((N k : ℚ) + 1) / 10 ^ k.toNat with hD6
   -- 1. D3
   have s1 : N 0 = 0 := by have hyp := hD3.1; ring_nf at hyp ⊢; linarith
   -- 2. induction on k starting at 0

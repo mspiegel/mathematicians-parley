@@ -53,7 +53,7 @@ lemma mean_value_on_the_line (f : ℝ → ℝ) (d : ℝ → ℝ) (hH3 : ∀ x : 
   have s2 : (Set.Icc a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := a) (b := b))
   -- 3. mun:open-interval-real
   have s3 : (Set.Ioo a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_real (a := a) (b := b))
-  set g : ℝ → ℝ := fun x : ℝ => x with hD3
+  set! g : ℝ → ℝ := fun x : ℝ => x with hD3
   -- 4. D3
   have s4 : ∀ x : ℝ, g x = x := by simp (disch := omega) only [hD3, implies_true]
   -- 5. proof

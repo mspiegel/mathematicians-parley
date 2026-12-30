@@ -27,7 +27,8 @@ namespace Parley.Tests.Elaborator.NounPhraseDefines.AValueNamedByLetBeThe
 
 theorem a_value_named_by_let_be_the (x : ℝ) (y : ℝ) :
     2 * ((x + y) / 2) = x + y := by
-  set m : ℝ := (x + y) / 2 with hD3
+  set! m : ℝ := (x + y) / 2 with hD3
+  change 2 * m = x + y
   -- 1. D1 a := x, b := y
   have s1 : (x + y) / 2 = (x + y) / 2 := rfl
   -- 2. calculation

@@ -96,7 +96,7 @@ theorem continuous_combination (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) 
     have s9_14 : ∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ E, abs (x - c) < δ → abs (g x - g c) < t) := by exact ((s4 c hK1) t s9_7a)
     -- 9.15. obtain e from line 9.14
     obtain ⟨e, ⟨s9_15a, s9_15b⟩⟩ := s9_14
-    set s : ℝ := min d e with hD6
+    set! s : ℝ := min d e with hD6
     -- 9.16. mun:lt-min z := 0, x := d, y := e, from D6, 9.13, 9.15
     have s9_16 : 0 < s := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := d) (y := e))).mpr ⟨s9_13a, s9_15a⟩
     -- 9.17. proof

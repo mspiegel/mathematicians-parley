@@ -48,8 +48,8 @@ namespace Parley.Proofs.Wiedijk.Leibniz.RemainderAfterOneTerm
 
 lemma remainder_after_one_term (F : ℝ → ℝ) (hH2 : ∀ x : ℝ, F x = x - Real.arctan x) (c : ℝ) :
     (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((F x - F c) / (x - c) - c ^ 2 / (1 + c ^ 2)) < ε))) := by
-  set i : ℝ → ℝ := fun x : ℝ => x with hD1
-  set a : ℝ → ℝ := fun x : ℝ => Real.arctan x with hD2
+  set! i : ℝ → ℝ := fun x : ℝ => x with hD1
+  set! a : ℝ → ℝ := fun x : ℝ => Real.arctan x with hD2
   -- 1. mun:subset-self X := ℝ
   have s1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
   -- 2. mun:open-interval-real a := c − 1, b := c + 1

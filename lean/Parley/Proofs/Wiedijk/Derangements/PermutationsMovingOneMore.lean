@@ -44,12 +44,13 @@ namespace Parley.Proofs.Wiedijk.Derangements.PermutationsMovingOneMore
 
 lemma permutations_moving_one_more {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.Finite) (B : Set α) (hH3 : B ⊆ A) (S : Set α) (hH4 : S ⊆ A) (a : α) (hH5 : a ∈ A) :
     ({σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S, σ x = x)) ∧ (∀ x ∈ B ∪ ({a} : Set α), ¬ σ x = x)}.ncard : ℤ) = ({σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S, σ x = x)) ∧ (∀ x ∈ B, ¬ σ x = x)}.ncard : ℤ) - ({σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S ∪ ({a} : Set α), σ x = x)) ∧ (∀ x ∈ B, ¬ σ x = x)}.ncard : ℤ) := by
-  set N : Set (α → α) := {σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S, σ x = x)) ∧ (∀ x ∈ B ∪ ({a} : Set α), ¬ σ x = x)} with hD1
+  set! N : Set (α → α) := {σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S, σ x = x)) ∧ (∀ x ∈ B ∪ ({a} : Set α), ¬ σ x = x)} with hD1
   have hD1_finite : N.Finite := by rw [hD1]; exact (LeanBridges.Functions.functions_from_finite (hH2) (hH2)).subset (fun _ hyp => hyp.1)
-  set X : Set (α → α) := {σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S, σ x = x)) ∧ (∀ x ∈ B, ¬ σ x = x)} with hD2
+  set! X : Set (α → α) := {σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S, σ x = x)) ∧ (∀ x ∈ B, ¬ σ x = x)} with hD2
   have hD2_finite : X.Finite := by rw [hD2]; exact (LeanBridges.Functions.functions_from_finite (hH2) (hH2)).subset (fun _ hyp => hyp.1)
-  set Y : Set (α → α) := {σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S ∪ ({a} : Set α), σ x = x)) ∧ (∀ x ∈ B, ¬ σ x = x)} with hD3
+  set! Y : Set (α → α) := {σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S ∪ ({a} : Set α), σ x = x)) ∧ (∀ x ∈ B, ¬ σ x = x)} with hD3
   have hD3_finite : Y.Finite := by rw [hD3]; exact (LeanBridges.Functions.functions_from_finite (hH2) (hH2)).subset (fun _ hyp => hyp.1)
+  change (N.ncard : ℤ) = (X.ncard : ℤ) - (Y.ncard : ℤ)
   -- 1. mun:card-nat0, from H2
   have s1 : 0 ≤ (A.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := A) hH2)
   -- 2. thm:count-functions, from H2

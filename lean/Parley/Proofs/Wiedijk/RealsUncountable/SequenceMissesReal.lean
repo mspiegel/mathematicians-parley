@@ -41,7 +41,7 @@ namespace Parley.Proofs.Wiedijk.RealsUncountable.SequenceMissesReal
 
 theorem sequence_misses_real (f : ℤ → ℝ) :
     (∃ x : ℝ, ∀ n : ℤ, 0 < n → f n ≠ x) := by
-  set e : ℤ → ℤ := fun n : ℤ => (⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) + 1) % (10 : ℤ) with hD3
+  set! e : ℤ → ℤ := fun n : ℤ => (⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) + 1) % (10 : ℤ) with hD3
   -- 1. proof
   -- what this block shows, Lean's types give
   -- 2. proof

@@ -70,7 +70,7 @@ lemma free_on_two_letters.{u} :
     intro K _
     intro u hK4
     intro v hK5
-    set f : ℤ → K := fun x : ℤ => @ite _ (x = 1) (Classical.propDecidable (x = 1)) u v with hD2
+    set! f : ℤ → K := fun x : ℤ => @ite _ (x = 1) (Classical.propDecidable (x = 1)) u v with hD2
     -- 8.1. proof
     have s8_1 : ∀ x ∈ ({(1 : ℤ), (2 : ℤ)} : Set ℤ), f x ∈ (Set.univ : Set K) := by
       intro x hK6

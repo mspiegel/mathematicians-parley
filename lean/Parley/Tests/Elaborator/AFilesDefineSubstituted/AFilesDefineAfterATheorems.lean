@@ -24,8 +24,8 @@ namespace Parley.Tests.Elaborator.AFilesDefineSubstituted.AFilesDefineAfterATheo
 
 theorem a_files_define_after_a_theorems (k : ℤ) (hH1 : 0 < k) :
     1 + k + 1 = 1 + k + 1 := by
-  set b : ℤ := (1 : ℤ) with h_b
-  set c : ℤ := b + k with hD2
+  set! b : ℤ := (1 : ℤ) with h_b
+  set! c : ℤ := b + k with hD2
   -- 1. calculation
   calc c + 1 = b + k + 1 := congrArg (fun t : ℤ => t + 1) hD2
     _ = 1 + k + 1 := congrArg (fun t : ℤ => t + k + 1) h_b

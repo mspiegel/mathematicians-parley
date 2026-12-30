@@ -31,7 +31,7 @@ namespace Parley.Tests.Elaborator.APartObtainedFromADefinedSet.APartObtainedFrom
 
 theorem a_part_obtained_from_a_defined_set {α : Type*} [Nonempty α] (J : Set α) (hH2 : J.Finite) (d : ℤ) (hH3 : d ∈ {k : ℤ | 0 < k ∧ (∃ F ∈ 𝒫 J, k = (F.ncard : ℤ) + 1)}) :
     (∃ F ∈ 𝒫 J, d = (F.ncard : ℤ) + 1) := by
-  set S : Set ℤ := {k : ℤ | 0 < k ∧ (∃ F ∈ 𝒫 J, k = (F.ncard : ℤ) + 1)} with hD1
+  set! S : Set ℤ := {k : ℤ | 0 < k ∧ (∃ F ∈ 𝒫 J, k = (F.ncard : ℤ) + 1)} with hD1
   -- 1. restate D1, H3
   have s1 : d ∈ S := by exact hH3
   -- 2. obtain F: def:set-builder u := d, from D1, 1

@@ -50,7 +50,7 @@ theorem mean_value_on_part (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a :
   have s2 : (Set.Ioo a b : Set ℝ) ⊆ D := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := (Set.Ioo a b : Set ℝ)) (Y := (Set.Icc a b : Set ℝ)) (Z := D) s1 hH5)
   -- 3. mun:interval-real
   have s3 : (Set.Icc a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := a) (b := b))
-  set g : ℝ → ℝ := fun x : ℝ => f x with hD6
+  set! g : ℝ → ℝ := fun x : ℝ => f x with hD6
   -- 4. proof
   have s4 : ∀ x ∈ (Set.Icc a b : Set ℝ), True := by
     intro x hK1

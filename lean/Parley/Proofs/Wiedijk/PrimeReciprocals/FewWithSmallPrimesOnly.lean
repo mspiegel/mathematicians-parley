@@ -65,7 +65,7 @@ namespace Parley.Proofs.Wiedijk.PrimeReciprocals.FewWithSmallPrimesOnly
 
 lemma few_with_small_primes_only (q : ℤ) (hH1 : 0 < q) (K : ℤ) (hH2 : 0 < K) :
     ({m ∈ (Set.Icc (1 : ℤ) (q ^ 2) : Set ℤ) | ∀ p : ℤ, 0 < p → Nat.Prime p.toNat ∧ p ∣ m → p ≤ K}.ncard : ℤ) ≤ q * 2 ^ K.toNat := by
-  set U : ℤ → Set ℤ := fun j : ℤ => {m ∈ (Set.Icc (1 : ℤ) (q ^ 2) : Set ℤ) | ∃ Y ∈ 𝒫 (Set.Icc (1 : ℤ) K : Set ℤ), ∃ s : ℤ, s ∈ Finset.Icc 1 j ∧ m = (∏ᶠ y ∈ Y, (y : ℤ)) * s ^ 2} with hD2
+  set! U : ℤ → Set ℤ := fun j : ℤ => {m ∈ (Set.Icc (1 : ℤ) (q ^ 2) : Set ℤ) | ∃ Y ∈ 𝒫 (Set.Icc (1 : ℤ) K : Set ℤ), ∃ s : ℤ, s ∈ Finset.Icc 1 j ∧ m = (∏ᶠ y ∈ Y, (y : ℤ)) * s ^ 2} with hD2
   -- 1. mun:range-size
   have s1 : ((Set.Icc (1 : ℤ) K : Set ℤ).ncard : ℤ) = K := by exact (Parley.Items.Stdlib.Counting.mun_range_size (n := K) (le_of_lt hH2))
   -- 2. thm:subsets-count, from 1
@@ -107,7 +107,7 @@ lemma few_with_small_primes_only (q : ℤ) (hH1 : 0 < q) (K : ℤ) (hH2 : 0 < K)
       -- 7.4. inequalities
       linarith only [s7_3]
     | succ j hK2 hIH =>
-      set g : Set ℤ → ℤ := fun Y : Set ℤ => (∏ᶠ y ∈ Y, (y : ℤ)) * (j + 1) ^ 2 with hD3
+      set! g : Set ℤ → ℤ := fun Y : Set ℤ => (∏ᶠ y ∈ Y, (y : ℤ)) * (j + 1) ^ 2 with hD3
       -- 7.5. proof
       have s7_5 : ∀ Y ∈ 𝒫 (Set.Icc (1 : ℤ) K : Set ℤ), True := by
         intro Y hK3

@@ -43,7 +43,7 @@ namespace Parley.Stdlib.Continuity.ContinuousBounded
 
 theorem continuous_bounded (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ) (hH4 : Set.MapsTo f (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ)) (hH5 : (Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c) < δ → abs (f x - f c) < ε)))) :
     (∃ B : ℝ, ∀ x ∈ (Set.Icc a b : Set ℝ), f x ≤ B) := by
-  set S : Set ℝ := {t ∈ (Set.Icc a b : Set ℝ) | ∃ B : ℝ, ∀ x ∈ (Set.Icc a b : Set ℝ), x ≤ t → f x ≤ B} with hD3
+  set! S : Set ℝ := {t ∈ (Set.Icc a b : Set ℝ) | ∃ B : ℝ, ∀ x ∈ (Set.Icc a b : Set ℝ), x ≤ t → f x ≤ B} with hD3
   -- 1. mun:interval-real
   have s1 : (Set.Icc a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := a) (b := b))
   -- 2. def:interval x := a, from H3
@@ -129,7 +129,7 @@ theorem continuous_bounded (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ)
   -- 23. obtain e from line 22
   obtain ⟨e, s23⟩ := s22
   -- 24. membership, from H4, 15
-  set M : ℝ := max e (f c + 1) with hD4
+  set! M : ℝ := max e (f c + 1) with hD4
   -- 25. mun:le-max x := e, y := f(c) + 1, from D4, 24
   have s25a : e ≤ M := by exact (Parley.Items.Stdlib.Numbers.mun_le_max_1 (x := e) (y := f c + 1))
   have s25b : f c + 1 ≤ M := by exact (Parley.Items.Stdlib.Numbers.mun_le_max_2 (x := e) (y := f c + 1))

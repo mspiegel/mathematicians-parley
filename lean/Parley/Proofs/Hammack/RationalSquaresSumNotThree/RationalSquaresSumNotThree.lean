@@ -50,7 +50,7 @@ theorem rational_squares_sum_not_three :
     ¬ (∃ x : ℚ, ∃ y : ℚ, x ^ 2 + y ^ 2 - 3 = 0) := by
   -- the theorem. contradiction
   intro hS
-  set T : Set ℤ := {r : ℤ | 0 < r ∧ (∃ j : ℤ, ∃ k : ℤ, j ^ 2 + k ^ 2 = 3 * r ^ 2)} with hD1
+  set! T : Set ℤ := {r : ℤ | 0 < r ∧ (∃ j : ℤ, ∃ k : ℤ, j ^ 2 + k ^ 2 = 3 * r ^ 2)} with hD1
   -- 1. obtain x, y from S
   obtain ⟨x, y, s1⟩ := hS
   -- 2. obtain a, b: mun:rational-coprime

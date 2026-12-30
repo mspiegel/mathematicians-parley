@@ -31,10 +31,10 @@ namespace Parley.Tests.Elaborator.ADefineInTheNaturalsByMembership.NamedBeforeTh
 theorem named_before_the_first_step (j : ℤ) (hH1 : 0 < j) :
     (∃ n : ℤ, 0 < n ∧ n = 4 * j + 2) := by
   have hD1_kind : 0 < 2 * j + 1 := add_pos (mul_pos (by norm_num) (hH1)) (by norm_num)
-  set k : ℤ := 2 * j + 1 with hD1
+  set! k : ℤ := 2 * j + 1 with hD1
   have hD1_pos := hD1_kind
   have hD2_kind : 0 < 2 * k := mul_pos (by norm_num) (hD1_pos)
-  set m : ℤ := 2 * k with hD2
+  set! m : ℤ := 2 * k with hD2
   have hD2_pos := hD2_kind
   -- 1. algebra, from D1, D2
   have s1 : m = 4 * j + 2 := by

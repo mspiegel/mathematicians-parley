@@ -34,7 +34,8 @@ namespace Parley.Tests.Elaborator.Vectors.TheIdentityTimesAVector
 
 theorem the_identity_times_a_vector (n : ℤ) (hH1 : 0 < n) (x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) :
     (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) * x = x := by
-  set I : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ := (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) with hD1
+  set! I : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ := (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) with hD1
+  change I * x = x
   -- 1. algebra, from D1
   simp only [hD1] at ⊢
   push_cast at ⊢

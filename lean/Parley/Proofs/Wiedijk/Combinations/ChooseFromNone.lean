@@ -41,7 +41,7 @@ namespace Parley.Proofs.Wiedijk.Combinations.ChooseFromNone
 
 lemma choose_from_none {α : Type*} [Nonempty α] (X : Set α) (j : ℤ) (hH3 : X.encard = ((0 : ℕ) : ℕ∞)) :
     ({S ∈ 𝒫 X | (S.ncard : ℤ) = j}.ncard : ℤ) = (LeanBridges.Counting.choose (0 : ℤ) j : ℤ) := by
-  set F : Set (Set α) := {S ∈ 𝒫 X | (S.ncard : ℤ) = j} with hD1
+  set! F : Set (Set α) := {S ∈ 𝒫 X | (S.ncard : ℤ) = j} with hD1
   have hD1_finite : F.Finite := by rw [hD1]; exact ((Set.finite_of_encard_eq_coe hH3).powerset).subset (fun _ hyp => hyp.1)
   -- 1. mun:card-zero, from H3
   have s1 : X = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_zero (X := X) hH3)

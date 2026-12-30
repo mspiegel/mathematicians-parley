@@ -57,10 +57,10 @@ lemma limit_order (f : ℝ → ℝ) (c : ℝ) (L : ℝ) (M : ℝ) (hH5 : ∀ ε 
   obtain ⟨p, ⟨⟨s7a, s7b⟩, s7c⟩⟩ := s5
   -- 8. obtain q from line 6
   obtain ⟨q, ⟨⟨s8a, s8b⟩, s8c⟩⟩ := s6
-  set m : ℝ := min p q with hD1
+  set! m : ℝ := min p q with hD1
   -- 9. mun:lt-min z := 0, x := p, y := q, from D1, 7, 8
   have s9 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := q))).mpr ⟨s7a, s8a⟩
-  set x₁ : ℝ := c + m / 2 with hD2
+  set! x₁ : ℝ := c + m / 2 with hD2
   -- 10. inequalities
   have s10 : 0 < m / 2 := by linarith only [s9]
   -- 11. inequalities

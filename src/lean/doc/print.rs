@@ -424,7 +424,13 @@ impl Tactic {
                 ty,
                 value,
                 with,
-            } => format!("set {name} : {} := {} with {with}", ty.text(), value.text()),
+                folds,
+            } => format!(
+                "set{} {name} : {} := {} with {with}",
+                if *folds { "" } else { "!" },
+                ty.text(),
+                value.text()
+            ),
         }
     }
 }

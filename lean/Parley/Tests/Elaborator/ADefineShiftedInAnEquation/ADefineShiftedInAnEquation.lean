@@ -32,7 +32,7 @@ theorem a_define_shifted_in_an_equation (k : ℤ) (hH1 : 0 < k) (hH2 : ∃ u : �
     (∃ t : ℝ → ℝ, Set.MapsTo t (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ t (-(k : ℝ)) = 1) := by
   -- 1. obtain u from H2
   obtain ⟨u, _, s1⟩ := hH2
-  set s : ℝ → ℝ := fun x : ℝ => u (x + (k : ℝ)) with hD1
+  set! s : ℝ → ℝ := fun x : ℝ => u (x + (k : ℝ)) with hD1
   -- 2. algebra, from D1
   have s2 : ∀ x : ℝ, s x = u (x - -(k : ℝ)) := by
     intro x

@@ -99,9 +99,9 @@ theorem cauchy_schwarz (n : ℤ) (hH1 : 0 < n) (a : ℤ → ℝ) (b : ℤ → �
     -- 5.8. inequalities
     linarith only [s5_7]
   · skip
-    set A : ℝ := ∑ k ∈ Finset.Icc (1 : ℤ) n, (a k ^ 2 : ℝ) with hD1
-    set B : ℝ := ∑ k ∈ Finset.Icc (1 : ℤ) n, (a k * b k : ℝ) with hD2
-    set C : ℝ := ∑ k ∈ Finset.Icc (1 : ℤ) n, (b k ^ 2 : ℝ) with hD3
+    set! A : ℝ := ∑ k ∈ Finset.Icc (1 : ℤ) n, (a k ^ 2 : ℝ) with hD1
+    set! B : ℝ := ∑ k ∈ Finset.Icc (1 : ℤ) n, (a k * b k : ℝ) with hD2
+    set! C : ℝ := ∑ k ∈ Finset.Icc (1 : ℤ) n, (b k ^ 2 : ℝ) with hD3
     -- 5.9. inequalities, from C3, D1
     have s5_9 : A > 0 := by linarith only [hC3, hD1]
     -- 5.10. instantiate t := −B/A in line 1, from D1, D2, D3

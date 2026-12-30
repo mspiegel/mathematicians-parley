@@ -30,7 +30,8 @@ namespace Parley.Tests.Elaborator.DefinesOnPairs.APairInASetCutByAFunction
 
 theorem a_pair_in_a_set_cut_by_a_function (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (Y : Set ℤ) (hH2 : Y ⊆ (Set.univ : Set ℤ)) (v : ℤ × ℤ → ℤ) (hD1 : ∀ x : ℤ, x ∈ X → (∀ y : ℤ, y ∈ Y → v (x, y) = 5 * x - 3 * y)) (a : ℤ) (hH3 : a ∈ X) (b : ℤ) (hH4 : b ∈ Y) (hH5 : 5 * a < 3 * b) :
     (a, b) ∈ {z ∈ X ×ˢ Y | v z < 0} := by
-  set R : Set (ℤ × ℤ) := {z ∈ X ×ˢ Y | v z < 0} with hD2
+  set! R : Set (ℤ × ℤ) := {z ∈ X ×ˢ Y | v z < 0} with hD2
+  change (a, b) ∈ R
   -- 1. mun:in-subset, from H1, H3
   -- 2. mun:in-subset, from H2, H4
   -- 3. inequalities

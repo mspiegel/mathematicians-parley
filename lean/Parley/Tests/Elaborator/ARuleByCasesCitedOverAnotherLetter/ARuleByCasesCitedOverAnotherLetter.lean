@@ -26,7 +26,7 @@ namespace Parley.Tests.Elaborator.ARuleByCasesCitedOverAnotherLetter.ARuleByCase
 
 theorem a_rule_by_cases_cited_over_another_letter {α : Type*} [Nonempty α] (A : Set α) (c : α) (hH2 : c ∈ A) (d : α) (hH3 : d ∈ A) :
     (∃ f : α → α, Set.MapsTo f A A ∧ f c = d) := by
-  set r : α → α := fun y : α => @ite _ (y = c) (Classical.propDecidable (y = c)) d y with hD1
+  set! r : α → α := fun y : α => @ite _ (y = c) (Classical.propDecidable (y = c)) d y with hD1
   -- 1. lem:a-swap-is-a-function a := c, b := d, from D1, H2, H3
   have s1a : Set.MapsTo r A A := by exact (Parley.Tests.Elaborator.ARuleByCasesCitedOverAnotherLetter.ASwapIsAFunction.a_swap_is_a_function (A := A) (a := c) hH2 (b := d) hH3 (s := (fun i : α => @ite _ (i = c) (Classical.propDecidable (i = c)) d i)) (fun _ _ => rfl)).1
   have s1b : r c = d := by exact (Parley.Tests.Elaborator.ARuleByCasesCitedOverAnotherLetter.ASwapIsAFunction.a_swap_is_a_function (A := A) (a := c) hH2 (b := d) hH3 (s := (fun i : α => @ite _ (i = c) (Classical.propDecidable (i = c)) d i)) (fun _ _ => rfl)).2

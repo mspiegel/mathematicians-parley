@@ -58,7 +58,7 @@ theorem rolle_on_part (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a : ℝ)
   have s3 : (Set.Ioo a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) := by exact (Parley.Stdlib.Derivatives.OpenWithinClosed.open_within_closed (a := a) (b := b))
   -- 4. mun:subset-transitive X := (a, b), Y := [a, b], Z := D, from H5, 3
   have s4 : (Set.Ioo a b : Set ℝ) ⊆ D := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := (Set.Ioo a b : Set ℝ)) (Y := (Set.Icc a b : Set ℝ)) (Z := D) s3 hH5)
-  set g : ℝ → ℝ := fun x : ℝ => f x with hD6
+  set! g : ℝ → ℝ := fun x : ℝ => f x with hD6
   -- 5. proof
   have s5 : ∀ x ∈ (Set.Icc a b : Set ℝ), True := by
     intro x hK1
@@ -193,7 +193,7 @@ theorem rolle_on_part (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a : ℝ)
         have s18_9_10_5 : x ∈ D := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Icc a b : Set ℝ)) (Y := D) (u := x) hH5 hK8)
         -- 18.9.10.6. antisymmetry, from 18.9.10.3, 18.9.10.4
         exact le_antisymm s18_9_10_3 s18_9_10_4
-      set ξ : ℝ := (a + b) / 2 with hD7
+      set! ξ : ℝ := (a + b) / 2 with hD7
       -- 18.9.11. inequalities
       have s18_9_11 : a < (a + b) / 2 := by linarith only [hH4]
       -- 18.9.12. substitute

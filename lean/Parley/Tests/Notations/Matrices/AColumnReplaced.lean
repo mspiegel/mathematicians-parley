@@ -33,7 +33,9 @@ namespace Parley.Tests.Notations.Matrices.AColumnReplaced
 
 theorem a_column_replaced (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) (b : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) (i : ℤ) (hH4 : i ∈ Finset.Icc (1 : ℤ) n) (hH5 : Matrix.det (LeanBridges.Matrices.withColumn (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) i b) = Matrix.det A) :
     Matrix.det A = Matrix.det (LeanBridges.Matrices.withColumn (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) i b) := by
-  set I : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ := (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) with hD1
+  set! I : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ := (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) with hD1
+  change Matrix.det (LeanBridges.Matrices.withColumn I i b) = Matrix.det A at hH5
+  change Matrix.det A = Matrix.det (LeanBridges.Matrices.withColumn I i b)
   -- 1. restate H5
   exact hH5.symm
 

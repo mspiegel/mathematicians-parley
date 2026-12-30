@@ -56,14 +56,16 @@ namespace Parley.Proofs.Wiedijk.CayleyHamilton.CayleyHamilton
 
 theorem cayley_hamilton (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (p : ℂ → ℂ) (hD3 : ∀ t : ℂ, p t = Matrix.det (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) - A)) (c : ℤ → ℂ) (hH4 : ∀ t : ℂ, p t = (∑ k ∈ Finset.Icc (0 : ℤ) n, (c k * t ^ k.toNat : ℂ))) :
     (∑ k ∈ Finset.Icc (0 : ℤ) n, c k • A ^ k.toNat) = (0 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) := by
-  set I : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) with hD1
-  set O : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := (0 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) with hD2
+  set! I : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) with hD1
+  set! O : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := (0 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) with hD2
+  change ∀ t : ℂ, p t = Matrix.det (t • I - A) at hD3
+  change (∑ k ∈ Finset.Icc (0 : ℤ) n, c k • A ^ k.toNat) = O
   -- 1. obtain B: thm:adjugate-of-a-characteristic-matrix-complex, from D1
   obtain ⟨B, s1a, s1b⟩ := (Parley.Stdlib.Matrices.AdjugateOfACharacteristicMatrixComplex.adjugate_of_a_characteristic_matrix_complex (n := n) hH1 (A := A))
-  set F : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => @ite _ (k ∈ Finset.Icc (0 : ℤ) (n - 1)) (Classical.propDecidable (k ∈ Finset.Icc (0 : ℤ) (n - 1))) (B k) O with hD4
-  set C : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => F (k - 1) - A * F k with hD5
-  set E : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => c k • I with hD6
-  set H : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => A ^ k.toNat * F (k - 1) with hD7
+  set! F : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => @ite _ (k ∈ Finset.Icc (0 : ℤ) (n - 1)) (Classical.propDecidable (k ∈ Finset.Icc (0 : ℤ) (n - 1))) (B k) O with hD4
+  set! C : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => F (k - 1) - A * F k with hD5
+  set! E : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => c k • I with hD6
+  set! H : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => A ^ k.toNat * F (k - 1) with hD7
   -- 2. contradiction
   have s2 : ¬ (0 - 1 : ℤ) ∈ Finset.Icc (0 : ℤ) (n - 1) := by
     intro hS1
@@ -96,7 +98,7 @@ theorem cayley_hamilton (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ
   -- 11. proof
   have s11 : ∀ t : ℂ, (∑ k ∈ Finset.Icc (0 : ℤ) n, t ^ k.toNat • C k) = (∑ k ∈ Finset.Icc (0 : ℤ) n, t ^ k.toNat • E k) := by
     intro t
-    set G : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => t ^ k.toNat • F (k - 1) with hD8
+    set! G : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => t ^ k.toNat • F (k - 1) with hD8
     -- 11.1. membership, from D8, 7
     -- 11.2. thm:product-with-the-adjugate A := t·I − A, from D1
     have s11_2 : (t • I - A) * Matrix.adjugate (t • I - A) = Matrix.det (t • I - A) • I := by exact (Parley.Items.Stdlib.Matrices.thm_product_with_the_adjugate (n := n) hH1 (A := t • I - A))

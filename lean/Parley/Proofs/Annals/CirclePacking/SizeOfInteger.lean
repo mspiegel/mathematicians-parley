@@ -50,7 +50,7 @@ lemma size_of_integer (a : ℤ) (hH2 : a ≠ 0) :
       have s2_5_1 : a = 0 := by linear_combination (-1) * hS
       exact hH2 s2_5_1
     have hD1_kind : 0 < -a := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_nonzero (m := -a) hC2 s2_5)
-    set n : ℤ := -a with hD1
+    set! n : ℤ := -a with hD1
     have hD1_pos := hD1_kind
     -- 2.6. algebra, from D1
     have s2_6 : a = -n := by

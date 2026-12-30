@@ -33,7 +33,7 @@ namespace Parley.Proofs.Wiedijk.Combinations.AddElementBijection
 
 lemma add_element_bijection {α : Type*} [Nonempty α] (Y : Set α) (a : α) (hH2 : ¬ a ∈ Y) (j : ℤ) :
     (∃ g : Set α → Set α, Set.BijOn g {S ∈ 𝒫 Y | ∃ m : ℕ, S.encard = (m : ℕ∞) ∧ (m : ℤ) = j} ((fun T : Set α => T ∪ ({a} : Set α)) '' {S ∈ 𝒫 Y | ∃ m : ℕ, S.encard = (m : ℕ∞) ∧ (m : ℤ) = j})) := by
-  set F : Set (Set α) := {S ∈ 𝒫 Y | ∃ m : ℕ, S.encard = (m : ℕ∞) ∧ (m : ℤ) = j} with hD1
+  set! F : Set (Set α) := {S ∈ 𝒫 Y | ∃ m : ℕ, S.encard = (m : ℕ∞) ∧ (m : ℤ) = j} with hD1
   -- 1. proof
   have s1 : ∀ S ∈ F, ∀ T ∈ F, S ∪ ({a} : Set α) = T ∪ ({a} : Set α) → S = T := by
     intro S hK1

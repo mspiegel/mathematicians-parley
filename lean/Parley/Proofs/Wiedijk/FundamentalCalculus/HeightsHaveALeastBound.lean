@@ -45,7 +45,7 @@ namespace Parley.Proofs.Wiedijk.FundamentalCalculus.HeightsHaveALeastBound
 
 lemma heights_have_a_least_bound (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ) (hH4 : Set.MapsTo f (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ)) (hH5 : (Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c) < δ → abs (f x - f c) < ε)))) (x : ℝ) (hH6 : x ∈ (Set.Icc a b : Set ℝ)) :
     (∃ c : ℝ, (∀ s ∈ {y : ℝ | ∃ h : ℝ → ℝ, Set.MapsTo h (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) ∧ ((h a = 0 ∧ (∀ u : ℝ, ∀ v : ℝ, ∀ M : ℝ, ((a ≤ u ∧ u ≤ v) ∧ v ≤ x) ∧ (∀ w ∈ (Set.Icc u v : Set ℝ), f w ≤ M) → h v - h u ≤ (v - u) * M)) ∧ h x = y)}, s ≤ c) ∧ (∀ u : ℝ, (∀ s ∈ {y : ℝ | ∃ h : ℝ → ℝ, Set.MapsTo h (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) ∧ ((h a = 0 ∧ (∀ u : ℝ, ∀ v : ℝ, ∀ M : ℝ, ((a ≤ u ∧ u ≤ v) ∧ v ≤ x) ∧ (∀ w ∈ (Set.Icc u v : Set ℝ), f w ≤ M) → h v - h u ≤ (v - u) * M)) ∧ h x = y)}, s ≤ u) → c ≤ u)) := by
-  set z : ℝ → ℝ := fun t : ℝ => (0 : ℝ) with hD4
+  set! z : ℝ → ℝ := fun t : ℝ => (0 : ℝ) with hD4
   -- 1. obtain p: thm:extreme-value-minimum, from H3, H5
   obtain ⟨p, s1a, s1b⟩ := (Parley.Stdlib.Continuity.ExtremeValueMinimum.extreme_value_minimum (a := a) (b := b) hH3 (f := f) (Set.mapsTo_univ _ _) hH5)
   -- 2. obtain q: thm:extreme-value, from H3, H5

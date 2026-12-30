@@ -41,7 +41,7 @@ lemma scaled_small (C : ℝ) (u : ℝ) (ε : ℝ) (hH4 : ε > 0) (hH5 : abs u < 
   have r74_1 : abs C + 1 > 0 := by exact (Parley.Proofs.Setmm.LimitLemmas.AbsPlusOnePositive.abs_plus_one_positive (x := C))
   -- 1. thm:abs-nonneg x := C
   have s1 : abs C ≥ 0 := by exact (Parley.Proofs.Setmm.LimitLemmas.AbsNonneg.abs_nonneg (x := C))
-  set d : ℝ := abs C + 1 with hD1
+  set! d : ℝ := abs C + 1 with hD1
   -- 2. inequalities, from D1, 1
   have s2 : d > 0 := by linarith only [s1, hD1]
   -- 3. inequalities

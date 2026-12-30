@@ -54,8 +54,8 @@ namespace Parley.Proofs.Wiedijk.Taylor.RemainderTermDerivative
 
 theorem remainder_term_derivative (c : ℝ) (K : ℝ) (n : ℤ) (hH3 : 0 ≤ n) (r : ℝ → ℝ) (hH5 : ∀ t : ℝ, r t = K / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (t - c) ^ (n + 1).toNat) :
     (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((r a - r x) / (a - x) - K / (LeanBridges.Counting.factorial n : ℝ) * (x - c) ^ n.toNat) < ε))) := by
-  set p : ℝ → ℝ := fun t : ℝ => t ^ (n + 1).toNat with hD1
-  set s : ℝ → ℝ := fun t : ℝ => (t - c) ^ (n + 1).toNat with hD2
+  set! p : ℝ → ℝ := fun t : ℝ => t ^ (n + 1).toNat with hD1
+  set! s : ℝ → ℝ := fun t : ℝ => (t - c) ^ (n + 1).toNat with hD2
   -- 1. D1
   have s1 : ∀ t : ℝ, p t = t ^ (n + 1).toNat := by simp (disch := omega) only [hD1, implies_true]
   -- 2. mun:function-into

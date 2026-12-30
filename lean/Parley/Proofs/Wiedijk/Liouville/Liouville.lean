@@ -80,7 +80,7 @@ namespace Parley.Proofs.Wiedijk.Liouville.Liouville
 
 theorem liouville (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℤ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℤ) ∧ (∀ z : ℂ, F z = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * z ^ k.toNat : ℂ))))) (N : ℤ) (hH3 : 0 < N) (hH4 : (LeanBridges.Polynomials.degree F : ℤ) = N) (α : ℝ) (hH6 : F (α : ℂ) = 0) :
     (∃ c : ℝ, c > 0 ∧ (∀ p : ℤ, ∀ q : ℤ, 0 < q → α = (p : ℝ) / (q : ℝ) ∨ c / (q : ℝ) ^ N.toNat < abs (α - (p : ℝ) / (q : ℝ)))) := by
-  set f : ℝ → ℂ := fun x : ℝ => F (x : ℂ) with hD1
+  set! f : ℝ → ℂ := fun x : ℝ => F (x : ℂ) with hD1
   -- 1. D1
   have s1 : ∀ x : ℝ, f x = F (x : ℂ) := by simp (disch := omega) only [hD1, implies_true]
   -- 2. mun:integer-polynomial-real, from D1, H2
@@ -111,7 +111,7 @@ theorem liouville (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ
   have s10 : (Set.Icc (α - 1) (α + 1) : Set ℝ) ⊆ {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))} ∧ (∀ c ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ), abs (x - c) < δ → abs ((fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) x - (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) c) < ε))) := by simpa only [s4c.1] using (Parley.Stdlib.Continuity.ContinuousOnPart.continuous_on_part (D := (Set.univ : Set ℝ)) s9 (E := (Set.Icc (α - 1) (α + 1) : Set ℝ)) s8 (f := (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))))) (Set.mapsTo_univ _ _) (by simpa only [gt_iff_lt, Set.mem_univ, forall_const] using (by simpa only [s4c.1] using s4d : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) ∧ (∀ c : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - c) < δ → abs ((fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) x - (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) c) < ε))))))
   -- 11. mun:derivative-real-on D := ℝ, U := ℝ, x := t, from 3, 4, 9
   have s11 : ∀ t ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ), True := by intro t h_t; (exact_mod_cast (Parley.Stdlib.Derivatives.DerivativeRealOn.derivative_real_on (D := (Set.univ : Set ℝ)) s9 (f := f) (Set.mapsTo_univ _ _) (U := (Set.univ : Set ℝ)) s9 (by simpa only [gt_iff_lt, Set.mem_univ, forall_const] using s4b) (x := t) (Set.mem_univ _)))
-  set u : ℝ → ℝ := fun t : ℝ => (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) t with hD2
+  set! u : ℝ → ℝ := fun t : ℝ => (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) t with hD2
   -- 12. D2
   have s12 : ∀ t ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ), u t = (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) t := by simp (disch := omega) only [hD2, implies_true]
   -- 13. proof
@@ -127,7 +127,7 @@ theorem liouville (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ
   -- 16. obtain M: lem:continuous-bounded-both-ways a := α − 1, b := α + 1, f := u, from 14, 15
   have r592_1 : α - 1 ≤ α + 1 := by linarith
   obtain ⟨M, s16⟩ := (Parley.Proofs.Wiedijk.Liouville.ContinuousBoundedBothWays.continuous_bounded_both_ways (a := α - 1) (b := α + 1) r592_1 (f := u) (Set.mapsTo_univ _ _) s15)
-  set K : ℝ := max M 1 with hD3
+  set! K : ℝ := max M 1 with hD3
   -- 17. mun:le-max x := M, y := 1, from D3
   have s17 : 1 ≤ K := by exact (Parley.Items.Stdlib.Numbers.mun_le_max_2 (x := M) (y := (1 : ℝ)))
   -- 18. inequalities, from 17
@@ -151,7 +151,7 @@ theorem liouville (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ
   -- 22. membership
   have r634_1 : 2 * K ≠ 0 := ne_of_gt (by linarith only [s21])
   have r638_1 : 2 * K ≠ 0 := ne_of_gt (by linarith only [s21])
-  set c : ℝ := min (min 1 δ) (1 / (2 * K)) with hD4
+  set! c : ℝ := min (min 1 δ) (1 / (2 * K)) with hD4
   -- 23. mun:reciprocal-positive x := 2K, from 21
   have s23 : 0 < 1 / (2 * K) := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := 2 * K) s21)
   -- 24. mun:lt-min z := 0, x := 1, y := δ, from 7

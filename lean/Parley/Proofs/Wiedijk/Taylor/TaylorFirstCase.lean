@@ -88,7 +88,7 @@ theorem taylor_first_case (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a 
   -- 5. membership, from H6, 4
   -- 6. thm:taylor-polynomial-of-degree-zero f := g, x := z, from H5, 4
   have s6 : (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative g D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (z - c) ^ k.toNat : ℝ)) = g c := by exact (Parley.Proofs.Wiedijk.Taylor.TaylorPolynomialOfDegreeZero.taylor_polynomial_of_degree_zero (D := D) hH5 (f := g) (Set.mapsTo_univ _ _) (c := c) s4 (x := z))
-  set r : ℝ → ℝ := fun t : ℝ => K * t + (g c - K * c) with hD1
+  set! r : ℝ → ℝ := fun t : ℝ => K * t + (g c - K * c) with hD1
   -- 7. D1
   have s7 : ∀ t : ℝ, r t = K * t + (g c - K * c) := by simp (disch := omega) only [hD1, implies_true]
   -- 8. mun:function-into

@@ -24,15 +24,15 @@ namespace Parley.Tests.Elaborator.ADefineWrittenOut.AChainOfNineDefines
 
 theorem a_chain_of_nine_defines :
     (1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 : ℤ) = 9 := by
-  set b : ℤ := (1 : ℤ) with hD1
-  set c : ℤ := b + 1 with hD2
-  set d : ℤ := c + 1 with hD3
-  set f : ℤ := d + 1 with hD4
-  set g : ℤ := f + 1 with hD5
-  set m : ℤ := g + 1 with hD6
-  set n : ℤ := m + 1 with hD7
-  set p : ℤ := n + 1 with hD8
-  set q : ℤ := p + 1 with hD9
+  set! b : ℤ := (1 : ℤ) with hD1
+  set! c : ℤ := b + 1 with hD2
+  set! d : ℤ := c + 1 with hD3
+  set! f : ℤ := d + 1 with hD4
+  set! g : ℤ := f + 1 with hD5
+  set! m : ℤ := g + 1 with hD6
+  set! n : ℤ := m + 1 with hD7
+  set! p : ℤ := n + 1 with hD8
+  set! q : ℤ := p + 1 with hD9
   -- 1. calculation
   calc q = p + 1 := by simp (disch := omega) only [hD9]
     _ = n + 1 + 1 := congrArg (fun t : ℤ => t + 1) hD8

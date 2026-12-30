@@ -67,7 +67,7 @@ namespace Parley.Proofs.Wiedijk.Basel.SumOfSquaredCotangents
 
 lemma sum_of_squared_cotangents (m : ℤ) (hH1 : 0 < m) (hH2 : ∀ k : ℤ, k ∈ Finset.Icc 1 m → Real.sin ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) ≠ 0) :
     (∑ k ∈ Finset.Icc (1 : ℤ) m, ((Real.cos ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) / Real.sin ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1))) ^ 2 : ℝ)) = (m : ℝ) * (2 * (m : ℝ) - 1) / 3 := by
-  set x : ℤ → ℝ := fun k : ℤ => (k : ℝ) * Real.pi / (2 * (m : ℝ) + 1) with hD1
+  set! x : ℤ → ℝ := fun k : ℤ => (k : ℝ) * Real.pi / (2 * (m : ℝ) + 1) with hD1
   -- 1. proof
   have s1 : ∀ k : ℤ, k ∈ Finset.Icc 1 m → x k ∈ (Set.Ioo (0 : ℝ) (Real.pi / 2) : Set ℝ) := by
     intro k hK1
@@ -91,8 +91,8 @@ lemma sum_of_squared_cotangents (m : ℤ) (hH1 : 0 < m) (hH2 : ∀ k : ℤ, k �
     -- 3.3. substitute x(k) = k·π/(2m + 1) (line 3.2) into line 3.1
     exact Eq.subst (motive := (fun t : ℝ => Real.sin t ≠ 0)) s3_2.symm s3_1
   have r1494_1 : ∀ k : ℤ, k ∈ Finset.Icc 1 m → Real.sin (x k) ≠ 0 := by exact s3
-  set r : ℤ → ℝ := fun k : ℤ => (Real.cos (x k) / Real.sin (x k)) ^ 2 with hD2
-  set a : ℤ → ℤ := fun j : ℤ => (LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℤ) * (-1) ^ j.toNat with hD3
+  set! r : ℤ → ℝ := fun k : ℤ => (Real.cos (x k) / Real.sin (x k)) ^ 2 with hD2
+  set! a : ℤ → ℤ := fun j : ℤ => (LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℤ) * (-1) ^ j.toNat with hD3
   -- 4. proof
   -- what this block shows, Lean's types give
   -- 5. mun:function-into, from 4
@@ -201,7 +201,7 @@ lemma sum_of_squared_cotangents (m : ℤ) (hH1 : 0 < m) (hH2 : ∀ k : ℤ, k �
       _ = -((m : ℚ) * (2 * (m : ℚ) - 1) * ((2 * (m : ℚ) + 1) / 3)) := by
           refine (show (m : ℚ) * (2 * (m : ℚ) - 1) * ((2 * (m : ℚ) + 1) / (2 + 1)) * (-1) ^ 1 = -((m : ℚ) * (2 * (m : ℚ) - 1) * ((2 * (m : ℚ) + 1) / 3)) ↔ (m : ℚ) * (2 * (m : ℚ) - 1) * ((2 * (m : ℚ) + 1) / (2 + 1)) * -1 = -((m : ℚ) * (2 * (m : ℚ) - 1) * ((2 * (m : ℚ) + 1) / 3)) by simp only [pow_one]).mpr ?_
           ring1
-  set S : ℝ := ∑ k ∈ Finset.Icc (1 : ℤ) m, (r k : ℝ) with hD4
+  set! S : ℝ := ∑ k ∈ Finset.Icc (1 : ℤ) m, (r k : ℝ) with hD4
   -- 17. restate D4, 9
   have s17 : (a 0 : ℝ) * S = -(a 1 : ℝ) := by exact s9
   -- 18. calculation

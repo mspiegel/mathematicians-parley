@@ -32,7 +32,8 @@ namespace Parley.Tests.Elaborator.Vectors.AVectorAndItsNegation
 
 theorem a_vector_and_its_negation (n : ℤ) (hH1 : 0 < n) (x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) :
     x + -x = (0 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) := by
-  set z : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ := (0 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) with hD1
+  set! z : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ := (0 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) with hD1
+  change x + -x = z
   -- 1. algebra, from D1
   simp only [hD1] at ⊢
   push_cast at ⊢

@@ -30,7 +30,7 @@ namespace Parley.Tests.Elaborator.ASymbolDefineReadAtAPoint.ASymbolDefineReadAtA
 
 theorem a_symbol_define_read_at_a_point_of_a_named_set (f : ℝ → ℝ) (c : ℝ) (hH3 : c > 0) :
     f c / 2 = f c / 2 := by
-  set P : Set ℝ := {t : ℝ | t > 0} with hD2
+  set! P : Set ℝ := {t : ℝ | t > 0} with hD2
   -- 1. def:set-builder u := c, from D2, H3
   have s1 : c ∈ P := by
     have hI : c ∈ {a : ℝ | 0 < a} := by (have hyp := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun t : ℝ => 0 < t)) (X := (Set.univ : Set ℝ)) (u := c))).mpr ⟨Set.mem_univ _, hH3⟩); simp only [Set.mem_univ, true_and] at hyp; exact hyp)

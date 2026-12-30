@@ -50,11 +50,11 @@ theorem five_consecutive_divisible (n : ℤ) :
     -- 2.1. inequalities
     have s2_1 : 0 < -n - 4 := by linarith only [hC1]
     have hD1_kind : 0 < -n - 4 := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := -n - 4) s2_1)
-    set k : ℤ := -n - 4 with hD1
+    set! k : ℤ := -n - 4 with hD1
     have hD1_pos := hD1_kind
     -- 2.2. mun:nat-minus-one n := k
     have s2_2 : 0 ≤ k - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := k) hD1_pos)
-    set P : ℤ := (k - 1 + 1) * (k - 1 + 2) * (k - 1 + 3) * (k - 1 + 4) * (k - 1 + 5) with hD2
+    set! P : ℤ := (k - 1 + 1) * (k - 1 + 2) * (k - 1 + 3) * (k - 1 + 4) * (k - 1 + 5) with hD2
     -- 2.3. lem:five-consecutive-natural m := k − 1, from D2, 2.2
     have s2_3 : (120 : ℤ) ∣ P := by exact (Parley.Proofs.Hammack.FiveConsecutiveDivisible.FiveConsecutiveNatural.five_consecutive_natural (m := k - 1) s2_2)
     -- 2.4. mun:divides-multiple e := 120, a := P, x := −1, from 2.3

@@ -64,7 +64,7 @@ namespace Parley.Proofs.Wiedijk.QuadraticReciprocity.GaussLemma
 
 theorem gauss_lemma (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (h : ℤ) (hH3 : 0 < h) (hH4 : p = 2 * h + 1) (a : ℤ) (hH6 : ¬ p ∣ a) :
     jacobiSym a p.toNat = (-1) ^ {x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | 2 * (a * x % p) > p}.ncard := by
-  set N : ℤ := ({x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | 2 * (a * x % p) > p}.ncard : ℤ) with hD1
+  set! N : ℤ := ({x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | 2 * (a * x % p) > p}.ncard : ℤ) with hD1
   -- 1. mun:prime-coprime, from H2, H6
   have s1 : (Int.gcd p a : ℤ) = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_prime_coprime (p := p) hH1 hH2 (a := a) hH6)
   -- 2. calculation

@@ -104,10 +104,10 @@ theorem prime_reciprocals_unbounded (M : ℝ) :
   -- 8. obtain K from line 7
   obtain ⟨K, s8a, s8b⟩ := s7
   have hD2_kind : (0 : ℤ) < 2 ^ (K + 1).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_nat (a := (2 : ℤ)) (by norm_num) (m := K + 1) (add_nonneg (le_of_lt s8a) (by norm_num)))
-  set q : ℤ := (2 ^ (K + 1).toNat : ℤ) with hD2
+  set! q : ℤ := (2 ^ (K + 1).toNat : ℤ) with hD2
   have hD2_pos := hD2_kind
   have hD3_kind : 0 < q ^ 2 := by exact (Parley.Items.Stdlib.Numbers.mun_power_nat (a := q) hD2_pos (m := (2 : ℤ)) (by norm_num))
-  set x : ℤ := q ^ 2 with hD3
+  set! x : ℤ := q ^ 2 with hD3
   have hD3_pos := hD3_kind
   -- 9. instantiate n := K in line 8
   have r1040_1 : K ≥ K := by linarith

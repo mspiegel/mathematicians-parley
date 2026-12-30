@@ -48,7 +48,7 @@ namespace Parley.Proofs.Hammack.GeometricSumBaseThree.GeometricSumBaseThree
 
 theorem geometric_sum_base_three (n : ℤ) (hH1 : 0 < n) :
     (∑ k ∈ Finset.Icc (1 : ℤ) n, (3 ^ k.toNat : ℚ)) = (3 ^ (n + 1).toNat - 3) / 2 := by
-  set S : ℤ → ℤ := fun m : ℤ => ∑ j ∈ Finset.Icc (1 : ℤ) m, (3 ^ j.toNat : ℤ) with hD1
+  set! S : ℤ → ℤ := fun m : ℤ => ∑ j ∈ Finset.Icc (1 : ℤ) m, (3 ^ j.toNat : ℤ) with hD1
   -- 1. induction on k starting at 1
   have s1 : ∀ k : ℤ, 0 < k → (S k : ℚ) = (3 ^ (k + 1).toNat - 3) / 2 := by
     intro k h_k

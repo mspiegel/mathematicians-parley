@@ -55,7 +55,7 @@ lemma sides_coprime (a : ℤ) (b : ℤ) (c : ℤ) (d : ℤ) (hH5 : ((((((8 : ℤ
     have s3_1 : a = 0 := by exact hS.1
     exact s2 s3_1
   have hD1_kind : 0 < (Int.gcd a b : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_gcd_natural (a := a) (b := b) s3)
-  set g : ℤ := (Int.gcd a b : ℤ) with hD1
+  set! g : ℤ := (Int.gcd a b : ℤ) with hD1
   have hD1_pos := hD1_kind
   -- 4. def:touching, from H5
   have s4 : 2 * (a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2) = (a + b + c + d) ^ 2 := hH5.1.1.2

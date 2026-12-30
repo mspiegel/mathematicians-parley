@@ -47,14 +47,14 @@ theorem product_of_sequence_limits (a : ℤ → ℝ) (b : ℤ → ℝ) (L : ℝ)
   have s1 : abs L ≥ 0 := by
     have hI : abs L ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (L : ℂ))))
     exact hI
-  set s : ℝ := abs L + 1 with hD1
+  set! s : ℝ := abs L + 1 with hD1
   -- 2. inequalities, from D1, 1
   have s2 : s > 0 := by linarith only [s1, hD1]
   -- 3. mun:abs-nonneg x := M
   have s3 : abs M ≥ 0 := by
     have hI : abs M ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (M : ℂ))))
     exact hI
-  set t : ℝ := abs M + 1 with hD2
+  set! t : ℝ := abs M + 1 with hD2
   -- 4. inequalities, from D2, 3
   have s4 : t > 0 := by linarith only [s3, hD2]
   -- 5. inequalities
@@ -78,7 +78,7 @@ theorem product_of_sequence_limits (a : ℤ → ℝ) (b : ℤ → ℝ) (L : ℝ)
     -- 7.6. mun:quotient-positive x := ε, y := 2·t, from A1, 7.4
     have s7_6 : ε / (2 * t) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := ε) (y := 2 * t) hA1 s7_4)
     have r134_1 : 2 * t ≠ 0 := by exact s7_5
-    set m : ℝ := min 1 (ε / (2 * t)) with hD3
+    set! m : ℝ := min 1 (ε / (2 * t)) with hD3
     -- 7.7. mun:lt-min z := 0, x := 1, y := ε/(2·t), from 7.6
     have r139_1 : t > 0 := by exact s4
     have s7_7 : 0 < min 1 (ε / (2 * t)) := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := (1 : ℝ)) (y := ε / (2 * t)))).mpr ⟨by norm_num, s7_6⟩

@@ -120,7 +120,7 @@ theorem derivative_finite_sum (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
     | succ m hK3 hIH =>
       intro p hK4
       intro hA2
-      set s : ℝ → ℝ := fun t : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), (a k * t ^ k.toNat : ℝ) with hD6
+      set! s : ℝ → ℝ := fun t : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), (a k * t ^ k.toNat : ℝ) with hD6
       -- 5.2. D6
       have s5_2 : ∀ x ∈ D, s x = (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), (a k * x ^ k.toNat : ℝ)) := by simp (disch := omega) only [hD6, implies_true]
       -- 5.3. proof
@@ -133,7 +133,7 @@ theorem derivative_finite_sum (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
       have s5_4 : Set.MapsTo s D (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := s) (X := D) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
       -- 5.5. instantiate p := s in IH, from 5.2, 5.4
       have s5_5 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((s x - s c) / (x - c) - (∑ k ∈ Finset.Icc (0 : ℤ) m, (((k : ℝ) + 1) * a (k + 1) * c ^ k.toNat : ℝ))) < ε)) := by exact (hIH s (Set.mapsTo_univ _ _) s5_2)
-      set e : ℝ → ℝ := fun t : ℝ => a (m + 1 + 1) with hD7
+      set! e : ℝ → ℝ := fun t : ℝ => a (m + 1 + 1) with hD7
       -- 5.6. D7
       have s5_6 : ∀ x ∈ D, e x = a (m + 1 + 1) := by simp (disch := omega) only [hD7, implies_true]
       -- 5.7. proof
@@ -145,7 +145,7 @@ theorem derivative_finite_sum (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
       have s5_8 : Set.MapsTo e D (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := e) (X := D) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
       -- 5.9. thm:derivative-constant h := e, C := a((m + 1) + 1), from H1, H2, H7, H8, 5.6, 5.8
       have s5_9 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((e x - e c) / (x - c) - 0) < ε)) := by exact (Parley.Stdlib.Derivatives.DerivativeConstant.derivative_constant (D := D) hH1 (h := e) (Set.mapsTo_univ _ _) (C := a (m + 1 + 1)) (c := c) (r := r) hH7 hH8 s5_6)
-      set w : ℝ → ℝ := fun t : ℝ => t ^ (m + 1 + 1).toNat with hD8
+      set! w : ℝ → ℝ := fun t : ℝ => t ^ (m + 1 + 1).toNat with hD8
       -- 5.10. D8
       have s5_10 : ∀ x ∈ D, w x = x ^ (m + 1 + 1).toNat := by simp (disch := omega) only [hD8, implies_true]
       -- 5.11. proof
@@ -167,7 +167,7 @@ theorem derivative_finite_sum (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
       have s5_16 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((w x - w c) / (x - c) - ((m : ℝ) + 1 + 1) * c ^ (m + 1 + 1 - 1)) < ε)) := by (have hyp := (Parley.Stdlib.Derivatives.DerivativePower.derivative_power (D := D) hH1 (h := w) (Set.mapsTo_univ _ _) (n := m + 1 + 1) s5_13 (c := c) (r := r) hH7 hH8 s5_10); simp only [parley_zpow_toNat (n := m + 1 + 1 - 1) (h := r2170_1)] at hyp ⊢; exact_mod_cast hyp)
       -- 5.17. substitute ((m + 1) + 1) − 1 = m + 1 (line 5.14) into line 5.16
       have s5_17 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((w x - w c) / (x - c) - ((m : ℝ) + 1 + 1) * c ^ (m + 1).toNat) < ε)) := by (have hyp := Eq.subst (motive := (fun t : ℤ => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((w x - w c) / (x - c) - ((m : ℝ) + 1 + 1) * c ^ t) < ε)))) s5_14 s5_16; simp only [parley_zpow_toNat (n := m + 1) (h := add_nonneg (hK3) (by norm_num))] at hyp ⊢; exact_mod_cast hyp)
-      set q : ℝ → ℝ := fun t : ℝ => a (m + 1 + 1) * t ^ (m + 1 + 1).toNat with hD9
+      set! q : ℝ → ℝ := fun t : ℝ => a (m + 1 + 1) * t ^ (m + 1 + 1).toNat with hD9
       -- 5.18. proof
       have s5_18 : ∀ x ∈ D, q x = e x * w x := by
         intro x hK8

@@ -44,10 +44,10 @@ namespace Parley.Stdlib.Trigonometry.DerivativeCos
 
 theorem derivative_cos (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = Real.cos x) (c : ℝ) :
     (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - -Real.sin c) < ε))) := by
-  set s : ℝ → ℝ := fun x : ℝ => Real.sin x with hD1
-  set k : ℝ → ℝ := fun x : ℝ => Real.cos x with hD2
-  set u : ℝ → ℝ := fun x : ℝ => Real.sin (x - c) with hD3
-  set v : ℝ → ℝ := fun x : ℝ => Real.cos (x - c) with hD4
+  set! s : ℝ → ℝ := fun x : ℝ => Real.sin x with hD1
+  set! k : ℝ → ℝ := fun x : ℝ => Real.cos x with hD2
+  set! u : ℝ → ℝ := fun x : ℝ => Real.sin (x - c) with hD3
+  set! v : ℝ → ℝ := fun x : ℝ => Real.cos (x - c) with hD4
   -- 1. D1
   have s1 : ∀ x : ℝ, s x = Real.sin x := by simp (disch := omega) only [hD1, implies_true]
   -- 2. D2

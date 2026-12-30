@@ -75,7 +75,7 @@ lemma weighted_integral_power :
     have s1 : ∀ f : ℝ → ℝ, Set.MapsTo f (Set.univ : Set ℝ) (Set.univ : Set ℝ) → (∀ x : ℝ, f x = x ^ 0) → True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (LeanBridges.Counting.factorial (0 : ℤ) : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(f x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))) := by
       intro f hK1
       intro hA1
-      set u : ℝ → ℝ := fun x : ℝ => x ^ 0 * Real.exp (-x) with hD3
+      set! u : ℝ → ℝ := fun x : ℝ => x ^ 0 * Real.exp (-x) with hD3
       -- 1.1. membership, from D3
       -- 1.2. mun:function-into, from 1.1
       -- 1.3. calculation
@@ -117,7 +117,7 @@ lemma weighted_integral_power :
   | succ q hK hIH =>
     intro f hK3
     intro hA2
-    set g : ℝ → ℝ := fun x : ℝ => x ^ q.toNat with hD4
+    set! g : ℝ → ℝ := fun x : ℝ => x ^ q.toNat with hD4
     -- 2. membership, from D4
     -- 3. mun:function-into, from 2
     -- 4. D4
@@ -128,12 +128,12 @@ lemma weighted_integral_power :
     have s6 : True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (LeanBridges.Counting.factorial q : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(g x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))) := ⟨by trivial, s5.2⟩
     -- 7. obtain v from line 6
     obtain ⟨v, _, ⟨⟨s7a, s7b⟩, s7c⟩⟩ := s6.2
-    set R : ℝ → ℝ := fun x : ℝ => x ^ (q + 1).toNat * Real.exp (-x) with hD5
+    set! R : ℝ → ℝ := fun x : ℝ => x ^ (q + 1).toNat * Real.exp (-x) with hD5
     -- 8. membership, from D5
     -- 9. mun:function-into, from 8
     -- 10. D5
     have s10 : ∀ x : ℝ, R x = x ^ (q + 1).toNat * Real.exp (-x) := by simp (disch := omega) only [hD5, implies_true]
-    set w : ℝ → ℝ := fun x : ℝ => ((q : ℝ) + 1) * v x - -1 * R x with hD6
+    set! w : ℝ → ℝ := fun x : ℝ => ((q : ℝ) + 1) * v x - -1 * R x with hD6
     -- 11. membership, from D6, 7, 9
     -- 12. mun:function-into, from 11
     -- 13. D6
@@ -143,8 +143,8 @@ lemma weighted_integral_power :
     -- 15. proof
     have s15 : ∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((w a - w x) / (a - x) - -(f x * Real.exp (-x))) < ε)) := by
       intro x
-      set A : ℝ := -(g x * Real.exp (-x)) with hD7
-      set B : ℝ := ((q : ℝ) + 1) * x ^ q.toNat * Real.exp (-x) - x ^ (q + 1).toNat * Real.exp (-x) with hD8
+      set! A : ℝ := -(g x * Real.exp (-x)) with hD7
+      set! B : ℝ := ((q : ℝ) + 1) * x ^ q.toNat * Real.exp (-x) - x ^ (q + 1).toNat * Real.exp (-x) with hD8
       -- 15.1. instantiate x := x in line 7, from D7
       have s15_1 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((v a - v x) / (a - x) - A) < ε)) := by exact (s7b x)
       -- 15.2. lem:power-times-exp h := R, from 10

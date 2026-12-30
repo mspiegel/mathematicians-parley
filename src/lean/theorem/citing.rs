@@ -698,17 +698,6 @@ impl<'a> Proof<'a> {
         // and closes the `x = x` left, whatever `toNat` or names
         // the row writes.
         let values = self.define_values();
-        // Its equation says otherwise than the page's define where a define
-        // below it is named in it: the two sides are then one by computing.
-        if define.is_some_and(|h| self.folded_since(h))
-            && forms::one_term_once_set(
-                &printed[k],
-                &printed[k + 1],
-                &self.set_values(),
-            )
-        {
-            return Some(super::super::doc::Proof::Term(t::hyp("rfl")));
-        }
         let define = define
             .and_then(|h| self.row_define_rules(h, row).built())
             .map(|rules| -> Vec<super::super::doc::Rule> {

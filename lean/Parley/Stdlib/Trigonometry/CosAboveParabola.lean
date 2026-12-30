@@ -46,7 +46,7 @@ namespace Parley.Stdlib.Trigonometry.CosAboveParabola
 
 theorem cos_above_parabola (x : ℝ) (hH2 : 0 < abs x ∧ abs x < Real.pi) :
     1 - x ^ 2 / 2 < Real.cos x := by
-  set a : ℝ := abs x / 2 with hD1
+  set! a : ℝ := abs x / 2 with hD1
   -- 1. inequalities
   have s1 : 0 < abs x / 2 := by linarith only [hH2.1]
   -- 2. inequalities

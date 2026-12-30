@@ -75,7 +75,7 @@ theorem irrational_between_rationals (r : ℚ) (s : ℚ) (hH3 : r < s) :
       _ = 1 := by norm_num
   -- 9. inequalities
   have s9 : 0 < s - r := by linarith only [hH3]
-  set u : ℝ := (r : ℝ) + ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) with hD1
+  set! u : ℝ := (r : ℝ) + ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) with hD1
   -- 10. mun:product-positive x := s − r, y := (1/2)·√2, from 7, 9
   have s10 : ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := (s : ℝ) - (r : ℝ)) (y := 1 / 2 * Real.sqrt (2 : ℝ)) (show (s : ℝ) - (r : ℝ) > 0 by have hyp := (Rat.cast_lt (K := ℝ)).mpr (gt_iff_lt.mpr s9); simp only [Rat.cast_sub, Rat.cast_zero] at hyp; exact hyp) s7)
   -- 11. inequalities
@@ -116,7 +116,7 @@ theorem irrational_between_rationals (r : ℚ) (s : ℚ) (hH3 : r < s) :
     -- 17.11. transitivity, from 17.9, 17.10
     have s17_11 : 0 < c * q - p * d := by exact_mod_cast LT.lt.trans_eq s17_9 s17_10
     have hD2_kind : 0 < c * q - p * d := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := c * q - p * d) s17_11)
-    set m : ℤ := c * q - p * d with hD2
+    set! m : ℤ := c * q - p * d with hD2
     have hD2_pos := hD2_kind
     -- 17.12. algebra, from D1
     have s17_12 : u - (r : ℝ) = ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) := by

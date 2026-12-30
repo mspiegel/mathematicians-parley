@@ -43,7 +43,7 @@ namespace Parley.Proofs.Wiedijk.Basel.SumInPairsOverARange
 
 lemma sum_in_pairs_over_a_range (m : ℤ) (hH1 : 0 ≤ m) (t : ℤ → ℂ) :
     (∑ k ∈ Finset.Icc (0 : ℤ) (2 * m + 1), (t k : ℂ)) = (∑ j ∈ Finset.Icc (0 : ℤ) m, (t (2 * j) + t (2 * j + 1) : ℂ)) := by
-  set f : ℤ → ℂ := fun k : ℤ => @ite _ (k ∈ Finset.Icc (0 : ℤ) (2 * m + 1)) (Classical.propDecidable (k ∈ Finset.Icc (0 : ℤ) (2 * m + 1))) (t k) 0 with hD1
+  set! f : ℤ → ℂ := fun k : ℤ => @ite _ (k ∈ Finset.Icc (0 : ℤ) (2 * m + 1)) (Classical.propDecidable (k ∈ Finset.Icc (0 : ℤ) (2 * m + 1))) (t k) 0 with hD1
   -- 1. proof
   have s1 : ∀ k : ℤ, k ∈ Finset.Icc 0 (2 * m + 1) → f k = t k := by
     intro k hK1

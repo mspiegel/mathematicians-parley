@@ -39,7 +39,7 @@ namespace Parley.Proofs.Wiedijk.PythagoreanTriples.TripleScaled
 lemma triple_scaled (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ) (hH3 : 0 < c) (hH4 : a ^ 2 + b ^ 2 = c ^ 2) :
     (∃ k : ℤ, 0 < k ∧ (((((∃ m : ℤ, 0 < m ∧ (m : ℚ) = (a : ℚ) / (k : ℚ)) ∧ (∃ m : ℤ, 0 < m ∧ (m : ℚ) = (b : ℚ) / (k : ℚ))) ∧ (∃ m : ℤ, 0 < m ∧ (m : ℚ) = (c : ℚ) / (k : ℚ))) ∧ (∃ m : ℤ, (m : ℚ) = (a : ℚ) / (k : ℚ) ∧ (∃ m₀ : ℤ, (m₀ : ℚ) = (b : ℚ) / (k : ℚ) ∧ (Int.gcd m m₀ : ℤ) = 1))) ∧ ((a : ℚ) / (k : ℚ)) ^ 2 + ((b : ℚ) / (k : ℚ)) ^ 2 = ((c : ℚ) / (k : ℚ)) ^ 2)) := by
   have hD1_kind : 0 < (Int.gcd a b : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.def_gcd_1 (a := a) hH1 (b := b) hH2)
-  set k : ℤ := (Int.gcd a b : ℤ) with hD1
+  set! k : ℤ := (Int.gcd a b : ℤ) with hD1
   have hD1_pos := hD1_kind
   -- 1. def:gcd, from D1
   have s1a : k ∣ a := by exact (Parley.Items.Stdlib.Divisibility.def_gcd_2 (a := a) hH1 (b := b) hH2)

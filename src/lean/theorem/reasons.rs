@@ -680,7 +680,7 @@ impl<'a> Proof<'a> {
                 };
                 Route::Built(with_intros(&intros, proof))
             }
-            // A step citing a define claims its equation, which Lean's `set`
+            // A step citing a define claims its equation, which Lean's `set!`
             // put in scope under the define's label.
             Head::Define => match self.recursion_cited(reason.just) {
                 // A rule said for every n, F(n + 1) = 2F(n): said of one n.
@@ -823,12 +823,6 @@ impl<'a> Proof<'a> {
                         if let (Some(met), false, false) =
                             (met, unfold.is_empty(), by_cases)
                         {
-                            if unfold.iter().any(|d| self.folded_since(d)) {
-                                if let Route::Built(rfl) = self.sides_by_computing(node)
-                                {
-                                    return Route::Built(rfl);
-                                }
-                            }
                             let cast = match self.writer.formula(node) {
                                 Route::Built(claim) => match &claim.kind {
                                     super::super::doc::TermKind::Infix {
@@ -2567,7 +2561,7 @@ impl<'a> Proof<'a> {
         Some(out)
     }
 
-    /// A define in a proof, `let t = 1/j, a real number`: Lean's `set`, of
+    /// A define in a proof, `let t = 1/j, a real number`: Lean's `set!`, of
     /// the type the line names, or else of the least that holds its value,
     /// whose hypothesis is the define's equation, named by its label.
     pub(super) fn define(&mut self, d: usize, depth: usize) -> Route<()> {
@@ -2963,10 +2957,10 @@ impl<'a> Proof<'a> {
                 if let Some(converted) =
                     self.counts_converted(line, says, owe, node, None)
                 {
-                    // The goal shown as the statement writes it first: a
-                    // define's `set` writes its name for its value in the
-                    // goal, `t '' H` for gH, which the count's rewrite does
-                    // not meet.
+                    // The goal shown as the statement writes it first: it has
+                    // the names the header gives (`header_as_the_page_writes`),
+                    // `t '' H` for gH, which the count's rewrite does not
+                    // meet.
                     let shown = super::super::tactics::call(
                         "show",
                         vec![super::super::doc::TacticArg::Term(owe.clone())],
@@ -3437,40 +3431,6 @@ impl<'a> Proof<'a> {
         match &line.says {
             Some(says) => Route::Built(says.clone()),
             None => self.writer.formula(&line.node),
-        }
-    }
-
-    /// Whether the equation `define` of a define has the name of a define
-    /// standing below it in its value: Lean's `set J := {x ∈ …}` puts
-    /// J for that set wherever it stands, in `hD1 : S = |{x ∈ …}|` too, and
-    /// `hD1` then gives |J| for the S whose value the page writes out.
-    pub(super) fn folded_since(&self, define: &str) -> bool {
-        let values = self.set_values();
-        let read = |t: &Printed| forms::bound_renamed(bare_term(t)).untyped();
-        let from = values.values().skip_while(|v| v.equation != define);
-        let mut from = from.map(|v| &v.value);
-        let Some(value) = from.next() else {
-            return false;
-        };
-        let parts: Vec<Printed> = value.walk().into_iter().map(read).collect();
-        from.any(|later| parts.contains(&read(later)))
-    }
-
-    /// `rfl`, where the two sides of the equation `node` are one term once
-    /// each `set` letter is its value; any other claim is declined.
-    fn sides_by_computing(&self, node: &Node) -> Route<doc::Proof> {
-        let claim = match self.writer.formula(node) {
-            Route::Built(c) => c,
-            Route::Declined(d) => return Route::Declined(d),
-        };
-        let TermKind::Infix { op, lhs, rhs } = &bare_term(&claim).kind else {
-            return Route::no("a claim that is no equation, closed by computing");
-        };
-        let one =
-            op.symbol == "=" && forms::one_term_once_set(lhs, rhs, &self.set_values());
-        match one {
-            true => Route::Built(doc::Proof::Term(t::hyp("rfl"))),
-            false => Route::no("two sides that are not one term by computing"),
         }
     }
 

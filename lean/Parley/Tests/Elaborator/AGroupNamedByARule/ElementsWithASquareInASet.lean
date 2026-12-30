@@ -32,7 +32,8 @@ namespace Parley.Tests.Elaborator.AGroupNamedByARule.ElementsWithASquareInASet
 
 theorem elements_with_a_square_in_a_set {P : Type*} [Group P] (N : Set P) (hH2 : N ⊆ (Set.univ : Set P)) :
     {x ∈ (Set.univ : Set P) | x ^ (2 : ℤ) ∈ N ∧ x * x⁻¹ ∈ N} ⊆ (Set.univ : Set P) := by
-  set S : Set P := {x ∈ (Set.univ : Set P) | x ^ (2 : ℤ) ∈ N ∧ x * x⁻¹ ∈ N} with hD1
+  set! S : Set P := {x ∈ (Set.univ : Set P) | x ^ (2 : ℤ) ∈ N ∧ x * x⁻¹ ∈ N} with hD1
+  change S ⊆ (Set.univ : Set P)
   -- 1. mun:set-builder-subset, from D1
   exact (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun x : P => x ^ (2 : ℤ) ∈ N ∧ x * x⁻¹ ∈ N)) (X := (Set.univ : Set P)))
 

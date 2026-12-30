@@ -79,10 +79,10 @@ namespace Parley.Proofs.Wiedijk.ETranscendental.IntegersNearThePowersOfE
 lemma integers_near_the_powers_of_e (n : ℤ) (hH1 : 0 < n) (j : ℤ) (hH2 : 0 < j) :
     (∃ A : ℤ, j + 1 ∣ A - (∏ i ∈ Finset.Icc (1 : ℤ) n, ((0 - i) ^ (j + 1).toNat : ℤ)) ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 n → (∃ N : ℤ, abs (((j : ℝ) + 1) * (N : ℝ) - Real.exp (k : ℝ) * (A : ℝ)) ≤ (n : ℝ) * Real.exp (n : ℝ) * (n : ℝ) ^ n.toNat * (((n : ℝ) ^ (n + 1).toNat) ^ j.toNat / (LeanBridges.Counting.factorial j : ℝ))))) := by
   have hD3_kind : 0 < j + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_closure_1 (a := j) hH2 (b := (1 : ℤ)) (by norm_num))
-  set p : ℤ := j + 1 with hD3
+  set! p : ℤ := j + 1 with hD3
   have hD3_pos := hD3_kind
   have hD4_kind : 0 < (LeanBridges.Counting.factorial j : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_factorial_nat (n := j) (le_of_lt hH2))
-  set c : ℤ := (LeanBridges.Counting.factorial j : ℤ) with hD4
+  set! c : ℤ := (LeanBridges.Counting.factorial j : ℤ) with hD4
   have hD4_pos := hD4_kind
   -- 1. inequalities, from D4
   have s1 : c > 0 := by linarith only [hD4_pos, hD4]
@@ -93,7 +93,7 @@ lemma integers_near_the_powers_of_e (n : ℤ) (hH1 : 0 < n) (j : ℤ) (hH2 : 0 <
     calc (LeanBridges.Counting.factorial p : ℤ) = (LeanBridges.Counting.factorial (j + 1) : ℤ) := by simp (disch := omega) only [hD3]
       _ = (LeanBridges.Counting.factorial j : ℤ) * (j + 1) := s2
       _ = c * p := by simp only [hD3, hD4] at ⊢
-  set h : ℝ → ℝ := fun x : ℝ => ∏ i ∈ Finset.Icc (1 : ℤ) n, ((x + 0 - (i : ℝ)) ^ p.toNat : ℝ) with hD5
+  set! h : ℝ → ℝ := fun x : ℝ => ∏ i ∈ Finset.Icc (1 : ℤ) n, ((x + 0 - (i : ℝ)) ^ p.toNat : ℝ) with hD5
   -- 4. proof
   -- what this block shows, Lean's types give
   -- 5. mun:function-into, from 4
@@ -107,7 +107,7 @@ lemma integers_near_the_powers_of_e (n : ℤ) (hH1 : 0 < n) (j : ℤ) (hH2 : 0 <
   have s9 : (∃ m : ℤ, (m : ℝ) = h 0) ∧ (∀ q : ℤ, 0 ≤ q → (∀ s : ℝ → ℝ, Set.MapsTo s (Set.univ : Set ℝ) (Set.univ : Set ℝ) → (∀ x : ℝ, s x = x ^ q.toNat * h x) → (∃ N : ℤ, True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (LeanBridges.Counting.factorial q : ℝ) * h 0 + (LeanBridges.Counting.factorial (q + 1) : ℝ) * (N : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(s x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε)))))))) := ⟨s8.1, s8.2⟩
   -- 10. restate 9
   have s10 : ∀ q : ℤ, 0 ≤ q → (∀ s : ℝ → ℝ, Set.MapsTo s (Set.univ : Set ℝ) (Set.univ : Set ℝ) → (∀ x : ℝ, s x = x ^ q.toNat * h x) → (∃ N : ℤ, True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (LeanBridges.Counting.factorial q : ℝ) * h 0 + (LeanBridges.Counting.factorial (q + 1) : ℝ) * (N : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(s x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))))) := by exact s9.2
-  set f : ℝ → ℝ := fun x : ℝ => x ^ j.toNat * h x with hD6
+  set! f : ℝ → ℝ := fun x : ℝ => x ^ j.toNat * h x with hD6
   -- 11. membership, from D6, 5
   -- 12. mun:function-into, from 11
   -- 13. D6
@@ -155,7 +155,7 @@ lemma integers_near_the_powers_of_e (n : ℤ) (hH1 : 0 < n) (j : ℤ) (hH2 : 0 <
     have s21_3 : ∃ g : ℝ → ℝ, Set.MapsTo g (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ (((∃ m : ℤ, (m : ℝ) = g 0) ∧ (∀ q : ℤ, 0 ≤ q → (∀ p : ℝ → ℝ, Set.MapsTo p (Set.univ : Set ℝ) (Set.univ : Set ℝ) → (∀ x : ℝ, p x = x ^ q.toNat * g x) → (∃ N : ℤ, True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (LeanBridges.Counting.factorial q : ℝ) * g 0 + (LeanBridges.Counting.factorial (q + 1) : ℝ) * (N : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(p x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))))))) ∧ (∀ x : ℝ, (∏ i ∈ Finset.Icc (1 : ℤ) n, ((x + (k : ℝ) - (i : ℝ)) ^ p.toNat : ℝ)) = x ^ p.toNat * g x)) := by exact (Parley.Items.Stdlib.Reasoning.mun_modus_ponens (P := k ≤ n) (Q := ∃ g : ℝ → ℝ, Set.MapsTo g (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ (((∃ m : ℤ, (m : ℝ) = g 0) ∧ (∀ q : ℤ, 0 ≤ q → (∀ p : ℝ → ℝ, Set.MapsTo p (Set.univ : Set ℝ) (Set.univ : Set ℝ) → (∀ x : ℝ, p x = x ^ q.toNat * g x) → (∃ N : ℤ, True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (LeanBridges.Counting.factorial q : ℝ) * g 0 + (LeanBridges.Counting.factorial (q + 1) : ℝ) * (N : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(p x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))))))) ∧ (∀ x : ℝ, (∏ i ∈ Finset.Icc (1 : ℤ) n, ((x + (k : ℝ) - (i : ℝ)) ^ p.toNat : ℝ)) = x ^ p.toNat * g x))) s21_2 (Finset.mem_Icc.mp hK2).2)
     -- 21.4. obtain G from line 21.3
     obtain ⟨G, _, ⟨s21_4a, s21_4b⟩⟩ := s21_3
-    set b : ℝ → ℝ := fun x : ℝ => (x - -(k : ℝ)) ^ j.toNat * G x with hD8
+    set! b : ℝ → ℝ := fun x : ℝ => (x - -(k : ℝ)) ^ j.toNat * G x with hD8
     -- 21.5. membership, from D8, 21.4
     -- 21.6. mun:function-into, from 21.5
     -- 21.7. D8
@@ -164,7 +164,7 @@ lemma integers_near_the_powers_of_e (n : ℤ) (hH1 : 0 < n) (j : ℤ) (hH2 : 0 <
     have s21_8 : ∀ j : ℤ, 0 ≤ j → (∀ s : ℝ → ℝ, Set.MapsTo s (Set.univ : Set ℝ) (Set.univ : Set ℝ) → (∀ x : ℝ, s x = (x - -(k : ℝ)) ^ j.toNat * G x) → (∃ m : ℤ, (m : ℝ) = s 0) ∧ (∀ q : ℤ, 0 ≤ q → (∀ p : ℝ → ℝ, Set.MapsTo p (Set.univ : Set ℝ) (Set.univ : Set ℝ) → (∀ x : ℝ, p x = x ^ q.toNat * s x) → (∃ N : ℤ, True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (LeanBridges.Counting.factorial q : ℝ) * s 0 + (LeanBridges.Counting.factorial (q + 1) : ℝ) * (N : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(p x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))))))) := by intro j h_j s h_s; exact_mod_cast (Parley.Proofs.Wiedijk.ETranscendental.TimesPower.times_power (g := G) s21_4a (r := -k)) j h_j s h_s
     -- 21.9. instantiate j := j, s := b in line 21.8, from 21.6, 21.7
     have s21_9 : (∃ m : ℤ, (m : ℝ) = b 0) ∧ (∀ q : ℤ, 0 ≤ q → (∀ p : ℝ → ℝ, Set.MapsTo p (Set.univ : Set ℝ) (Set.univ : Set ℝ) → (∀ x : ℝ, p x = x ^ q.toNat * b x) → (∃ N : ℤ, True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (LeanBridges.Counting.factorial q : ℝ) * b 0 + (LeanBridges.Counting.factorial (q + 1) : ℝ) * (N : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(p x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε)))))))) := by exact (s21_8 j (le_of_lt hH2) b (Set.mapsTo_univ _ _) s21_7)
-    set g : ℝ → ℝ := fun x : ℝ => f (x + (k : ℝ)) with hD9
+    set! g : ℝ → ℝ := fun x : ℝ => f (x + (k : ℝ)) with hD9
     -- 21.10. membership, from D9, 12
     -- 21.11. mun:function-into, from 21.10
     -- 21.12. D9
@@ -219,8 +219,8 @@ lemma integers_near_the_powers_of_e (n : ℤ) (hH1 : 0 < n) (j : ℤ) (hH2 : 0 <
       exact row2
     -- 21.21. obtain ξ: lem:weighted-integral-shift L := c·A, M := c·(p·N), from 12, 17, 21.11, 21.12, 21.20
     obtain ⟨ξ, ⟨s21_21a, s21_21b⟩⟩ := (Parley.Proofs.Wiedijk.ETranscendental.WeightedIntegralShift.weighted_integral_shift (f := f) (g := g) (k := k) (lt_of_lt_of_le (by norm_num) (Finset.mem_Icc.mp hK2).1) s21_12 (L := (c : ℝ) * (A : ℝ)) (M := (c : ℝ) * ((p : ℝ) * (N : ℝ))) s17 s21_20)
-    set v : ℝ := (p : ℝ) * (N : ℝ) - Real.exp (k : ℝ) * (A : ℝ) with hD11
-    set V : ℝ := f ξ * Real.exp (-ξ) with hD12
+    set! v : ℝ := (p : ℝ) * (N : ℝ) - Real.exp (k : ℝ) * (A : ℝ) with hD11
+    set! V : ℝ := f ξ * Real.exp (-ξ) with hD12
     -- 21.22. calculation
     have s21_22 : Real.exp (k : ℝ) * Real.exp (-(k : ℝ)) = 1 := by
       calc Real.exp (k : ℝ) * Real.exp (-(k : ℝ)) = Real.exp ((k : ℝ) + -(k : ℝ)) := by
@@ -289,7 +289,7 @@ lemma integers_near_the_powers_of_e (n : ℤ) (hH1 : 0 < n) (j : ℤ) (hH2 : 0 <
     have s21_44 : 0 < n ^ j.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_nat (a := n) hH1 (m := j) (le_of_lt hH2))
     -- 21.45. inequalities, from 21.44
     have s21_45 : n ^ j.toNat ≥ 0 := by linarith only [s21_44]
-    set B : ℝ := (n : ℝ) ^ n.toNat * ((n : ℝ) ^ (n + 1).toNat) ^ j.toNat with hD13
+    set! B : ℝ := (n : ℝ) ^ n.toNat * ((n : ℝ) ^ (n + 1).toNat) ^ j.toNat with hD13
     -- 21.46. lem:powers-rearranged
     have s21_46 : n ^ j.toNat * (n ^ (j + 1).toNat) ^ n.toNat = n ^ n.toNat * (n ^ (n + 1).toNat) ^ j.toNat := by exact (Parley.Proofs.Wiedijk.ETranscendental.PowersRearranged.powers_rearranged (n := n) hH1 (j := j) (le_of_lt hH2))
     -- 21.47. calculation

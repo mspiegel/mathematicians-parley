@@ -1394,6 +1394,7 @@ public import Parley.Tests.Elaborator.ADefineInAMatrixEquation.ANameInAnAssumpti
 public import Parley.Tests.Elaborator.ADefineInAMatrixEquation.ANameInAnAssumptionAboutMatrices
 public import Parley.Tests.Elaborator.ADefineInTheNaturalsByMembership.NamedBeforeTheFirstStep
 public import Parley.Tests.Elaborator.ADefineNamedAgainBelow.ADefineNamedAgainBelow
+public import Parley.Tests.Elaborator.ADefineNamedInOneAboveIt.ADefineNamedInOneAboveIt
 public import Parley.Tests.Elaborator.ADefineOfMatrixEntries.EntriesOfAValue
 public import Parley.Tests.Elaborator.ADefineOfMatrixEntries.EntriesAPermutationTakes
 public import Parley.Tests.Elaborator.ADefineOnAnOpenInterval.ADefineOnAnOpenInterval

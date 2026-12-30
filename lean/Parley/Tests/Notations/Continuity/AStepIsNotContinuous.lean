@@ -56,8 +56,8 @@ theorem a_step_is_not_continuous (f : ℝ → ℝ) (hD1 : ∀ x : ℝ, x ∈ (Se
   have s4_2 : ∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), abs (x - 1 / 2) < δ → abs (f x - f (1 / 2)) < 1 / 2) := by exact (s4_1 (1 / 2 : ℝ) s1 (1 / 2 : ℝ) (by norm_num))
   -- 4.3. obtain δ from line 4.2
   obtain ⟨δ, ⟨s4_3a, s4_3b⟩⟩ := s4_2
-  set m : ℝ := min δ (1 / 2) with hD2
-  set x₁ : ℝ := 1 / 2 - m / 2 with hD3
+  set! m : ℝ := min δ (1 / 2) with hD2
+  set! x₁ : ℝ := 1 / 2 - m / 2 with hD3
   -- 4.4. mun:lt-min z := 0, x := δ, y := 1/2, from 4.3
   have s4_4 : 0 < min δ (1 / 2) := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := δ) (y := (1 / 2 : ℝ)))).mpr ⟨s4_3a, by norm_num⟩
   -- 4.5. mun:min-le x := δ, y := 1/2

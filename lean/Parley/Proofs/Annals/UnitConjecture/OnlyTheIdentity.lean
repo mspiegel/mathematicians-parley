@@ -70,7 +70,7 @@ lemma only_the_identity.{u} {P : Type u} [Group P] (a : P) (hH2 : a ∈ (Set.uni
   have s8 : ∃ i : ℤ, ∃ j : ℤ, ∃ k : ℤ, ∃ s ∈ ({(0 : ℤ), (1 : ℤ)} : Set ℤ), ∃ t ∈ ({(0 : ℤ), (1 : ℤ)} : Set ℤ), g = a ^ (2 * i) * b ^ (2 * j) * (a * b) ^ (2 * k) * a ^ s * b ^ t := by exact (Parley.Proofs.Annals.UnitConjecture.NormalForm.normal_form.{u} (P := P) (a := a) (Set.mem_univ _) (b := b) (Set.mem_univ _) hH4 (g := g) (Set.mem_univ _))
   -- 9. obtain i, j, k, s, t from line 8
   obtain ⟨i, j, k, s, s9a, t, s9b, s9c⟩ := s8
-  set w : P := a ^ (2 * i) * b ^ (2 * j) * (a * b) ^ (2 * k) with hD2
+  set! w : P := a ^ (2 * i) * b ^ (2 * j) * (a * b) ^ (2 * k) with hD2
   -- 10. lem:the-first-line G := P, F := E, from D2, H2, H3, 3
   have s10 : ∀ x : ℤ, (E w) x = x + 2 * i := by exact (Parley.Proofs.Annals.UnitConjecture.TheFirstLine.the_first_line (G := P) (F := E) s3a s3b (a := a) (Set.mem_univ _) (b := b) (Set.mem_univ _) s3c s3d (i := i) (j := j) (k := k))
   -- 11. lem:the-second-line G := P, from D2, H2, H3, 5

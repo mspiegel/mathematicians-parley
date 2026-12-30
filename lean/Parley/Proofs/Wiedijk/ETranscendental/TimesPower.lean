@@ -70,7 +70,7 @@ lemma times_power (g : ℝ → ℝ) (hH2 : (∃ m : ℤ, (m : ℝ) = g 0) ∧ (�
   | succ m hK hIH =>
     intro h hK3
     intro hA2
-    set G : ℝ → ℝ := fun x : ℝ => (x - (r : ℝ)) ^ m.toNat * g x with hD3
+    set! G : ℝ → ℝ := fun x : ℝ => (x - (r : ℝ)) ^ m.toNat * g x with hD3
     -- 2. membership, from D3, H1
     -- 3. mun:function-into, from 2
     -- 4. D3

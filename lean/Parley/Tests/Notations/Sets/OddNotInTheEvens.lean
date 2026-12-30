@@ -27,7 +27,8 @@ namespace Parley.Tests.Notations.Sets.OddNotInTheEvens
 
 theorem odd_not_in_the_evens :
     ¬ (3 : ℤ) ∈ {x : ℤ | 0 < x ∧ (2 : ℤ) ∣ x} := by
-  set E : Set ℤ := {x : ℤ | 0 < x ∧ (2 : ℤ) ∣ x} with hD1
+  set! E : Set ℤ := {x : ℤ | 0 < x ∧ (2 : ℤ) ∣ x} with hD1
+  change ¬ (3 : ℤ) ∈ E
   -- 1. arithmetic
   have s1 : ¬ (2 : ℤ) ∣ (3 : ℤ) := by norm_num
   -- 2. contradiction

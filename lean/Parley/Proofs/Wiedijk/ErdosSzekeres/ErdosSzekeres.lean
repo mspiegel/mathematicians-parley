@@ -60,7 +60,7 @@ theorem erdos_szekeres (r : ℤ) (hH1 : 0 < r) (s : ℤ) (hH2 : 0 < s) (N : ℤ)
     -- 1.3. exhibit, from 1.1, 1.2
     have s1_3 : ∃ S ∈ 𝒫 (Set.Icc (1 : ℤ) N : Set ℤ), r ≤ (S.ncard : ℤ) ∧ (∀ i ∈ S, ∀ j ∈ S, i < j → a i < a j) ∨ s ≤ (S.ncard : ℤ) ∧ (∀ i ∈ S, ∀ j ∈ S, i < j → a i > a j) := ⟨T, s1_1a, s1_2⟩
     exact hS1 s1_3
-  set b : ℤ → ℝ := fun i : ℤ => -a i with hD3
+  set! b : ℤ → ℝ := fun i : ℤ => -a i with hD3
   -- 2. membership, from D3
   -- 3. mun:function-into, from 2
   -- 4. contradiction
@@ -107,7 +107,7 @@ theorem erdos_szekeres (r : ℤ) (hH1 : 0 < r) (s : ℤ) (hH2 : 0 < s) (N : ℤ)
   obtain ⟨L, s5a, s5b⟩ := (Parley.Proofs.Wiedijk.ErdosSzekeres.LongestRuns.longest_runs (N := N) hH3 (r := r) hH1 (c := a) s1)
   -- 6. obtain M: lem:longest-runs c := b, r := s, from 3, 4
   obtain ⟨M, s6a, s6b⟩ := (Parley.Proofs.Wiedijk.ErdosSzekeres.LongestRuns.longest_runs (N := N) hH3 (r := s) hH2 (c := b) s4)
-  set f : ℤ → ℤ × ℤ := fun i : ℤ => (L i, M i) with hD4
+  set! f : ℤ → ℤ × ℤ := fun i : ℤ => (L i, M i) with hD4
   -- 7. proof
   have s7 : ∀ i : ℤ, i ∈ Finset.Icc 1 N → f i ∈ (Set.Icc (1 : ℤ) (r - 1) : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) (s - 1) : Set ℤ) := by
     intro i hK4

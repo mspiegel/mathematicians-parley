@@ -89,7 +89,7 @@ lemma factors_at_most (n : ℤ) (hH1 : 0 < n) (p : ℤ) (hH2 : 0 < p) (x : ℝ) 
     have s5 : (∏ i ∈ Finset.Icc (1 : ℤ) (m + 1), ((x - (i : ℝ)) ^ p.toNat : ℝ)) = (∏ i ∈ Finset.Icc (1 : ℤ) m, ((x - (i : ℝ)) ^ p.toNat : ℝ)) * (x - ((m : ℝ) + 1)) ^ p.toNat := by
       have hI : (∏ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((x - (k : ℝ)) ^ p.toNat : ℝ)) = (∏ k ∈ Finset.Icc (1 : ℤ) m, ((x - (k : ℝ)) ^ p.toNat : ℝ)) * (x - ((m : ℝ) + 1)) ^ p.toNat := by (have hyp := ((Parley.Items.Stdlib.Sums.mun_product_extended (t := (fun i : ℤ => (x - (i : ℝ)) ^ p.toNat)) (a := (1 : ℤ)) (n := m) r1643_1)); push_cast at hyp ⊢; exact hyp)
       exact hI
-    set Q : ℝ := ∏ i ∈ Finset.Icc (1 : ℤ) m, ((x - (i : ℝ)) ^ p.toNat : ℝ) with hD3
+    set! Q : ℝ := ∏ i ∈ Finset.Icc (1 : ℤ) m, ((x - (i : ℝ)) ^ p.toNat : ℝ) with hD3
     -- 6. inequalities
     have s6 : m + 1 - n ≤ 0 := by linarith only [hA2]
     -- 7. transitivity, from 6, H4

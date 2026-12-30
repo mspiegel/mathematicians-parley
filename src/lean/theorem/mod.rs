@@ -10,6 +10,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
+use std::iter;
 use std::rc::Rc;
 
 use indexmap::{IndexMap, IndexSet};
@@ -287,7 +288,7 @@ fn statement(
     }
     // A define the statement is read with is written out in it: Lean's
     // statement says what the name stands for, and the proof names it again
-    // (`theorem`, `set`).
+    // (`theorem`, `set!`).
     // The hypotheses above a recursion or function the header lets are
     // read before it, as its rules may use their letters, F(0) = M; those
     // below after it, as they may use its functions.
@@ -1298,6 +1299,9 @@ fn written(
             return Route::Declined(d);
         }
     }
+    if let Route::Declined(d) = proof.header_as_the_page_writes(&stated, &says) {
+        return Route::Declined(d);
+    }
     if let Route::Declined(d) = proof.assumed_requires(1) {
         return Route::Declined(d);
     }
@@ -1378,6 +1382,100 @@ fn written(
         },
         rested: proof.rested,
     })
+}
+
+impl Proof<'_> {
+    /// Each line of the header, and the goal, said as the page writes it,
+    /// `change p * u = v at hH4`, where the statement writes out a name a
+    /// define of it gives. The names stand in the proof from here on
+    /// (`Tactic::Set`), and a step reads the line with them. `stated` is
+    /// what each hypothesis says in the statement, by its name, and `goal`
+    /// what the theorem concludes there.
+    ///
+    /// Only where the line with each value put for its name is the
+    /// statement's own: of `let M = 2N + 1` in a line of fractions the
+    /// statement writes 2·(N : ℚ) + 1 and the page's line (M : ℚ), which are
+    /// one by moving a cast and not by computing, and the steps move it.
+    fn header_as_the_page_writes(
+        &mut self,
+        stated: &BTreeMap<&str, &Printed>,
+        goal: &Printed,
+    ) -> Route<()> {
+        let values = self.set_values();
+        let named_in = |page: &Printed, written: &Printed| {
+            let put = super::doc::forms::with_values(page, &values, values.len());
+            page.text() != written.text()
+                && substitution::written_alike(Some(put), Some(written.clone()))
+        };
+        let mut changed: Vec<(String, Printed)> = Vec::new();
+        for (_, said) in hypothesis_sentences(self.thm, self.rec) {
+            for s in said {
+                let written = s.name.as_deref().and_then(|name| stated.get(name));
+                let (Some(name), Some(written)) = (s.name, written) else {
+                    continue;
+                };
+                let page = match self.writer.formula(&s.node) {
+                    Route::Built(page) => page,
+                    Route::Declined(d) => return Route::Declined(d),
+                };
+                if named_in(&page, written) {
+                    changed.push((name, page));
+                }
+            }
+        }
+        // A function the header lets, p(t) = det(t·I − A).
+        let by_name = CheckedTheorem {
+            statement_written: IndexMap::new(),
+            ..self.rec.clone()
+        };
+        let functions = match header_recursions(&mut self.writer, self.thm, &by_name) {
+            Route::Built(b) => b,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        for b in functions {
+            let Binder::Fact { name, says, .. } = b else {
+                continue;
+            };
+            let written = stated.get(name.as_str());
+            if written.is_some_and(|written| named_in(&says, written)) {
+                self.header_equations.insert(name.clone(), says.clone());
+                changed.push((name, says));
+            }
+        }
+        let mut concluded = Vec::new();
+        for s in self.thm.stated().sentences() {
+            let Some(node) = self.rec.page.get(&s) else {
+                return Route::no(format!(
+                    "{}, which the checker did not read",
+                    s.text()
+                ));
+            };
+            match self.writer.formula(node) {
+                Route::Built(says) => concluded.push(says),
+                Route::Declined(d) => return Route::Declined(d),
+            }
+        }
+        let concluded = all_of(&concluded.iter().collect::<Vec<_>>());
+        let goal = named_in(&concluded, goal).then_some((None, concluded));
+        for (name, says) in &changed {
+            for said in self.trees.values_mut().flatten() {
+                if said.name.as_ref() == Some(name) {
+                    said.says = Some(says.clone());
+                }
+            }
+        }
+        let line = self.thm.conclusion_line;
+        let lines = changed.into_iter().map(|(name, says)| (Some(name), says));
+        for (at, says) in lines.chain(goal) {
+            let at = at.map(|name| {
+                TacticArg::At(vec![super::doc::Location::Hypothesis(name)])
+            });
+            let args = iter::once(TacticArg::Term(says)).chain(at).collect();
+            let change = super::tactics::call("change", args);
+            self.push_at(1, change, line, Spot::Statement);
+        }
+        Route::Built(())
+    }
 }
 
 /// The sentences of a statement as one, joined by `∧`, each bracketed

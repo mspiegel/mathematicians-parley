@@ -45,7 +45,7 @@ lemma carried_to_the_integers.{u} {P : Type u} [Group P] {S : Type u} [Group S] 
   have s2 : ∃ f : P → S, Set.MapsTo f (Set.univ : Set P) (Set.univ : Set S) ∧ ((f a = u ∧ f b = v) ∧ (∀ g ∈ (Set.univ : Set P), ∀ h ∈ (Set.univ : Set P), f (g * h) = f g * f h)) := by exact (s1 S inferInstance u (Set.mem_univ _) v (Set.mem_univ _) ⟨hH10, hH11⟩)
   -- 3. obtain f from line 2
   obtain ⟨f, s3a, ⟨⟨s3b, s3c⟩, s3d⟩⟩ := s2
-  set q : P → ℤ → ℤ := fun g : P => j (f g) with hD2
+  set! q : P → ℤ → ℤ := fun g : P => j (f g) with hD2
   -- 4. proof
   have s4 : ∀ g ∈ (Set.univ : Set P), q g = j (f g) := by
     intro g hK1

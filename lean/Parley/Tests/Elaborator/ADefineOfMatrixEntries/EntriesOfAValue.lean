@@ -33,7 +33,7 @@ namespace Parley.Tests.Elaborator.ADefineOfMatrixEntries.EntriesOfAValue
 
 theorem entries_of_a_value (n : ℤ) (hH1 : 0 < n) (d : ℤ) (hH2 : 0 ≤ d) (X : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) (hH3 : Set.MapsTo X (Set.Icc (0 : ℤ) d : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ))) (i : ℤ) (hH4 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (hH5 : j ∈ Finset.Icc (1 : ℤ) n) (k : ℤ) (hH6 : k ∈ Finset.Icc (0 : ℤ) d) :
     True := by
-  set p : ℤ → ℝ := fun m : ℤ => LeanBridges.Matrices.entry (X m) i j with hD1
+  set! p : ℤ → ℝ := fun m : ℤ => LeanBridges.Matrices.entry (X m) i j with hD1
   -- 1. mun:function-value f := p, from H6
   -- 2. substitute p(k) = X(k)(i, j) (D1) into line 1
   have r21_1 : k ∈ Finset.Icc (0 : ℤ) d := by exact hH6

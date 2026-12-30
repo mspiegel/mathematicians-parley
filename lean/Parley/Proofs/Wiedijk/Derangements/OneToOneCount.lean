@@ -51,9 +51,9 @@ namespace Parley.Proofs.Wiedijk.Derangements.OneToOneCount
 lemma one_to_one_count {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.Finite) :
     ({σ ∈ LeanBridges.Functions.functions_from A A | Set.MapsTo σ A A ∧ Set.InjOn σ A}.ncard : ℤ) = (LeanBridges.Counting.factorial (A.ncard : ℤ) : ℤ) := by
   have hD1_kind : 0 ≤ (A.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := A) hH2)
-  set n : ℤ := (A.ncard : ℤ) with hD1
+  set! n : ℤ := (A.ncard : ℤ) with hD1
   have hD1_pos := hD1_kind
-  set r : ℤ → ℤ := fun k : ℤ => n - k with hD2
+  set! r : ℤ → ℤ := fun k : ℤ => n - k with hD2
   -- 1. proof
   have s1 : ∀ k : ℤ, k ∈ Finset.Icc 0 (n - 1) → r k ∈ Finset.Icc (1 : ℤ) n := by
     intro k hK1

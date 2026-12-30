@@ -42,7 +42,7 @@ theorem coset_size {G : Type*} [Group G] (hH1 : (Set.univ : Set G).Finite) (H : 
   have s1 : (H : Set G) ⊆ (Set.univ : Set G) := by exact (Parley.Items.Stdlib.Groups.mun_subgroup_within (G := G) (H := H))
   -- 2. mun:finite-part, from H1, 1
   have s2 : (H : Set G).Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := (Set.univ : Set G)) (Y := (H : Set G)) hH1 s1)
-  set t : G → G := fun c : G => g * c with hD1
+  set! t : G → G := fun c : G => g * c with hD1
   -- 3. proof
   have s3 : ∀ h ∈ (H : Set G), t h ∈ (g * ·) '' (H : Set G) := by
     intro h hK1

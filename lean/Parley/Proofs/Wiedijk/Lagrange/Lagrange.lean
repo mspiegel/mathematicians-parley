@@ -46,7 +46,7 @@ namespace Parley.Proofs.Wiedijk.Lagrange.Lagrange
 
 theorem lagrange {G : Type*} [Group G] (hH1 : (Set.univ : Set G).Finite) (H : Subgroup G) :
     (∃ m : ℕ, (H : Set G).encard = (m : ℕ∞) ∧ (m : ℤ) ∣ ((Set.univ : Set G).ncard : ℤ)) := by
-  set K : Set (Set G) := {X ∈ 𝒫 (Set.univ : Set G) | ∃ g ∈ (Set.univ : Set G), X = (g * ·) '' (H : Set G)} with hD1
+  set! K : Set (Set G) := {X ∈ 𝒫 (Set.univ : Set G) | ∃ g ∈ (Set.univ : Set G), X = (g * ·) '' (H : Set G)} with hD1
   have hD1_finite : K.Finite := by rw [hD1]; exact ((hH1).powerset).subset (fun _ hyp => hyp.1)
   -- 1. mun:subgroup-within, from H2
   have s1 : (H : Set G) ⊆ (Set.univ : Set G) := by exact (Parley.Items.Stdlib.Groups.mun_subgroup_within (G := G) (H := H))

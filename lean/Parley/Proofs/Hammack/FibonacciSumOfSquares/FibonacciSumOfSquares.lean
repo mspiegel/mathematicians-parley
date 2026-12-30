@@ -52,7 +52,7 @@ theorem fibonacci_sum_of_squares (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : 
   have s1 : ∀ k : ℤ, 0 ≤ k → 0 ≤ F k ∧ 0 ≤ G k := by exact (Parley.Proofs.Hammack.FibonacciNumbers.FibonacciNatural.fibonacci_natural (F := F) (G := G) hD1)
   -- 2. proof
   -- what this block shows, Lean's types give
-  set q : ℤ → ℤ := fun j : ℤ => F j ^ 2 with hD2
+  set! q : ℤ → ℤ := fun j : ℤ => F j ^ 2 with hD2
   -- 3. thm:fibonacci-recurrence
   have s3 : ∀ k : ℤ, 0 ≤ k → F (k + 2) = F k + F (k + 1) := by exact (Parley.Proofs.Hammack.FibonacciNumbers.FibonacciRecurrence.fibonacci_recurrence (F := F) (G := G) hD1)
   -- 4. induction on m starting at 1

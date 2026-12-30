@@ -56,8 +56,8 @@ theorem cubic (a : ℂ) (b : ℂ) (c : ℂ) (d : ℂ) (x : ℂ) (hH6 : a ≠ 0) 
   have s4 : (Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) ^ 2 = -3 := by
     have s3_w : (Real.sqrt (3 : ℝ) : ℂ) ^ 2 = 3 := by have hyp := congrArg (fun x : ℝ => (x : ℂ)) s3; push_cast at hyp ⊢; linear_combination hyp
     linear_combination ((Real.sqrt (3 : ℝ) : ℂ) ^ 2) * s2 + (-1) * s3_w
-  set ω₁ : ℂ := (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 with hD1
-  set ω₂ : ℂ := (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 with hD2
+  set! ω₁ : ℂ := (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 with hD1
+  set! ω₂ : ℂ := (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 with hD2
   -- 5. algebra, from D1, D2, 1, 4
   have s5 : ω₁ * ω₂ = 1 := by
     simp only [hD1, hD2] at ⊢
@@ -77,10 +77,10 @@ theorem cubic (a : ℂ) (b : ℂ) (c : ℂ) (d : ℂ) (x : ℂ) (hH6 : a ≠ 0) 
     exact absurd s7_1 (by norm_num)
   -- 8. algebra, from H12, H14, H15
   have s8 : T ^ 3 + M ^ 3 / T ^ 3 = N := by have hz1 : T ≠ 0 := hH15; linear_combination (norm := (field)) (((1 / 4 : ℂ)) / ((T ^ 3))) * hH12 + ((2 * T ^ 3 + G - N) / ((T ^ 3) * ((2 : ℂ)))) * hH14
-  set y : ℂ := 3 * a * x + b with hD3
-  set u : ℂ := y + T + M / T with hD4
-  set v : ℂ := y + ω₁ * T + M / (ω₁ * T) with hD5
-  set w : ℂ := y + ω₂ * T + M / (ω₂ * T) with hD6
+  set! y : ℂ := 3 * a * x + b with hD3
+  set! u : ℂ := y + T + M / T with hD4
+  set! v : ℂ := y + ω₁ * T + M / (ω₁ * T) with hD5
+  set! w : ℂ := y + ω₂ * T + M / (ω₂ * T) with hD6
   -- 9. algebra, from D3, H6, H8, H10
   have s9 : a * x ^ 3 + b * x ^ 2 + c * x + d = (y ^ 3 - 3 * M * y + N) / (27 * a ^ 2) := by
     simp only [hD3] at ⊢

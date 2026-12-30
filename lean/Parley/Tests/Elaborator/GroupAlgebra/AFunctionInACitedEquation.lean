@@ -30,7 +30,8 @@ namespace Parley.Tests.Elaborator.GroupAlgebra.AFunctionInACitedEquation
 
 theorem a_function_in_a_cited_equation {G : Type*} [Group G] (a : G) (hH2 : a ∈ (Set.univ : Set G)) (b : G) (hH3 : b ∈ (Set.univ : Set G)) (m : ℤ) (p : ℤ → G) (hD2 : ∀ n : ℤ, p n = a ^ n) (hA1 : p m * b = b * (a * a)) :
     a * a ^ m * b = a * b * a ^ (2 : ℤ) := by
-  set h : G := a * a with hD1
+  set! h : G := a * a with hD1
+  change p m * b = b * h at hA1
   -- 1. group algebra, from A1, D1, D2
   have e1 := hA1
   simp only [hD1] at e1

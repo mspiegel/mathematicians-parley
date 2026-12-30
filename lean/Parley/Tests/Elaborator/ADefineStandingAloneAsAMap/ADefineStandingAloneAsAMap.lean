@@ -32,7 +32,7 @@ theorem a_define_standing_alone_as_a_map (a : ℝ) (b : ℝ) :
     ((Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ d ∈ (Set.Icc a b : Set ℝ), abs (d - c) < δ → abs (2 * d + 0 - (2 * c + 0)) < ε)))) := by
   -- 1. mun:interval-real
   have s1 : (Set.Icc a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := a) (b := b))
-  set h : ℝ → ℝ := fun x : ℝ => 2 * x + 0 with hD1
+  set! h : ℝ → ℝ := fun x : ℝ => 2 * x + 0 with hD1
   -- 2. thm:continuous-linear D := [a, b], m := 2, b := 0, from D1, 1
   have s2 : (Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c) < δ → abs (h x - h c) < ε))) := by exact (Parley.Stdlib.Continuity.ContinuousLinear.continuous_linear (D := (Set.Icc a b : Set ℝ)) s1 (m := (2 : ℝ)) (b := (0 : ℝ)))
   -- 3. restate D1, 2

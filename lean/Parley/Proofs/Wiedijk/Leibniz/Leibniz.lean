@@ -72,7 +72,7 @@ namespace Parley.Proofs.Wiedijk.Leibniz.Leibniz
 theorem leibniz :
     LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ b : ℤ, 0 < b → b ≥ N → abs ((∑ a ∈ Finset.Icc (0 : ℤ) b, ((-1) ^ a.toNat / (2 * (a : ℝ) + 1) : ℝ)) - L) < ε))) = Real.pi / 4 := by
   have r712_1 : ∀ k : ℤ, 0 ≤ k → 0 < 2 * k + 1 := by intro k h_k; (exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * k) (mul_nonneg (by norm_num) (h_k))))
-  set t : ℤ → ℚ := fun k : ℤ => (-1) ^ k.toNat / (2 * (k : ℚ) + 1) with hD1
+  set! t : ℤ → ℚ := fun k : ℤ => (-1) ^ k.toNat / (2 * (k : ℚ) + 1) with hD1
   -- 1. lem:one-plus-square-not-zero
   have s1 : ∀ x : ℝ, 1 + x ^ 2 ≠ 0 := by intro x; (exact (Parley.Proofs.Wiedijk.Leibniz.OnePlusSquareNotZero.one_plus_square_not_zero (x := x)))
   -- 2. membership, from D1

@@ -38,13 +38,13 @@ namespace Parley.Proofs.Wiedijk.QuadraticReciprocity.MatchedByATurn
 
 lemma matched_by_a_turn {α : Type*} [Nonempty α] (R : Set α) (hH2 : R.Finite) (v : α → ℤ) (hH3 : Set.MapsTo v R (Set.univ : Set ℤ)) (g : α → α) (hH4 : Set.MapsTo g R R) (p : ℤ) (hH5 : 0 < p) (q : ℤ) (hH6 : 0 < q) (hH7 : ∀ z ∈ R, 2 * v (g z) = q - p - 2 * v z) (hH8 : ∀ z ∈ R, g (g z) = z) :
     (({a ∈ R | v a < 0} \ {a ∈ {a ∈ R | v a < 0} | -p < 2 * v a}).ncard : ℤ) = (((R \ {a ∈ R | v a < 0}) \ {a ∈ R \ {z ∈ R | v z < 0} | 2 * v a < q}).ncard : ℤ) := by
-  set L : Set α := {z ∈ R | v z < 0} with hD1
+  set! L : Set α := {z ∈ R | v z < 0} with hD1
   have hD1_finite : L.Finite := by rw [hD1]; exact (hH2).subset (fun _ hyp => hyp.1)
-  set A : Set α := {z ∈ L | -p < 2 * v z} with hD2
+  set! A : Set α := {z ∈ L | -p < 2 * v z} with hD2
   have hD2_finite : A.Finite := by rw [hD2]; exact (hD1_finite).subset (fun _ hyp => hyp.1)
-  set U : Set α := R \ L with hD3
+  set! U : Set α := R \ L with hD3
   have hD3_finite : U.Finite := by rw [hD3]; exact (hH2).subset (fun _ hyp => hyp.1)
-  set B : Set α := {z ∈ U | 2 * v z < q} with hD4
+  set! B : Set α := {z ∈ U | 2 * v z < q} with hD4
   have hD4_finite : B.Finite := by rw [hD4]; exact (hD3_finite).subset (fun _ hyp => hyp.1)
   -- 1. mun:set-builder-subset, from D1
   have s1 : L ⊆ R := by exact (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun z : α => v z < 0)) (X := R))

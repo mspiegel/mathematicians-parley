@@ -88,7 +88,7 @@ theorem chain_rule (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E : Set ℝ
       have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := g) (Y := E) hH3)
       have row1 : (Set.Ioo (c - q) (c + q) : Set ℝ) ⊆ D := by exact s15b
       exact row1
-    set m : ℝ := min q p with hD6
+    set! m : ℝ := min q p with hD6
     -- 17. mun:lt-min z := 0, x := q, y := p, from D6, 12, 15
     have s17 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := q) (y := p))).mpr ⟨s15a, s12a⟩
     -- 18. mun:interval-shrinks a := c, p := q, q := p, from D6, H1, 1, 16

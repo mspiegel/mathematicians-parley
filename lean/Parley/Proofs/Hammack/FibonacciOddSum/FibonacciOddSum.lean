@@ -58,7 +58,7 @@ theorem fibonacci_odd_sum (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ →
     have s3_1 : 0 < 2 * k - 1 := by linarith only [hK2, hK2]
     -- 3.2. mun:pos-int-nat m := 2k − 1, from 3.1
     exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := 2 * k - 1) s3_1)
-  set q : ℤ → ℤ := fun k : ℤ => F (2 * k - 1) with hD2
+  set! q : ℤ → ℤ := fun k : ℤ => F (2 * k - 1) with hD2
   -- 4. thm:fibonacci-recurrence
   have s4 : ∀ k : ℤ, 0 ≤ k → F (k + 2) = F k + F (k + 1) := by exact (Parley.Proofs.Hammack.FibonacciNumbers.FibonacciRecurrence.fibonacci_recurrence (F := F) (G := G) hD1)
   -- 5. induction on m starting at 1

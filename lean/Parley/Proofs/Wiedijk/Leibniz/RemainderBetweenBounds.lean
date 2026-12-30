@@ -72,14 +72,14 @@ lemma remainder_between_bounds (m : ℤ) (hH1 : 0 ≤ m) (F : ℝ → ℝ) (hH3 
   -- 1. lem:one-plus-square-not-zero
   have s1 : ∀ x : ℝ, 1 + x ^ 2 ≠ 0 := by intro x; (exact (Parley.Proofs.Wiedijk.Leibniz.OnePlusSquareNotZero.one_plus_square_not_zero (x := x)))
   have r464_1 : ∀ x : ℝ, 1 + x ^ 2 ≠ 0 := by exact s1
-  set g : ℝ → ℝ := fun x : ℝ => x ^ m.toNat / (1 + x ^ 2) with hD1
-  set p : ℝ → ℝ := fun x : ℝ => x ^ m.toNat with hD2
-  set z : ℝ → ℝ := fun x : ℝ => (0 : ℝ) with hD3
+  set! g : ℝ → ℝ := fun x : ℝ => x ^ m.toNat / (1 + x ^ 2) with hD1
+  set! p : ℝ → ℝ := fun x : ℝ => x ^ m.toNat with hD2
+  set! z : ℝ → ℝ := fun x : ℝ => (0 : ℝ) with hD3
   have hD4_kind : 0 < m + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := m) hH1)
-  set q : ℤ := m + 1 with hD4
+  set! q : ℤ := m + 1 with hD4
   have hD4_pos := hD4_kind
-  set w : ℝ → ℝ := fun x : ℝ => x ^ q.toNat with hD5
-  set P : ℝ → ℝ := fun x : ℝ => 1 / (q : ℝ) * w x - 0 * z x with hD6
+  set! w : ℝ → ℝ := fun x : ℝ => x ^ q.toNat with hD5
+  set! P : ℝ → ℝ := fun x : ℝ => 1 / (q : ℝ) * w x - 0 * z x with hD6
   -- 2. mun:subset-self X := ℝ
   have s2 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
   -- 3. mun:interval-real

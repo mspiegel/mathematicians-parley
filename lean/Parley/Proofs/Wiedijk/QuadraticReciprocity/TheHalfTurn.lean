@@ -41,15 +41,15 @@ namespace Parley.Proofs.Wiedijk.QuadraticReciprocity.TheHalfTurn
 
 theorem the_half_turn (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (h : ℤ) (hH3 : 0 < h) (k : ℤ) (hH4 : 0 < k) (hH5 : p = 2 * h + 1) (hH6 : q = 2 * k + 1) (v : ℤ × ℤ → ℤ) (hD1 : ∀ x : ℤ, x ∈ Finset.Icc (1 : ℤ) h → (∀ y : ℤ, y ∈ Finset.Icc (1 : ℤ) k → v (x, y) = q * x - p * y)) :
     (({a ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) | v a < 0} \ {a ∈ {a ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) | v a < 0} | -p < 2 * v a}).ncard : ℤ) = ((((Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) \ {a ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) | v a < 0}) \ {a ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) \ {z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) | v z < 0} | 2 * v a < q}).ncard : ℤ) := by
-  set L : Set (ℤ × ℤ) := {z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) | v z < 0} with hD2
+  set! L : Set (ℤ × ℤ) := {z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) | v z < 0} with hD2
   have hD2_finite : L.Finite := by rw [hD2]; exact ((Set.finite_Icc _ _).prod (Set.finite_Icc _ _)).subset (fun _ hyp => hyp.1)
-  set A : Set (ℤ × ℤ) := {z ∈ L | -p < 2 * v z} with hD3
+  set! A : Set (ℤ × ℤ) := {z ∈ L | -p < 2 * v z} with hD3
   have hD3_finite : A.Finite := by rw [hD3]; exact (hD2_finite).subset (fun _ hyp => hyp.1)
-  set U : Set (ℤ × ℤ) := (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) \ L with hD4
+  set! U : Set (ℤ × ℤ) := (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) \ L with hD4
   have hD4_finite : U.Finite := by rw [hD4]; exact ((Set.finite_Icc _ _).prod (Set.finite_Icc _ _)).subset (fun _ hyp => hyp.1)
-  set B : Set (ℤ × ℤ) := {z ∈ U | 2 * v z < q} with hD5
+  set! B : Set (ℤ × ℤ) := {z ∈ U | 2 * v z < q} with hD5
   have hD5_finite : B.Finite := by rw [hD5]; exact (hD4_finite).subset (fun _ hyp => hyp.1)
-  set g : ℤ × ℤ → ℤ × ℤ := fun z : ℤ × ℤ => (h + 1 - z.1, k + 1 - z.2) with hD6
+  set! g : ℤ × ℤ → ℤ × ℤ := fun z : ℤ × ℤ => (h + 1 - z.1, k + 1 - z.2) with hD6
   -- 1. proof
   have s1 : ∀ z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ), g z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) := by
     intro z hK1

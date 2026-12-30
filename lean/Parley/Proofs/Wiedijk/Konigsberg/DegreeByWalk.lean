@@ -43,11 +43,11 @@ namespace Parley.Proofs.Wiedijk.Konigsberg.DegreeByWalk
 
 lemma degree_by_walk {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E : Set β) (G : β → Sym2 α) [LeanBridges.Graphs.Multigraph V E G] (n : ℤ) (hH2 : 0 ≤ n) (e : ℤ → β) (hH3 : Set.MapsTo e (Set.Icc (1 : ℤ) n : Set ℤ) E) (hH4 : Set.MapsTo e (Set.Icc (1 : ℤ) n : Set ℤ) E ∧ Set.InjOn e (Set.Icc (1 : ℤ) n : Set ℤ)) (hH5 : ∀ a ∈ E, ∃ i : ℤ, i ∈ Finset.Icc 1 n ∧ a = e i) (x : α) (hH6 : x ∈ V) :
     ({a ∈ E | x ∈ G a}.ncard : ℤ) = ({i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | x ∈ G (e i)}.ncard : ℤ) := by
-  set S : Set ℤ := {i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | x ∈ G (e i)} with hD1
+  set! S : Set ℤ := {i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | x ∈ G (e i)} with hD1
   have hD1_finite : S.Finite := by rw [hD1]; exact (Set.finite_Icc _ _).subset (fun _ hyp => hyp.1)
-  set T : Set β := {a ∈ E | x ∈ G a} with hD2
+  set! T : Set β := {a ∈ E | x ∈ G a} with hD2
   have hD2_finite : T.Finite := by rw [hD2]; exact (LeanBridges.Sets.finite_of_covered_by_range _ _ _ hH5).subset (fun _ hyp => hyp.1)
-  set g : ℤ → β := fun i : ℤ => e i with hD3
+  set! g : ℤ → β := fun i : ℤ => e i with hD3
   -- 1. proof
   have s1 : ∀ i ∈ S, g i ∈ T := by
     intro i hK1

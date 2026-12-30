@@ -198,14 +198,14 @@ lemma primitive_triple (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ)
   have s45a : s = (Int.gcd s w : ℤ) ^ 2 := by exact (Parley.Stdlib.Divisibility.CoprimeSquare.coprime_square (s := s) s32 (t := t) s29 (w := w) s4 s44 s36).1
   have s45b : t = (Int.gcd t w : ℤ) ^ 2 := by exact (Parley.Stdlib.Divisibility.CoprimeSquare.coprime_square (s := s) s32 (t := t) s29 (w := w) s4 s44 s36).2
   have hD1_kind : 0 < (Int.gcd s w : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.def_gcd_1 (a := s) s32 (b := w) s4)
-  set m : ℤ := (Int.gcd s w : ℤ) with hD1
+  set! m : ℤ := (Int.gcd s w : ℤ) with hD1
   have hD1_pos := hD1_kind
   -- 46. calculation
   have s46 : s = m ^ 2 := by
     calc s = (Int.gcd s w : ℤ) ^ 2 := s45a
       _ = m ^ 2 := by simp (disch := omega) only [hD1]
   have hD2_kind : 0 < (Int.gcd t w : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.def_gcd_1 (a := t) s29 (b := w) s4)
-  set n : ℤ := (Int.gcd t w : ℤ) with hD2
+  set! n : ℤ := (Int.gcd t w : ℤ) with hD2
   have hD2_pos := hD2_kind
   -- 47. calculation
   have s47 : t = n ^ 2 := by

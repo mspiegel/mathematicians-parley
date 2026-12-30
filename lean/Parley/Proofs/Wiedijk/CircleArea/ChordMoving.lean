@@ -39,7 +39,7 @@ namespace Parley.Proofs.Wiedijk.CircleArea.ChordMoving
 
 lemma chord_moving (r : ℝ) (g : ℝ → ℝ) (hH3 : ∀ θ : ℝ, g θ = -(r * Real.cos θ)) (c : ℝ) :
     (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - r * Real.sin c) < ε))) := by
-  set k : ℝ → ℝ := fun θ : ℝ => Real.cos θ with hD1
+  set! k : ℝ → ℝ := fun θ : ℝ => Real.cos θ with hD1
   -- 1. D1
   have s1 : ∀ θ : ℝ, k θ = Real.cos θ := by simp (disch := omega) only [hD1, implies_true]
   -- 2. proof

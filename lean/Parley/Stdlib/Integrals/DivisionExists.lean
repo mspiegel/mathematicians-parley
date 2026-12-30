@@ -52,8 +52,8 @@ theorem division_exists (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (δ : ℝ) (hH5 : δ
   obtain ⟨n, s2a, s2b⟩ := (Parley.Items.Stdlib.Numbers.thm_archimedean_natural (x := (b - a) / δ))
   -- 3. inequalities, from 2
   have s3 : n > 0 := by linarith only [s2a]
-  set h : ℝ := (b - a) / (n : ℝ) with hD4
-  set p : ℤ → ℝ := fun k : ℤ => a + (k : ℝ) * h with hD5
+  set! h : ℝ := (b - a) / (n : ℝ) with hD4
+  set! p : ℤ → ℝ := fun k : ℤ => a + (k : ℝ) * h with hD5
   -- 4. algebra, from D4
   have s4 : (n : ℝ) * h = b - a := by
     simp only [hD4] at ⊢

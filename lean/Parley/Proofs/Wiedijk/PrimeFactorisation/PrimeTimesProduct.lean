@@ -52,7 +52,7 @@ lemma prime_times_product (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (r :
   have s1 : ∃ k : ℤ, 0 < k ∧ (∃ f : ℤ → ℤ, Set.MapsTo f (Set.Icc (1 : ℤ) k : Set ℤ) {n : ℤ | 0 < n} ∧ (r = (∏ i ∈ Finset.Icc (1 : ℤ) k, (f i : ℤ)) ∧ (∀ i : ℤ, i ∈ Finset.Icc 1 k → Nat.Prime (f i).toNat))) := hH4
   -- 2. obtain j, g from line 1
   obtain ⟨j, s2a, g, s2b, ⟨s2c, s2d⟩⟩ := s1
-  set h : ℤ → ℤ := fun i : ℤ => @ite _ (i ≤ j) (Classical.propDecidable (i ≤ j)) (g i) p with hD2
+  set! h : ℤ → ℤ := fun i : ℤ => @ite _ (i ≤ j) (Classical.propDecidable (i ≤ j)) (g i) p with hD2
   -- 3. proof
   have s3 : ∀ i : ℤ, i ∈ Finset.Icc 1 j → h i = g i := by
     intro i hK1

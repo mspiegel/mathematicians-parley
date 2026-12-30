@@ -30,7 +30,8 @@ namespace Parley.Tests.Elaborator.GroupAlgebra.ADefineAndAFunction
 
 theorem a_define_and_a_function {G : Type*} [Group G] (a : G) (hH2 : a ∈ (Set.univ : Set G)) (m : ℤ) (p : ℤ → G) (hD2 : ∀ n : ℤ, p n = a ^ n) :
     p m * (a * a) = p (m + 2) := by
-  set h : G := a * a with hD1
+  set! h : G := a * a with hD1
+  change p m * h = p (m + 2)
   -- 1. group algebra, from D1, D2
   simp only [hD1] at ⊢
   push_cast at ⊢

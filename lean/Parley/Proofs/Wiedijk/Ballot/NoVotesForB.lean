@@ -47,7 +47,7 @@ namespace Parley.Proofs.Wiedijk.Ballot.NoVotesForB
 
 lemma no_votes_for_b (m : ℤ) (hH1 : 0 < m) :
     ({c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + 0) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + 0) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)}.ncard : ℤ) = 1 := by
-  set O : Set (Set ℤ) := {d ∈ 𝒫 (Set.Icc (1 : ℤ) m : Set ℤ) | (d.ncard : ℤ) = m} with hD3
+  set! O : Set (Set ℤ) := {d ∈ 𝒫 (Set.Icc (1 : ℤ) m : Set ℤ) | (d.ncard : ℤ) = m} with hD3
   have hD3_finite : O.Finite := by rw [hD3]; exact ((Set.finite_Icc _ _).powerset).subset (fun _ hyp => hyp.1)
   -- 1. proof
   have s1 : ∀ c ∈ O, c ∈ {c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + 0) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + 0) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)} := by

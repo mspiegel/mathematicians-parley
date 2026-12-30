@@ -79,7 +79,7 @@ theorem continuous_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f :
     obtain ⟨p, ⟨s9_7a, s9_7b⟩⟩ := s9_5
     -- 9.8. obtain q from line 9.6
     obtain ⟨q, ⟨s9_8a, s9_8b⟩⟩ := s9_6
-    set m : ℝ := min p q with hD3
+    set! m : ℝ := min p q with hD3
     -- 9.9. mun:lt-min z := 0, x := p, y := q, from D3, 9.7, 9.8
     have s9_9 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := q))).mpr ⟨s9_7a, s9_8a⟩
     -- 9.10. proof

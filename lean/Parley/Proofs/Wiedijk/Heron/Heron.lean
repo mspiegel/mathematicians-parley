@@ -52,7 +52,8 @@ namespace Parley.Proofs.Wiedijk.Heron.Heron
 
 theorem heron (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : LeanBridges.Geometry.Triangle A B C) :
     1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C)))) = Real.sqrt ((dist B C + dist C A + dist A B) / 2 * ((dist B C + dist C A + dist A B) / 2 - dist B C) * ((dist B C + dist C A + dist A B) / 2 - dist C A) * ((dist B C + dist C A + dist A B) / 2 - dist A B)) := by
-  set s : ℝ := (dist B C + dist C A + dist A B) / 2 with hD1
+  set! s : ℝ := (dist B C + dist C A + dist A B) / 2 with hD1
+  change 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C)))) = Real.sqrt (s * (s - dist B C) * (s - dist C A) * (s - dist A B))
   -- 1. thm:area-by-sine P := A, Q := B, R := C, from H4
   have s1 : 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C)))) = 1 / 2 * (dist B C * dist A C) * Real.sin (EuclideanGeometry.angle B C A) := by exact (Parley.Items.Stdlib.Geometry.thm_area_by_sine (P := A) (Q := B) (R := C) hH4.2.2.1 hH4.2.1 (Ne.symm hH4.1))
   -- 2. thm:law-of-cosines P := B, Q := C, R := A, from H4

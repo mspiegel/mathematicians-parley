@@ -66,9 +66,9 @@ theorem ramsey_step {α : Type*} [Nonempty α] (V : Set α) (E : Set (Set α)) (
   have s8 : ¬ X = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_positive (X := X) (by (have hyp := s7; rw [← Set.Finite.cast_ncard_eq ((s1 : (X : Set α).Finite))]; exact_mod_cast hyp)))
   -- 9. obtain v: mun:nonempty-member, from 8
   obtain ⟨v, s9, _⟩ := (Parley.Items.Stdlib.Sets.mun_nonempty_member (Y := X) s8)
-  set R : Set α := {w ∈ X \ ({v} : Set α) | ({v, w} : Set α) ∈ E} with hD2
+  set! R : Set α := {w ∈ X \ ({v} : Set α) | ({v, w} : Set α) ∈ E} with hD2
   have hD2_finite : R.Finite := by rw [hD2]; exact ((s1).subset (fun _ hyp => hyp.1)).subset (fun _ hyp => hyp.1)
-  set B : Set α := {w ∈ X \ ({v} : Set α) | ¬ ({v, w} : Set α) ∈ E} with hD3
+  set! B : Set α := {w ∈ X \ ({v} : Set α) | ¬ ({v, w} : Set α) ∈ E} with hD3
   have hD3_finite : B.Finite := by rw [hD3]; exact ((s1).subset (fun _ hyp => hyp.1)).subset (fun _ hyp => hyp.1)
   -- 10. mun:set-builder-split, from D2, D3
   have s10 : X \ ({v} : Set α) = R ∪ B := by exact (Parley.Items.Stdlib.Sets.mun_set_builder_split (P := (fun w : α => ({v, w} : Set α) ∈ E)) (X := X \ ({v} : Set α)))

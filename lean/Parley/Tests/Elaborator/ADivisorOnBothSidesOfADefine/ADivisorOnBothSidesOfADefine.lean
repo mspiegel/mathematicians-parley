@@ -26,7 +26,7 @@ namespace Parley.Tests.Elaborator.ADivisorOnBothSidesOfADefine.ADivisorOnBothSid
 
 theorem a_divisor_on_both_sides_of_a_define (x : ℝ) (c : ℝ) (u : ℝ) (v : ℝ) (hH5 : u = 3 * v) (hH6 : x - c ≠ 0) :
     u / (x - c) = 3 * (v / (x - c)) := by
-  set w : ℝ := x - c with hD1
+  set! w : ℝ := x - c with hD1
   -- 1. substitute w = x − c (D1) into H6
   have s1 : w ≠ 0 := Eq.subst (motive := (fun t : ℝ => t ≠ 0)) hD1.symm hH6
   -- 2. calculation

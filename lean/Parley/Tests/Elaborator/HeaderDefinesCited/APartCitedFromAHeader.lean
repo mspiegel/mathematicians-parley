@@ -31,7 +31,8 @@ namespace Parley.Tests.Elaborator.HeaderDefinesCited.APartCitedFromAHeader
 
 theorem a_part_cited_from_a_header (Y : Set ℤ) (hH1 : Y ⊆ (Set.univ : Set ℤ)) (w : ℤ → ℤ) (hD1 : ∀ y : ℤ, y ∈ Y → w y = 5 * y) :
     {z ∈ Y | w z < 0}.encard ≤ Y.encard := by
-  set M : Set ℤ := {z ∈ Y | w z < 0} with hD2
+  set! M : Set ℤ := {z ∈ Y | w z < 0} with hD2
+  change M.encard ≤ Y.encard
   -- 1. thm:a-part-cut-by-a-function, from D1, D2, H1
   exact (Parley.Tests.Elaborator.HeaderDefinesCited.APartCutByAFunction.a_part_cut_by_a_function (X := Y) hH1 (v := w) hD1)
 

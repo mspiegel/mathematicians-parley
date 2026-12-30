@@ -38,7 +38,8 @@ namespace Parley.Proofs.Annals.UnitConjecture.TakenIntoASubgroup
 
 lemma taken_into_a_subgroup {G : Type*} [Group G] {K : Type*} [Group K] (f : G → K) (hH3 : Set.MapsTo f (Set.univ : Set G) (Set.univ : Set K)) (hH4 : ∀ g ∈ (Set.univ : Set G), ∀ h ∈ (Set.univ : Set G), f (g * h) = f g * f h) (H : Subgroup K) :
     LeanBridges.Groups.IsSubgroup {g ∈ (Set.univ : Set G) | f g ∈ (H : Set K)} := by
-  set S : Set G := {g ∈ (Set.univ : Set G) | f g ∈ (H : Set K)} with hD2
+  set! S : Set G := {g ∈ (Set.univ : Set G) | f g ∈ (H : Set K)} with hD2
+  change LeanBridges.Groups.IsSubgroup S
   -- 1. mun:set-builder-subset, from D2
   have s1 : S ⊆ (Set.univ : Set G) := by exact (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun g : G => f g ∈ (H : Set K))) (X := (Set.univ : Set G)))
   -- 2. mun:subgroup-identity, from H5

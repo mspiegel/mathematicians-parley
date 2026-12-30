@@ -67,7 +67,7 @@ theorem polynomial_on_the_reals (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n �
   have s1 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℤ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℤ) ∧ (∀ z : ℂ, F z = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * z ^ k.toNat : ℂ)))) := hH2
   -- 2. obtain n, a from line 1
   obtain ⟨n, s2a, a, _, s2b⟩ := s1
-  set b : ℤ → ℝ := fun k : ℤ => @ite _ (k ≤ n) (Classical.propDecidable (k ≤ n)) (a k : ℝ) 0 with hD1
+  set! b : ℤ → ℝ := fun k : ℤ => @ite _ (k ≤ n) (Classical.propDecidable (k ≤ n)) (a k : ℝ) 0 with hD1
   -- 3. proof
   -- what this block shows, Lean's types give
   -- 4. mun:function-into, from 3
@@ -117,7 +117,7 @@ theorem polynomial_on_the_reals (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n �
   have s10 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) ∧ (∀ c : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - c) < δ → abs (f x - f c) < ε))) := by simpa only [Set.mem_univ, forall_const, gt_iff_lt] using (Parley.Stdlib.Derivatives.DifferentiableOnContinuous.differentiable_on_continuous (D := (Set.univ : Set ℝ)) s9 (f := f) (Set.mapsTo_univ _ _) (by simpa only [gt_iff_lt, Set.mem_univ, forall_const] using s8a))
   -- 11. mun:derivative-type D := ℝ, from 8, 9
   have s11 : LeanBridges.Functions.HasType (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))} (Set.univ : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Stdlib.Derivatives.DerivativeType.derivative_type (D := (Set.univ : Set ℝ)) s9 (f := f) (Set.mapsTo_univ _ _) (by simpa only [gt_iff_lt, Set.mem_univ, forall_const] using s8a))
-  set d : ℤ → ℝ := fun k : ℤ => ((k : ℝ) + 1) * b (k + 1) with hD2
+  set! d : ℤ → ℝ := fun k : ℤ => ((k : ℝ) + 1) * b (k + 1) with hD2
   -- 12. proof
   -- what this block shows, Lean's types give
   -- 13. mun:function-into, from 12

@@ -38,8 +38,8 @@ namespace Parley.Proofs.Annals.UnitConjecture.MotionsOfTheIntegers
 
 lemma motions_of_the_integers.{u} :
     (∃ S : Type u, ∃ _ : Group S, ∃ j : S → ℤ → ℤ, Set.MapsTo j (Set.univ : Set S) (LeanBridges.Functions.permutations (Set.univ : Set ℤ)) ∧ (∃ s ∈ (Set.univ : Set S), ∃ t ∈ (Set.univ : Set S), ((((∀ g ∈ (Set.univ : Set S), ∀ h ∈ (Set.univ : Set S), ∀ x : ℤ, (j (g * h)) x = (j g) ((j h) x)) ∧ (∀ x : ℤ, (j s) x = x + 1)) ∧ (∀ x : ℤ, (j t) x = -x)) ∧ t * t = (1 : S)) ∧ s * (t * s) = t)) := by
-  set σ : ℤ → ℤ := fun m : ℤ => m + 1 with hD2
-  set τ : ℤ → ℤ := fun m : ℤ => -m with hD3
+  set! σ : ℤ → ℤ := fun m : ℤ => m + 1 with hD2
+  set! τ : ℤ → ℤ := fun m : ℤ => -m with hD3
   -- 1. proof
   have s1 : ∀ m : ℤ, σ m = m + 1 := by
     intro m

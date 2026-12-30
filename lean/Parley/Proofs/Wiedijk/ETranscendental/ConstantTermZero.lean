@@ -73,11 +73,11 @@ lemma constant_term_zero (d : ℤ) (hH1 : 0 ≤ d) (a : ℤ → ℤ) (hH3 : (∑
   -- the theorem. contradiction
   by_contra (hS : a 0 ≠ 0)
   have hD3_kind : 0 < d + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := d) hH1)
-  set ν : ℤ := d + 1 with hD3
+  set! ν : ℤ := d + 1 with hD3
   have hD3_pos := hD3_kind
-  set c : ℝ := (ν : ℝ) * Real.exp (ν : ℝ) * (ν : ℝ) ^ ν.toNat with hD4
-  set X : ℝ := (ν : ℝ) ^ (ν + 1).toNat with hD5
-  set W : ℝ := ∑ k ∈ Finset.Icc (0 : ℤ) d, (abs (a k : ℝ) : ℝ) with hD6
+  set! c : ℝ := (ν : ℝ) * Real.exp (ν : ℝ) * (ν : ℝ) ^ ν.toNat with hD4
+  set! X : ℝ := (ν : ℝ) ^ (ν + 1).toNat with hD5
+  set! W : ℝ := ∑ k ∈ Finset.Icc (0 : ℤ) d, (abs (a k : ℝ) : ℝ) with hD6
   -- 1. mun:abs-nonneg x := a(k), from H2
   have s1 : ∀ k : ℤ, k ∈ Finset.Icc 0 d → abs (a k) ≥ 0 := by
     intro k h_k
@@ -103,14 +103,14 @@ lemma constant_term_zero (d : ℤ) (hH1 : 0 ≤ d) (a : ℤ → ℤ) (hH3 : (∑
   have s10 : c ≥ 0 := by exact s9
   -- 11. mun:product-nonneg x := W, y := c, from 3, 10
   have s11 : W * c ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonneg (x := W) (y := c) s3 s10)
-  set w : ℝ := W * c + 1 with hD7
+  set! w : ℝ := W * c + 1 with hD7
   -- 12. inequalities, from D7, 11
   have s12 : w > 0 := by linarith only [s11, hD7]
   -- 13. mun:reciprocal-positive x := w, from 12
   have s13 : 1 / w > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := w) s12)
   -- 14. inequalities
   have s14 : w ≠ 0 := ne_of_gt (by linarith only [s12])
-  set ε : ℝ := 1 / w with hD8
+  set! ε : ℝ := 1 / w with hD8
   -- 15. restate D8, 13
   have s15 : ε > 0 := by exact s13
   -- 16. thm:limit-power-over-factorial x := X
@@ -122,7 +122,7 @@ lemma constant_term_zero (d : ℤ) (hH1 : 0 ≤ d) (a : ℤ → ℤ) (hH3 : (∑
   -- 19. obtain N from line 18
   obtain ⟨N, s19a, s19b⟩ := s18
   have hD9_kind : 0 ≤ abs (a 0) := by exact (Parley.Items.Stdlib.Numbers.mun_abs_integer (z := a 0))
-  set α : ℤ := abs (a 0) with hD9
+  set! α : ℤ := abs (a 0) with hD9
   have hD9_pos := hD9_kind
   -- 20. mun:nat-plus-nat0 a := N + ν, b := α
   have s20 : 0 < N + ν + α := by exact (Parley.Items.Stdlib.Numbers.mun_nat_plus_nat0 (a := N + ν) (add_pos (s19a) (hD3_pos)) (b := α) hD9_pos)
@@ -130,7 +130,7 @@ lemma constant_term_zero (d : ℤ) (hH1 : 0 ≤ d) (a : ℤ → ℤ) (hH3 : (∑
   obtain ⟨p, s21a, ⟨s21b, s21c⟩⟩ := (Parley.Proofs.Wiedijk.InfinitelyManyPrimes.PrimeAbove.prime_above (n := N + ν + α) s20)
   -- 22. mun:integer-step m := N + ν + α, n := p, from 21
   have s22 : N + ν + α + 1 ≤ p := by exact (Parley.Items.Stdlib.Numbers.mun_integer_step (m := N + ν + α) (n := p) s21c)
-  set j : ℤ := p - 1 with hD10
+  set! j : ℤ := p - 1 with hD10
   -- 23. inequalities, from D10, 22
   have s23 : j ≥ N + ν + α := by linarith only [s22, hD10]
   -- 24. inequalities, from D3, D9
@@ -154,8 +154,8 @@ lemma constant_term_zero (d : ℤ) (hH1 : 0 ≤ d) (a : ℤ → ℤ) (hH3 : (∑
     exact Eq.subst (motive := (fun t : ℤ => ∃ A : ℤ, t ∣ A - (∏ i ∈ Finset.Icc (1 : ℤ) ν, ((0 - i) ^ t.toNat : ℤ)) ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 ν → (∃ N : ℤ, abs ((t : ℝ) * (N : ℝ) - Real.exp (k : ℝ) * (A : ℝ)) ≤ (ν : ℝ) * Real.exp (ν : ℝ) * (ν : ℝ) ^ ν.toNat * (((ν : ℝ) ^ (ν + 1).toNat) ^ j.toNat / (LeanBridges.Counting.factorial j : ℝ)))))) s28 e_line
   -- 31. obtain A from line 30
   obtain ⟨A, ⟨s31a, s31b⟩⟩ := s30
-  set r : ℝ := X ^ j.toNat / (LeanBridges.Counting.factorial j : ℝ) with hD11
-  set E : ℝ := c * r with hD12
+  set! r : ℝ := X ^ j.toNat / (LeanBridges.Counting.factorial j : ℝ) with hD11
+  set! E : ℝ := c * r with hD12
   -- 32. restate D4, D5, D11, D12, 31
   have s32 : ∀ k : ℤ, k ∈ Finset.Icc 1 ν → (∃ N : ℤ, abs ((p : ℝ) * (N : ℝ) - Real.exp (k : ℝ) * (A : ℝ)) ≤ E) := by exact s31b
   -- 33. proof
@@ -190,7 +190,7 @@ lemma constant_term_zero (d : ℤ) (hH1 : 0 ≤ d) (a : ℤ → ℤ) (hH3 : (∑
   have s43 : ∃ Z : ℤ, abs ((a 0 : ℝ) * (A : ℝ) + (p : ℝ) * (Z : ℝ) - (∑ k ∈ Finset.Icc (0 : ℤ) d, ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) * (A : ℝ)) ≤ (∑ k ∈ Finset.Icc (0 : ℤ) d, (abs (a k : ℝ) : ℝ)) * E := by exact (Parley.Items.Stdlib.Reasoning.mun_modus_ponens (P := d ≤ d) (Q := ∃ Z : ℤ, abs ((a 0 : ℝ) * (A : ℝ) + (p : ℝ) * (Z : ℝ) - (∑ k ∈ Finset.Icc (0 : ℤ) d, ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) * (A : ℝ)) ≤ (∑ k ∈ Finset.Icc (0 : ℤ) d, (abs (a k : ℝ) : ℝ)) * E) s41 s42)
   -- 44. obtain Z from line 43
   obtain ⟨Z, s44⟩ := s43
-  set z : ℤ := a 0 * A + p * Z with hD13
+  set! z : ℤ := a 0 * A + p * Z with hD13
   -- 45. substitute
   have s45 : abs (z : ℝ) ≤ W * E := by
     have c1 : (∑ k ∈ Finset.Icc (0 : ℤ) d, ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) = 0 := congrArg (fun t : ℝ => t) hH3
@@ -299,7 +299,7 @@ lemma constant_term_zero (d : ℤ) (hH1 : 0 ≤ d) (a : ℤ → ℤ) (hH3 : (∑
   have s63 : ν < p := by exact lt_trans s62 s21c
   -- 64. mun:modus-ponens P := ν < p, from 61, 63
   have s64 : True ∧ ¬ p ∣ (∏ i ∈ Finset.Icc (1 : ℤ) ν, ((0 - i) ^ p.toNat : ℤ)) := by exact (Parley.Items.Stdlib.Reasoning.mun_modus_ponens (P := ν < p) (Q := True ∧ ¬ p ∣ (∏ i ∈ Finset.Icc (1 : ℤ) ν, ((0 - i) ^ p.toNat : ℤ))) s61 s63)
-  set H : ℤ := ∏ i ∈ Finset.Icc (1 : ℤ) ν, ((0 - i) ^ p.toNat : ℤ) with hD14
+  set! H : ℤ := ∏ i ∈ Finset.Icc (1 : ℤ) ν, ((0 - i) ^ p.toNat : ℤ) with hD14
   -- 65. restate D14, 31
   have s65 : p ∣ A - H := by exact s31a
   -- 66. mun:divides-difference d := p, a := A, b := A − H, from 59, 65

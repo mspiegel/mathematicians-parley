@@ -109,8 +109,8 @@ theorem sum_of_roots (m : ℤ) (hH1 : 0 < m) (a : ℤ → ℝ) (r : ℤ → ℝ)
       have s3_7 : ∀ k : ℤ, k ∈ Finset.Icc 1 (M + 1) → (∀ l : ℤ, l ∈ Finset.Icc 1 (M + 1) → s k = s l → k = l) := by exact hC2.1
       -- 3.8. restate C2
       have s3_8 : ∀ k : ℤ, k ∈ Finset.Icc 1 (M + 1) → (∑ j ∈ Finset.Icc (0 : ℤ) (M + 1), (b j * s k ^ (M + 1 - j) : ℝ)) = 0 := by exact hC2.2
-      set u : ℝ := s (M + 1) with hD1
-      set c : ℤ → ℝ := fun j : ℤ => ∑ l ∈ Finset.Icc (0 : ℤ) j, (b l * u ^ (j - l) : ℝ) with hD2
+      set! u : ℝ := s (M + 1) with hD1
+      set! c : ℤ → ℝ := fun j : ℤ => ∑ l ∈ Finset.Icc (0 : ℤ) j, (b l * u ^ (j - l) : ℝ) with hD2
       -- 3.9. mun:range-end
       have s3_9 : M + 1 ∈ Finset.Icc (1 : ℤ) (M + 1) := by exact (Parley.Items.Stdlib.Sums.mun_range_end (n := M + 1) (add_pos (lt_of_lt_of_le zero_lt_one hK7) (by norm_num)))
       -- 3.10. instantiate k := M + 1 in line 3.8, from 3.9
@@ -195,7 +195,7 @@ theorem sum_of_roots (m : ℤ) (hH1 : 0 < m) (a : ℤ → ℝ) (r : ℤ → ℝ)
         _ = -c 1 + b 0 * u := congrArg (fun t : ℝ => t + b 0 * u) s3_16
         _ = -(b 0 * u + b 1) + b 0 * u := congrArg (fun t : ℝ => -t + b 0 * u) s3_20
         _ = -b 1 := by ring1
-  set f : ℤ → ℝ := fun k : ℤ => @ite _ (k ∈ Finset.Icc (1 : ℤ) m) (Classical.propDecidable (k ∈ Finset.Icc (1 : ℤ) m)) (r k) 0 with hD3
+  set! f : ℤ → ℝ := fun k : ℤ => @ite _ (k ∈ Finset.Icc (1 : ℤ) m) (Classical.propDecidable (k ∈ Finset.Icc (1 : ℤ) m)) (r k) 0 with hD3
   -- 4. proof
   have s4 : ∀ k : ℤ, k ∈ Finset.Icc 1 m → f k = r k := by
     intro k hK15

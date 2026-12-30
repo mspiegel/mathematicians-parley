@@ -79,7 +79,7 @@ theorem continuous_quotient (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f 
     obtain ⟨p, ⟨s6_10a, s6_10b⟩⟩ := s6_8
     -- 6.11. obtain q from line 6.9
     obtain ⟨q, ⟨s6_11a, s6_11b⟩⟩ := s6_9
-    set m : ℝ := min p q with hD3
+    set! m : ℝ := min p q with hD3
     -- 6.12. mun:lt-min z := 0, x := p, y := q, from D3, 6.10, 6.11
     have s6_12 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := q))).mpr ⟨s6_10a, s6_11a⟩
     -- 6.13. mun:in-subset, from H1, K1

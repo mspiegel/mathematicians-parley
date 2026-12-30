@@ -43,7 +43,7 @@ namespace Parley.Tests.Stdlib.Trigonometry.TheSlopeOfTheArctangent
 
 theorem the_slope_of_the_arctangent :
     (∃ a : ℝ → ℝ, Set.MapsTo a (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (1 - δ) (1 + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - 1) ∧ abs (x - 1) < δ → abs ((a x - a 1) / (x - 1) - 1 / 2) < ε)))) := by
-  set a : ℝ → ℝ := fun t : ℝ => Real.arctan t with hD1
+  set! a : ℝ → ℝ := fun t : ℝ => Real.arctan t with hD1
   -- 1. proof
   -- what this block shows, Lean's types give
   -- 2. mun:function-into, from 1

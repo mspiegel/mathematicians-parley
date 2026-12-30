@@ -66,8 +66,8 @@ theorem mean_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (hH4 : Se
   have s4 : b ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := b) (a := a) (b := b))).mpr ⟨⟨by trivial, r46_1⟩, r46_2⟩
   -- 5. inequalities
   have s5 : b - a ≠ 0 := ne_of_gt (by linarith only [hH3])
-  set m : ℝ := (f b - f a) / (b - a) with hD1
-  set h : ℝ → ℝ := (fun x : ℝ => -m * x + 0) with hD2
+  set! m : ℝ := (f b - f a) / (b - a) with hD1
+  set! h : ℝ → ℝ := (fun x : ℝ => -m * x + 0) with hD2
   -- 6. mun:function-into
   have s6 : Set.MapsTo h (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := h) (X := (Set.Icc a b : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
   -- 7. thm:continuous-linear D := [a, b], m := −m, b := 0, from D2, 1

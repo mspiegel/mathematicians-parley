@@ -48,8 +48,8 @@ namespace Parley.Proofs.Wiedijk.QuadraticReciprocity.QuadraticReciprocity
 
 theorem quadratic_reciprocity (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (q : ℤ) (hH3 : 0 < q) (hH4 : Nat.Prime q.toNat) (hH5 : p ≠ q) (h : ℤ) (hH6 : 0 < h) (hH7 : p = 2 * h + 1) (k : ℤ) (hH8 : 0 < k) (hH9 : q = 2 * k + 1) :
     jacobiSym p q.toNat * jacobiSym q p.toNat = (-1) ^ (h * k).toNat := by
-  set S : ℤ := ({x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | 2 * (q * x % p) > p}.ncard : ℤ) with hD1
-  set T : ℤ := ({x ∈ (Set.Icc (1 : ℤ) k : Set ℤ) | 2 * (p * x % q) > q}.ncard : ℤ) with hD2
+  set! S : ℤ := ({x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | 2 * (q * x % p) > p}.ncard : ℤ) with hD1
+  set! T : ℤ := ({x ∈ (Set.Icc (1 : ℤ) k : Set ℤ) | 2 * (p * x % q) > q}.ncard : ℤ) with hD2
   -- 1. lem:prime-not-dividing-another, from H2, H4, H5
   have s1 : ¬ p ∣ q := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.PrimeNotDividingAnother.prime_not_dividing_another (p := p) hH1 hH2 (q := q) hH3 hH4 hH5)
   -- 2. restate H5

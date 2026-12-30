@@ -26,7 +26,7 @@ namespace Parley.Tests.Elaborator.IdentityElements.ValueInACalculation.Dropped
 
 theorem dropped (a : ℝ) (b : ℝ) (x : ℝ) (hH3 : x ∈ (Set.Icc a b : Set ℝ)) :
     1 + (2 * x + 0) = 1 + 2 * x := by
-  set h : ℝ → ℝ := (fun y : ℝ => 2 * y + 0) with hD1
+  set! h : ℝ → ℝ := (fun y : ℝ => 2 * y + 0) with hD1
   -- 1. calculation
   have r9_1 : x ∈ (Set.Icc a b : Set ℝ) := by exact hH3
   have s1 : 1 + h x = 1 + 2 * x := by simp (disch := omega) only [hD1]; push_cast; norm_num

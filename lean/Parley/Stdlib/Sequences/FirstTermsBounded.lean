@@ -66,7 +66,7 @@ theorem first_terms_bounded (x : ℤ → ℝ) :
     -- 1.4. obtain C from IH
     obtain ⟨C, s1_4⟩ := hIH
     -- 1.5. mun:abs-real x := x(K + 1)
-    set E : ℝ := max C (abs (x (K + 1))) with hD
+    set! E : ℝ := max C (abs (x (K + 1))) with hD
     -- 1.6. mun:le-max x := C, y := |x(K + 1)|, from D, 1.5
     have s1_6 : C ≤ E := by exact (Parley.Items.Stdlib.Numbers.mun_le_max_1 (x := C) (y := abs (x (K + 1))))
     -- 1.7. mun:le-max x := C, y := |x(K + 1)|, from D, 1.5

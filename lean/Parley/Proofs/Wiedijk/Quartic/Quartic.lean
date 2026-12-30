@@ -56,9 +56,9 @@ theorem quartic (a : ℂ) (b : ℂ) (c : ℂ) (d : ℂ) (x : ℂ) (P : ℂ) (hH7
       _ = 0 := by have hz1 : T ≠ 0 := r70_1; linear_combination (norm := (field)) (-1) * s3
   -- 6. algebra, from 5
   have s6 : M * (P + M) ^ 2 - Q ^ 2 - 4 * R * M = 0 := by linear_combination ((1 / 27 : ℂ)) * s5
-  set y : ℂ := x + a / 4 with hD1
-  set u : ℂ := (y + S - I) * (y + S + I) with hD2
-  set v : ℂ := (y - S - J) * (y - S + J) with hD3
+  set! y : ℂ := x + a / 4 with hD1
+  set! u : ℂ := (y + S - I) * (y + S + I) with hD2
+  set! v : ℂ := (y - S - J) * (y - S + J) with hD3
   -- 7. algebra, from D2, H27, 1
   have s7 : u = y ^ 2 + 2 * S * y + 2 * S ^ 2 + P / 2 - Q / 4 / S := by
     simp only [hD2] at ⊢

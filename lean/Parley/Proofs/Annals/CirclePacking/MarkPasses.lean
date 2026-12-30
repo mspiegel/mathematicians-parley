@@ -65,7 +65,7 @@ theorem mark_passes (a : ℤ) (b : ℤ) (c : ℤ) (d : ℤ) (hH5 : ((((((8 : ℤ
   have s4 : True ∧ ¬ (2 : ℤ) ∣ m := by exact (Parley.Proofs.Annals.MarkedCircles.SizeOdd.size_odd (a := b) s2 (n := m) hH8 hH9)
   -- 5. obtain x: lem:common-neighbour, from H5, H7, H9
   obtain ⟨x, s5⟩ := (Parley.Proofs.Annals.CirclePacking.CommonNeighbour.common_neighbour (a := a) (b := b) (c := c) (d := d) hH5 (n := n) hH6 hH7 (m := m) hH8 hH9)
-  set e : ℤ := (a + b) * x ^ 2 + -(a + b + c - d) * x + c with hD1
+  set! e : ℤ := (a + b) * x ^ 2 + -(a + b + c - d) * x + c with hD1
   -- 6. substitute e = (a + b)·x² + (−(a + b + c − d))·x + c (D1) into line 5
   have s6 : (Int.gcd e (n * m) : ℤ) = 1 := Eq.subst (motive := (fun t : ℤ => (Int.gcd t (n * m) : ℤ) = 1)) hD1.symm s5
   -- 7. lem:coprime-divisors x := e, y := e, n := n·m, from 6

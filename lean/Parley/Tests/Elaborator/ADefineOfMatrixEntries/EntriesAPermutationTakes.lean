@@ -45,7 +45,7 @@ namespace Parley.Tests.Elaborator.ADefineOfMatrixEntries.EntriesAPermutationTake
 
 theorem entries_a_permutation_takes (n : ℤ) (hH1 : 0 < n) (P : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) (a : ℤ → ℤ) (hH3 : a ∈ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) n : Set ℤ)) :
     (∃ g : ℤ → ℝ, Set.MapsTo g (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℝ) ∧ (∀ t : ℝ, (∏ x ∈ Finset.Icc (1 : ℤ) n, (t * LeanBridges.Matrices.entry P x (a x) - LeanBridges.Matrices.entry P x (a x) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (g k * t ^ k.toNat : ℝ)))) := by
-  set p : ℤ → ℝ := fun x : ℤ => LeanBridges.Matrices.entry P x (a x) with hD1
+  set! p : ℤ → ℝ := fun x : ℤ => LeanBridges.Matrices.entry P x (a x) with hD1
   -- 1. thm:product-of-linear-factors
   have s1 : ∃ g : ℤ → ℝ, Set.MapsTo g (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℝ) ∧ (∀ t : ℝ, (∏ x ∈ Finset.Icc (1 : ℤ) n, (t * p x - p x : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (g k * t ^ k.toNat : ℝ))) := by exact (Parley.Stdlib.Polynomials.ProductOfLinearFactors.product_of_linear_factors (m := n) (le_of_lt hH1) (p := p) (q := p))
   -- 2. restate D1, 1

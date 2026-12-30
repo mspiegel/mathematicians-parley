@@ -45,8 +45,8 @@ lemma normal_form.{u} {P : Type u} [Group P] (a : P) (hH2 : a ∈ (Set.univ : Se
   have s1a : b⁻¹ * a ^ (2 : ℤ) * b = a ^ (-2 : ℤ) := hH4.1.1.1.2
   have s1b : a⁻¹ * b ^ (2 : ℤ) * a = b ^ (-2 : ℤ) := hH4.1.1.2
   have s1c : ∀ H ∈ 𝒫 (Set.univ : Set P), (LeanBridges.Groups.IsSubgroup H ∧ a ∈ H) ∧ b ∈ H → H = (Set.univ : Set P) := hH4.1.2
-  set N : Set P := {h ∈ (Set.univ : Set P) | ∃ i : ℤ, ∃ j : ℤ, ∃ k : ℤ, ∃ m ∈ ({(0 : ℤ), (1 : ℤ)} : Set ℤ), ∃ n ∈ ({(0 : ℤ), (1 : ℤ)} : Set ℤ), h = a ^ (2 * i) * b ^ (2 * j) * (a * b) ^ (2 * k) * a ^ m * b ^ n} with hD2
-  set S : Set P := {x ∈ (Set.univ : Set P) | ∀ h ∈ N, x * h ∈ N ∧ x⁻¹ * h ∈ N} with hD3
+  set! N : Set P := {h ∈ (Set.univ : Set P) | ∃ i : ℤ, ∃ j : ℤ, ∃ k : ℤ, ∃ m ∈ ({(0 : ℤ), (1 : ℤ)} : Set ℤ), ∃ n ∈ ({(0 : ℤ), (1 : ℤ)} : Set ℤ), h = a ^ (2 * i) * b ^ (2 * j) * (a * b) ^ (2 * k) * a ^ m * b ^ n} with hD2
+  set! S : Set P := {x ∈ (Set.univ : Set P) | ∀ h ∈ N, x * h ∈ N ∧ x⁻¹ * h ∈ N} with hD3
   -- 2. proof
   have s2 : ∀ h ∈ N, h ∈ (Set.univ : Set P) := by
     intro h hK1

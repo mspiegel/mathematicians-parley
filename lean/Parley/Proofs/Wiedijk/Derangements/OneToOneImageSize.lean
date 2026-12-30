@@ -34,7 +34,7 @@ namespace Parley.Proofs.Wiedijk.Derangements.OneToOneImageSize
 
 lemma one_to_one_image_size {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.Finite) (f : α → α) (hH3 : Set.MapsTo f A A ∧ Set.InjOn f A) (Y : Set α) (hH4 : Y ⊆ A) :
     ((f '' (A ∩ Y)).ncard : ℤ) = (Y.ncard : ℤ) := by
-  set h : α → α := fun x : α => f x with hD1
+  set! h : α → α := fun x : α => f x with hD1
   -- 1. proof
   have s1 : ∀ x ∈ Y, h x ∈ f '' (A ∩ Y) := by
     intro x hK1

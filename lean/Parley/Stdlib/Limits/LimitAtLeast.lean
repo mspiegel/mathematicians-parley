@@ -53,10 +53,10 @@ theorem limit_at_least (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ
   have s4 : ∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (a - δ) (a + δ) : Set ℝ) \ ({a} : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - a) ∧ abs (x - a) < δ → abs (f x - L) < B - L) := by exact (s3 (B - L) s2)
   -- 5. obtain p from line 4
   obtain ⟨p, ⟨⟨s5a, s5b⟩, s5c⟩⟩ := s4
-  set m : ℝ := min p r with hD2
+  set! m : ℝ := min p r with hD2
   -- 6. mun:lt-min z := 0, x := p, y := r, from D2, H7, 5
   have s6 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := r))).mpr ⟨s5a, hH7⟩
-  set x₁ : ℝ := a + m / 2 with hD3
+  set! x₁ : ℝ := a + m / 2 with hD3
   -- 7. mun:punctured-interval-point, from D3, 6
   have s7 : 0 < abs (x₁ - a) ∧ abs (x₁ - a) < m := ⟨by exact ((Parley.Stdlib.Limits.PuncturedIntervalPoint.punctured_interval_point (a := a) (m := m) s6)).1, by exact ((Parley.Stdlib.Limits.PuncturedIntervalPoint.punctured_interval_point (a := a) (m := m) s6)).2⟩
   -- 8. mun:lt-min z := |x₁ − a|, x := p, y := r, from D2, 7

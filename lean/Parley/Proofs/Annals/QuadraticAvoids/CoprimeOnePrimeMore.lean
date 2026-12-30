@@ -44,7 +44,7 @@ lemma coprime_one_prime_more (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (
     have s1_2 : p * M ≠ 0 := s1_1.ne'
     exact s1_2 hS1.2
   have hD1_kind : 0 < (Int.gcd a (p * M) : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_gcd_natural (a := a) (b := p * M) s1)
-  set g : ℤ := (Int.gcd a (p * M) : ℤ) with hD1
+  set! g : ℤ := (Int.gcd a (p * M) : ℤ) with hD1
   have hD1_pos := hD1_kind
   -- 2. mun:gcd-integer, from D1
   have s2 : g ∣ a := by exact (Parley.Items.Stdlib.Divisibility.mun_gcd_integer_2 (a := a) (b := p * M))

@@ -45,7 +45,7 @@ namespace Parley.Stdlib.Continuity.UniformlyContinuous
 
 theorem uniformly_continuous (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ) (hH4 : Set.MapsTo f (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ)) (hH5 : (Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c) < δ → abs (f x - f c) < ε)))) (ε : ℝ) (hH7 : ε > 0) :
     (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), ∀ y ∈ (Set.Icc a b : Set ℝ), abs (x - y) < δ → abs (f x - f y) < ε)) := by
-  set S : Set ℝ := {t ∈ (Set.Icc a b : Set ℝ) | ∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), ∀ y ∈ (Set.Icc a b : Set ℝ), (x ≤ t ∧ y ≤ t) ∧ abs (x - y) < δ → abs (f x - f y) < ε)} with hD3
+  set! S : Set ℝ := {t ∈ (Set.Icc a b : Set ℝ) | ∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), ∀ y ∈ (Set.Icc a b : Set ℝ), (x ≤ t ∧ y ≤ t) ∧ abs (x - y) < δ → abs (f x - f y) < ε)} with hD3
   -- 1. mun:interval-real
   have s1 : (Set.Icc a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := a) (b := b))
   -- 2. def:interval x := a, from H3
@@ -184,7 +184,7 @@ theorem uniformly_continuous (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → �
     have s29_12 : abs (f y - f c) < ε / 2 := by exact (s19b y hK7 s29_6)
     -- 29.13. thm:near-one-number p := f(x), q := f(y), r := f(c), from 29.11, 29.12
     exact (Parley.Stdlib.Continuity.NearOneNumber.near_one_number (p := f x) (q := f y) (r := f c) (ε := ε) s29_11 s29_12)
-  set m : ℝ := min e (d / 2) with hD4
+  set! m : ℝ := min e (d / 2) with hD4
   -- 30. mun:lt-min z := 0, x := e, y := d/2, from D4, 20, 26
   have s30 : m > 0 := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := e) (y := d / 2))).mpr ⟨s26a, s20⟩
   -- 31. proof

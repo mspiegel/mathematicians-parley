@@ -72,15 +72,15 @@ theorem walk_parity {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E 
     -- 4.3. restate 4.2
     have s4_3 : v (i - 1) = v i := by exact s4_2
     exact s4_1 s4_3
-  set d : ℤ := ({i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | x = v (i - 1)}.ncard : ℤ) with hD1
-  set r : ℤ := ({i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | x = v i}.ncard : ℤ) with hD2
+  set! d : ℤ := ({i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | x = v (i - 1)}.ncard : ℤ) with hD1
+  set! r : ℤ := ({i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | x = v i}.ncard : ℤ) with hD2
   have hD3_kind : 0 ≤ ({i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | x = v (i - 1) ∨ x = v i}.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_count_nat0 (P := (fun i : ℤ => x = v (i - 1) ∨ x = v i)) (k := n))
-  set c : ℤ := ({i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | x = v (i - 1) ∨ x = v i}.ncard : ℤ) with hD3
+  set! c : ℤ := ({i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | x = v (i - 1) ∨ x = v i}.ncard : ℤ) with hD3
   have hD3_pos := hD3_kind
   -- 5. mun:count-either, from D1, D2, D3, 4
   have s5 : c = d + r := by exact (Parley.Items.Stdlib.Counting.mun_count_either (P := (fun i : ℤ => x = v (i - 1))) (Q := (fun i : ℤ => x = v i)) (n := n) s4)
   have hD4_kind : 0 ≤ ({i ∈ (Set.Icc (1 : ℤ) (n - 1) : Set ℤ) | x = v i}.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_count_nat0 (P := (fun i : ℤ => x = v i)) (k := n - 1))
-  set m : ℤ := ({i ∈ (Set.Icc (1 : ℤ) (n - 1) : Set ℤ) | x = v i}.ncard : ℤ) with hD4
+  set! m : ℤ := ({i ∈ (Set.Icc (1 : ℤ) (n - 1) : Set ℤ) | x = v i}.ncard : ℤ) with hD4
   have hD4_pos := hD4_kind
   -- 6. calculation
   have s6 : d = m := by

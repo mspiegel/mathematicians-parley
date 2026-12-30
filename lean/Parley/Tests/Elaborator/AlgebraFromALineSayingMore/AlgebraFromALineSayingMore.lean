@@ -32,7 +32,7 @@ theorem algebra_from_a_line_saying_more (M : ℝ) (u : ℝ → ℝ) (k : ℝ) (h
     (∃ a : ℝ, M = a + u k) := by
   -- 1. obtain v from H4
   obtain ⟨v, _, ⟨s1a, s1b⟩⟩ := hH4
-  set w : ℝ → ℝ := fun x : ℝ => v x - 1 * u (x + k) with hD1
+  set! w : ℝ → ℝ := fun x : ℝ => v x - 1 * u (x + k) with hD1
   -- 2. membership, from D1, H2, 1
   -- 3. algebra, from D1, 1
   have s3 : M = w 0 + u k := by

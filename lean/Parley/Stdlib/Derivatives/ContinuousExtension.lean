@@ -161,7 +161,7 @@ theorem continuous_extension (U : Set ℝ) (hH1 : U ⊆ (Set.univ : Set ℝ)) (h
       have s3_3_18_1 : ∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ U \ ({c} : Set ℝ), abs (x - b) < δ → abs (f x - f b) < ε) := by exact (s3_3_16 ε hK7)
       -- 3.3.18.2. obtain p from line 3.3.18.1
       obtain ⟨p, ⟨s3_3_18_2a, s3_3_18_2b⟩⟩ := s3_3_18_1
-      set m : ℝ := min p s with hD6
+      set! m : ℝ := min p s with hD6
       -- 3.3.18.3. mun:lt-min z := 0, x := p, y := s, from D6, 3.3.13, 3.3.18.2
       have s3_3_18_3 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := s))).mpr ⟨s3_3_18_2a, s3_3_13a⟩
       -- 3.3.18.4. proof

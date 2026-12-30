@@ -45,7 +45,7 @@ namespace Parley.Stdlib.Sequences.SeriesWithoutFirstTerms
 
 theorem series_without_first_terms (t : ℤ → ℝ) (L : ℝ) (N : ℤ) (hH3 : 0 < N) (hH4 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs ((∑ k ∈ Finset.Icc (0 : ℤ) a, (t k : ℝ)) - L) < ε))) :
     LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ a : ℤ, 0 < a ∧ (∀ b : ℤ, 0 < b → b ≥ a → abs ((∑ k ∈ Finset.Icc N b, (t k : ℝ)) - L) < ε))) = L - (∑ k ∈ Finset.Icc (0 : ℤ) (N - 1), (t k : ℝ)) := by
-  set S : ℝ := ∑ k ∈ Finset.Icc (0 : ℤ) (N - 1), (t k : ℝ) with hD3
+  set! S : ℝ := ∑ k ∈ Finset.Icc (0 : ℤ) (N - 1), (t k : ℝ) with hD3
   -- 1. proof
   -- what this block shows, Lean's types give
   -- 2. proof

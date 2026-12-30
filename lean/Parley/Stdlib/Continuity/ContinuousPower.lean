@@ -108,7 +108,7 @@ theorem continuous_power (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (n : �
       have s7_2_5 : ∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ D, abs (x - c) < δ → abs (x ^ k.toNat - c ^ k.toNat) < r) := by exact (hIH c hK8 r s7_2_3a)
       -- 7.2.6. obtain p from line 7.2.5
       obtain ⟨p, ⟨s7_2_6a, s7_2_6b⟩⟩ := s7_2_5
-      set m : ℝ := min p r with hD3
+      set! m : ℝ := min p r with hD3
       -- 7.2.7. mun:lt-min z := 0, x := p, y := r, from D3, 7.2.3, 7.2.6
       have s7_2_7 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := r))).mpr ⟨s7_2_6a, s7_2_3a⟩
       -- 7.2.8. proof

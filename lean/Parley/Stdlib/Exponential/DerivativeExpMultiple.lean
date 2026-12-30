@@ -58,7 +58,7 @@ theorem derivative_exp_multiple (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ))
   have hG : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((h x - h c) / (x - c) - s * Real.exp (s * c)) < ε)) := by
     intro ε
     intro hA1
-    set E : ℝ := Real.exp (s * c) with hD1
+    set! E : ℝ := Real.exp (s * c) with hD1
     -- 1. mun:exp-positive x := s·c
     have s1 : Real.exp (s * c) > 0 := by exact (Parley.Items.Stdlib.Logarithms.mun_exp_positive (x := s * c))
     -- 2. substitute E = exp(s·c) (D1) into line 1
@@ -69,7 +69,7 @@ theorem derivative_exp_multiple (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ))
     have s4 : s ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := s))
     -- 5. mun:product-nonneg x := E, y := s², from 3, 4
     have s5 : E * s ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonneg (x := E) (y := s ^ 2) s3 s4)
-    set d : ℝ := 2 * (E * s ^ 2) + 1 with hD2
+    set! d : ℝ := 2 * (E * s ^ 2) + 1 with hD2
     -- 6. inequalities
     have s6 : 2 * (E * s ^ 2) ≥ 0 := by linarith only [s5]
     -- 7. inequalities, from D2, 6
@@ -82,7 +82,7 @@ theorem derivative_exp_multiple (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ))
     have s10 : abs s ≥ 0 := by
       have hI : abs s ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (s : ℂ))))
       exact hI
-    set k : ℝ := 2 * (abs s + 1) with hD3
+    set! k : ℝ := 2 * (abs s + 1) with hD3
     -- 11. inequalities
     have s11 : 2 * abs s ≥ 0 := by linarith only [s10]
     -- 12. inequalities, from D3, 11
@@ -91,8 +91,8 @@ theorem derivative_exp_multiple (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ))
     have s13 : 1 / k > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := (1 : ℝ)) (y := k) (by norm_num) s12)
     -- 14. inequalities
     have s14 : k ≠ 0 := ne_of_gt (by linarith only [s12])
-    set q : ℝ := min (1 / k) (ε / d) with hD4
-    set m : ℝ := min r q with hD5
+    set! q : ℝ := min (1 / k) (ε / d) with hD4
+    set! m : ℝ := min r q with hD5
     -- 15. mun:lt-min z := 0, x := 1/k, y := ε/d, from D4, 8, 9, 13, 14
     have s15 : 0 < q := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := 1 / k) (y := ε / d))).mpr ⟨s13, s8⟩
     -- 16. mun:lt-min z := 0, x := r, y := q, from D5, H6, 15
@@ -124,7 +124,7 @@ theorem derivative_exp_multiple (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ))
       have s24_2 : x ∈ D := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo (c - m) (c + m) : Set ℝ)) (Y := D) (u := x) s17 s24_1)
       -- 24.3. instantiate x := x in H8, from 24.2
       have s24_3 : h x = Real.exp (s * x) := by exact (hH8 x s24_2)
-      set w : ℝ := x - c with hD6
+      set! w : ℝ := x - c with hD6
       -- 24.4. mun:abs-positive x := w, from A2, D6
       have s24_4 : w ≠ 0 := by
         have hI : w ≠ 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (w : ℂ)))).mpr (by exact_mod_cast gt_iff_lt.mpr hA2.1))
@@ -181,7 +181,7 @@ theorem derivative_exp_multiple (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ))
               have hI : Real.exp (s * c + s * w) = Real.exp (s * c) * Real.exp (s * w) := by exact_mod_cast ((Parley.Items.Stdlib.Logarithms.mun_exp_sum (a := (s : ℂ) * (c : ℂ)) (b := (s : ℂ) * (w : ℂ))))
               exact hI
           _ = E * Real.exp (s * w) := by simp (disch := omega) only [hD1]
-      set u : ℝ := Real.exp (s * w) - 1 - s * w with hD7
+      set! u : ℝ := Real.exp (s * w) - 1 - s * w with hD7
       -- 24.21. calculation
       have r346_1 : x - c ≠ 0 := by exact s24_4
       have r346_2 : w ≠ 0 := by exact s24_4

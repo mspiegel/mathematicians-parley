@@ -34,7 +34,8 @@ namespace Parley.Tests.Elaborator.HeaderDefinesCited.APartCutByAFunctionOnPairs
 
 theorem a_part_cut_by_a_function_on_pairs (P : Set (ℤ × ℤ)) (hH1 : P ⊆ (Set.univ : Set ℤ) ×ˢ (Set.univ : Set ℤ)) (v : ℤ × ℤ → ℤ) (hD1 : ∀ x : ℤ, ∀ y : ℤ, v (x, y) = 5 * x - 3 * y) :
     {z ∈ P | v z < 0}.encard ≤ P.encard := by
-  set L : Set (ℤ × ℤ) := {z ∈ P | v z < 0} with hD2
+  set! L : Set (ℤ × ℤ) := {z ∈ P | v z < 0} with hD2
+  change L.encard ≤ P.encard
   -- 1. mun:set-builder-subset, from D2
   have s1 : L ⊆ P := by exact (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun z : ℤ × ℤ => v z < 0)) (X := P))
   -- 2. mun:card-subset, from 1

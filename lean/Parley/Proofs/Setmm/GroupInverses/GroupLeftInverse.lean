@@ -32,8 +32,8 @@ lemma group_left_inverse {G : Type*} [Group G] (a : G) (hH2 : a ∈ (Set.univ : 
     a⁻¹ * a = (1 : G) := by
   -- 1. axi:group-identity-closed
   have s1 : (1 : G) ∈ (Set.univ : Set G) := by exact (Parley.Items.Stdlib.Groups.axi_group_identity_closed (G := G))
-  set b : G := a⁻¹ with hD1
-  set c : G := b⁻¹ with hD2
+  set! b : G := a⁻¹ with hD1
+  set! c : G := b⁻¹ with hD2
   -- 2. axi:group-inverse-closed, from D1, H2
   have s2 : b ∈ (Set.univ : Set G) := by exact (Parley.Items.Stdlib.Groups.axi_group_inverse_closed (G := G) (a := a) (Set.mem_univ _))
   -- 3. axi:group-inverse-closed a := b, from D2, 2

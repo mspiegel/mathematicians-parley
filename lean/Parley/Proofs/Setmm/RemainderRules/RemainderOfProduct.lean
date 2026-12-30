@@ -39,7 +39,7 @@ theorem remainder_of_product (A : ℝ) (B : ℤ) (M : ℝ) (hH4 : M > 0) :
     LeanBridges.Divisibility.mod (LeanBridges.Divisibility.mod A M * (B : ℝ)) M = LeanBridges.Divisibility.mod (A * (B : ℝ)) M := by
   -- 1. inequalities
   have s1 : M ≠ 0 := ne_of_gt (by linarith only [hH4])
-  set q : ℤ := ⌊A / M⌋ with hD1
+  set! q : ℤ := ⌊A / M⌋ with hD1
   -- 2. mun:mod-value a := A, b := M, from D1, H4
   have s2 : LeanBridges.Divisibility.mod A M = A - M * (q : ℝ) := by exact (Parley.Items.Stdlib.Divisibility.mun_mod_value (a := A) (b := M) hH4)
   -- 3. algebra, from 2

@@ -25,7 +25,7 @@ namespace Parley.Tests.Elaborator.AFunctionOfTheProofPutByItsRule.AFunctionOfThe
 
 theorem a_function_of_the_proof_put_by_its_rule (k : ℤ) (hH1 : 0 < k) (hH2 : 3 * k + 1 < 100) :
     3 * k + 2 < 101 := by
-  set g : ℤ → ℤ := fun j : ℤ => 3 * j + 1 with hD1
+  set! g : ℤ → ℤ := fun j : ℤ => 3 * j + 1 with hD1
   -- 1. D1
   have s1 : g k = 3 * k + 1 := by simp (disch := omega) only [hD1]
   -- 2. substitute 3k + 1 = g(k) (line 1) into H2

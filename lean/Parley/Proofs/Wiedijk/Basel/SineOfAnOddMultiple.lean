@@ -63,11 +63,11 @@ namespace Parley.Proofs.Wiedijk.Basel.SineOfAnOddMultiple
 lemma sine_of_an_odd_multiple (x : ℝ) (m : ℤ) (hH2 : 0 ≤ m) :
     Real.sin ((2 * (m : ℝ) + 1) * x) = Real.sin x * (∑ j ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (Real.cos x ^ 2) ^ (m - j) * (-(Real.sin x ^ 2)) ^ j.toNat : ℝ)) := by
   have hD1_kind : 0 < 2 * m + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * m) (mul_nonneg (by norm_num) (hH2)))
-  set N : ℤ := 2 * m + 1 with hD1
+  set! N : ℤ := 2 * m + 1 with hD1
   have hD1_pos := hD1_kind
-  set q : ℝ := -(Real.sin x ^ 2) with hD2
-  set g : ℝ := Real.cos x ^ 2 with hD3
-  set v : ℂ := Complex.I * (Real.sin x : ℂ) with hD4
+  set! q : ℝ := -(Real.sin x ^ 2) with hD2
+  set! g : ℝ := Real.cos x ^ 2 with hD3
+  set! v : ℂ := Complex.I * (Real.sin x : ℂ) with hD4
   -- 1. def:i
   have s1 : Complex.I * Complex.I = -1 := by exact Parley.Items.Stdlib.Numbers.def_i
   -- 2. calculation
@@ -123,10 +123,10 @@ lemma sine_of_an_odd_multiple (x : ℝ) (m : ℤ) (hH2 : 0 ≤ m) :
     have s7_1 : 2 * j ∈ Finset.Icc (0 : ℤ) N := by exact (s5 j hK5)
     -- 7.2. instantiate k := 2j in line 3, from 7.1
     exact (s3 (2 * j) s7_1)
-  set f : ℤ → ℂ := fun k : ℤ => (LeanBridges.Counting.choose N k : ℂ) * (Real.cos x : ℂ) ^ (N - k) * v ^ k.toNat with hD5
+  set! f : ℤ → ℂ := fun k : ℤ => (LeanBridges.Counting.choose N k : ℂ) * (Real.cos x : ℂ) ^ (N - k) * v ^ k.toNat with hD5
   have r734_1 : ∀ j : ℤ, j ∈ Finset.Icc 0 m → 0 ≤ N - 2 * j := by exact s7
-  set u : ℤ → ℝ := fun j : ℤ => (LeanBridges.Counting.choose N (2 * j) : ℝ) * Real.cos x ^ (N - 2 * j) * q ^ j.toNat with hD6
-  set w : ℤ → ℝ := fun j : ℤ => (LeanBridges.Counting.choose N (2 * j + 1) : ℝ) * g ^ (m - j) * q ^ j.toNat with hD7
+  set! u : ℤ → ℝ := fun j : ℤ => (LeanBridges.Counting.choose N (2 * j) : ℝ) * Real.cos x ^ (N - 2 * j) * q ^ j.toNat with hD6
+  set! w : ℤ → ℝ := fun j : ℤ => (LeanBridges.Counting.choose N (2 * j + 1) : ℝ) * g ^ (m - j) * q ^ j.toNat with hD7
   -- 8. proof
   -- what this block shows, Lean's types give
   -- 9. proof

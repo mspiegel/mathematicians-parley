@@ -28,7 +28,8 @@ namespace Parley.Tests.Elaborator.LetBeThe.AValueNamedInWords
 
 theorem a_value_named_in_words (I : Set ℝ) (hH1 : I ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ) (hH2 : Set.MapsTo f I (Set.univ : Set ℝ)) :
     I = I := by
-  set D : Set ℝ := I with hD1
+  set! D : Set ℝ := I with hD1
+  change D = I
   -- 1. calculation
   calc D = I := by simp (disch := omega) only [hD1]
     _ = I := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := I) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))

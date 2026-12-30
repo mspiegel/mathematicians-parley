@@ -85,7 +85,7 @@ theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : (2 : ℤ) ∣ n) (hH3 : 0 <
   -- 3. mun:nat0-nonzero m := k, from 2
   have s3 : 0 < k := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_nonzero (m := k) s1a s2)
   have hD2_kind : 0 < k + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := k) s1a)
-  set p : ℤ := k + 1 with hD2
+  set! p : ℤ := k + 1 with hD2
   have hD2_pos := hD2_kind
   -- 4. inequalities, from D2, 3
   have s4 : 1 < p := by linarith only [s3, hD2]

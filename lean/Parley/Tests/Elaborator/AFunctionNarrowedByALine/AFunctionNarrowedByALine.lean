@@ -40,7 +40,7 @@ namespace Parley.Tests.Elaborator.AFunctionNarrowedByALine.AFunctionNarrowedByAL
 
 theorem a_function_narrowed_by_a_line (n : ℤ) (hH1 : 0 < n) :
     (∀ k : ℤ, k ∈ Finset.Icc 1 n → k ^ (n - 1).toNat % n ∈ Finset.Icc (0 : ℤ) (n - 1)) := by
-  set f : ℤ → ℤ := fun k : ℤ => k ^ (n - 1).toNat % n with hD1
+  set! f : ℤ → ℤ := fun k : ℤ => k ^ (n - 1).toNat % n with hD1
   -- 1. mun:nat-minus-one
   have s1 : 0 ≤ n - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := n) hH1)
   -- 2. proof

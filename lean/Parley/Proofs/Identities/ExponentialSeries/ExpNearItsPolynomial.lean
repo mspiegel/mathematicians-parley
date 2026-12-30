@@ -74,8 +74,8 @@ namespace Parley.Proofs.Identities.ExponentialSeries.ExpNearItsPolynomial
 
 theorem exp_near_its_polynomial (x : ℝ) (n : ℤ) (hH2 : 0 ≤ n) :
     abs (Real.exp x - (∑ k ∈ Finset.Icc (0 : ℤ) n, (x ^ k.toNat / (LeanBridges.Counting.factorial k : ℝ) : ℝ))) ≤ Real.exp (abs x + 1) * (abs x ^ (n + 1).toNat / (LeanBridges.Counting.factorial (n + 1) : ℝ)) := by
-  set f : ℝ → ℝ := fun t : ℝ => Real.exp t with hD1
-  set b : ℝ := abs x + 1 with hD2
+  set! f : ℝ → ℝ := fun t : ℝ => Real.exp t with hD1
+  set! b : ℝ := abs x + 1 with hD2
   -- 1. D1
   have s1 : ∀ t : ℝ, f t = Real.exp t := by simp (disch := omega) only [hD1, implies_true]
   -- 2. mun:subset-self X := ℝ
@@ -119,7 +119,7 @@ theorem exp_near_its_polynomial (x : ℝ) (n : ℤ) (hH2 : 0 ≤ n) :
   have s16a : (0 : ℝ) ∈ (Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) n).2 := by exact (s3 n hH2 (0 : ℝ)).1
   have s16b : (Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) n).1 0 = Real.exp (0 : ℝ) := by exact (s3 n hH2 (0 : ℝ)).2
   -- 17. thm:taylor-polynomial-real c := 0, from 2, 16
-  set P : ℝ → ℝ := (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) k).1 0 / (LeanBridges.Counting.factorial k : ℝ) * (x - 0) ^ k.toNat : ℝ)) with hD3
+  set! P : ℝ → ℝ := (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) k).1 0 / (LeanBridges.Counting.factorial k : ℝ) * (x - 0) ^ k.toNat : ℝ)) with hD3
   -- 18. substitute P = the Taylor polynomial of f of degree n at 0 (D3) into line 17
   -- 19. def:taylor-polynomial, from 16
   have s19 : (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) k).1 0 / (LeanBridges.Counting.factorial k : ℝ) * (x - 0) ^ k.toNat : ℝ)) = (fun t : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) k).1 0 / (LeanBridges.Counting.factorial k : ℝ) * (t - 0) ^ k.toNat : ℝ)) := rfl

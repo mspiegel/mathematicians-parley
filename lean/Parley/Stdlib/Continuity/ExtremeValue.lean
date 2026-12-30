@@ -46,7 +46,7 @@ namespace Parley.Stdlib.Continuity.ExtremeValue
 
 theorem extreme_value (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ) (hH4 : Set.MapsTo f (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ)) (hH5 : (Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c) < δ → abs (f x - f c) < ε)))) :
     (∃ c ∈ (Set.Icc a b : Set ℝ), ∀ x ∈ (Set.Icc a b : Set ℝ), f x ≤ f c) := by
-  set T : Set ℝ := {y : ℝ | ∃ x ∈ (Set.Icc a b : Set ℝ), y = f x} with hD3
+  set! T : Set ℝ := {y : ℝ | ∃ x ∈ (Set.Icc a b : Set ℝ), y = f x} with hD3
   -- 1. mun:interval-real
   have s1 : (Set.Icc a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := a) (b := b))
   -- 2. def:interval x := a, from H3
@@ -115,7 +115,7 @@ theorem extreme_value (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ) (hH4
       -- 13.1.4. exhibit, from K3, 13.1.3
       have s13_1_4 : ∃ c ∈ (Set.Icc a b : Set ℝ), f c = M := ⟨x, hK3, s13_1_3⟩
       exact hS1 s13_1_4
-    set g : ℝ → ℝ := fun x : ℝ => M - f x with hD4
+    set! g : ℝ → ℝ := fun x : ℝ => M - f x with hD4
     -- 13.2. proof
     have s13_2 : ∀ x ∈ (Set.Icc a b : Set ℝ), g x = M - f x := by
       intro x hK4
@@ -149,7 +149,7 @@ theorem extreme_value (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ) (hH4
       -- 13.7.2. inequalities
       exact ne_of_gt (by linarith only [s13_7_1])
     have r2270_1 : ∀ x ∈ (Set.Icc a b : Set ℝ), g x ≠ 0 := by exact s13_7
-    set h : ℝ → ℝ := fun x : ℝ => 1 / g x with hD5
+    set! h : ℝ → ℝ := fun x : ℝ => 1 / g x with hD5
     -- 13.8. proof
     have r2274_1 : ∀ x ∈ (Set.Icc a b : Set ℝ), g x ≠ 0 := by exact s13_7
     have s13_8 : ∀ x ∈ (Set.Icc a b : Set ℝ), h x = 1 / g x := by

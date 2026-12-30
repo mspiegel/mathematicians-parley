@@ -45,7 +45,7 @@ namespace Parley.Proofs.Hammack.GeometricSumBaseTwo.GeometricSumBaseTwo
 
 theorem geometric_sum_base_two (n : ℤ) (hH1 : 0 < n) :
     (∑ k ∈ Finset.Icc (0 : ℤ) n, (2 ^ k.toNat : ℤ)) = 2 ^ (n + 1).toNat - 1 := by
-  set S : ℤ → ℤ := fun m : ℤ => ∑ j ∈ Finset.Icc (0 : ℤ) m, (2 ^ j.toNat : ℤ) with hD1
+  set! S : ℤ → ℤ := fun m : ℤ => ∑ j ∈ Finset.Icc (0 : ℤ) m, (2 ^ j.toNat : ℤ) with hD1
   -- 1. induction on k starting at 0
   have s1 : ∀ k : ℤ, 0 ≤ k → S k = 2 ^ (k + 1).toNat - 1 := by
     intro k h_k

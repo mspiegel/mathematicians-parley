@@ -46,7 +46,8 @@ namespace Parley.Proofs.Euclid.HeronFormula.HeronFormula
 
 theorem heron_formula (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : LeanBridges.Geometry.Triangle A B C) :
     1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C)))) = Real.sqrt ((dist B C + dist C A + dist A B) / 2 * ((dist B C + dist C A + dist A B) / 2 - dist B C) * ((dist B C + dist C A + dist A B) / 2 - dist C A) * ((dist B C + dist C A + dist A B) / 2 - dist A B)) := by
-  set s : ℝ := (dist B C + dist C A + dist A B) / 2 with hD1
+  set! s : ℝ := (dist B C + dist C A + dist A B) / 2 with hD1
+  change 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C)))) = Real.sqrt (s * (s - dist B C) * (s - dist C A) * (s - dist A B))
   -- 1. thm:triangle-inequality-points P := B, Q := A, R := C
   have s1 : dist B C ≤ dist B A + dist A C := by exact (Parley.Items.Stdlib.Geometry.thm_triangle_inequality_points (P := B) (Q := A) (R := C))
   -- 2. thm:triangle-inequality-points P := C, Q := B, R := A

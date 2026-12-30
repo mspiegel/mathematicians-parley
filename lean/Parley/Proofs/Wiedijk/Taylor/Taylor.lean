@@ -65,7 +65,7 @@ theorem taylor (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ
   have s5 : x - c ≠ 0 := by intro hyp; exact hH9 (by linear_combination hyp)
   -- 6. mun:power-nonzero, from 5
   have s6 : (x - c) ^ (n + 1).toNat ≠ 0 := by (have hyp := (Parley.Items.Stdlib.Numbers.mun_power_nonzero (a := x - c) s5 (m := n + 1)); simp only [parley_zpow_toNat (n := n + 1) (h := add_nonneg (hH3) (by norm_num))] at hyp ⊢; exact_mod_cast hyp)
-  set K : ℝ := (f x - P x) * (LeanBridges.Counting.factorial (n + 1) : ℝ) / (x - c) ^ (n + 1).toNat with hD1
+  set! K : ℝ := (f x - P x) * (LeanBridges.Counting.factorial (n + 1) : ℝ) / (x - c) ^ (n + 1).toNat with hD1
   -- 7. calculation
   have r1429_3 : (x - c) ^ (n + 1).toNat ≠ 0 := by exact s6
   have s7 : f x = P x + K / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat := by

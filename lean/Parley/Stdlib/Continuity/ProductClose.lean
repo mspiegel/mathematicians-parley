@@ -42,14 +42,14 @@ theorem product_close (a : ℝ) (b : ℝ) (ε : ℝ) (hH4 : ε > 0) :
   have s1 : abs a ≥ 0 := by
     have hI : abs a ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (a : ℂ))))
     exact hI
-  set s : ℝ := abs a + 1 with hD3
+  set! s : ℝ := abs a + 1 with hD3
   -- 2. inequalities, from D3, 1
   have s2 : s > 0 := by linarith only [s1, hD3]
   -- 3. mun:abs-nonneg x := b
   have s3 : abs b ≥ 0 := by
     have hI : abs b ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (b : ℂ))))
     exact hI
-  set t : ℝ := abs b + 1 with hD4
+  set! t : ℝ := abs b + 1 with hD4
   -- 4. inequalities, from D4, 3
   have s4 : t > 0 := by linarith only [s3, hD4]
   -- 5. inequalities, from D4
@@ -70,10 +70,10 @@ theorem product_close (a : ℝ) (b : ℝ) (ε : ℝ) (hH4 : ε > 0) :
   -- 13. mun:quotient-real x := ε, y := 2·t, from 11
   have r666_1 : 2 * s ≠ 0 := by exact s7
   have r666_2 : 2 * t ≠ 0 := by exact s11
-  set n : ℝ := min (ε / (2 * s)) (ε / (2 * t)) with hD5
+  set! n : ℝ := min (ε / (2 * s)) (ε / (2 * t)) with hD5
   -- 14. mun:lt-min z := 0, x := ε/(2·s), y := ε/(2·t), from D5, 8, 9, 12, 13
   have s14 : 0 < n := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := ε / (2 * s)) (y := ε / (2 * t)))).mpr ⟨s8, s12⟩
-  set m : ℝ := min 1 n with hD6
+  set! m : ℝ := min 1 n with hD6
   -- 15. mun:lt-min z := 0, x := 1, y := n, from D6, 14
   have s15 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := (1 : ℝ)) (y := n))).mpr ⟨by norm_num, s14⟩
   -- 16. proof

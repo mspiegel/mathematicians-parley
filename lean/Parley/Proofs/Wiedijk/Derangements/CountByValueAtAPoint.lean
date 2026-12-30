@@ -67,9 +67,9 @@ lemma count_by_value_at_a_point {α : Type*} [Nonempty α] (A : Set α) (Y : Set
         _ = (((((∅ : Set α).ncard : ℤ) * m).toNat : ℕ) : ℕ∞) := congrArg (fun e : ℤ => ((e.toNat : ℕ) : ℕ∞)) (show 0 * m = ((∅ : Set α).ncard : ℤ) * m by exact congrArg (fun t : ℤ => t * m) s1_3.symm)
     · intro W hK2 hIH
       intro b hK3
-      set U : Set (α → α) := {σ ∈ T | σ a ∈ W} with hD1
+      set! U : Set (α → α) := {σ ∈ T | σ a ∈ W} with hD1
       have hD1_finite : U.Finite := by rw [hD1]; exact Set.finite_of_encard_eq_coe hIH
-      set V : Set (α → α) := {σ ∈ T | σ a = b} with hD2
+      set! V : Set (α → α) := {σ ∈ T | σ a = b} with hD2
       -- 1.5. def:difference, from K3
       have s1_5a : b ∈ Y := by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := Y) (Z := W) (u := b))).mp hK3).1
       have s1_5b : ¬ b ∈ W := by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := Y) (Z := W) (u := b))).mp hK3).2
