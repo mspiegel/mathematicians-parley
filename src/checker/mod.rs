@@ -76,7 +76,9 @@ use crate::formula::Binds;
 use crate::formula::{Whole, RAISED_HOLE};
 use crate::matching::{Binding, Defined, FxIndexMap, Tree};
 use crate::memo::Frozen;
-use crate::notations::{APPLICATION, CARDINALITY, FOR_ALL, FUNCTION_TYPE, MEMBERSHIP};
+use crate::notations::{
+    APPLICATION, CARDINALITY, FOR_ALL, FUNCTION_TYPE, MEMBERSHIP, PROPERTY_OF,
+};
 use crate::rules::System;
 /// What the check printed, and the status it exits with.
 pub use crate::said::Said as Outcome;
@@ -2473,8 +2475,10 @@ pub struct BoundThere {
 pub struct LetterStands {
     /// The letter, as the cited theorem names it.
     pub letter: String,
-    /// The term it stands for at the citing step, in the page's notation.
-    pub stands_for: String,
+    /// The term it stands for at the citing step, in the page's notation;
+    /// None where the match made it a rule, n goes to n·n, which the page
+    /// writes only with the set n is in.
+    pub stands_for: Option<String>,
 }
 
 /// What each citation of an item, in every theorem, makes the cited item's
@@ -2493,7 +2497,8 @@ pub fn bound_there(source: &dyn Source) -> Result<Vec<BoundThere>, Outcome> {
                             .iter()
                             .map(|(name, node)| LetterStands {
                                 letter: name.to_string(),
-                                stands_for: k.print(node),
+                                stands_for: (node.notation() != PROPERTY_OF)
+                                    .then(|| k.print(node)),
                             })
                             .collect(),
                     });

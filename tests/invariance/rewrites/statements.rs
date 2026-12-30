@@ -175,15 +175,18 @@ pub fn statements_renamed(
                 // itself: `n := p` is `b := b` with n and p both renamed b.
                 // A letter the citation leaves to the lines it cites, where
                 // no record of the match says what it is, can be given under
-                // its new name only where it is the citer's own.
+                // its new name only where it is the citer's own; and one the
+                // match makes a rule has no text to be given.
                 let bound = ctx.facts.bound.get(&(path.clone(), citation.at));
                 let named: BTreeSet<&str> = citation.values.names().collect();
                 let written = letters_used(ctx, lines, &layout(thm, lines, end))
                     .unwrap_or_default();
                 let unknown = map.keys().find(|old| {
                     !named.contains(old.as_str())
-                        && !bound.is_some_and(|b| b.contains_key(*old))
-                        && !written.contains(*old)
+                        && match bound.and_then(|b| b.get(*old)) {
+                            Some(stands) => stands.is_none(),
+                            None => !written.contains(*old),
+                        }
                 });
                 if let Some(letter) = unknown {
                     let why = format!(
@@ -253,7 +256,10 @@ pub fn statements_renamed(
                     .iter()
                     .filter(|(old, _)| !named.contains(*old))
                     .filter_map(|(old, new)| {
-                        let value = bound.and_then(|b| b.get(old)).unwrap_or(old);
+                        let value = bound
+                            .and_then(|b| b.get(old))
+                            .and_then(Option::as_ref)
+                            .unwrap_or(old);
                         (value != new).then(|| format!("{new} := {value}"))
                     })
                     .collect();

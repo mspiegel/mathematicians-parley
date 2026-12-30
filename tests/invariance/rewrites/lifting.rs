@@ -13,7 +13,7 @@ use parley::formula::symbol::Symbol;
 use parley::matching;
 use parley::methods::terms::Targets;
 use parley::notations::{
-    DISJUNCTION, FUNCTION_TYPE, MEMBERSHIP, NUMBER_SYSTEMS, PLANE,
+    DISJUNCTION, FUNCTION_TYPE, IS_A_GROUP, MEMBERSHIP, NUMBER_SYSTEMS, PLANE,
 };
 use parley::outcome;
 use parley::sorts::introduction::Form;
@@ -686,7 +686,7 @@ pub(super) struct Lemma {
 pub(super) struct Assumed {
     pub(super) text: String,
     pub(super) label: String,
-    /// The names it writes, read.
+    /// The names it writes and does not bind, read.
     pub(super) names: BTreeSet<String>,
 }
 
@@ -1108,7 +1108,7 @@ pub(super) fn lemma_of(
         .map(|n| format!("H{n}"))
         .filter(move |l| !taken.contains(l));
     let obtained = re(r"^obtain\s+(.+?)(?::|\s+from\b)");
-    // The names each step the block cites writes, all of which the lemma
+    // The names each step the block cites writes free, all of which the lemma
     // assumes: a step above it that obtains one of them is then brought in
     // by the walk below, though it comes first.
     for t in tops.iter().filter(|t| t.line - 1 < start) {
@@ -1119,7 +1119,7 @@ pub(super) fn lemma_of(
             let said = sentence.read(&ctx.g, sorts).map_err(|p| {
                 format!("step {} does not read: {}", t.number, p.message)
             })?;
-            used.extend(said.names());
+            used.extend(free_names(&said, &ctx.g.binders()));
         }
     }
     let targets = Targets::of(&ctx.g, &ctx.facts.corpus.records);
@@ -1181,6 +1181,7 @@ pub(super) fn lemma_of(
                     .is_some_and(|set| set.notation() == PLANE);
             let introduced = match said.notation() {
                 _ if point => format!("{} be a point", name.text()),
+                IS_A_GROUP => ctx.g.print(&said).replacen(" is ", " be ", 1),
                 MEMBERSHIP | FUNCTION_TYPE => ctx.g.print(&said),
                 _ => continue,
             };
@@ -1219,9 +1220,22 @@ pub(super) fn lemma_of(
             stated.insert(number.clone(), said_all.clone());
             let label = fresh.next().expect("labels without end");
             labels.push(label.clone());
-            let names = names_in(&said_all);
-            let whole = conjoined(&ctx.g, said_all)
-                .ok_or_else(|| format!("step {} says nothing", t.number))?;
+            // The letters it writes free: one it binds, the g of `for all g ∈
+            // P`, is not the g the theorem lets.
+            let binders = ctx.g.binders();
+            let names = said_all
+                .iter()
+                .flat_map(|s| free_names(s, &binders))
+                .collect();
+            // That a letter is a group is what its `let` line says, and no
+            // line says it again.
+            let rest = said_all
+                .into_iter()
+                .filter(|s| s.notation() != IS_A_GROUP)
+                .collect();
+            let whole = conjoined(&ctx.g, rest).ok_or_else(|| {
+                format!("step {} says nothing for an assume", t.number)
+            })?;
             above.push(Assumed {
                 text: format!("assume {}", ctx.g.print(&whole)),
                 label,
@@ -1265,6 +1279,11 @@ pub(super) fn lemma_of(
         }
     }
     for a in &above {
+        if let Some(name) = a.names.iter().find(|n| named.contains(*n)) {
+            return Err(format!(
+                "a step it cites writes {name}, which the theorem defines"
+            ));
+        }
         used.extend(a.names.iter().cloned());
     }
     // The theorem's `let` lines the lemma needs, and the names those write

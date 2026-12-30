@@ -1403,6 +1403,10 @@ fn is_shadowed(letter: &str, g: &Grammar) -> bool {
 /// Parentheses say nothing alone, being a function's at its argument too,
 /// `g(e)`: a hole between them, the x of `the function _ on _ with _(_) =`,
 /// is told by the literals past them, `with _(_) =` (`Beside`).
+///
+/// A phrase a define gives binds the letter its node leaves out, the x of
+/// `lim(x → a) f(x) = L` and the t of `∫(a to b) f(t) dt`, and is told by the
+/// words the phrase writes there (`PhraseLetter`).
 fn bound_here(tokens: &[Token], g: &Grammar) -> Vec<Symbol> {
     if !tokens.iter().any(|t| is_shadowed(&t.text, g)) {
         return Vec::new();
@@ -1417,7 +1421,7 @@ fn bound_names(tokens: &[Token], g: &Grammar) -> Vec<Symbol> {
     let places = g.binding_places();
     let mut bound = vec![false; tokens.len()];
     let mut out = Vec::new();
-    for i in 1..tokens.len().saturating_sub(1) {
+    for i in 1..tokens.len() {
         let name = &tokens[i];
         if name.kind != TokenKind::Name || !places.bind_at(tokens, i) {
             continue;
@@ -1439,6 +1443,7 @@ struct BindingPlaces {
     /// ones by the left.
     beside: IndexMap<String, IndexSet<String>>,
     in_parentheses: Vec<Beside>,
+    phrases: Vec<PhraseLetter>,
 }
 
 impl BindingPlaces {
@@ -1471,16 +1476,78 @@ impl BindingPlaces {
         BindingPlaces {
             beside,
             in_parentheses,
+            phrases: g.notations.iter().filter_map(PhraseLetter::of).collect(),
         }
     }
 
-    /// Whether the name at `i`, with a token on each side, stands where a
+    /// Whether the name at `i`, with a token before it, stands where a
     /// notation binds one.
     fn bind_at(&self, tokens: &[Token], i: usize) -> bool {
-        self.beside
-            .get(tokens[i - 1].text.as_str())
-            .is_some_and(|rights| rights.contains(tokens[i + 1].text.as_str()))
+        let beside = tokens.get(i + 1).is_some_and(|next| {
+            self.beside
+                .get(tokens[i - 1].text.as_str())
+                .is_some_and(|rights| rights.contains(next.text.as_str()))
+        });
+        beside
             || self.in_parentheses.iter().any(|b| b.stands_at(tokens, i))
+            || self.phrases.iter().any(|p| p.stands_at(tokens, i))
+    }
+}
+
+/// Where a phrase a define gives writes the letter it binds, by the first of
+/// the holes its node leaves out (`Phrase::places`): `lim ( _ →`, and the
+/// `d _` of an integral, which ends the phrase, after its `∫ (`.
+struct PhraseLetter {
+    /// The words the phrase opens with, up to its first hole.
+    opening: Vec<String>,
+    /// The words just before the letter, back to the hole before it: the
+    /// opening again where the letter is the first hole.
+    before: Vec<String>,
+    /// The word after the letter; None where the phrase ends on it.
+    after: Option<String>,
+}
+
+impl PhraseLetter {
+    fn of(n: &Notation) -> Option<PhraseLetter> {
+        let places = n.places.as_ref().filter(|_| n.phrase)?;
+        let holes = n.parts.iter().enumerate().filter(|(_, p)| p.is_hole());
+        let (_, (at, _)) = holes
+            .enumerate()
+            .find(|(seen, _)| !places.contains(&(seen + 1)))?;
+        let words = |parts: &[Part]| -> Vec<String> {
+            let literals = parts.iter().map_while(Part::literal);
+            literals.map(String::from).collect()
+        };
+        let from = n.parts[..at].iter().rposition(Part::is_hole);
+        Some(PhraseLetter {
+            opening: words(&n.parts),
+            before: words(&n.parts[from.map_or(0, |hole| hole + 1)..at]),
+            after: n
+                .parts
+                .get(at + 1)
+                .and_then(Part::literal)
+                .map(String::from),
+        })
+    }
+
+    /// Whether the name at `i` stands so.
+    fn stands_at(&self, tokens: &[Token], i: usize) -> bool {
+        let spells = |at: usize, words: &[String]| {
+            tokens.get(at..at + words.len()).is_some_and(|run| {
+                run.iter().zip(words).all(|(t, w)| t.text.as_str() == w)
+            })
+        };
+        let Some(from) = i.checked_sub(self.before.len()) else {
+            return false;
+        };
+        let follows = self
+            .after
+            .as_ref()
+            .is_none_or(|w| tokens.get(i + 1).is_some_and(|t| t.text.as_str() == w));
+        !self.before.is_empty()
+            && follows
+            && spells(from, &self.before)
+            && (0..=from).any(|at| spells(at, &self.opening))
     }
 }
 

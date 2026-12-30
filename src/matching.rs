@@ -4802,7 +4802,6 @@ pub fn bound_apart(
     let held = binders
         .get(&node.notation())
         .map(|b| (b.held_of(node), b.body_of(node)));
-    let mut renamed = Binding::new();
     let mut spelt: IndexMap<usize, Node> = IndexMap::new();
     if let Some((held, _)) = &held {
         let mut taken: BTreeSet<String> = used.union(clash).cloned().collect();
@@ -4817,11 +4816,10 @@ pub fn bound_apart(
                 .find(|c| !taken.contains(c))
                 .unwrap_or_default();
             taken.insert(letter.clone());
-            let fresh = renamed_letter(var, &letter);
-            spelt.insert(at, fresh.clone());
-            renamed.insert(var.text(), fresh);
+            spelt.insert(at, renamed_letter(var, &letter));
         }
     }
+    let respelt = Respelt::of(node, &spelt);
     let body = held.map(|(_, body)| body).unwrap_or_default();
     let children: Vec<Node> = node
         .children()
@@ -4831,8 +4829,8 @@ pub fn bound_apart(
             if let Some(fresh) = spelt.get(&i) {
                 return fresh.clone();
             }
-            let c = if body.contains(&i) && !renamed.is_empty() {
-                substitute_apart_by(c, &renamed, binders)
+            let c = if body.contains(&i) {
+                respelt.in_body(c, binders)
             } else {
                 c.clone()
             };
@@ -4868,7 +4866,7 @@ fn rule_substituted(
     apart: &BTreeSet<String>,
 ) -> Node {
     let own = rule.text();
-    let mut inner: Binding = binding
+    let inner: Binding = binding
         .iter()
         .filter(|(k, _)| **k != own)
         .map(|(k, v)| (*k, v.clone()))
@@ -4887,8 +4885,9 @@ fn rule_substituted(
         .into_iter()
         .find(|c| !used.contains(c))
         .unwrap_or_default();
-    inner.insert(own, Node::name(letter_sort(body, own), &letter));
-    let body = substitute_apart_from(body, &inner, binders, apart);
+    let respelt = Respelt::one(own, Symbol::of(&letter));
+    let body = respelt.in_body(body, binders);
+    let body = substitute_apart_from(&body, &respelt.values(inner), binders, apart);
     Node::property(&letter, body)
 }
 
@@ -4933,16 +4932,121 @@ pub(crate) fn groups_put(binding: &Binding) -> FxIndexMap<Symbol, Symbol> {
         .collect()
 }
 
-/// The letters a binder `node` was given in place of its own, `spelt` by
-/// the place of each, as a binding of the letters they replace.
-pub(crate) fn fresh_letters_given(
+/// The letters a binder was given in place of its own, and what its body is
+/// with them. Another letter for a bound name changes how the name is spelt
+/// and nothing else: what each place in the body says of it, as that it is
+/// an element of the group P, stays as that place has it, where the name in
+/// the binder's own hole may say nothing yet.
+pub(crate) struct Respelt {
+    /// Each letter replaced, with the one put for it.
+    letters: FxIndexMap<Symbol, Symbol>,
+    /// Those that are a group's own name, whose elements go with it.
+    groups: FxIndexMap<Symbol, Symbol>,
+}
+
+impl Respelt {
+    /// The letters the binder `node` is given, `spelt` by the place of each.
+    pub(crate) fn of(node: &Node, spelt: &IndexMap<usize, Node>) -> Respelt {
+        let given: Binding = spelt
+            .iter()
+            .map(|(&at, fresh)| (node.children()[at].text(), fresh.clone()))
+            .collect();
+        Respelt {
+            letters: given.iter().map(|(old, new)| (*old, new.text())).collect(),
+            groups: groups_put(&given),
+        }
+    }
+
+    /// The one letter of a rule, `old`, spelt `new`.
+    fn one(old: Symbol, new: Symbol) -> Respelt {
+        Respelt {
+            letters: FxIndexMap::from_iter([(old, new)]),
+            groups: FxIndexMap::default(),
+        }
+    }
+
+    /// The name in a hole of the binder, of the groups as they are spelt.
+    pub(crate) fn binder(&self, name: &Node) -> Node {
+        name.with_groups(&self.groups)
+    }
+
+    /// `binding` as it goes into the body so spelt. A value for a new letter
+    /// is left out: the tree did not write that letter, so the value was for
+    /// nothing in it and would now be put for the letter. Each letter
+    /// replaced is given its new one, which nothing in the body is left to
+    /// take, so that a binder further in, which looks at the values for the
+    /// letters to keep off, does not take the new letter for its own and
+    /// write the sum over a of t(a), less a.
+    pub(crate) fn values(&self, binding: Binding) -> Binding {
+        let kept = binding
+            .into_iter()
+            .filter(|(k, _)| !self.letters.values().any(|new| new == k));
+        let spelt = self
+            .letters
+            .iter()
+            .map(|(old, new)| (*old, Node::name(Sort::unknown(), new)));
+        kept.chain(spelt).collect()
+    }
+
+    /// `body`, which the letters are bound in, with each spelt anew. None of
+    /// the new letters is one `body` writes, so no binder in it catches one.
+    pub(crate) fn in_body(
+        &self,
+        body: &Node,
+        binders: &FxIndexMap<NotationId, Binds>,
+    ) -> Node {
+        if self.letters.is_empty() {
+            return body.clone();
+        }
+        respelt_in(&body.with_groups(&self.groups), &self.letters, binders)
+    }
+}
+
+/// `node` with each of `letters` that is free in it spelt anew.
+fn respelt_in(
     node: &Node,
-    spelt: &IndexMap<usize, Node>,
-) -> Binding {
-    spelt
+    letters: &FxIndexMap<Symbol, Symbol>,
+    binders: &FxIndexMap<NotationId, Binds>,
+) -> Node {
+    if node.is_name() {
+        return match letters.get(&node.text()) {
+            Some(new) => Node::name(node.sort().clone(), new),
+            None => node.clone(),
+        };
+    }
+    if letters.is_empty() || node.children().is_empty() {
+        return node.clone();
+    }
+    // A rule standing alone binds the letter it holds as its text.
+    let (own, body): (Vec<Symbol>, Vec<usize>) = match binders.get(&node.notation()) {
+        _ if node.notation() == PROPERTY_OF => (vec![node.text()], vec![0]),
+        Some(b) => {
+            let held = b.held_of(node);
+            let names = held.iter().map(|&at| node.children()[at].text());
+            (names.collect(), [held.clone(), b.body_of(node)].concat())
+        }
+        None => (Vec::new(), Vec::new()),
+    };
+    let inner: FxIndexMap<Symbol, Symbol> = letters
         .iter()
-        .map(|(&at, fresh)| (node.children()[at].text(), fresh.clone()))
-        .collect()
+        .filter(|(old, _)| !own.contains(*old))
+        .map(|(old, new)| (*old, *new))
+        .collect();
+    let children: Vec<Node> = node
+        .children()
+        .iter()
+        .enumerate()
+        .map(|(i, c)| {
+            let letters = if body.contains(&i) { &inner } else { letters };
+            respelt_in(c, letters, binders)
+        })
+        .collect();
+    // A tree that writes none of them is the tree itself, whose nodes keep
+    // their identity (`Node::same`).
+    if children.iter().zip(node.children()).all(|(a, b)| a.same(b)) {
+        return node.clone();
+    }
+    node.with_children(children)
 }
 
 /// The bound name `var` under another letter; a group's own name is then
@@ -5011,7 +5115,6 @@ fn put_apart_from(
     }
     used.extend(apart.iter().cloned());
     let mut spelt: IndexMap<usize, Node> = IndexMap::new();
-    let mut renamed = inner.clone();
     for &at in &held {
         let var = &node.children()[at];
         let clashes = apart.contains(var.text().as_str())
@@ -5023,22 +5126,21 @@ fn put_apart_from(
                 .into_iter()
                 .find(|c| !used.contains(c))
                 .unwrap_or_default();
-            let fresh = renamed_letter(var, &letter);
+            spelt.insert(at, renamed_letter(var, &letter));
             used.insert(letter);
-            spelt.insert(at, fresh.clone());
-            renamed.insert(var.text(), fresh);
         }
     }
-    let groups = groups_put(&fresh_letters_given(node, &spelt));
+    let respelt = Respelt::of(node, &spelt);
+    let inner = respelt.values(inner);
     let children = node
         .children()
         .iter()
         .enumerate()
         .map(|(i, c)| {
             if held.contains(&i) {
-                spelt.get(&i).unwrap_or(c).with_groups(&groups)
+                respelt.binder(spelt.get(&i).unwrap_or(c))
             } else if body.contains(&i) {
-                put_apart_from(c, &renamed, binders, apart)
+                put_apart_from(&respelt.in_body(c, binders), &inner, binders, apart)
             } else {
                 put_apart_from(c, binding, binders, apart)
             }

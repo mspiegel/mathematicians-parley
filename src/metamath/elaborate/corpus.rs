@@ -378,6 +378,23 @@ impl<'a> Elaborator<'a> {
                     .filter(|c| !held.contains(c))
                     .collect::<Vec<_>>()
                     .into_iter();
+                // The letters no `let` line introduces and the match gives a
+                // value: the H of `assume H is a subgroup of G`.
+                let mut assumed: Vec<&String> = values
+                    .keys()
+                    .filter(|name| {
+                        !other
+                            .hypotheses
+                            .iter()
+                            .filter(|h| h.kind == Intro::Let)
+                            .any(|h| {
+                                Introduction::read(h.body(&other.path))
+                                    .names()
+                                    .iter()
+                                    .any(|n| n.as_str() == name.as_str())
+                            })
+                    })
+                    .collect();
                 for h in &other.hypotheses {
                     // A graph's line introduces one class, the graph, whose
                     // parts its vertices, edges and the notations' `@ends`
@@ -442,18 +459,24 @@ impl<'a> Elaborator<'a> {
                     })?;
                     // `let X be a set` and `let A be a point` name a class as
                     // surely as `let n ∈ ℕ` does, and the name is in the same
-                    // place.
-                    if h.kind == Intro::Let
-                        && matches!(
-                            node.notation(),
-                            MEMBERSHIP
-                                | EXISTS
-                                | IS_A_POINT
-                                | CONJUNCTION
-                                | FUNCTION_TYPE
-                        )
-                    {
-                        let name = node.leftmost().text().to_string();
+                    // place. Any other line may bring in a letter by what it
+                    // assumes of it, wherever it writes it.
+                    let brought: Vec<String> = if h.kind != Intro::Let {
+                        let written = node.names();
+                        let (here, later) = assumed
+                            .into_iter()
+                            .partition(|n| written.contains(n.as_str()));
+                        assumed = later;
+                        here.into_iter().cloned().collect()
+                    } else if matches!(
+                        node.notation(),
+                        MEMBERSHIP | EXISTS | IS_A_POINT | CONJUNCTION | FUNCTION_TYPE
+                    ) {
+                        vec![node.leftmost().text().to_string()]
+                    } else {
+                        Vec::new()
+                    };
+                    for name in brought {
                         let theirs = spare
                             .pop_front()
                             .expect("a class for each let")

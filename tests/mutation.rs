@@ -475,8 +475,9 @@ fn system_rank(set: &Node) -> Option<usize> {
 
 /// Whether `now`, a membership in a number system narrowed from a wider
 /// one, is said by a line its reason cites: `N(n) ∈ ℚ` where a cited line
-/// says `N(n) ∈ ℤ`. The narrowed line is then still true, and the edit
-/// plants nothing. A formula that does not read alone is taken as not
+/// says `N(n) ∈ ℤ`; and so of a function's type, `w : A → ℝ` where a cited
+/// line says `w : A → ℝ` or `w : A → ℤ`. The narrowed line is then still
+/// true, and the edit plants nothing. A formula that does not read alone is taken as not
 /// said, so the mutant is still asked.
 fn narrowed_but_said(
     now: &str,
@@ -494,6 +495,17 @@ fn narrowed_but_said(
     let Ok(now) = sentence.read(g, sorts) else {
         return false;
     };
+    if let (FUNCTION_TYPE, [f, from, into]) = (now.notation(), now.children()) {
+        let Some(narrow) = system_rank(into) else {
+            return false;
+        };
+        return cites.iter().any(|cited| {
+            cited.sentences().iter().any(|s| {
+                s.read(g, sorts)
+                    .is_ok_and(|said| typed_within(&said, f, from, narrow))
+            })
+        });
+    }
     let [term, set] = now.children() else {
         return false;
     };
@@ -511,6 +523,19 @@ fn narrowed_but_said(
             said_within(&said, term).is_some_and(|r| r <= narrow)
         })
     })
+}
+
+/// Whether `said` types `f` on the set `from`, with values in the number
+/// system of rank `narrow` or a narrower one.
+fn typed_within(said: &Node, f: &Node, from: &Node, narrow: usize) -> bool {
+    match (said.notation(), said.children()) {
+        (FUNCTION_TYPE, [g, on, into]) => {
+            g.spelt_alike(f)
+                && on.spelt_alike(from)
+                && system_rank(into).is_some_and(|r| r <= narrow)
+        }
+        _ => false,
+    }
 }
 
 /// The narrowest number system a cited line `said` puts `term` in: as a

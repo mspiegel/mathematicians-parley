@@ -83,6 +83,7 @@ pub use self::substitutes::{
     row_substitutions, rows_met, sentence_substitutions, substitute_cases,
     substitute_values, substitutions,
 };
+pub(in crate::checker) use self::suppliers::searched_with;
 use self::suppliers::*;
 pub use self::suppliers::{
     bound_there, check_conclusion, check_hypotheses, map_domains_unsaid, searched,

@@ -123,7 +123,11 @@ theorem even-square
   in reach introduces, and at that line's identity, whatever letters the item writes
   for them: the law `a·e = a` says `k·i = k` at K. Where the lines let
   several groups, the one meant is the one the citation gives, `G := K`, or
-  the one whose elements the claim is about. H, aH or any other set of the
+  the one whose elements the claim is about. An item of two groups may claim
+  something of one alone, and the lines cited then say which group stands
+  for the other: with `let S be a group with operation · and identity i` and
+  `assume t·t = i` in the item, `u·u = j` from a group with identity j
+  supplies it. H, aH or any other set of the
   group's elements has the sort of G, and is not taken for it. A law at a
   coset says something false, a⁻¹ ∈ aH; one at a subgroup holds, and is
   cited by the subgroup records, `mun:subgroup-inverse` and the rest.

@@ -1,0 +1,43 @@
+lemma the-second-group-left-out
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let S be a group with operation · and identity i                    (H3)
+  let t ∈ S                                                           (H4)
+  assume t·t = i                                                      (H5)
+  then a·e = a
+
+1.  a·e = a
+    group algebra
+
+theorem cited-with-the-letters-of-the-lemma
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let S be a group with operation · and identity i                    (H3)
+  let t ∈ S                                                           (H4)
+  assume t·t = i                                                      (H5)
+  then a·e = a
+
+1.  a·e = a
+    lem:the-second-group-left-out, from H2, H4, H5
+
+theorem cited-with-other-letters
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let T be a group with operation · and identity u                    (H3)
+  let t ∈ T                                                           (H4)
+  assume t·t = u                                                      (H5)
+  then a·e = a
+
+1.  a·e = a
+    lem:the-second-group-left-out, from H2, H4, H5
+
+theorem cited-with-the-group-named
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let T be a group with operation · and identity u                    (H3)
+  let t ∈ T                                                           (H4)
+  assume t·t = u                                                      (H5)
+  then a·e = a
+
+1.  a·e = a
+    lem:the-second-group-left-out S := T, from H2, H4, H5

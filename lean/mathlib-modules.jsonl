@@ -351,6 +351,7 @@
 {"key":"(Set.univ : Set P)","kind":"term","modules":["Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(Set.univ : Set Q)","kind":"term","modules":["Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(Set.univ : Set S)","kind":"term","modules":["Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
+{"key":"(Set.univ : Set T)","kind":"term","modules":["Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(Set.univ : Set ℂ)","kind":"term","modules":["Mathlib.Basic.Complex.Basic","Mathlib.Data.Set.Defs"]}
 {"key":"(Set.univ : Set ℚ)","kind":"term","modules":["Mathlib.Data.Rat.Init","Mathlib.Data.Set.Defs"]}
 {"key":"(Set.univ : Set ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Data.Set.Defs"]}
@@ -372,8 +373,10 @@
 {"key":"(a : Set F)","kind":"term","modules":["Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(a : Set G)","kind":"term","modules":["Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(a : Set K)","kind":"term","modules":["Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
+{"key":"(a : Set P)","kind":"term","modules":["Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(a : Set α)","kind":"term","modules":["Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(a : Set β)","kind":"term","modules":["Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
+{"key":"(a : T)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(a : α × β)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(a : ℂ)","kind":"term","modules":["Mathlib.Basic.Complex.Basic","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(a : ℚ)","kind":"term","modules":["Mathlib.Data.Rat.Init","Mathlib.Tactic.NormNum.Basic"]}
@@ -1135,6 +1138,8 @@
 {"key":"∀ (x : Set ℤ), True","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : Subgroup G), True","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic","Mathlib.Algebra.Group.Subgroup.Defs"]}
 {"key":"∀ (x : Subgroup K), True","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic","Mathlib.Algebra.Group.Subgroup.Defs"]}
+{"key":"∀ (x : Subgroup P), True","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic","Mathlib.Algebra.Group.Subgroup.Defs"]}
+{"key":"∀ (x : T), True","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : α × β), True","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : α → K), True","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : α → Prop), True","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}

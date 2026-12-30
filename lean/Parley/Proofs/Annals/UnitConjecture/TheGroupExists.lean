@@ -137,9 +137,9 @@ theorem the_group_exists.{u} :
       have c2 : v = p d := congrArg (fun t : K => t) s18_2c.symm
       have row2 : (p c)⁻¹ * p d ^ (2 : ℤ) * p c = p d ^ (-2 : ℤ) := Eq.subst (motive := (fun t : K => (p c)⁻¹ * t ^ (2 : ℤ) * p c = t ^ (-2 : ℤ))) c2 row1
       exact row2
-    -- 18.5. lem:relator-kept G := F, K := K, f := p, from D2, 2, 18.2, 18.3
+    -- 18.5. lem:relator-kept G := F, f := p, from D2, 2, 18.2, 18.3
     have s18_5 : p r = (1 : K) := ((Parley.Proofs.Annals.UnitConjecture.RelatorKept.relator_kept (G := F) (K := K) (f := p) (Set.mapsTo_univ _ _) s18_2d (c := c) (Set.mem_univ _) (d := d) (Set.mem_univ _))).mpr s18_3
-    -- 18.6. lem:relator-kept G := F, K := K, f := p, c := d, d := c, from D3, 2, 18.2, 18.4
+    -- 18.6. lem:relator-kept G := F, f := p, c := d, d := c, from D3, 2, 18.2, 18.4
     have s18_6 : p s = (1 : K) := ((Parley.Proofs.Annals.UnitConjecture.RelatorKept.relator_kept (G := F) (K := K) (f := p) (Set.mapsTo_univ _ _) s18_2d (c := d) (Set.mem_univ _) (d := c) (Set.mem_univ _))).mpr s18_4
     -- 18.7. proof
     have s18_7 : ∀ x ∈ R, p x = (1 : K) := by

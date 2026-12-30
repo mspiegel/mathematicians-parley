@@ -1509,6 +1509,13 @@ public import Parley.Tests.Elaborator.ALastTermWithoutItsZero.ALastTermWithoutIt
 public import Parley.Tests.Elaborator.ALeastUpperBoundOfASetBuilder.AConditionBindingTheBoundsLetter
 public import Parley.Tests.Elaborator.ALeastUpperBoundOfASetBuilder.AConditionBindingItDeeper
 public import Parley.Tests.Elaborator.ALeastUpperBoundOfASetBuilder.ASetNamedByADefine
+public import Parley.Tests.Elaborator.ALemmaAboutAnAssumedSubgroup.ASquareInASubgroup
+public import Parley.Tests.Elaborator.ALemmaAboutAnAssumedSubgroup.ASquareInOneSubgroup
+public import Parley.Tests.Elaborator.ALemmaAboutAnAssumedSubgroup.ASquareInEverySubgroup
+public import Parley.Tests.Elaborator.ALemmaAboutOneOfTwoGroups.TheSecondGroupLeftOut
+public import Parley.Tests.Elaborator.ALemmaAboutOneOfTwoGroups.CitedWithTheLettersOfTheLemma
+public import Parley.Tests.Elaborator.ALemmaAboutOneOfTwoGroups.CitedWithOtherLetters
+public import Parley.Tests.Elaborator.ALemmaAboutOneOfTwoGroups.CitedWithTheGroupNamed
 public import Parley.Tests.Elaborator.ALemmaCitedByATheorem.DoubleSum
 public import Parley.Tests.Elaborator.ALemmaCitedByATheorem.DoubleSumOfOnes
 public import Parley.Tests.Elaborator.ALemmaImported.DoubleSumOfTwos
@@ -1707,6 +1714,7 @@ public import Parley.Tests.Elaborator.ASetBindingTheLetterItsMembersAreGivenBy.A
 public import Parley.Tests.Elaborator.ASetBuilderUnderItsOwnLetter.ASetBuilderUnderItsOwnLetter
 public import Parley.Tests.Elaborator.ASetGivenAtEachNumber.ASetGivenAtEachNumber
 public import Parley.Tests.Elaborator.ASetImageFromAnEquation.ASetImageFromAnEquation
+public import Parley.Tests.Elaborator.ASetOverTheLetterOfTheItem.ASetOverTheLetterOfTheItem
 public import Parley.Tests.Elaborator.ASetValuedDefineSized.FirstNumbersCounted
 public import Parley.Tests.Elaborator.ASetValuedDefineSized.FirstNumbersCountedAgain
 public import Parley.Tests.Elaborator.ASineLessACosineInTheSecondQuadrant.ASineLessACosineInTheSecondQuadrant
@@ -1794,6 +1802,12 @@ public import Parley.Tests.Elaborator.AlgebraAndInequalitiesAtAMember.AlgebraAtA
 public import Parley.Tests.Elaborator.AlgebraAndInequalitiesAtAMember.InequalitiesAtAMember
 public import Parley.Tests.Elaborator.AlgebraFromALineSayingMore.AlgebraFromALineSayingMore
 public import Parley.Tests.Elaborator.AnAbsoluteValueOfADefine.AnAbsoluteValueOfADefine
+public import Parley.Tests.Elaborator.AnAndFromSeparateLines.ASumOfTwo
+public import Parley.Tests.Elaborator.AnAndFromSeparateLines.TwoPartsFromTwoLines
+public import Parley.Tests.Elaborator.AnAndFromSeparateLines.ASumOfThree
+public import Parley.Tests.Elaborator.AnAndFromSeparateLines.ThreePartsFromThreeLines
+public import Parley.Tests.Elaborator.AnAndFromSeparateLines.ASumOfFour
+public import Parley.Tests.Elaborator.AnAndFromSeparateLines.FourPartsFromFourLines
 public import Parley.Tests.Elaborator.AnAreaWeakened.AnAreaWeakened
 public import Parley.Tests.Elaborator.AnArgumentARangePutsInItsDomain.AnArgumentSaidByItsLetAndARange
 public import Parley.Tests.Elaborator.AnArgumentARangePutsInItsDomain.AnArgumentLetOverARange
@@ -2605,6 +2619,11 @@ public import Parley.Tests.Elaborator.TextbookExerciseShapes.ADefineJoinedUnderA
 public import Parley.Tests.Elaborator.TextbookExerciseShapes.ADefinedFunctionUnderASum
 public import Parley.Tests.Elaborator.TheDomainOfAFunction.TheDomainOfAFunctionFromItsType
 public import Parley.Tests.Elaborator.TheDomainOfAFunction.APointOfTheDomain
+public import Parley.Tests.Elaborator.TheLetterIOfADefine.LimitI
+public import Parley.Tests.Elaborator.TheLetterIOfADefine.LimitE
+public import Parley.Tests.Elaborator.TheLetterIOfADefine.LimitAtAPointI
+public import Parley.Tests.Elaborator.TheLetterIOfADefine.SeriesI
+public import Parley.Tests.Elaborator.TheLetterIOfADefine.IntegralI
 public import Parley.Tests.Elaborator.TheOneSuchThat.TheOneSuchThatNamed
 public import Parley.Tests.Elaborator.ThreeNames.ThreeNames
 public import Parley.Tests.Elaborator.Transitivity.AChainGoingUp

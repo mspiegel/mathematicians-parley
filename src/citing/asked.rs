@@ -7,8 +7,8 @@ use indexmap::IndexMap;
 use crate::formula::symbol::Symbol;
 use crate::formula::Node;
 use crate::matching::{
-    fresh_letters, fresh_letters_given, groups_put, letter_sort, renamed_letter,
-    substitute_apart, Binding, Context,
+    fresh_letters, groups_put, letter_sort, renamed_letter, substitute_apart, Binding,
+    Context, Respelt,
 };
 use crate::notations::PROPERTY_OF;
 use crate::outcome::{Built, Declined, Route};
@@ -128,7 +128,7 @@ fn put_in(node: &Node, bound: &Binding, ctx: &Context) -> Node {
     if !held.is_empty() && held.iter().all(|&at| node.children()[at].is_name()) {
         let own: BTreeSet<Symbol> =
             held.iter().map(|&at| node.children()[at].text()).collect();
-        let mut inner: Binding = bound
+        let inner: Binding = bound
             .iter()
             .filter(|(k, _)| !own.contains(*k))
             .map(|(k, v)| (*k, v.clone()))
@@ -147,22 +147,21 @@ fn put_in(node: &Node, bound: &Binding, ctx: &Context) -> Node {
                     .into_iter()
                     .find(|c| !used.contains(c))
                     .unwrap_or_default();
-                let fresh = renamed_letter(var, &letter);
+                spelt.insert(at, renamed_letter(var, &letter));
                 used.insert(letter);
-                spelt.insert(at, fresh.clone());
-                inner.insert(var.text(), fresh);
             }
         }
-        let groups = groups_put(&fresh_letters_given(node, &spelt));
+        let respelt = Respelt::of(node, &spelt);
+        let inner = respelt.values(inner);
         let children = node
             .children()
             .iter()
             .enumerate()
             .map(|(i, c)| {
                 if held.contains(&i) {
-                    spelt.get(&i).unwrap_or(c).with_groups(&groups)
+                    respelt.binder(spelt.get(&i).unwrap_or(c))
                 } else if body.contains(&i) {
-                    put_in(&c.with_groups(&groups), &inner, ctx)
+                    put_in(&respelt.in_body(c, &ctx.binders), &inner, ctx)
                 } else {
                     put_in(c, bound, ctx)
                 }

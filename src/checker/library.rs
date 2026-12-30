@@ -1639,24 +1639,50 @@ pub fn listed_seed(
     }
 }
 
-/// A citation's seed with the identity of each group the cited item lets
-/// standing for the identity of the page's group the citation is made at:
-/// the one it names, `G := K`; or the only one in reach; or, of several,
-/// the one whose elements the claim and the values given are. The identity
-/// is no letter a match chooses: `x·y = e` would be met by any line, or by
-/// none, with e put for x·y. Where none of these says which group is meant,
-/// it is left as the item writes it.
-fn identity_seed(
-    seed: &mut Binding,
+/// The seeds a citation may be read with (`group_seeds`).
+struct GroupSeeds {
+    /// One for each way to put the page's groups for those of the item the
+    /// citation leaves open, the citation read with the first it holds with.
+    ways: Vec<Binding>,
+    /// The one it is read with where it holds with none of those: each
+    /// identity nothing decides is left as the item writes it.
+    as_written: Binding,
+}
+
+impl GroupSeeds {
+    /// The one seed of a citation that leaves no group open.
+    fn one(seed: Binding) -> Self {
+        GroupSeeds {
+            ways: Vec::new(),
+            as_written: seed,
+        }
+    }
+}
+
+/// The seeds a citation may be read with, `seed` with the identity of each
+/// group the cited item lets standing for the identity of the page's group
+/// put for it: the one the citation names, `G := K`; or the only one in
+/// reach; or, of several, where the item lets one group, the one whose
+/// elements the claim and the values given are. The identity is no letter a
+/// match chooses: `x·y = e` would be met by any line, or by none, with e put
+/// for x·y.
+///
+/// An item that lets several groups may claim something of one alone, and
+/// the claim then says nothing of which group stands for another. The seeds
+/// are then one for each way to put the groups in reach for those the
+/// citation does not name, the letter the item and the page share first
+/// (`GroupSeeds::ways`).
+fn group_seeds(
+    seed: Binding,
     item: &str,
     claims: &[Node],
     step: &Step,
     known: &Known,
     library: &Library,
-) {
+) -> GroupSeeds {
     let asked = library.group_lines(item);
     if asked.is_empty() {
-        return;
+        return GroupSeeds::one(seed);
     }
     let lets = known.groups_in_reach(step);
     let written: IndexSet<Symbol> = claims
@@ -1670,28 +1696,73 @@ fn identity_seed(
             _ => None,
         })
         .collect();
-    for line in asked {
-        let named = seed.get(line.group.as_str());
-        let here = lets.iter().find(|l| match (named, lets.as_slice()) {
-            (Some(group), _) => group.is_name() && group.text() == l.group.as_str(),
-            (None, [_]) => true,
-            (None, _) => written.len() == 1 && written.contains(l.group.as_str()),
-        });
-        let (name, group) =
-            here.map_or((&line.identity, &line.group), |l| (&l.identity, &l.group));
-        let element = Arc::new(Whole::GroupElement(Some(Symbol::of(group))));
-        let sort = Sort::of_whole(element).unwrap_or_default();
-        seed.entry(Symbol::of(&line.identity))
-            .or_insert_with(|| Node::name(sort, name));
+    let mut decided = seed;
+    let mut open: Vec<&GroupLine> = Vec::new();
+    for line in &asked {
+        let here = match decided.get(line.group.as_str()) {
+            Some(group) => lets
+                .iter()
+                .find(|l| group.is_name() && group.text() == l.group.as_str()),
+            None if lets.len() < 2 => lets.first(),
+            None if asked.len() > 1 => {
+                open.push(line);
+                continue;
+            }
+            None => lets
+                .iter()
+                .find(|l| written.len() == 1 && written.contains(l.group.as_str())),
+        };
+        stand_for_identity(&mut decided, line, here.unwrap_or(line));
     }
+    if open.is_empty() {
+        return GroupSeeds::one(decided);
+    }
+    let mut ways = vec![decided.clone()];
+    for &line in &open {
+        let (alike, others): (Vec<&GroupLine>, Vec<&GroupLine>) =
+            lets.iter().partition(|l| l.group == line.group);
+        let mut next = Vec::new();
+        for way in &ways {
+            for &group in alike.iter().chain(&others) {
+                let mut put = way.clone();
+                put.insert(Symbol::of(&line.group), named_group(&group.group));
+                stand_for_identity(&mut put, line, group);
+                next.push(put);
+            }
+        }
+        ways = next;
+    }
+    for line in open {
+        stand_for_identity(&mut decided, line, line);
+    }
+    GroupSeeds {
+        ways,
+        as_written: decided,
+    }
+}
+
+/// The identity of the group the item's `line` lets as that of `group`,
+/// where the citation gives it no value.
+fn stand_for_identity(seed: &mut Binding, line: &GroupLine, group: &GroupLine) {
+    let element = Arc::new(Whole::GroupElement(Some(Symbol::of(&group.group))));
+    let sort = Sort::of_whole(element).unwrap_or_default();
+    seed.entry(Symbol::of(&line.identity))
+        .or_insert_with(|| Node::name(sort, &group.identity));
+}
+
+/// The name of a group's set of elements, as a citation's `G := K` reads K.
+fn named_group(group: &str) -> Node {
+    let element = Arc::new(Whole::GroupElement(Some(Symbol::of(group))));
+    let sort = Sort::of_whole(Arc::new(Whole::Set(element))).unwrap_or_default();
+    Node::name(sort, group)
 }
 
 /// What a citation supplies, what it claims, and what it says its variables
 /// stand for, as the page writes them, with the defines the step cites
-/// carried beside them (`Parts::unfolds`).
+/// carried beside them (`Parts::unfolds`). Of the ways to put the page's
+/// groups for the item's (`group_seeds`), the first the citation holds with.
 fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
     let scope = known.scope(step);
-    let cited = known.citing_step(step);
     let read = |s: &Sentence| known.read_as_written(s);
     let mut facts: Vec<Node> = Vec::new();
     for r in &step.just.refs {
@@ -1703,30 +1774,43 @@ fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
         facts.extend(r.fact.sentences().iter().filter_map(read));
     }
     let claims: Vec<Node> = step.claim.sentences().iter().filter_map(read).collect();
-    let letters = step
-        .just
-        .cited_item()
-        .and_then(|item| library.item_sorts(&step.just.item(&item)));
+    let item = step.just.cited_item().map(|item| step.just.item(&item));
+    let letters = item.as_ref().and_then(|item| library.item_sorts(item));
     let mut seed = known.seed(&step.just.values, letters);
-    if let Some(item) = step.just.cited_item() {
-        listed_seed(
-            &mut seed,
-            &step.just.item(&item),
-            step.just.line,
-            known,
-            library,
-        );
-        identity_seed(
-            &mut seed,
-            &step.just.item(&item),
-            &claims,
-            step,
-            known,
-            library,
-        );
+    let seeds = match &item {
+        Some(item) => {
+            listed_seed(&mut seed, item, step.just.line, known, library);
+            group_seeds(seed, item, &claims, step, known, library)
+        }
+        None => GroupSeeds::one(seed),
+    };
+    let with = |seed| parts_with(seed, &facts, &claims, step, library, known);
+    let groups = item.as_ref().and_then(|item| library.groups(item));
+    let held = groups.and_then(|groups| {
+        seeds
+            .ways
+            .into_iter()
+            .map(with)
+            .find(|parts| citations::searched_with(step, &groups, parts, library))
+    });
+    let parts = held.unwrap_or_else(|| with(seeds.as_written));
+    for walked in &parts.said_once {
+        known.used_bare(step, &walked.used);
     }
+    parts
+}
+
+/// `citation_parts` with one seed.
+fn parts_with(
+    seed: Binding,
+    facts: &[Node],
+    claims: &[Node],
+    step: &Step,
+    library: &Library,
+    known: &Known,
+) -> Parts {
     let mut letters = introduced(known, step);
-    let mut parts = match at_a_member(step, &claims, library) {
+    let mut parts = match at_a_member(step, claims, library) {
         Some(citing::ReadAtMember { member, body }) => {
             // A step said of every member introduces the member as the same
             // step's block would by its `let`: j of "for all j ∈ {1, …, m}"
@@ -1734,14 +1818,14 @@ fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
             if let Some((letter, system)) = citing::introduction(&member, &letters) {
                 letters.insert(letter, system);
             }
-            let mut facts = facts;
+            let mut facts = facts.to_vec();
             facts.push(member);
             finished(facts, vec![body], seed, library, &known.sorts)
         }
-        None => finished(facts, claims, seed, library, &known.sorts),
+        None => finished(facts.to_vec(), claims.to_vec(), seed, library, &known.sorts),
     };
     parts.unfolds = Some(Arc::new(Unfolds {
-        defines: (*cited).clone(),
+        defines: (*known.citing_step(step)).clone(),
     }));
     // A size the item's matrices have is a letter of it the said-once walk
     // then reads at what it stands for.
@@ -1764,9 +1848,6 @@ fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
         library,
         &known.sorts,
     );
-    for walked in &parts.said_once {
-        known.used_bare(step, &walked.used);
-    }
     if let Some(item) = step.just.cited_item() {
         typed_seed(&mut parts, &step.just.item(&item), step, known, library);
     }

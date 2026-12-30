@@ -67,8 +67,9 @@ pub struct Facts {
     obtained: BTreeMap<(String, usize), Route<Vec<String>>>,
     /// What each citation of an item makes its letters, as the checker
     /// reads it there, by its file and the line of the step, row or requires
-    /// line citing it.
-    bound: BTreeMap<(String, usize), BTreeMap<String, String>>,
+    /// line citing it; None for a letter made a rule the page has no text
+    /// for there (`LetterStands::stands_for`).
+    bound: BTreeMap<(String, usize), BTreeMap<String, Option<String>>>,
     /// Each step whose claim is a membership the page says once at a step
     /// citing it, by the file, the step's line and the citing step's line.
     said_once: BTreeSet<(String, usize, usize)>,
