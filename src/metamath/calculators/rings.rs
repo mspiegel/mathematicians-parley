@@ -14,9 +14,9 @@ use indexmap::IndexMap;
 
 use super::groups::{spelt, word_term, Equal, Factor, Factors, Within, Worded};
 use super::*;
-use crate::checker::record::{ElementMoved, EquationUsed, RingMade};
+use crate::checker::record::{ElementMoved, EquationInRing, RingMade};
 use crate::formula::symbol::Symbol;
-use crate::formula::{Node, Whole};
+use crate::formula::Node;
 use crate::metamath::reading::structure_of;
 use crate::methods::field::{self, Poly};
 use crate::methods::group_algebra::written_out;
@@ -278,7 +278,7 @@ impl Elaborator<'_> {
     /// added is `to`.
     fn equation_once(
         &mut self,
-        used: &EquationUsed,
+        once: &EquationInRing,
         from: &Summed,
         to: &Rpn,
         moves: &[Moving],
@@ -286,11 +286,9 @@ impl Elaborator<'_> {
         out: &WrittenOut,
     ) -> Checked<Route<Proof>> {
         let scope = r.g.scope;
+        let used = &once.equation;
         let mut equal = take!(self.equation_cited(used, &r.g, out)?);
-        // An equation of the group is one of its ring.
-        let lifted = !matches!(used.left.sort().full(), Some(Whole::RingElement(_)))
-            && !matches!(used.right.sort().full(), Some(Whole::RingElement(_)));
-        if lifted {
+        if once.lifted {
             let units = r.units();
             equal = Equal {
                 proof: self.b.ap(
@@ -316,15 +314,10 @@ impl Elaborator<'_> {
             &[&first, &v.proof],
         );
         let op = r.part("cmulr");
-        let mut multiplier = |by: &Node| -> Checked<Rpn> {
-            let term = self.term(by)?;
-            Ok(match lifted {
-                true => r.element(&term),
-                false => term,
-            })
+        let mut multiplier = |by: &Option<Node>| -> Checked<Option<Rpn>> {
+            by.as_ref().map(|by| self.term(by)).transpose()
         };
-        let before = used.before.as_ref().map(&mut multiplier).transpose()?;
-        let after = used.after.as_ref().map(&mut multiplier).transpose()?;
+        let (before, after) = (multiplier(&used.before)?, multiplier(&used.after)?);
         if let Some(by) = before {
             proof = self.b.ap(
                 "oveq2d",

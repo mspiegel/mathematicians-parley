@@ -686,6 +686,7 @@ pub(super) fn naming_follows(
                 g: &ctx.g,
                 scopes: &ctx.facts.corpus.scopes,
             },
+            None,
         );
         let says_part =
             |r: &str| scope.get(r).is_some_and(|t| t.text().contains(&part.text));

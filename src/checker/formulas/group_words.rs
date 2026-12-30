@@ -194,20 +194,32 @@ pub(super) fn group_made(
     known: &Known,
     library: &Library,
 ) -> Option<GroupMade> {
-    let targets = &library.targets;
-    let Asked::Decided(decided) = asked(at, known, targets)? else {
-        return None;
-    };
+    match asked(at, known, &library.targets)? {
+        Asked::Decided(decided) => made_as_decided(thm, at, &decided, known, library),
+        Asked::NoEquation => None,
+    }
+}
+
+/// `group_made` of a claim decided. None of one that holds is a step the
+/// checker cannot say the proof of, which `check_group_algebra_holds`
+/// reports.
+fn made_as_decided(
+    thm: &Theorem,
+    at: &ClosureClaim,
+    decided: &Decided,
+    known: &Known,
+    library: &Library,
+) -> Option<GroupMade> {
     let used = match &decided.verdict {
         Verdict::Fails => return None,
         Verdict::Identity => None,
         Verdict::By(used) => {
-            Some(equation_used(thm, at, &decided, used, known, library)?)
+            Some(equation_used(thm, at, decided, used, known, library)?)
         }
     };
     Some(GroupMade {
         group: decided.group,
-        identity: decided.identity,
+        identity: decided.identity.clone(),
         used,
     })
 }
@@ -269,12 +281,28 @@ pub fn check_group_algebra_holds(
                 report.say(&thm.path, at.line, format!("{} {said}", at.claim));
             }
             Some(Asked::Decided(decided)) => {
-                if let Some(said) = refused(&at, &decided, known) {
+                let said = refused(&at, &decided, known).or_else(|| {
+                    let made = made_as_decided(thm, &at, &decided, known, library);
+                    made.is_none()
+                        .then(|| unrecorded(&at, Method::GroupAlgebra))
+                });
+                if let Some(said) = said {
                     report.say(&thm.path, at.line, at.said(said));
                 }
             }
         }
     }
+}
+
+/// What a step is told whose claim holds by `method` in a way the record has
+/// no words for, so that neither backend could write its proof.
+pub(super) fn unrecorded(at: &ClosureClaim, method: Method) -> String {
+    format!(
+        "{} holds by {}, and the checker cannot write how: what {} multiplies its lines by has no form on the page; it wants smaller steps",
+        at.claim,
+        method.as_str(),
+        at.step.called()
+    )
 }
 
 /// Why a claim read and decided is refused; None where it holds as cited.
@@ -370,6 +398,11 @@ pub(super) fn memberships(
         if matches!(stated, Stated::Introduced(_)) && known.in_reach(key, at.step) {
             out.extend(known.writes(stated));
         }
+    }
+    // What a `let` says of an x is not said of the x a claim says "for all"
+    // of (`Known::member_letter`).
+    if let Some(member) = known.member_letter(at.step) {
+        out.retain(|said| !known.speaks_of(said, member));
     }
     for requires in &at.step.requires {
         let said = known.whole_as_written(&requires.fact);

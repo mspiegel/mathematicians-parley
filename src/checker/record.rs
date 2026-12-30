@@ -2429,7 +2429,17 @@ pub struct RingMade {
     pub moves: Vec<ElementMoved>,
     /// The cited equation u = v used once besides: the claim's two sides
     /// differ by `before`·(u + v)·`after`.
-    pub used: Option<EquationUsed>,
+    pub used: Option<EquationInRing>,
+}
+
+/// A cited equation used in the ring, its multipliers written as elements of
+/// the ring.
+#[derive(Clone, Debug)]
+pub struct EquationInRing {
+    pub equation: EquationUsed,
+    /// Whether the line says it of two elements of the group, x = y, of
+    /// which the ring's equation is said, x and y standing in the ring.
+    pub lifted: bool,
 }
 
 /// How one element moves past another, `mover`·`past` = `becomes`·`mover`,

@@ -66,6 +66,12 @@ theorem planted
     edit("proofs/wiedijk/planted.proof", None, text)
 }
 
+/// The sum of 24 powers of `element`, from the power `first`.
+fn powers(element: &str, first: usize) -> String {
+    let each = (first..first + 24).map(|k| format!("{element}^{k}"));
+    each.collect::<Vec<_>>().join(" + ")
+}
+
 pub(super) fn cases() -> Vec<Case> {
     vec![
         case(
@@ -333,6 +339,26 @@ theorem planted
                     .to_string(),
             )],
             "the statement of planted reads only with its proof, which a citation of it does not see",
+        ),
+        // An element of the ring has no inverse: where u·u = 0, the line says
+        // 0 = 0 and the claim is false.
+        case(
+            "take 64 of 65 factors off both sides of a cited equation",
+            vec![by_lines(
+                &[&format!("{0}·v = {0}", ["u"; 65].join("·"))],
+                "u·v = u",
+                "ring algebra, from A1",
+            )],
+            "the two sides of u·v = u do not come to one sum, nor are they made one by the equations step 1 cites",
+        ),
+        case(
+            "lay an equation of 576 terms on a claim of as many",
+            vec![by_lines(
+                &[&format!("({})·({}) = u", powers("a", 0), powers("b", 0))],
+                &format!("({})·({}) = u", powers("a", 0), powers("b", 1)),
+                "ring algebra, from A1",
+            )],
+            "multiplies out to more than ring algebra writes out; it wants smaller steps",
         ),
         // `membership` in a group and in its ring.
         case(

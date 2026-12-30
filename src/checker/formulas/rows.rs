@@ -1713,10 +1713,10 @@ impl MembershipIn {
 
 /// The letter a "for all" binds, put in the number system its set lies in,
 /// a number system, a range, an interval or a listed set whose elements
-/// are in one, and where the set is a range, as running over it. Any other set, ℝ ∖ {0}, puts the letter in no
-/// system: what the member is is said by the step's requires lines
-/// (`SYNTAX.md`, a step said of every member). False where the letter is
-/// no name.
+/// are in one, and where the set is a range, as running over it. Any other
+/// set, ℝ ∖ {0}, puts the letter in no system: what the member is is said by
+/// the step's requires lines (`SYNTAX.md`, a step said of every member).
+/// False where the letter is no name.
 pub(super) fn member_of(
     bound: &Node,
     set: &Node,

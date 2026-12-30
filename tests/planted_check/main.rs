@@ -32,6 +32,7 @@ mod defines;
 mod functions;
 mod geometry;
 mod imports;
+mod letters;
 mod library;
 mod matrices;
 mod methods;
@@ -1175,6 +1176,7 @@ fn cases() -> Vec<Case> {
     all.extend(imports::cases());
     all.extend(library::cases());
     all.extend(reading::cases());
+    all.extend(letters::cases());
     all.extend(rings::cases());
     all.extend(citations::cases());
     all.extend(defines::cases());

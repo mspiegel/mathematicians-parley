@@ -1,0 +1,35 @@
+import mundane theorem    stdlib/numbers/square-nonneg
+
+theorem a-square-of-every-number
+  note        The x of the claim is not the x of H1, which is said to be a
+              complex number.
+  let x ∈ ℂ                                                           (H1)
+  then for all x ∈ ℝ, x² ≥ 0
+
+1.  for all x ∈ ℝ, x² ≥ 0
+    mun:square-nonneg
+
+theorem a-sum-with-every-number
+  note        z is a natural number, though its line speaks of the other x.
+  let x ∈ ℕ                                                           (H1)
+  let z ∈ {1, …, x}                                                   (H2)
+  then for all x ∈ ℕ, x + z ∈ ℕ
+
+1.  for all x ∈ ℕ, x + z ∈ ℕ
+    membership
+
+theorem above-zero-with-every-number
+  let x ∈ ℂ                                                           (H1)
+  let z ∈ ℝ                                                           (H2)
+  assume z > 0                                                        (H3)
+  then for all x ∈ ℕ, x + z > 0
+
+1.  for all x ∈ ℕ, x + z > 0
+    inequalities, from H3
+
+theorem an-identity-of-every-number
+  let x ∈ ℂ                                                           (H1)
+  then for all x ∈ ℝ, (x + 1)² = x² + 2x + 1
+
+1.  for all x ∈ ℝ, (x + 1)² = x² + 2x + 1
+    algebra

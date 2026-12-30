@@ -123,7 +123,7 @@ lemma only_the_identity.{u} {P : Type u} [Group P] (a : P) (hH2 : a ∈ (Set.uni
       have s23_1_3 : 2 * i = 0 := by exact (Parley.Proofs.Annals.UnitConjecture.NoWayBack.no_way_back (G := P) (F := E) s3a s3b (g := w) (Set.mem_univ _) (c := 2 * i) s10 (n := n) hH6 s23_1_2)
       -- 23.1.4. algebra, from 23.1.3
       have s23_1_4 : i = 0 := by qify at *; linear_combination ((1 / 2 : ℚ)) * s23_1_3
-      -- 23.1.5. lem:no-way-back G := P,, g := w, c := 2j, from 5, 11, 18, 23.1.2
+      -- 23.1.5. lem:no-way-back G := P, g := w, c := 2j, from 5, 11, 18, 23.1.2
       have s23_1_5 : 2 * j = 0 := by exact (Parley.Proofs.Annals.UnitConjecture.NoWayBack.no_way_back (G := P) (F := F) s5a s5b (g := w) (Set.mem_univ _) (c := 2 * j) s11 (n := n) hH6 s23_1_2)
       -- 23.1.6. algebra, from 23.1.5
       have s23_1_6 : j = 0 := by qify at *; linear_combination ((1 / 2 : ℚ)) * s23_1_5
@@ -147,7 +147,7 @@ lemma only_the_identity.{u} {P : Type u} [Group P] (a : P) (hH2 : a ∈ (Set.uni
           _ = w * b := by group_words
       -- 23.1.11. substitute g = w·b (line 23.1.10) into H7
       have s23_1_11 : (w * b) ^ n = (1 : P) := Eq.subst (motive := (fun u : P => u ^ n = (1 : P))) s23_1_10 hH7
-      -- 23.1.12. lem:one-more G := P,, c := b, k := j, from H3, 5, 11, 18
+      -- 23.1.12. lem:one-more G := P, c := b, k := j, from H3, 5, 11, 18
       have s23_1_12 : ¬ (w * b) ^ n = (1 : P) := by exact (Parley.Proofs.Annals.UnitConjecture.OneMore.one_more (G := P) (F := F) s5a s5b (w := w) (Set.mem_univ _) (c := b) (Set.mem_univ _) (k := j) s11 s5d (n := n) hH6)
       exact absurd s23_1_11 s23_1_12
   · skip

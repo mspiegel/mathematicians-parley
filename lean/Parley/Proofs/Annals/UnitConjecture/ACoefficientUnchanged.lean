@@ -42,7 +42,7 @@ lemma a_coefficient_unchanged {G : Type*} [Group G] (h : G) (hH2 : h ∈ (Set.un
   -- 2. mun:coefficient-zero-or-one g := h, from H2, H3
   have s2 : LeanBridges.GroupRings.coefficient h u ∈ ({(0 : ℤ), (1 : ℤ)} : Set ℤ) := by exact (Parley.Items.Stdlib.GroupRings.mun_coefficient_zero_or_one (G := G) (g := h) (u := u) (Set.mem_univ _) (Set.mem_univ _))
   -- 3. mun:coefficient-zero-or-one g := h, u := u + v, from H2
-  have r3358_1 : u + v ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3373_1 : u + v ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
   have s3 : LeanBridges.GroupRings.coefficient h (u + v) ∈ ({(0 : ℤ), (1 : ℤ)} : Set ℤ) := by exact (Parley.Items.Stdlib.GroupRings.mun_coefficient_zero_or_one (G := G) (g := h) (u := u + v) (Set.mem_univ _) (Set.mem_univ _))
   -- 4. mun:coefficient-zero-or-one g := h, u := v, from H2, H4
   have s4 : LeanBridges.GroupRings.coefficient h v ∈ ({(0 : ℤ), (1 : ℤ)} : Set ℤ) := by exact (Parley.Items.Stdlib.GroupRings.mun_coefficient_zero_or_one (G := G) (g := h) (u := v) (Set.mem_univ _) (Set.mem_univ _))

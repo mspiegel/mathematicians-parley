@@ -17,7 +17,7 @@
 use std::iter;
 use std::slice;
 
-use num_traits::ToPrimitive;
+use num_traits::{Signed, ToPrimitive};
 
 use crate::formula::symbol::Symbol;
 use crate::formula::{Node, Whole};
@@ -36,6 +36,11 @@ const MOST_POWERS: usize = 256;
 
 /// The most moves one word takes.
 const MOST_MOVES: usize = 4096;
+
+/// The most words an equation's are compared with in looking for what it is
+/// multiplied by: each place one of its words is laid on the claim's
+/// (`multiplied`) asks again whether the claim holds a word.
+const MOST_COMPARED: usize = 1 << 22;
 
 /// Words added modulo 2: each stands once, and the empty sum is 0.
 #[derive(Clone, Debug, Default)]
@@ -617,15 +622,16 @@ fn made_by(
         Built(said) => said,
         Route::Declined(why) => return Route::Declined(why),
     };
-    Built(match multiplied(&said, &claim, moves) {
-        Some(Between { before, after }) => Made::Zero(Some(Used {
+    match multiplied(&said, &claim, moves) {
+        Built(Some(Between { before, after })) => Built(Made::Zero(Some(Used {
             cited,
             turned: false,
             before,
             after,
-        })),
-        None => Made::Not,
-    })
+        }))),
+        Built(None) => Built(Made::Not),
+        Route::Declined(why) => Route::Declined(why),
+    }
 }
 
 /// The words an equation is multiplied by.
@@ -637,13 +643,23 @@ struct Between {
 /// The words p and q with p·`said`·q = `claim`, the shortest found; None
 /// where none are. One word of `said` is laid on each place of each word of
 /// `claim`, which leaves p before it and q after it, and the rest is held
-/// to. Each is taken as it is left and with its elements moved.
-fn multiplied(said: &Sum, claim: &Sum, moves: &Moves) -> Option<Between> {
-    if said.is_zero() || said.words.len() != claim.words.len() {
-        return None;
-    }
-    let laid = said.words.iter().max_by_key(|w| w.len())?;
+/// to. Each is taken as it is left and with its elements moved. Declined
+/// where that is more than `MOST_COMPARED`.
+fn multiplied(said: &Sum, claim: &Sum, moves: &Moves) -> Route<Option<Between>> {
+    let longest = said.words.iter().max_by_key(|w| w.len());
+    let same = said.words.len() == claim.words.len();
+    let Some(laid) = longest.filter(|_| same) else {
+        return Built(None);
+    };
     let laid = in_letters(laid);
+    let claimed: Vec<Word> = claim.words.iter().map(|w| in_letters(w)).collect();
+    let places: usize = claimed.iter().map(|w| w.len() + 1).sum();
+    let compared = places
+        .saturating_mul(laid.len() + 1)
+        .saturating_mul(claim.words.len());
+    if compared > MOST_COMPARED {
+        return Route::no("an equation of more terms than are laid on the claim's");
+    }
     let makes = |by: &Between| {
         said.words.iter().all(|w| {
             let product = times(&times(&by.before, w), &by.after);
@@ -651,8 +667,7 @@ fn multiplied(said: &Sum, claim: &Sum, moves: &Moves) -> Option<Between> {
         })
     };
     let mut found: Vec<Between> = Vec::new();
-    for wanted in &claim.words {
-        let wanted = in_letters(wanted);
+    for wanted in &claimed {
         for at in 0..=wanted.len() {
             for from in 0..=laid.len() {
                 let before = taken_off_the_end(&wanted[..at], &laid[..from]);
@@ -674,12 +689,15 @@ fn multiplied(said: &Sum, claim: &Sum, moves: &Moves) -> Option<Between> {
             }
         }
     }
-    found
+    let shortest = found
         .into_iter()
-        .min_by_key(|b| b.before.len() + b.after.len())
+        .min_by_key(|b| b.before.len() + b.after.len());
+    Built(shortest)
 }
 
-/// A word with each power to a small numeral as many first powers.
+/// A word with each power to a small numeral as many first powers, and each
+/// of an element of the ring, whose factors the page writes out, whatever
+/// the numeral.
 fn in_letters(word: &[Power]) -> Word {
     word.iter()
         .flat_map(|p| {
@@ -687,7 +705,10 @@ fn in_letters(word: &[Power]) -> Word {
                 .exponent
                 .constant_value()
                 .and_then(|k| k.to_integer().to_i64());
-            let many = k.and_then(|k| written_out(k, 1).map(|many| (k, many)));
+            let many = k.and_then(|k| match of_the_ring(p) {
+                true => usize::try_from(k).ok().map(|many| (k, many)),
+                false => written_out(k, 1).map(|many| (k, many)),
+            });
             match many {
                 None => vec![p.clone()],
                 Some((k, many)) => {
@@ -699,12 +720,24 @@ fn in_letters(word: &[Power]) -> Word {
         .collect()
 }
 
-/// p with p·`part` = `whole`; None where an element of the ring in `part`,
-/// which has no inverse, is not there to be taken off.
+/// Whether `power` can be taken off beside `there`: an element of the ring,
+/// which has no inverse, only where as many of it stand there.
+fn there_to_take(there: Option<&Power>, power: &Power) -> bool {
+    if !of_the_ring(power) {
+        return true;
+    }
+    there.is_some_and(|q| {
+        let left = q.exponent.plus(&negated(power).exponent);
+        q.same_element(power) && left.constant_value().is_some_and(|k| !k.is_negative())
+    })
+}
+
+/// p with p·`part` = `whole`; None where an element of the ring in `part` is
+/// not there to be taken off.
 fn taken_off_the_end(whole: &[Power], part: &[Power]) -> Option<Word> {
     let mut left = times(whole, &[]);
     for p in part.iter().rev() {
-        if of_the_ring(p) && !left.last().is_some_and(|q| q.same_element(p)) {
+        if !there_to_take(left.last(), p) {
             return None;
         }
         left = times(&left, &[negated(p)]);
@@ -716,7 +749,7 @@ fn taken_off_the_end(whole: &[Power], part: &[Power]) -> Option<Word> {
 fn taken_off_the_front(whole: &[Power], part: &[Power]) -> Option<Word> {
     let mut left = times(whole, &[]);
     for p in part {
-        if of_the_ring(p) && !left.first().is_some_and(|q| q.same_element(p)) {
+        if !there_to_take(left.first(), p) {
             return None;
         }
         left = times(&[negated(p)], &left);

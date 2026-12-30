@@ -7,12 +7,12 @@ use indexmap::IndexMap;
 
 use super::closures::{ClosureClaim, ClosureRead};
 use super::group_words::{
-    decided_elsewhere, equations_cited, memberships, power_node, written_elements,
-    Cited,
+    decided_elsewhere, equations_cited, memberships, power_node, unrecorded,
+    written_elements, Cited,
 };
 use super::relations::order_fact;
 use crate::checker::library::Known;
-use crate::checker::record::{ElementMoved, EquationUsed, RingMade};
+use crate::checker::record::{ElementMoved, EquationInRing, EquationUsed, RingMade};
 use crate::checker::Report;
 use crate::citing::{GroupLine, Library};
 use crate::corpus::proof::{Method, Theorem};
@@ -182,9 +182,21 @@ pub(super) fn ring_made(
     known: &Known,
     library: &Library,
 ) -> Option<RingMade> {
-    let Asked::Decided(decided) = asked(at, known, &library.targets)? else {
-        return None;
-    };
+    match asked(at, known, &library.targets)? {
+        Asked::Decided(decided) => made_as_decided(thm, at, &decided, known, library),
+        Asked::NoEquation | Asked::TooLong => None,
+    }
+}
+
+/// `ring_made` of a claim decided. None of one that holds is a step the
+/// checker cannot say the proof of, which `check_ring_algebra_holds` reports.
+fn made_as_decided(
+    thm: &Theorem,
+    at: &ClosureClaim,
+    decided: &Decided,
+    known: &Known,
+    library: &Library,
+) -> Option<RingMade> {
     let Verdict::Holds { moves, used } = &decided.verdict else {
         return None;
     };
@@ -204,12 +216,11 @@ pub(super) fn ring_made(
         true => Some(None),
         false => word_node(word, place, decided.group, &exponents, g).map(Some),
     };
-    let equation = |used: &Used| {
+    let equation = |used: &Used, place: Place| {
         let cited = &decided.cited[used.cited];
         let [left, right] = cited.said.children() else {
             return None;
         };
-        let place = Place::of(&cited.said);
         Some(EquationUsed {
             fact: order_fact(thm, at, cited.line, &cited.said, known, library)?,
             left: left.clone(),
@@ -224,7 +235,7 @@ pub(super) fn ring_made(
             word_node(word, Place::Group, decided.group, &exponents, g)
         };
         Some(ElementMoved {
-            used: equation(&m.used)?,
+            used: equation(&m.used, Place::Group)?,
             mover: word(slice::from_ref(&m.mover))?,
             past: word(slice::from_ref(&m.past))?,
             becomes: word(&m.becomes)?,
@@ -235,7 +246,10 @@ pub(super) fn ring_made(
         identity: decided.identity.clone(),
         moves: moves.iter().map(moved).collect::<Option<Vec<_>>>()?,
         used: match used {
-            Some(used) => Some(equation(used)?),
+            Some(used) => Some(EquationInRing {
+                equation: equation(used, Place::Ring)?,
+                lifted: Place::of(&decided.cited[used.cited].said) == Place::Group,
+            }),
             None => None,
         },
     })
@@ -267,7 +281,11 @@ pub fn check_ring_algebra_holds(
                 report.say(&thm.path, at.line, at.said(too_long(&at)));
             }
             Some(Asked::Decided(decided)) => {
-                if let Some(said) = refused(&at, &decided, known) {
+                let said = refused(&at, &decided, known).or_else(|| {
+                    let made = made_as_decided(thm, &at, &decided, known, library);
+                    made.is_none().then(|| unrecorded(&at, Method::RingAlgebra))
+                });
+                if let Some(said) = said {
                     report.say(&thm.path, at.line, at.said(said));
                 }
             }

@@ -42,8 +42,8 @@ lemma the_square_is_not_the_identity.{u} {P : Type u} [Group P] (a : P) (hH2 : a
     refine (show a ^ (2 * 0 : ℤ) * b ^ (2 * 0 : ℤ) * (a * b) ^ (2 * 0 : ℤ) * a ^ (0 : ℤ) * b ^ (0 : ℤ) = a ^ (2 * 1 : ℤ) * b ^ (2 * 0 : ℤ) * (a * b) ^ (2 * 0 : ℤ) * a ^ (0 : ℤ) * b ^ (0 : ℤ) ↔ a ^ (2 * 0 : ℤ) * b ^ (2 * 0 : ℤ) * (a * b) ^ (2 * 0 : ℤ) * a ^ (0 : ℤ) * b ^ (0 : ℤ) = a ^ (2 : ℤ) * b ^ (2 * 0 : ℤ) * (a * b) ^ (2 * 0 : ℤ) * a ^ (0 : ℤ) * b ^ (0 : ℤ) by simp only [mul_one]).mpr ?_
     exact LeanBridges.Groups.multiplied_equation (1 : P) (1 : P) hS (by group_words) (by group_words)
   -- 2. lem:coordinates i := 0, j := 0, k := 0, s := 0, t := 0, p := 1, q := 0, r := 0, u := 0, v := 0, from H2, H3, H4, 1
-  have r3639_1 : (0 : ℤ) ∈ ({(0 : ℤ), (1 : ℤ)} : Set ℤ) := by simp
-  have s2 : (0 : ℤ) = 1 := by exact (Parley.Proofs.Annals.UnitConjecture.Coordinates.coordinates.{u} (P := P) (a := a) (Set.mem_univ _) (b := b) (Set.mem_univ _) hH4 (i := (0 : ℤ)) (j := (0 : ℤ)) (k := (0 : ℤ)) (s := (0 : ℤ)) r3639_1 (t := (0 : ℤ)) r3639_1 (p := (1 : ℤ)) (q := (0 : ℤ)) (r := (0 : ℤ)) (u := (0 : ℤ)) r3639_1 (v := (0 : ℤ)) r3639_1 s1).1
+  have r3657_1 : (0 : ℤ) ∈ ({(0 : ℤ), (1 : ℤ)} : Set ℤ) := by simp
+  have s2 : (0 : ℤ) = 1 := by exact (Parley.Proofs.Annals.UnitConjecture.Coordinates.coordinates.{u} (P := P) (a := a) (Set.mem_univ _) (b := b) (Set.mem_univ _) hH4 (i := (0 : ℤ)) (j := (0 : ℤ)) (k := (0 : ℤ)) (s := (0 : ℤ)) r3657_1 (t := (0 : ℤ)) r3657_1 (p := (1 : ℤ)) (q := (0 : ℤ)) (r := (0 : ℤ)) (u := (0 : ℤ)) r3657_1 (v := (0 : ℤ)) r3657_1 s1).1
   exact absurd s2 (by norm_num)
 
 end Parley.Proofs.Annals.UnitConjecture.TheSquareIsNotTheIdentity

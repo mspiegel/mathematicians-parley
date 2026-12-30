@@ -4068,6 +4068,7 @@ fn check_passes(
     formulas::check_statement_alone(report, thm, k, library);
     formulas::check_letters_introduced(report, thm, env, k);
     structure::check_letters_new(report, thm, k);
+    structure::check_member_letters(report, thm, k, library);
     formulas::check_statement_names(report, thm, env, k);
     formulas::check_structure_parts(report, thm, k, &library.targets);
     structure::check_defined_below(report, thm, k);

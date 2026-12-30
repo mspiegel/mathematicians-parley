@@ -51,7 +51,7 @@ lemma the_element_it_must_be {G : Type*} [Group G] (h : G) (hH2 : h ∈ (Set.uni
   have s3a : LeanBridges.GroupRings.element h ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := by exact (Parley.Items.Stdlib.GroupRings.thm_coefficient_of_itself_1 (G := G) (g := h) (Set.mem_univ _))
   have s3b : LeanBridges.GroupRings.coefficient h (LeanBridges.GroupRings.element h) = 1 := by exact (Parley.Items.Stdlib.GroupRings.thm_coefficient_of_itself_2 (G := G) (g := h) (Set.mem_univ _))
   -- 4. lem:a-coefficient-unchanged u := h, v := k + w, from H2, 2, 3
-  have r3608_1 : LeanBridges.GroupRings.element k + w ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3626_1 : LeanBridges.GroupRings.element k + w ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
   have s4 : LeanBridges.GroupRings.coefficient h (LeanBridges.GroupRings.element h + (LeanBridges.GroupRings.element k + w)) = LeanBridges.GroupRings.coefficient h (LeanBridges.GroupRings.element h) := by exact (Parley.Proofs.Annals.UnitConjecture.ACoefficientUnchanged.a_coefficient_unchanged (G := G) (h := h) (Set.mem_univ _) (u := LeanBridges.GroupRings.element h) (Set.mem_univ _) (v := LeanBridges.GroupRings.element k + w) (Set.mem_univ _) s2)
   -- 5. ring algebra, from H8
   have s5 : LeanBridges.GroupRings.element h + (LeanBridges.GroupRings.element k + w) = LeanBridges.GroupRings.element g := LeanBridges.GroupRings.used_once 1 1 hH8 (by ring_words [])

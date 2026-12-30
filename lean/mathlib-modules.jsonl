@@ -800,6 +800,7 @@
 {"key":"add_nonneg a a","kind":"term","modules":["Mathlib.Algebra.Group.Monoid","Mathlib.Order.Defs.PartialOrder","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Ineq","Mathlib.Algebra.Order.Monoid.Unbundled.Basic"]}
 {"key":"add_pos (sorry : Prop) (sorry : Prop)","kind":"term","modules":["Mathlib.Algebra.Order.Monoid.Unbundled.Basic"]}
 {"key":"add_pos (sorry : Prop) a","kind":"term","modules":["Mathlib.Algebra.Order.Monoid.Unbundled.Basic"]}
+{"key":"add_pos a (sorry : Prop)","kind":"term","modules":["Mathlib.Algebra.Order.Monoid.Unbundled.Basic"]}
 {"key":"add_pos a a","kind":"term","modules":["Mathlib.Algebra.Group.Monoid","Mathlib.Order.Defs.PartialOrder","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Ineq","Mathlib.Algebra.Order.Monoid.Unbundled.Basic"]}
 {"key":"and_congr (sorry : Prop) (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"and_congr a a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}

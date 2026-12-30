@@ -50,11 +50,11 @@ lemma one_term_more.{u} {P : Type u} [Group P] (a : P) (hH2 : a ∈ (Set.univ : 
   -- 2. substitute a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t = w (H14) into line 1
   have s2 : ¬ a ^ (2 * n) = w := Eq.subst (motive := (fun r : P => ¬ a ^ (2 * n) = r)) hH14.symm s1
   -- 3. thm:coefficient-of-another G := P, g := a^(2n), h := w, from H8, 2
-  have r3427_1 : a ^ (2 * n) ∈ (Set.univ : Set P) := Set.mem_univ _
+  have r3444_1 : a ^ (2 * n) ∈ (Set.univ : Set P) := Set.mem_univ _
   have s3a : LeanBridges.GroupRings.element w ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) P)) := by exact (Parley.Items.Stdlib.GroupRings.thm_coefficient_of_another_1 (G := P) (g := a ^ (2 * n)) (h := w) (Set.mem_univ _) (Set.mem_univ _) s2)
   have s3b : LeanBridges.GroupRings.coefficient (a ^ (2 * n)) (LeanBridges.GroupRings.element w) = 0 := by exact (Parley.Items.Stdlib.GroupRings.thm_coefficient_of_another_2 (G := P) (g := a ^ (2 * n)) (h := w) (Set.mem_univ _) (Set.mem_univ _) s2)
   -- 4. calculation
-  have r3431_1 : a ^ (2 * n) ∈ (Set.univ : Set P) := Set.mem_univ _
+  have r3448_1 : a ^ (2 * n) ∈ (Set.univ : Set P) := Set.mem_univ _
   calc LeanBridges.GroupRings.coefficient (a ^ (2 * n)) (u + LeanBridges.GroupRings.element w) = LeanBridges.GroupRings.coefficient (a ^ (2 * n)) u := by exact (Parley.Proofs.Annals.UnitConjecture.ACoefficientUnchanged.a_coefficient_unchanged (G := P) (h := a ^ (2 * n)) (Set.mem_univ _) (u := u) (Set.mem_univ _) (v := LeanBridges.GroupRings.element w) (Set.mem_univ _) s3b)
     _ = 0 := hH7
 

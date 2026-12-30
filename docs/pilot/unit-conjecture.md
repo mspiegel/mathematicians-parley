@@ -4,8 +4,8 @@ G. Gardam, *A counterexample to the unit conjecture for group rings*, Annals
 of Mathematics 194 (3), 2021, Theorem A. It is the second Annals theorem done
 here.
 
-Take a group P in which no element but the identity has a power equal to the
-identity. Such a group is torsion-free. Add its elements with coefficients 0
+Take a group P in which no element but the identity has a positive power equal
+to the identity. Such a group is torsion-free. Add its elements with coefficients 0
 and 1, where 1 + 1 = 0. The sums form a ring, 𝔽₂[P]. A single element of P has
 an inverse in it. The conjecture said that nothing else does. Gardam found a
 sum of 21 elements that has one.
@@ -67,9 +67,14 @@ would be e and also x, and e ≠ x. ∎
 
 ## How it differs from the paper
 
-The paper takes β·α = 1 from α·β = 1 by a theorem on zero divisors, which it
-cites. Here both products are worked out. The paper writes pᵃ for a⁻¹·p·a,
-which looks like a power, so the page writes each result out.
+The paper works out β·α = 1 and takes α·β = 1 from it, since 𝔽₂[P] has no zero
+divisors, a theorem it cites. Here both products are worked out. The paper cuts
+the product down to two equations by a symmetry, and the page works out all
+four parts.
+
+The paper has P torsion-free because it is two Klein bottle groups joined along
+a common subgroup. The page uses the three actions on ℤ. The paper writes pᵃ
+for a⁻¹·p·a, which looks like a power, so the page writes each result out.
 
 α and β were also read from the page by a separate program and multiplied in
 the action on the three lines. Each has 21 terms, and both products are 1.
@@ -94,7 +99,7 @@ the action on the three lines. Each has 21 terms, and both products are 1.
    dropped it without a word. The checker now reads it, and refuses a
    statement that reads only with the proof below it
    (`a-lemma-with-an-element-in-a-ring`).
-5. **Many letters.** `four-parts` lets 28 letters and a group. The Metamath
+5. **Many letters.** `four-parts` lets 27 letters and a group. The Metamath
    backend had 26 names to give them, and stopped without a message. It now
    goes on to set.mm's variables for operations and relations.
 6. **A define inside another.** Lean's `set` put a define's name in the lines

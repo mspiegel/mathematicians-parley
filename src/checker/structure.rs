@@ -10,6 +10,7 @@ use indexmap::{IndexMap, IndexSet};
 use super::library::Known;
 use super::record::{CallBelow, CheckedTheorem, CommutingMeaning, SymbolRecursion};
 use super::{Report, RELATIONS};
+use crate::citing::Library;
 use crate::corpus::define::{covered_once, KindSaid, Phrase, PhraseNames, Piece};
 use crate::corpus::proof::{visible, RowsMet};
 use crate::corpus::{
@@ -3914,6 +3915,52 @@ pub fn check_letters_new(report: &mut Report, thm: &Theorem, known: &Known) {
                 {
                     say(o.line, "the `let` line introduces", &letter);
                 }
+            }
+        }
+    }
+}
+
+/// A step said of every member, "for all x ∈ S, …", cites no line that
+/// speaks of another x, one a `let` or an `obtain` introduces.
+///
+/// The step is read at a member, x, and what it cites as said of it: x = 1 of
+/// `assume x = 1` would hold of every x in S. What the introducing lines say
+/// of the other x is not seen from the step at all (`InScope::says`). A
+/// requires line speaks of the member, and is held to the same where it does.
+pub fn check_member_letters(
+    report: &mut Report,
+    thm: &Theorem,
+    known: &Known,
+    library: &Library,
+) {
+    for step in &thm.steps {
+        let Some(letter) = known.member_letter(step) else {
+            continue;
+        };
+        let mut say = |line: usize, cited: &[String]| {
+            let of_another =
+                cited.iter().find(|r| known.line_speaks_of(r, letter, step));
+            if let Some(r) = of_another {
+                let called = step.called();
+                report.say(
+                    &thm.path,
+                    line,
+                    format!(
+                        "{called} says something for all {letter}, and cites {r}, which speaks of another {letter}; a letter names one thing"
+                    ),
+                );
+            }
+        };
+        if known.said_of_member(step, library) {
+            say(step.just.line, &step.just.refs);
+        }
+        for req in &step.requires {
+            let of_member = known
+                .said_written(&req.fact)
+                .iter()
+                .any(|fact| known.speaks_of(fact, letter));
+            if of_member {
+                say(req.line, req.refs());
             }
         }
     }

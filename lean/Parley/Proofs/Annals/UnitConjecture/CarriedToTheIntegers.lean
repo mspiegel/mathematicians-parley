@@ -71,7 +71,7 @@ lemma carried_to_the_integers.{u} {P : Type u} [Group P] {S : Type u} [Group S] 
     -- 7.1. instantiate g := g in line 4, from K3
     have s7_1 : q g = j (f g) := by exact (s4 g (Set.mem_univ _))
     -- 7.2. substitute line 7.1
-    have r1884_1 : Set.MapsTo q (Set.univ : Set P) (LeanBridges.Functions.permutations (Set.univ : Set ℤ)) := by exact s6
+    have r1888_1 : Set.MapsTo q (Set.univ : Set P) (LeanBridges.Functions.permutations (Set.univ : Set ℤ)) := by exact s6
     exact congrArg (fun t : ℤ → ℤ => t x) s7_1
   -- 8. proof
   have s8 : ∀ g ∈ (Set.univ : Set P), ∀ h ∈ (Set.univ : Set P), ∀ x : ℤ, (q (g * h)) x = (q g) ((q h) x) := by

@@ -72,12 +72,12 @@ lemma alpha_is_no_element.{u} {P : Type u} [Group P] (a : P) (hH2 : a ∈ (Set.u
   -- 9. lem:the-square-is-not-the-identity, from H2, H3, H4
   have s9 : ¬ (1 : P) = a ^ (2 : ℤ) := by exact (Parley.Proofs.Annals.UnitConjecture.TheSquareIsNotTheIdentity.the_square_is_not_the_identity.{u} (P := P) (a := a) (Set.mem_univ _) (b := b) (Set.mem_univ _) hH4)
   -- 10. lem:the-element-it-must-be G := P, h := e, k := a², from H7, 1, 5, 7, 9
-  have r3686_1 : a ^ (2 : ℤ) ∈ (Set.univ : Set P) := Set.mem_univ _
-  have r3686_2 : (1 : P) ∈ (Set.univ : Set P) := Set.mem_univ _
+  have r3704_1 : a ^ (2 : ℤ) ∈ (Set.univ : Set P) := Set.mem_univ _
+  have r3704_2 : (1 : P) ∈ (Set.univ : Set P) := Set.mem_univ _
   have s10 : (1 : P) = g := by exact (Parley.Proofs.Annals.UnitConjecture.TheElementItMustBe.the_element_it_must_be (G := P) (h := (1 : P)) (Set.mem_univ _) (k := a ^ (2 : ℤ)) (Set.mem_univ _) s9 (w := w) (Set.mem_univ _) s5 (g := g) (Set.mem_univ _) s7)
   -- 11. lem:the-element-it-must-be G := P, h := a², k := e, from H7, 1, 3, 8, 9
-  have r3691_1 : a ^ (2 : ℤ) ∈ (Set.univ : Set P) := Set.mem_univ _
-  have r3691_2 : (1 : P) ∈ (Set.univ : Set P) := Set.mem_univ _
+  have r3709_1 : a ^ (2 : ℤ) ∈ (Set.univ : Set P) := Set.mem_univ _
+  have r3709_2 : (1 : P) ∈ (Set.univ : Set P) := Set.mem_univ _
   have s11 : a ^ (2 : ℤ) = g := by exact (Parley.Proofs.Annals.UnitConjecture.TheElementItMustBe.the_element_it_must_be (G := P) (h := a ^ (2 : ℤ)) (Set.mem_univ _) (k := (1 : P)) (Set.mem_univ _) (Ne.symm s9) (w := w) (Set.mem_univ _) s3 (g := g) (Set.mem_univ _) s8)
   -- 12. substitute g = a² (line 11) into line 10
   have s12 : (1 : P) = a ^ (2 : ℤ) := Eq.subst (motive := (fun t : P => (1 : P) = t)) s11.symm s10

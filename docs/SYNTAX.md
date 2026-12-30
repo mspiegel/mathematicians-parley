@@ -1085,6 +1085,12 @@ m. Only the claim's outer "for all" is taken off. Any other step claiming a
 `transitivity` and an instantiation leaving no letter open do. A step whose
 body needs more than one step is still a block.
 
+The claim's letter is the member's alone. Where a line above introduces
+another x, `let x ∈ ℝ`, a step claiming "for all x ∈ S, x·x ∈ ℝ" does not have
+x ∈ ℝ from it. A step read at a member may not cite a line that speaks of that
+other x, nor may a requires line that speaks of the member: `assume x = 1` says
+nothing of every x. Another letter in the claim says which is meant.
+
 A naming line gives an object a name. In a theorem it opens with `let` and
 `=`, is labelled rather than numbered, and stands where the name is first
 needed:
@@ -1793,7 +1799,7 @@ identity by the letter the piece names:
 define torsion-free: P is torsion-free means
        for all g ∈ P, for all n ∈ ℕ, if gⁿ = e then g = e,
        where P is a group with operation · and identity e              (T1)
-       reads only the identity of P has a power that is the identity
+       reads only the identity of P has a power gⁿ, n ≥ 1, that is the identity
 ```
 
 It is said only of a group a `let` line introduces, with that letter for its

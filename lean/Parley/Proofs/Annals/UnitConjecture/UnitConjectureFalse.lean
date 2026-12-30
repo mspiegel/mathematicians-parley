@@ -118,14 +118,14 @@ theorem unit_conjecture_false.{u} {P : Type u} [Group P] (a : P) (hH2 : a ∈ (S
   -- 14. restate H8, D6, D7, D9, D10, D11, D12
   have s14 : β = ((1 : MonoidAlgebra (ZMod 2) P) + LeanBridges.GroupRings.element x⁻¹) * ((1 : MonoidAlgebra (ZMod 2) P) + LeanBridges.GroupRings.element y⁻¹) * ((1 : MonoidAlgebra (ZMod 2) P) + LeanBridges.GroupRings.element z) + LeanBridges.GroupRings.element x⁻¹ * (LeanBridges.GroupRings.element (x⁻¹ * y⁻¹) + LeanBridges.GroupRings.element x + LeanBridges.GroupRings.element (y⁻¹ * z) + LeanBridges.GroupRings.element z) * LeanBridges.GroupRings.element a + LeanBridges.GroupRings.element y⁻¹ * ((1 : MonoidAlgebra (ZMod 2) P) + LeanBridges.GroupRings.element x + LeanBridges.GroupRings.element (y⁻¹ * z) + LeanBridges.GroupRings.element (x * y * z)) * LeanBridges.GroupRings.element b + (LeanBridges.GroupRings.element z⁻¹ + LeanBridges.GroupRings.element x + LeanBridges.GroupRings.element x⁻¹ + LeanBridges.GroupRings.element y + LeanBridges.GroupRings.element y⁻¹) * LeanBridges.GroupRings.element a * LeanBridges.GroupRings.element b := by exact hH8
   -- 15. lem:alpha-times-beta G := P, u := α, v := β, from D2, D3, H2, H3, H5, H6, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
-  have r4147_1 : x ∈ (Set.univ : Set P) := Set.mem_univ _
-  have r4147_2 : y ∈ (Set.univ : Set P) := Set.mem_univ _
-  have r4147_3 : z ∈ (Set.univ : Set P) := Set.mem_univ _
+  have r4169_1 : x ∈ (Set.univ : Set P) := Set.mem_univ _
+  have r4169_2 : y ∈ (Set.univ : Set P) := Set.mem_univ _
+  have r4169_3 : z ∈ (Set.univ : Set P) := Set.mem_univ _
   have s15 : α * β = (1 : MonoidAlgebra (ZMod 2) P) := by exact (Parley.Proofs.Annals.UnitConjecture.AlphaTimesBeta.alpha_times_beta (G := P) (a := a) (Set.mem_univ _) (b := b) (Set.mem_univ _) (x := x) (Set.mem_univ _) (y := y) (Set.mem_univ _) (z := z) (Set.mem_univ _) (u := α) (Set.mem_univ _) (v := β) (Set.mem_univ _) s13 s14 s5a s5b s5c s6 s7 s8 s9 s10 s11 s12 (by rw [hD2]) (by rw [hD3]))
   -- 16. lem:beta-times-alpha G := P, u := β, v := α, from D2, D3, H2, H3, H5, H6, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
-  have r4153_1 : x ∈ (Set.univ : Set P) := Set.mem_univ _
-  have r4153_2 : y ∈ (Set.univ : Set P) := Set.mem_univ _
-  have r4153_3 : z ∈ (Set.univ : Set P) := Set.mem_univ _
+  have r4175_1 : x ∈ (Set.univ : Set P) := Set.mem_univ _
+  have r4175_2 : y ∈ (Set.univ : Set P) := Set.mem_univ _
+  have r4175_3 : z ∈ (Set.univ : Set P) := Set.mem_univ _
   have s16 : β * α = (1 : MonoidAlgebra (ZMod 2) P) := by exact (Parley.Proofs.Annals.UnitConjecture.BetaTimesAlpha.beta_times_alpha (G := P) (a := a) (Set.mem_univ _) (b := b) (Set.mem_univ _) (x := x) (Set.mem_univ _) (y := y) (Set.mem_univ _) (z := z) (Set.mem_univ _) (u := β) (Set.mem_univ _) (v := α) (Set.mem_univ _) s14 s13 s5a s5b s5c s6 s7 s8 s9 s10 s11 s12 (by rw [hD2]) (by rw [hD3]))
   -- 17. ring algebra, from D2, D3, D4, 13
   have s17 : α = ((1 : MonoidAlgebra (ZMod 2) P) + LeanBridges.GroupRings.element (a ^ (2 : ℤ))) * ((1 : MonoidAlgebra (ZMod 2) P) + LeanBridges.GroupRings.element (b ^ (2 : ℤ))) * ((1 : MonoidAlgebra (ZMod 2) P) + LeanBridges.GroupRings.element ((a * b) ^ (-2 : ℤ))) + (LeanBridges.GroupRings.element (a ^ (-2 : ℤ) * b ^ (-2 : ℤ)) + LeanBridges.GroupRings.element (a ^ (2 : ℤ)) + LeanBridges.GroupRings.element (b ^ (-2 : ℤ) * (a * b) ^ (2 : ℤ)) + LeanBridges.GroupRings.element ((a * b) ^ (2 : ℤ))) * LeanBridges.GroupRings.element a + ((1 : MonoidAlgebra (ZMod 2) P) + LeanBridges.GroupRings.element (a ^ (2 : ℤ)) + LeanBridges.GroupRings.element (b ^ (-2 : ℤ) * (a * b) ^ (2 : ℤ)) + LeanBridges.GroupRings.element (a ^ (2 : ℤ) * b ^ (2 : ℤ) * (a * b) ^ (2 : ℤ))) * LeanBridges.GroupRings.element b + ((1 : MonoidAlgebra (ZMod 2) P) + (LeanBridges.GroupRings.element (a ^ (2 : ℤ)) + LeanBridges.GroupRings.element (a ^ (-2 : ℤ)) + LeanBridges.GroupRings.element (b ^ (2 : ℤ)) + LeanBridges.GroupRings.element (b ^ (-2 : ℤ))) * LeanBridges.GroupRings.element ((a * b) ^ (-2 : ℤ))) * LeanBridges.GroupRings.element a * LeanBridges.GroupRings.element b := by

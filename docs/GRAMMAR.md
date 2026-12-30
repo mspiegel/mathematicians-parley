@@ -1247,6 +1247,9 @@ A justification is a head and a set of optional slots. The slots are:
 | from | `from <ref> { , <ref> }` \| `from line <number>` |
 | start | `starting at <term>` |
 
+A comma has something on both sides of it: `from H1,, H2` and `from H1,` match
+no production.
+
 The heads and the slots each admits:
 
 ```grammar

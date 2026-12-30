@@ -20,7 +20,7 @@ use crate::citing::finite::FiniteSets;
 use crate::citing::{claimed_member, finite, ReadAtMember};
 use crate::corpus;
 use crate::corpus::{skeleton, DefineParts};
-use crate::formula::grammar::{Grammar, RING_ELEMENT};
+use crate::formula::grammar::Grammar;
 use crate::formula::notation_id::NotationId;
 use crate::formula::page;
 use crate::matching::{self, Meeting, Tree};
@@ -1270,7 +1270,7 @@ impl<'a> Proof<'a> {
         };
         // The equation with the names the step's defines give written out,
         // under a name of its own. The names are those the page writes in
-        // it: a define of the header is folded into every line below it.
+        // it.
         let here = Location::Hypothesis(name.to_string());
         let as_written = match &used.fact {
             OrderFact::Line(at) => at.written.clone(),
@@ -1359,21 +1359,19 @@ impl<'a> Proof<'a> {
             },
             args: vec![TacticArg::Rules(rules)],
         };
-        let Some(used) = &made.used else {
+        let Some(once) = &made.used else {
             let proof = doc::Proof::By(words);
             return Route::Built(GroupStep { before, proof });
         };
+        let used = &once.equation;
         let name = format!("e{}", made.moves.len() + 1);
         let equation = match self.equation_cited(used, &name, cites, writer) {
             Route::Built(e) => e,
             Route::Declined(d) => return Route::Declined(d),
         };
         before.extend(equation.before);
-        // An equation of the group is one of its ring.
         let group = made.group.to_string();
         let ring = doc::LeanType::GroupRing(group);
-        let of_ring = |n: &Node| n.sort().is(RING_ELEMENT);
-        let lifted = !of_ring(&used.left) && !of_ring(&used.right);
         let element = |args| {
             let bridge = doc::Source::Bridge(BridgeModule::GroupRings);
             Printed::applied(ELEMENT_OF_RING, bridge, args, ring.clone())
@@ -1385,12 +1383,11 @@ impl<'a> Proof<'a> {
                 continue;
             };
             match writer.set_term(by) {
-                Route::Built(p) if lifted => args.push(element(vec![p])),
                 Route::Built(p) => args.push(p),
                 Route::Declined(d) => return Route::Declined(d),
             }
         }
-        args.push(match lifted {
+        args.push(match once.lifted {
             true => Printed::applied(
                 "congrArg",
                 doc::Source::Core,

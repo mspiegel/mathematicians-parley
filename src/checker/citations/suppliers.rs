@@ -431,13 +431,7 @@ pub(super) fn read_at_member(step: &Step, known: &Known, library: &Library) -> b
     if step.just.head.is(Method::Instantiate) {
         return true;
     }
-    let claims: Option<Vec<Node>> = step
-        .claim
-        .sentences()
-        .iter()
-        .map(|s| known.read_as_written(s))
-        .collect();
-    claims.is_some_and(|claims| citing::at_a_member(step, &claims, library).is_some())
+    known.said_of_member(step, library)
 }
 
 /// How `fact` meets the P(t) that `carrier`, a "for all x ∈ A, P(x)", says at

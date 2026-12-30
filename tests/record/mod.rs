@@ -1143,7 +1143,13 @@ fn algebra_made(made: &AlgebraMade, flipped: bool, g: &Grammar) -> String {
                 )
             });
             let used = made.used.iter();
-            let used = used.map(|u| equation_used(u, false, made.group.as_str(), g));
+            let used = used.map(|u| {
+                let by = equation_used(&u.equation, false, made.group.as_str(), g);
+                match u.lifted {
+                    true => format!("{by}, lifted to its ring"),
+                    false => by,
+                }
+            });
             let by: Vec<String> = moves.chain(used).collect();
             format!("one sum in 𝔽₂[{}]: {}", made.group, by.join("; "))
         }

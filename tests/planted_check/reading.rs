@@ -22,6 +22,37 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "a value step 1 gives: the chain of equations Q = x = 1 stands inside another formula, and a chain is a whole sentence",
         ),
+        // A comma parts two things of a justification.
+        case(
+            "two commas between the lines a step cites",
+            vec![edit(
+                "tests/elaborator/a-value-with-a-comma.proof",
+                Some("Q := x = 1, from H5, H6".to_string()),
+                "Q := x = 1, from H5,, H6".to_string(),
+            )],
+            "a comma has nothing on one side of it",
+        ),
+        case(
+            "a comma closing a requires line's reason",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "\
+theorem planted
+  let X ⊆ ℝ                                                           (H1)
+  let f : X → ℂ                                                       (H2)
+  let x ∈ X                                                           (H3)
+  assume f(x) ∈ ℝ                                                     (H4)
+  then 2·f(x) ∈ ℝ
+
+1.  2·f(x) ∈ ℝ
+    membership
+    requires f(x) ∈ ℝ: from H4,
+"
+                .to_string(),
+            )],
+            "'from H4,'; a comma has nothing on one side of it",
+        ),
         // `m is also a B` adds to what the sentence before it asks of m,
         // which has to introduce m (`SYNTAX.md`).
         case(

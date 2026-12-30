@@ -817,8 +817,13 @@ that cites one is refused, as any line a step does not use is.
 - **An equation between elements of the group**, which is `group algebra`'s, or
   between numbers or matrices, which is `algebra`'s. Each of the three names
   the other where it is meant.
+- **An element of the ring taken off both sides.** It need not have an
+  inverse: u·v = u·w does not give v = w. An element of the group has one.
 - **A product too long to write out**: past 1024 terms in a product of two
   sums, or 256 powers in one product.
+- **An equation of too many terms to look for p and q.** One of its words is
+  laid on every place of every word of the claim, and past about four million
+  comparisons the step is told to take smaller steps.
 
 Two products that the cited lines make equal may still be told apart, where
 the lines can be used in two orders that end differently. The step is then

@@ -14,7 +14,7 @@ use std::{fmt, iter};
 use super::proof::{Head, ItemKind, Manipulation, Method, StepNo, METHODS};
 use super::values::Given;
 use crate::formula::page::Written;
-use crate::matching::split_commas;
+use crate::matching::{has_stray_comma, split_commas};
 use crate::outcome::{Checked, Problem};
 use crate::text::{prefix, repr};
 
@@ -249,6 +249,13 @@ impl Slots {
         }
         out.extend(self.joined.iter().cloned());
         out
+    }
+
+    /// A comma parts two things of the line, so each has one on both sides.
+    fn refuse_stray_comma(&mut self, text: &str) {
+        if has_stray_comma(text) {
+            self.unproduced(Some("a comma has nothing on one side of it".to_string()));
+        }
     }
 
     /// The line does not match its head's production, with what is wrong,
@@ -781,6 +788,7 @@ pub fn cut(given: &str, path: &str, line: usize, labels: &Labels) -> Checked<Slo
         slots.contradicting = Some(r.to_string());
         slots.cite(r);
     }
+    slots.refuse_stray_comma(text);
     Ok(slots.placed_in(given))
 }
 
@@ -798,12 +806,14 @@ pub fn cut_reason(given: &str, path: &str, line: usize) -> Checked<Slots> {
         if slots.from.len() != 1 {
             slots.unproduced(None);
         }
+        slots.refuse_stray_comma(text);
         return Ok(slots.placed_in(given));
     }
     if after_word(text, "from").is_some() {
         let pieces: Vec<&str> = split_commas(text).into_iter().map(str::trim).collect();
         let mut slots = Slots::new(Head::Lines, text);
         from_slot(&pieces, &mut slots);
+        slots.refuse_stray_comma(text);
         return Ok(slots.placed_in(given));
     }
     cut(given, path, line, &Labels::default())

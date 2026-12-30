@@ -92,7 +92,7 @@ lemma motions_of_the_integers.{u} :
     -- 13.4. axi:group-closed a := g, b := h, from M3, M4
     have s13_4 : g * h ∈ (Set.univ : Set S) := by exact (Parley.Items.Stdlib.Groups.axi_group_closed (G := S) (a := g) (b := h) (Set.mem_univ _) (Set.mem_univ _))
     -- 13.5. calculation
-    have r1619_1 : g * h ∈ (Set.univ : Set S) := by exact s13_4
+    have r1623_1 : g * h ∈ (Set.univ : Set S) := by exact s13_4
     calc (j (g * h)) x = (j g ∘ j h) x := congrArg (fun u : ℤ → ℤ => u x) (funext (fun u => (LeanBridges.Functions.SameFunction.of_eq_heldTo (s13_3)).2 (Set.mem_univ u)))
       _ = (j g) ((j h) x) := by exact (Parley.Items.Stdlib.Functions.mun_composition_value (Y := (Set.univ : Set ℤ)) (X := (Set.univ : Set ℤ)) (f := j h) (g := j g) (x := x) (W := (Set.univ : Set ℤ)) (Set.mem_univ _) (Set.mapsTo_univ _ _) (Set.mapsTo_univ _ _))
   -- 14. axi:group-closed a := t, b := s, from 8, 10

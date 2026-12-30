@@ -1369,6 +1369,10 @@ public import Parley.Tests.Elaborator.ACitedLetterBoundInItsOwnHypothesis.Positi
 public import Parley.Tests.Elaborator.ACitedLineNarrowsALetter.ACitedLineNarrowsALetter
 public import Parley.Tests.Elaborator.AClaimFollowedByIsAlso.AlsoOfAPhrase
 public import Parley.Tests.Elaborator.AClaimFollowedByIsAlso.AnEvenSquareWrittenOut
+public import Parley.Tests.Elaborator.AClaimsLetterAlreadyIntroduced.ASquareOfEveryNumber
+public import Parley.Tests.Elaborator.AClaimsLetterAlreadyIntroduced.ASumWithEveryNumber
+public import Parley.Tests.Elaborator.AClaimsLetterAlreadyIntroduced.AboveZeroWithEveryNumber
+public import Parley.Tests.Elaborator.AClaimsLetterAlreadyIntroduced.AnIdentityOfEveryNumber
 public import Parley.Tests.Elaborator.AClosedConjunctionJoinedByAnd.TwoNumeralFactsJoinedByAnd
 public import Parley.Tests.Elaborator.AClosedConjunctionJoinedByAnd.TwoRealFactsJoinedByAnd
 public import Parley.Tests.Elaborator.ACompositionUnderABinder.AProductOfTwoElements
@@ -1485,6 +1489,8 @@ public import Parley.Tests.Elaborator.AFunctionPutInsideItsDomain.APointASubstit
 public import Parley.Tests.Elaborator.AFunctionSaidToBeWhatAPhraseSays.AValueOfAPolynomial
 public import Parley.Tests.Elaborator.AFunctionSaidToBeWhatAPhraseSays.TheTheoremCitedOfAnotherFunction
 public import Parley.Tests.Elaborator.AFunctionTypeWidened.AFunctionTypeWidened
+public import Parley.Tests.Elaborator.AGroupEquationTimesRingElements.AnElementBefore
+public import Parley.Tests.Elaborator.AGroupEquationTimesRingElements.AnElementOfEachKindBefore
 public import Parley.Tests.Elaborator.AGroupNamedByARule.ElementsWithAnInverseInASet
 public import Parley.Tests.Elaborator.AGroupNamedByARule.ElementsWithASquareInASet
 public import Parley.Tests.Elaborator.AGroupNamedOtherwise.AGroupNamedH

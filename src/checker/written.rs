@@ -591,7 +591,7 @@ fn made_parts<'m>(
                 parts.extend(equation_parts(&mut m.used, facts));
             }
             let used = made.used.as_mut().into_iter();
-            parts.extend(used.flat_map(|u| equation_parts(u, facts)));
+            parts.extend(used.flat_map(|u| equation_parts(&mut u.equation, facts)));
             parts
         }
         AlgebraMade::Matrices(made) => {

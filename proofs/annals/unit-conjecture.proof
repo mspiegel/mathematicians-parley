@@ -498,9 +498,9 @@ lemma relator-in-the-group
     axi:group-closed a := d⁻¹·c²·d, b := (c⁻²)⁻¹, from 4, 6
 
 theorem the-group-exists
-  note        The free group on c and d, with the two words made the identity
-              that say the relations. In the quotient the relations hold, and
-              it goes to every group where they hold.
+  note        Take the free group on c and d, and make the two words that say
+              the relations equal to the identity. In the quotient the
+              relations hold, and it goes to every group where they hold.
   then there is a group P with operation · and identity e with there are a, b ∈ P with P is the group of a and b
 
 1.  There is a group F with operation · and identity i with there are c, d ∈ F with (for all H ⊆ F, if H is a subgroup of F and c ∈ H and d ∈ H then H = F) and (for all groups K with operation · and identity j, for all u, v ∈ K, there is h : F → K with h(c) = u and h(d) = v and (for all y, z ∈ F, h(y·z) = h(y)·h(z))).
@@ -922,6 +922,9 @@ lemma past-the-squares
     join 13, 14
 
 lemma squares-times-a-form
+  note        An element has the form where it is a product of even powers of
+              a, b and a·b, then at most one a and at most one b. Even powers
+              put before such an element leave it with the form.
   let G be a group with operation · and identity e                    (H1)
   let a ∈ G                                                           (H2)
   let b ∈ G                                                           (H3)
@@ -949,6 +952,7 @@ lemma squares-times-a-form
     exhibit, from 1, 3
 
 lemma a-times-a-short-one
+  note        A short one is a^s·b^t, with s and t each 0 or 1.
   let G be a group with operation · and identity e                    (H1)
   let a ∈ G                                                           (H2)
   let b ∈ G                                                           (H3)
@@ -2170,7 +2174,8 @@ lemma moved-by-the-squares
                                           = x + (i·p + j·q + k·r)                algebra
 
 lemma no-way-back
-  note        Where g adds c and a power of g is the identity, c is 0.
+  note        Where g adds c and a positive power of g is the identity, c is
+              0.
   let G be a group with operation · and identity e                    (H1)
   let F : G → the permutations of ℤ                                   (H2)
   assume for all g, h ∈ G, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))   (H3)
@@ -2220,6 +2225,8 @@ suppose 2k + 1 = 0                                                    (S)
     arithmetic, contradicting 2
 
 lemma the-first-line
+  note        On the first line a adds 1 and b changes the sign, so only the
+              power of a moves anything.
   let G be a group with operation · and identity e                    (H1)
   let F : G → the permutations of ℤ                                   (H2)
   assume for all g, h ∈ G, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))   (H3)
@@ -2315,6 +2322,8 @@ lemma the-first-line
                                           = x + 2i                     algebra
 
 lemma the-second-line
+  note        On the second line b adds 1 and a changes the sign, so only the
+              power of b moves anything.
   let G be a group with operation · and identity e                    (H1)
   let F : G → the permutations of ℤ                                   (H2)
   assume for all g, h ∈ G, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))   (H3)
@@ -2410,6 +2419,8 @@ lemma the-second-line
                                           = x + 2j                     algebra
 
 lemma the-third-line
+  note        On the third line a·b adds 1 and a changes the sign, so only
+              the power of a·b moves anything.
   let G be a group with operation · and identity e                    (H1)
   let F : G → the permutations of ℤ                                   (H2)
   assume for all g, h ∈ G, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))   (H3)
@@ -2506,8 +2517,8 @@ lemma the-third-line
                                           = x + 2k                     algebra
 
 lemma one-more
-  note        Where w adds an even number and c adds 1, no power of w·c is
-              the identity.
+  note        Where w adds an even number and c adds 1, no positive power of
+              w·c is the identity.
   let G be a group with operation · and identity e                    (H1)
   let F : G → the permutations of ℤ                                   (H2)
   assume for all g, h ∈ G, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))   (H3)
@@ -2548,9 +2559,9 @@ suppose (w·c)ⁿ = e                                                    (S)
 lemma only-the-identity
   note        Write g with even powers of a, b and a·b, and at most one a and
               one b more. On one of the three lines g adds a number c, and c
-              is 0 where a power of g is the identity. With an a or a b more,
-              c is odd. With neither, the three lines say that the three
-              powers are 0.
+              is 0 where a positive power of g is the identity. With an a or
+              a b more, c is odd. With neither, the three lines say that the
+              three powers are 0.
   let P be a group with operation · and identity e                    (H1)
   let a ∈ P                                                           (H2)
   let b ∈ P                                                           (H3)
@@ -2669,7 +2680,7 @@ let w = a^(2i)·b^(2j)·(a·b)^(2k)                                      (D2)
                   algebra, from 23.1.3
 
           23.1.5. 2j = 0
-                  lem:no-way-back G := P,, g := w, c := 2j, from 5, 11, 18, 23.1.2
+                  lem:no-way-back G := P, g := w, c := 2j, from 5, 11, 18, 23.1.2
 
           23.1.6. j = 0
                   algebra, from 23.1.5
@@ -2703,7 +2714,7 @@ let w = a^(2i)·b^(2j)·(a·b)^(2k)                                      (D2)
                    substitute g = w·b (line 23.1.10) into H7
 
           23.1.12. (w·b)ⁿ ≠ e
-                   lem:one-more G := P,, c := b, k := j, from H3, 5, 11, 18, contradicting 23.1.11
+                   lem:one-more G := P, c := b, k := j, from H3, 5, 11, 18, contradicting 23.1.11
 
     case
     assume s = 1                                                      (C4)
@@ -2809,6 +2820,7 @@ lemma half-and-remainder
     join 3, 4
 
 lemma where-the-first-line-takes-0
+  note        Where an element in the form moves 0 on the first line.
   let G be a group with operation · and identity e                    (H1)
   let F : G → the permutations of ℤ                                   (H2)
   assume for all g, h ∈ G, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))   (H3)
@@ -2936,6 +2948,7 @@ lemma where-the-first-line-takes-0
                                            = 2i + s                                          algebra
 
 lemma where-the-second-line-takes-0
+  note        Where an element in the form moves 0 on the second line.
   let G be a group with operation · and identity e                    (H1)
   let F : G → the permutations of ℤ                                   (H2)
   assume for all g, h ∈ G, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))   (H3)
@@ -3065,6 +3078,7 @@ lemma where-the-second-line-takes-0
                                            = 2j + t·(1 − 2s)                                 algebra
 
 lemma where-the-third-line-takes-0
+  note        Where an element in the form moves 0 on the third line.
   let G be a group with operation · and identity e                    (H1)
   let F : G → the permutations of ℤ                                   (H2)
   assume for all g, h ∈ G, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))   (H3)
@@ -3193,7 +3207,8 @@ lemma where-the-third-line-takes-0
                                            = 2k − t·(1 − 2s)                                 algebra
 
 lemma coordinates
-  note        Where the three lines take 0 tells the five numbers.
+  note        An element of P has one form only: where it moves 0 on each of
+              the three lines settles i, j, k, s and t.
   let P be a group with operation · and identity e                    (H1)
   let a ∈ P                                                           (H2)
   let b ∈ P                                                           (H3)
@@ -3295,7 +3310,7 @@ lemma coordinates
 define torsion-free: P is torsion-free means
        for all g ∈ P, for all n ∈ ℕ, if gⁿ = e then g = e,
        where P is a group with operation · and identity e              (T1)
-       reads only the identity of P has a power that is the identity
+       reads only the identity of P has a power gⁿ, n ≥ 1, that is the identity
 
 theorem no-torsion
   note        The hypothesis of the unit conjecture, that P is torsion-free.
@@ -3401,6 +3416,8 @@ suppose a^(2n) = a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t   (S)
     restate H11, contradicting 3
 
 lemma one-term-more
+  note        The condition j² + k² + s² + t² ≠ 0 says that j, k, s and t are
+              not all 0, so the term added is no power of a².
   let P be a group with operation · and identity e                    (H1)
   let a ∈ P                                                           (H2)
   let b ∈ P                                                           (H3)
@@ -3435,7 +3452,8 @@ lemma one-term-more
     requires a^(2n) ∈ P: membership
 
 lemma the-other-terms
-  note        The terms of α but 1 and x, taken in one at a time.
+  note        The 19 terms of α other than 1 and a², added one at a time:
+              none is a power of a², so the coefficient of a^(2n) stays 0.
   let P be a group with operation · and identity e                    (H1)
   let a ∈ P                                                           (H2)
   let b ∈ P                                                           (H3)
@@ -3698,8 +3716,8 @@ let w = b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²
 
 lemma four-parts
   note        Two sums written by their parts at the identity, a, b and a·b.
-              Once v is known after a, b and a·b, their product has four
-              parts again.
+              Once a·v, b·v and a·(b·v) are known, u·v has four parts again,
+              and here they are 1, 0, 0 and 0.
   let G be a group with operation · and identity e                    (H1)
   let a ∈ G                                                           (H2)
   let b ∈ G                                                           (H3)
@@ -3754,11 +3772,12 @@ lemma four-parts
         = 1                                                                                                                                                               ring algebra
 
 lemma beta-times-alpha
-  note        u is written k + l·a + m·b + n·a·b, and v likewise, with parts
-              in x, y and z alone. Moving a, b or a·b past a part of v turns
-              two of x, y and z into their inverses: p₁ is p after a, p₂ is
-              p after b, and p₃ is p after both. The four parts of the
-              product come to 1, 0, 0 and 0.
+  note        u is β of unit-conjecture-false and v is α, each written by its
+              parts, which are in x, y and z alone. Moving a, b or a·b past a
+              part of v turns two of x, y and z into their inverses: p₁ is
+              what p becomes when a moves past it, p₂ when b does, and p₃
+              when both do. The four parts of the product come to 1, 0, 0 and
+              0.
   let G be a group with operation · and identity e                    (H1)
   let a ∈ G                                                           (H2)
   let b ∈ G                                                           (H3)
@@ -3911,7 +3930,8 @@ let s₃ = 1 + (x⁻¹ + x + y⁻¹ + y)·z⁻¹                                
     requires s₃ ∈ 𝔽₂[G]: membership, from D21
 
 lemma alpha-times-beta
-  note        As the lemma above, the other way round.
+  note        As beta-times-alpha, with the two sums exchanged: u is α of
+              unit-conjecture-false and v is β.
   let G be a group with operation · and identity e                    (H1)
   let a ∈ G                                                           (H2)
   let b ∈ G                                                           (H3)
@@ -4067,9 +4087,11 @@ theorem unit-conjecture-false
   note        G. Gardam, "A counterexample to the unit conjecture for group
               rings", Annals of Mathematics 194 (2021), Theorem A.
               Kaplansky's unit conjecture said that where G is torsion-free
-              every unit of the ring of G is an element of G times a
-              number. In 𝔽₂[P] such a unit is the element itself, as the
-              number is 1.
+              and K is a field, every unit of the ring K[G] is an element of
+              G times a nonzero element of K. In 𝔽₂ the only nonzero element
+              is 1, so in 𝔽₂[P] such a unit is an element of P. α is a unit
+              and is none of them. That there is such a group P is the-group-
+              exists.
   let P be a group with operation · and identity e                    (H1)
   let a ∈ P                                                           (H2)
   let b ∈ P                                                           (H3)

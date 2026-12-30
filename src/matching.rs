@@ -39,8 +39,24 @@ use crate::notations::{
 use crate::targets::Commutes;
 use crate::{regex, rules, targets};
 
-/// Split on the commas outside brackets.
+/// Split on the commas outside brackets, without the pieces that are empty,
+/// which `has_stray_comma` tells of.
 pub fn split_commas(text: &str) -> Vec<&str> {
+    pieces_at_commas(text)
+        .into_iter()
+        .filter(|p| !str::trim(p).is_empty())
+        .collect()
+}
+
+/// Whether a comma of `text` outside brackets has nothing on one side of it:
+/// `H1,, H2`, or one the text opens or closes on.
+pub fn has_stray_comma(text: &str) -> bool {
+    let pieces = pieces_at_commas(text);
+    pieces.len() > 1 && pieces.iter().any(|p| str::trim(p).is_empty())
+}
+
+/// What stands between the commas outside brackets.
+fn pieces_at_commas(text: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut depth: i64 = 0;
     let mut start = 0;
@@ -56,9 +72,7 @@ pub fn split_commas(text: &str) -> Vec<&str> {
         }
     }
     out.push(&text[start..]);
-    out.into_iter()
-        .filter(|p| !str::trim(p).is_empty())
-        .collect()
+    out
 }
 
 /// What the names of a pattern have been matched to.

@@ -72,10 +72,10 @@ lemma beta_times_alpha {G : Type*} [Group G] (a : G) (hH2 : a ∈ (Set.univ : Se
           exact LeanBridges.GroupRings.used_once (LeanBridges.GroupRings.element a) 1 hH10 (by ring_words [m1, m2, m3])
       _ = p₁ * LeanBridges.GroupRings.element a + q₁ * LeanBridges.GroupRings.element x + r₁ * LeanBridges.GroupRings.element a * LeanBridges.GroupRings.element b + s₁ * LeanBridges.GroupRings.element x * LeanBridges.GroupRings.element b := congrArg (fun t : G => p₁ * LeanBridges.GroupRings.element a + q₁ * LeanBridges.GroupRings.element t + r₁ * LeanBridges.GroupRings.element a * LeanBridges.GroupRings.element b + s₁ * LeanBridges.GroupRings.element t * LeanBridges.GroupRings.element b) hB8
   -- 2. calculation
-  have r3851_1 : p₂ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3851_2 : q₂ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3851_3 : r₂ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3851_4 : s₂ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3870_1 : p₂ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3870_2 : q₂ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3870_3 : r₂ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3870_4 : s₂ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
   have s2 : LeanBridges.GroupRings.element b * v = p₂ * LeanBridges.GroupRings.element b + q₂ * LeanBridges.GroupRings.element x⁻¹ * LeanBridges.GroupRings.element y * LeanBridges.GroupRings.element z⁻¹ * LeanBridges.GroupRings.element a * LeanBridges.GroupRings.element b + r₂ * LeanBridges.GroupRings.element y + s₂ * LeanBridges.GroupRings.element x⁻¹ * LeanBridges.GroupRings.element z⁻¹ * LeanBridges.GroupRings.element a := by
     calc LeanBridges.GroupRings.element b * v = p₂ * LeanBridges.GroupRings.element b + q₂ * LeanBridges.GroupRings.element x⁻¹ * LeanBridges.GroupRings.element y * LeanBridges.GroupRings.element z⁻¹ * LeanBridges.GroupRings.element a * LeanBridges.GroupRings.element b + r₂ * LeanBridges.GroupRings.element (b ^ (2 : ℤ)) + s₂ * LeanBridges.GroupRings.element x⁻¹ * LeanBridges.GroupRings.element y * LeanBridges.GroupRings.element z⁻¹ * LeanBridges.GroupRings.element a * LeanBridges.GroupRings.element (b ^ (2 : ℤ)) := by
           simp only [hD14, hD15, hD16, hD17] at ⊢
@@ -91,10 +91,10 @@ lemma beta_times_alpha {G : Type*} [Group G] (a : G) (hH2 : a ∈ (Set.univ : Se
           have m2 := LeanBridges.Groups.inverting a y (LeanBridges.Groups.multiplied_equation (1 : G) (1 : G) hB1 (by group_words) (by group_words))
           ring_words [m1, m2]
   -- 3. calculation
-  have r3861_1 : p₃ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3861_2 : q₃ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3861_3 : r₃ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3861_4 : s₃ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3880_1 : p₃ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3880_2 : q₃ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3880_3 : r₃ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3880_4 : s₃ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
   have s3 : LeanBridges.GroupRings.element a * (LeanBridges.GroupRings.element b * v) = p₃ * LeanBridges.GroupRings.element a * LeanBridges.GroupRings.element b + q₃ * LeanBridges.GroupRings.element y⁻¹ * LeanBridges.GroupRings.element z * LeanBridges.GroupRings.element b + r₃ * LeanBridges.GroupRings.element y⁻¹ * LeanBridges.GroupRings.element a + s₃ * LeanBridges.GroupRings.element z := by
     calc LeanBridges.GroupRings.element a * (LeanBridges.GroupRings.element b * v) = LeanBridges.GroupRings.element a * (p₂ * LeanBridges.GroupRings.element b + q₂ * LeanBridges.GroupRings.element x⁻¹ * LeanBridges.GroupRings.element y * LeanBridges.GroupRings.element z⁻¹ * LeanBridges.GroupRings.element a * LeanBridges.GroupRings.element b + r₂ * LeanBridges.GroupRings.element y + s₂ * LeanBridges.GroupRings.element x⁻¹ * LeanBridges.GroupRings.element z⁻¹ * LeanBridges.GroupRings.element a) := congrArg (fun t : MonoidAlgebra (ZMod 2) G => LeanBridges.GroupRings.element a * t) s2
       _ = p₃ * LeanBridges.GroupRings.element a * LeanBridges.GroupRings.element b + q₃ * LeanBridges.GroupRings.element x⁻¹ * LeanBridges.GroupRings.element y⁻¹ * LeanBridges.GroupRings.element z * LeanBridges.GroupRings.element (a ^ (2 : ℤ)) * LeanBridges.GroupRings.element b + r₃ * LeanBridges.GroupRings.element y⁻¹ * LeanBridges.GroupRings.element a + s₃ * LeanBridges.GroupRings.element x⁻¹ * LeanBridges.GroupRings.element z * LeanBridges.GroupRings.element (a ^ (2 : ℤ)) := by
@@ -146,26 +146,26 @@ lemma beta_times_alpha {G : Type*} [Group G] (a : G) (hH2 : a ∈ (Set.univ : Se
   -- 9. restate H9, D2, D3, D4, D5
   have s9 : u = k + l * LeanBridges.GroupRings.element a + m * LeanBridges.GroupRings.element b + n * LeanBridges.GroupRings.element a * LeanBridges.GroupRings.element b := by exact hH9
   -- 10. lem:four-parts, from H2, H3, H4, H5, H6, H7, H8, 1, 2, 3, 4, 5, 6, 7, 8, 9
-  have r3890_1 : k ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3890_2 : l ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3890_3 : m ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3890_4 : n ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3890_5 : p ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3890_6 : q ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3890_7 : r ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3890_8 : s ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3890_9 : p₁ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3890_10 : q₁ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3890_11 : r₁ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3890_12 : s₁ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3890_13 : p₂ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3890_14 : q₂ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3890_15 : r₂ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3890_16 : s₂ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3890_17 : p₃ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3890_18 : q₃ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3890_19 : r₃ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
-  have r3890_20 : s₃ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3909_1 : k ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3909_2 : l ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3909_3 : m ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3909_4 : n ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3909_5 : p ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3909_6 : q ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3909_7 : r ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3909_8 : s ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3909_9 : p₁ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3909_10 : q₁ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3909_11 : r₁ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3909_12 : s₁ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3909_13 : p₂ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3909_14 : q₂ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3909_15 : r₂ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3909_16 : s₂ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3909_17 : p₃ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3909_18 : q₃ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3909_19 : r₃ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
+  have r3909_20 : s₃ ∈ (Set.univ : Set (MonoidAlgebra (ZMod 2) G)) := Set.mem_univ _
   exact (Parley.Proofs.Annals.UnitConjecture.FourParts.four_parts (G := G) (a := a) (Set.mem_univ _) (b := b) (Set.mem_univ _) (x := x) (Set.mem_univ _) (y := y) (Set.mem_univ _) (z := z) (Set.mem_univ _) (u := u) (Set.mem_univ _) (v := v) (Set.mem_univ _) (k := k) (Set.mem_univ _) (l := l) (Set.mem_univ _) (m := m) (Set.mem_univ _) (n := n) (Set.mem_univ _) (p := p) (Set.mem_univ _) (q := q) (Set.mem_univ _) (r := r) (Set.mem_univ _) (s := s) (Set.mem_univ _) (p₁ := p₁) (Set.mem_univ _) (q₁ := q₁) (Set.mem_univ _) (r₁ := r₁) (Set.mem_univ _) (s₁ := s₁) (Set.mem_univ _) (p₂ := p₂) (Set.mem_univ _) (q₂ := q₂) (Set.mem_univ _) (r₂ := r₂) (Set.mem_univ _) (s₂ := s₂) (Set.mem_univ _) (p₃ := p₃) (Set.mem_univ _) (q₃ := q₃) (Set.mem_univ _) (r₃ := r₃) (Set.mem_univ _) (s₃ := s₃) (Set.mem_univ _) s9 s8 s1 s2 s3 s4 s5 s6 s7)
 
 end Parley.Proofs.Annals.UnitConjecture.BetaTimesAlpha
