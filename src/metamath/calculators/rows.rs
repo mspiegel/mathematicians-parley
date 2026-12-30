@@ -489,8 +489,14 @@ impl<'a> Elaborator<'a> {
             )?,
             false => None,
         };
+        let element = match matrices {
+            true => None,
+            false => self.element_member(&whole, &self.rpn(&system), scope, known)?,
+        };
         let made = if let Some(typed) = typed {
             Built(typed)
+        } else if let Some(element) = element {
+            element
         } else if matrices && self.engine_takes(&self.rpn(&whole)) {
             self.matrix_member(&self.rpn(&whole), &self.rpn(&system), scope, known)?
         } else if whole.variable().is_none() && whole.label() == Some("csu") {

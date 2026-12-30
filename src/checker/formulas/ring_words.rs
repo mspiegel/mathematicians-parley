@@ -14,7 +14,7 @@ use super::relations::order_fact;
 use crate::checker::library::Known;
 use crate::checker::record::{ElementMoved, EquationUsed, RingMade};
 use crate::checker::Report;
-use crate::citing::Library;
+use crate::citing::{GroupLine, Library};
 use crate::corpus::proof::{Method, Theorem};
 use crate::formula::node::walk;
 use crate::formula::page;
@@ -26,8 +26,8 @@ use crate::methods::ring_algebra::{
 };
 use crate::methods::terms::{term_of_node, Targets};
 use crate::notations::{
-    ELEMENT_IN_RING, EQUALITY, GROUP_OPERATION, GROUP_RING, RING_ONE, RING_PRODUCT,
-    RING_SUM, RING_ZERO,
+    ELEMENT_IN_RING, EQUALITY, GROUP_INVERSE, GROUP_OPERATION, GROUP_POWER, GROUP_RING,
+    RING_ONE, RING_PRODUCT, RING_SUM, RING_ZERO,
 };
 use crate::term::{FloatLabels, Rpn};
 
@@ -346,24 +346,11 @@ fn refused(at: &ClosureClaim, decided: &Decided, known: &Known) -> Option<String
     for side in equations.flat_map(|equation| equation.children()) {
         ring_elements(side, &decided.identity, &mut elements);
     }
-    let group = decided.group;
-    let in_group = |set: &Node| set.is_name() && set.text() == group;
-    let in_ring = |set: &Node| matches!((set.notation(), set.children()), (GROUP_RING, [of]) if in_group(of));
-    let of_group = memberships(at, &decided.bare, in_group, known);
-    let of_ring = memberships(at, &decided.bare, in_ring, known);
-    elements.iter().find_map(|e| {
-        let (said, set) = match ring_of(e) {
-            Some(_) => (&of_ring, format!("𝔽₂[{group}]")),
-            None => (&of_group, group.to_string()),
-        };
-        let held = |m: &Node| m.children()[0].by_shape() == e.by_shape();
-        (!said.iter().any(held)).then(|| {
-            format!(
-                "nothing says {} ∈ {set}, which {step} needs",
-                known.print(e)
-            )
-        })
-    })
+    let said = Said::of(at, &decided.bare, decided.group.as_str(), known);
+    elements
+        .iter()
+        .find(|e| !said.holds(e))
+        .map(|e| said.unsaid(e, at, known))
 }
 
 /// The elements of the group and of its ring that `node` writes and the
@@ -378,4 +365,131 @@ fn ring_elements(node: &Node, identity: &str, out: &mut Vec<Node>) {
         (ELEMENT_IN_RING, [g]) => written_elements(g, identity, out),
         _ => written_elements(node, identity, out),
     }
+}
+
+/// What the lines a step may take say is in a group, and in its ring
+/// (`memberships`).
+struct Said<'a> {
+    group: &'a str,
+    of_group: Vec<Node>,
+    of_ring: Vec<Node>,
+}
+
+impl<'a> Said<'a> {
+    fn of(
+        at: &ClosureClaim,
+        bare: &ClosureRead,
+        group: &'a str,
+        known: &Known,
+    ) -> Said<'a> {
+        let in_group = |set: &Node| set.is_name() && set.text() == group;
+        let in_ring = |set: &Node| matches!((set.notation(), set.children()), (GROUP_RING, [of]) if in_group(of));
+        let elements = |said: Vec<Node>| -> Vec<Node> {
+            said.iter().map(|m| m.children()[0].clone()).collect()
+        };
+        Said {
+            group,
+            of_group: elements(memberships(at, bare, in_group, known)),
+            of_ring: elements(memberships(at, bare, in_ring, known)),
+        }
+    }
+
+    /// Whether a line says `element` is in the group, or in the ring where
+    /// it is an element of that.
+    fn holds(&self, element: &Node) -> bool {
+        let said = match ring_of(element) {
+            Some(_) => &self.of_ring,
+            None => &self.of_group,
+        };
+        said.iter().any(|e| e.by_shape() == element.by_shape())
+    }
+
+    /// What a step is told of an element no line puts in the group.
+    fn unsaid(&self, element: &Node, at: &ClosureClaim, known: &Known) -> String {
+        let group = self.group;
+        let set = match ring_of(element) {
+            Some(_) => format!("𝔽₂[{group}]"),
+            None => group.to_string(),
+        };
+        format!(
+            "nothing says {} ∈ {set}, which {} needs",
+            known.print(element),
+            at.step.called()
+        )
+    }
+
+    /// The first part of `term` that no line says is in the group or its
+    /// ring, and that is not built from parts that are: a product, an
+    /// inverse and a power of the group's elements are its elements, and a
+    /// sum and a product of the ring's are the ring's. None where `term` is
+    /// so built.
+    fn unbuilt<'n>(&self, term: &'n Node, identity: &str) -> Option<&'n Node> {
+        if self.holds(term) {
+            return None;
+        }
+        match (term.notation(), term.children()) {
+            (GROUP_OPERATION | RING_SUM | RING_PRODUCT, [a, b]) => self
+                .unbuilt(a, identity)
+                .or_else(|| self.unbuilt(b, identity)),
+            (GROUP_INVERSE | ELEMENT_IN_RING, [a]) | (GROUP_POWER, [a, _]) => {
+                self.unbuilt(a, identity)
+            }
+            (RING_ONE | RING_ZERO, _) => None,
+            _ if term.is_name() && term.text() == identity => None,
+            _ => Some(term),
+        }
+    }
+}
+
+/// The group in scope that `set` is, or is the ring of; None for any other
+/// set, a subgroup among them, whose elements' product no line puts in it.
+pub(super) fn group_of_set<'g>(
+    set: &Node,
+    groups: &'g [GroupLine],
+) -> Option<&'g GroupLine> {
+    let named = match (set.notation(), set.children()) {
+        (GROUP_RING, [of]) => of,
+        _ => set,
+    };
+    groups
+        .iter()
+        .find(|line| named.is_name() && named.text() == line.group.as_str())
+}
+
+/// The member a claim said of every one of a set names: x and G of "for all
+/// x ∈ G".
+pub(super) struct MemberNamed<'n> {
+    pub(super) letter: &'n Node,
+    pub(super) over: &'n Node,
+}
+
+/// Why `term` is not in the group of `line` or in its ring by the
+/// `membership` method (`METHODS.md`, membership); None where it is.
+pub(super) fn unsaid_element(
+    at: &ClosureClaim,
+    bare: &ClosureRead,
+    term: &Node,
+    bound: Option<MemberNamed>,
+    line: &GroupLine,
+    known: &Known,
+) -> Option<String> {
+    let mut said = Said::of(at, bare, line.group.as_str(), known);
+    if let Some(MemberNamed { letter, over }) = bound {
+        match (over.notation(), over.children()) {
+            (GROUP_RING, [of]) if of.text() == said.group => {
+                said.of_ring.push(letter.clone())
+            }
+            _ if over.is_name() && over.text() == said.group => {
+                said.of_group.push(letter.clone())
+            }
+            _ => {}
+        }
+    }
+    let part = said.unbuilt(term, &line.identity)?;
+    Some(format!(
+        "{} is not built from what {} cites: {}",
+        at.claim,
+        at.step.called(),
+        said.unsaid(part, at, known)
+    ))
 }

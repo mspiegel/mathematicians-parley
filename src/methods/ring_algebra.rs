@@ -637,13 +637,19 @@ struct Between {
 /// The words p and q with p·`said`·q = `claim`, the shortest found; None
 /// where none are. One word of `said` is laid on each place of each word of
 /// `claim`, which leaves p before it and q after it, and the rest is held
-/// to.
+/// to. Each is taken as it is left and with its elements moved.
 fn multiplied(said: &Sum, claim: &Sum, moves: &Moves) -> Option<Between> {
     if said.is_zero() || said.words.len() != claim.words.len() {
         return None;
     }
     let laid = said.words.iter().max_by_key(|w| w.len())?;
     let laid = in_letters(laid);
+    let makes = |by: &Between| {
+        said.words.iter().all(|w| {
+            let product = times(&times(&by.before, w), &by.after);
+            matches!(moves.word(&product), Built(w) if claim.holds(&w))
+        })
+    };
     let mut found: Vec<Between> = Vec::new();
     for wanted in &claim.words {
         let wanted = in_letters(wanted);
@@ -654,13 +660,17 @@ fn multiplied(said: &Sum, claim: &Sum, moves: &Moves) -> Option<Between> {
                 let (Some(before), Some(after)) = (before, after) else {
                     continue;
                 };
-                let all = said.words.iter().all(|w| {
-                    let product = times(&times(&before, w), &after);
-                    matches!(moves.word(&product), Built(w) if claim.holds(&w))
-                });
-                if all {
-                    found.push(Between { before, after });
+                let by = Between { before, after };
+                if !makes(&by) {
+                    continue;
                 }
+                // y⁻¹·z·a·z·y is a, where a moved past y and z inverts them.
+                let short = match (moves.word(&by.before), moves.word(&by.after)) {
+                    (Built(before), Built(after)) => Some(Between { before, after }),
+                    _ => None,
+                };
+                found.extend(short.filter(|short| makes(short)));
+                found.push(by);
             }
         }
     }

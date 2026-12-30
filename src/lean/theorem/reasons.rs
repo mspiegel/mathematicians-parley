@@ -1790,6 +1790,19 @@ impl<'a> Proof<'a> {
                             said: vec![node.clone()],
                             stated: writer.formula(node).built().into_iter().collect(),
                         };
+                        // The two sides are one term with the defines put
+                        // in, which writing them out closes.
+                        let put = defines
+                            .iter()
+                            .rev()
+                            .fold(node.clone(), |n, d| self.put_define(&n, d));
+                        if !put.spelt_alike(node)
+                            && headers.is_empty()
+                            && matches!(put.children(), [l, r] if l.spelt_alike(r))
+                        {
+                            let lines = self.sides_written_out(&defines, goal, writer);
+                            return Route::Built(doc::Proof::By(Tactic::Seq(lines)));
+                        }
                         let mut lines = written_out(&defines, &[goal], writer);
                         let rules = header_rules(&headers, node);
                         if !rules.is_empty() {

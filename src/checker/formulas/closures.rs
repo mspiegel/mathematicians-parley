@@ -3,13 +3,14 @@
 use std::slice;
 use std::sync::Arc;
 
+use super::ring_words::group_of_set;
 use super::*;
 use crate::checker::citations::lines_read_as_steps;
 use crate::checker::library;
 use crate::checker::record::{
     requires_label, CallBelow, DefineSide, Facing, PassedCondition, TakenCase,
 };
-use crate::citing::ReadAtMember;
+use crate::citing::{GroupLine, ReadAtMember};
 use crate::corpus::proof;
 use crate::corpus::{ArgumentRole, HeadArgument, RecursionArgument, RecursionRule};
 use crate::matching;
@@ -971,8 +972,8 @@ pub fn check_closed_by_arithmetic(
     check_closed_by(report, thm, Method::Arithmetic, &worked);
 }
 
-/// `membership` claims that a term is in a number system or a set of square
-/// matrices, and nothing else (`METHODS.md`), or that every member of a set
+/// `membership` claims that a term is in a number system, a set of matrices,
+/// a group or the ring of one, and nothing else (`METHODS.md`), or that every member of a set
 /// has a term in one.
 pub fn check_membership_claims(report: &mut Report, thm: &Theorem, known: &Known) {
     for step in &thm.steps {
@@ -990,21 +991,23 @@ pub fn check_membership_claims(report: &mut Report, thm: &Theorem, known: &Known
 /// step: a membership step says one term is in a number system or a set of
 /// square matrices, and two, as sentences or joined by "and", are two steps.
 pub(super) fn membership_claim_refused(step: &Step, known: &Known) -> Option<String> {
-    fn says_membership(node: &Node) -> bool {
+    fn says_membership(node: &Node, groups: &[GroupLine]) -> bool {
         if node.notation() == FOR_ALL && node.children().len() == 3 {
-            return says_membership(&node.children()[2]);
+            return says_membership(&node.children()[2], groups);
         }
         node.notation() == MEMBERSHIP
             && node.children().len() == 2
             && (node.children()[1].notation() == NUMBER_SYSTEMS
-                || matrix_membership::decides(&node.children()[1]))
+                || matrix_membership::decides(&node.children()[1])
+                || group_of_set(&node.children()[1], groups).is_some())
     }
     let many = |count: usize| {
         format!(
-            "{} claims {count} sentences by membership, which says one term is in a number system or a set of matrices; each is a step of its own",
+            "{} claims {count} sentences by membership, which says one term is in a number system, a set of matrices, a group or its ring; each is a step of its own",
             step.called()
         )
     };
+    let groups = known.groups_in_reach(step);
     let sentences = step.claim.sentences();
     if sentences.len() > 1 {
         return Some(many(sentences.len()));
@@ -1017,9 +1020,9 @@ pub(super) fn membership_claim_refused(step: &Step, known: &Known) -> Option<Str
         if joined > 1 {
             return Some(many(joined));
         }
-        if !says_membership(&node) {
+        if !says_membership(&node, &groups) {
             return Some(format!(
-                "{} names membership for {sentence}, which says no term is in a number system or a set of matrices",
+                "{} names membership for {sentence}, which says no term is in a number system, a set of matrices, a group or its ring",
                 step.called()
             ));
         }

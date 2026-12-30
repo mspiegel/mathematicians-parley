@@ -775,7 +775,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("proofs/hammack/fibonacci-binomial-step.proof", Some("    1.4.  C(((m + 1) + 1) − k, k) ∈ ℝ\n".to_string()), "    1.4.  C(((m + 1) + 1) − k, k) ∈ ℝ. m + 1 ∈ ℝ.\n".to_string()),
             ],
-            "step 1.4 claims 2 sentences by membership, which says one term is in a number system or a set of matrices; each is a step of its own",
+            "step 1.4 claims 2 sentences by membership, which says one term is in a number system, a set of matrices, a group or its ring; each is a step of its own",
         ),
         // A plain inequalities step adds its lines as they stand; a claim
         // that follows only by another move is told the row it takes.
@@ -894,7 +894,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("2.  ⌊A⌋ ∈ ℝ\n    membership, from 1\n".to_string()),
                 "2.  ⌊A⌋ ∈ ℝ and ⌊A⌋ ∈ ℂ\n    membership, from 1\n".to_string(),
             )],
-            "step 2 claims 2 sentences by membership, which says one term is in a number system or a set of matrices; each is a step of its own",
+            "step 2 claims 2 sentences by membership, which says one term is in a number system, a set of matrices, a group or its ring; each is a step of its own",
         ),
     ]
 }

@@ -1,6 +1,7 @@
 //! Chain claims, inequality rows, kind methods and memberships.
 
 use super::super::record::{HeldByLines, Inspection, PlaceShown, ShownBy, StatedIn};
+use super::ring_words::{group_of_set, unsaid_element, MemberNamed};
 use super::*;
 use crate::methods::inspection;
 use crate::methods::inspection::{Facts, Inspected};
@@ -1413,6 +1414,17 @@ pub(super) fn membership_holds(
     let (MEMBERSHIP, [term, set]) = (claimed.notation(), claimed.children()) else {
         return false;
     };
+    let groups = known.groups_in_reach(at.step);
+    if let Some(line) = group_of_set(set, &groups) {
+        let bound = match read.claimed.children() {
+            [letter, over, _] => Some(MemberNamed { letter, over }),
+            _ => None,
+        };
+        if let Some(said) = unsaid_element(at, &read, term, bound, line, known) {
+            report.say(&thm.path, at.line, at.said(said));
+        }
+        return true;
+    }
     if matrix_membership::decides(set) {
         let given = held.given(targets, known);
         if !matrix_membership::holds_in(term, set, &given) {

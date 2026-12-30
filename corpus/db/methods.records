@@ -166,10 +166,11 @@ method real-arithmetic
 method membership
   form        membership, from L
   block       none
-  checks      that the term is in the number system because its parts are,
-              starting from L.
-  decides     closure of a number system under the operations at the head of
-              the term, down to atoms whose membership L says
+  checks      that the term is in the set because its parts are, starting
+              from L.
+  decides     closure of a number system, a set of matrices, a group or its
+              ring under the operations at the head of the term, down to
+              atoms whose membership L says
   hypotheses  a divisor is not zero, by a cited line, a requires line, or
               being a digit other than zero or a product of such
   specified-in METHODS.md

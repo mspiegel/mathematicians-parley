@@ -334,5 +334,104 @@ theorem planted
             )],
             "the statement of planted reads only with its proof, which a citation of it does not see",
         ),
+        // `membership` in a group and in its ring.
+        case(
+            "put a product in a group with a factor no line puts there",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "\
+theorem planted
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let f : G → G                                                       (H3)
+  then x·f(x) ∈ G
+
+1.  x·f(x) ∈ G
+    membership
+"
+                    .to_string(),
+            )],
+            "x·f(x) ∈ G is not built from what step 1 cites: nothing says f(x) ∈ G, which step 1 needs",
+        ),
+        case(
+            "put a product in a subgroup by membership",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "\
+theorem planted
+  let G be a group with operation · and identity e                    (H1)
+  let H ⊆ G                                                           (H2)
+  let x ∈ H                                                           (H3)
+  let y ∈ H                                                           (H4)
+  then x·y ∈ H
+
+1.  x·y ∈ H
+    membership
+"
+                    .to_string(),
+            )],
+            "step 1 names membership for x·y ∈ H, which says no term is in a number system, a set of matrices, a group or its ring",
+        ),
+        case(
+            "cite a line membership does not use",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "\
+theorem planted
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let y ∈ G                                                           (H3)
+  assume x = y                                                        (H4)
+  then x·y ∈ G
+
+1.  x·y ∈ G
+    membership, from H4
+"
+                    .to_string(),
+            )],
+            "step 1 cites H4 and uses nothing it says",
+        ),
+        case(
+            "raise an element to a power that is no integer by membership",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "\
+theorem planted
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let n ∈ ℝ                                                           (H3)
+  then xⁿ ∈ G
+
+1.  xⁿ ∈ G
+    membership
+"
+                    .to_string(),
+            )],
+            "step 1 writes x^n, which asks n ∈ ℤ, and nothing it cites or requires says so",
+        ),
+        case(
+            "put a sum in a ring with a term no line puts there",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "\
+theorem planted
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let f : 𝔽₂[G] → 𝔽₂[G]                                               (H3)
+  let u ∈ 𝔽₂[G]                                                       (H4)
+  then x + f(u) ∈ 𝔽₂[G]
+
+1.  x + f(u) ∈ 𝔽₂[G]
+    membership
+"
+                    .to_string(),
+            )],
+            "x + f(u) ∈ 𝔽₂[G] is not built from what step 1 cites: nothing says f(u) ∈ 𝔽₂[G], which step 1 needs",
+        ),
     ]
 }

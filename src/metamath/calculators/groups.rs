@@ -181,6 +181,16 @@ impl Elaborator<'_> {
         let Some(group) = named.and_then(structure_of) else {
             return Ok(Route::no("a group the build has not named"));
         };
+        self.within_structure(group, scope, facts)
+    }
+
+    /// `within_group` of a group by its structure.
+    pub(super) fn within_structure<'s>(
+        &mut self,
+        group: Rpn,
+        scope: &'s Rpn,
+        facts: &'s Facts,
+    ) -> Checked<Route<Within<'s>>> {
         let grp = self.to_term(&t!(&group, "cgrp", "wcel"));
         let said = facts.with(&self.scope_facts(scope));
         let is_group = take!(self.settle(&grp, scope, &said, 3)?);

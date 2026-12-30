@@ -1,4 +1,5 @@
 import theorem            proofs/setmm/group-cancellation/quotient-is-identity
+import definition         stdlib/divisibility/congruent-mod
 import definition         stdlib/divisibility/divides
 import mundane theorem    stdlib/functions/composition-value
 import mundane theorem    stdlib/functions/function-into
@@ -6,6 +7,11 @@ import mundane theorem    stdlib/functions/function-value
 import definition         stdlib/functions/one-to-one
 import definition         stdlib/functions/one-to-one-onto
 import definition         stdlib/functions/onto
+import theorem            stdlib/group-rings/coefficient-in-zero
+import theorem            stdlib/group-rings/coefficient-of-a-sum
+import theorem            stdlib/group-rings/coefficient-of-another
+import theorem            stdlib/group-rings/coefficient-of-itself
+import mundane theorem    stdlib/group-rings/coefficient-zero-or-one
 import theorem            stdlib/groups/free-group
 import theorem            stdlib/groups/group-cancel
 import axiom              stdlib/groups/group-closed
@@ -3310,3 +3316,855 @@ theorem no-torsion
 
 2.  P is torsion-free
     T1, from 1
+
+lemma bits-that-agree-modulo-two
+  let c ∈ {0, 1}                                                      (H1)
+  let d ∈ {0, 1}                                                      (H2)
+  let z ∈ {0, 1}                                                      (H3)
+  assume z = 0                                                        (H4)
+  assume c ≡ d + z (mod 2)                                            (H5)
+  then c = d
+
+1.  2 divides c − (d + z)
+    def:congruent-mod, from H5
+
+2.  m ∈ ℤ. c − (d + z) = 2·m.
+    obtain m: def:divides, from 1
+
+3.  2·0 + c = 2·m + d
+    algebra, from H4, 2
+
+4.  0 = m. c = d.
+    lem:half-and-remainder i := 0, p := m, s := c, u := d, from H1, H2, 3
+
+5.  c = d
+    restate 4
+
+lemma a-coefficient-unchanged
+  note        Coefficients add modulo 2, and each is 0 or 1.
+  let G be a group with operation · and identity e                    (H1)
+  let h ∈ G                                                           (H2)
+  let u ∈ 𝔽₂[G]                                                       (H3)
+  let v ∈ 𝔽₂[G]                                                       (H4)
+  assume the coefficient of h in v = 0                                (H5)
+  then the coefficient of h in u + v = the coefficient of h in u
+
+1.  The coefficient of h in u + v ≡ (the coefficient of h in u) + (the coefficient of h in v) (mod 2)
+    thm:coefficient-of-a-sum g := h, from H2, H3, H4
+
+2.  The coefficient of h in u ∈ {0, 1}
+    mun:coefficient-zero-or-one g := h, from H2, H3
+
+3.  The coefficient of h in u + v ∈ {0, 1}
+    mun:coefficient-zero-or-one g := h, u := u + v, from H2
+    requires u + v ∈ 𝔽₂[G]: membership
+
+4.  The coefficient of h in v ∈ {0, 1}
+    mun:coefficient-zero-or-one g := h, u := v, from H2, H4
+
+5.  The coefficient of h in u + v = the coefficient of h in u
+    lem:bits-that-agree-modulo-two c := the coefficient of h in u + v, d := the coefficient of h in u, z := the coefficient of h in v, from H5, 1, 2, 3, 4
+
+lemma no-power-of-the-square
+  note        The coordinates of a²ⁿ after the first are all 0.
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let b ∈ P                                                           (H3)
+  assume P is the group of a and b                                    (H4)
+  let n ∈ ℤ                                                           (H5)
+  let i ∈ ℤ                                                           (H6)
+  let j ∈ ℤ                                                           (H7)
+  let k ∈ ℤ                                                           (H8)
+  let s ∈ {0, 1}                                                      (H9)
+  let t ∈ {0, 1}                                                      (H10)
+  assume j² + k² + s² + t² ≠ 0                                        (H11)
+  then a^(2n) ≠ a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t
+  by          contradiction
+suppose a^(2n) = a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t   (S)
+
+1.  a^(2n)·b^(2·0)·(a·b)^(2·0)·a^0·b^0 = a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t
+    group algebra, from S
+
+2.  n = i. 0 = j. 0 = k. 0 = s. 0 = t.
+    lem:coordinates i := n, j := 0, k := 0, s := 0, t := 0, p := i, q := j, r := k, u := s, v := t, from H2, H3, H4, H9, H10, 1
+    requires 0 ∈ {0, 1}: inspection
+
+3.  j² + k² + s² + t² = 0
+    calculation
+    j² + k² + s² + t² = 0² + k² + s² + t²      substitute j = 0 (line 2)
+      = 0² + 0² + s² + t²      substitute k = 0 (line 2)
+      = 0² + 0² + 0² + t²      substitute s = 0 (line 2)
+      = 0² + 0² + 0² + 0²      substitute t = 0 (line 2)
+      = 0      arithmetic
+
+4.  j² + k² + s² + t² ≠ 0
+    restate H11, contradicting 3
+
+lemma one-term-more
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let b ∈ P                                                           (H3)
+  assume P is the group of a and b                                    (H4)
+  let n ∈ ℤ                                                           (H5)
+  let u ∈ 𝔽₂[P]                                                       (H6)
+  assume the coefficient of a^(2n) in u = 0                           (H7)
+  let w ∈ P                                                           (H8)
+  let i ∈ ℤ                                                           (H9)
+  let j ∈ ℤ                                                           (H10)
+  let k ∈ ℤ                                                           (H11)
+  let s ∈ {0, 1}                                                      (H12)
+  let t ∈ {0, 1}                                                      (H13)
+  assume w = a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t                         (H14)
+  assume j² + k² + s² + t² ≠ 0                                        (H15)
+  then the coefficient of a^(2n) in u + w = 0
+
+1.  a^(2n) ≠ a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t
+    lem:no-power-of-the-square, from H2, H3, H4, H12, H13, H15
+
+2.  a^(2n) ≠ w
+    substitute a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t = w (H14) into line 1
+
+3.  w ∈ 𝔽₂[P]. The coefficient of a^(2n) in w = 0.
+    thm:coefficient-of-another G := P, g := a^(2n), h := w, from H8, 2
+    requires a^(2n) ∈ P: membership
+
+4.  The coefficient of a^(2n) in u + w = 0
+    calculation
+    the coefficient of a^(2n) in u + w = the coefficient of a^(2n) in u      lem:a-coefficient-unchanged G := P, h := a^(2n), v := w, from H6, 3
+      = 0      H7
+    requires a^(2n) ∈ P: membership
+
+lemma the-other-terms
+  note        The terms of α but 1 and x, taken in one at a time.
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let b ∈ P                                                           (H3)
+  assume P is the group of a and b                                    (H4)
+  let n ∈ ℤ                                                           (H5)
+  then b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b ∈ 𝔽₂[P]. the coefficient of a^(2n) in b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b = 0.
+
+1.  0 ∈ {0, 1}
+    inspection
+
+2.  1 ∈ {0, 1}
+    inspection
+
+3.  0 ∈ 𝔽₂[P]. The coefficient of a^(2n) in 0 = 0.
+    thm:coefficient-in-zero G := P, g := a^(2n)
+    requires a^(2n) ∈ P: membership
+
+4.  The coefficient of a^(2n) in 0 + b² = 0
+    lem:one-term-more u := 0, w := b², i := 0, j := 1, k := 0, s := 0, t := 0, from H2, H3, H4, 1, 3
+    requires b² ∈ P: membership
+    requires b² = a^(2·0)·b^(2·1)·(a·b)^(2·0)·a^0·b^0: group algebra
+
+5.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² = 0
+    lem:one-term-more u := 0 + b², w := (a·b)⁻², i := 0, j := 0, k := −1, s := 0, t := 0, from H2, H3, H4, 1, 4
+    requires 0 + b² ∈ 𝔽₂[P]: membership
+    requires (a·b)⁻² ∈ P: membership
+    requires (a·b)⁻² = a^(2·0)·b^(2·0)·(a·b)^(2·(−1))·a^0·b^0: group algebra
+
+6.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻², w := a²·b², i := 1, j := 1, k := 0, s := 0, t := 0, from H2, H3, H4, 1, 5
+    requires 0 + b² + (a·b)⁻² ∈ 𝔽₂[P]: membership
+    requires a²·b² ∈ P: membership
+    requires a²·b² = a^(2·1)·b^(2·1)·(a·b)^(2·0)·a^0·b^0: group algebra
+
+7.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b², w := a²·(a·b)⁻², i := 1, j := 0, k := −1, s := 0, t := 0, from H2, H3, H4, 1, 6
+    requires 0 + b² + (a·b)⁻² + a²·b² ∈ 𝔽₂[P]: membership
+    requires a²·(a·b)⁻² ∈ P: membership
+    requires a²·(a·b)⁻² = a^(2·1)·b^(2·0)·(a·b)^(2·(−1))·a^0·b^0: group algebra
+
+8.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻², w := b²·(a·b)⁻², i := 0, j := 1, k := −1, s := 0, t := 0, from H2, H3, H4, 1, 7
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² ∈ 𝔽₂[P]: membership
+    requires b²·(a·b)⁻² ∈ P: membership
+    requires b²·(a·b)⁻² = a^(2·0)·b^(2·1)·(a·b)^(2·(−1))·a^0·b^0: group algebra
+
+9.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻², w := a²·b²·(a·b)⁻², i := 1, j := 1, k := −1, s := 0, t := 0, from H2, H3, H4, 1, 8
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² ∈ 𝔽₂[P]: membership
+    requires a²·b²·(a·b)⁻² ∈ P: membership
+    requires a²·b²·(a·b)⁻² = a^(2·1)·b^(2·1)·(a·b)^(2·(−1))·a^0·b^0: group algebra
+
+10.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻², w := a⁻²·b⁻²·a, i := −1, j := −1, k := 0, s := 1, t := 0, from H2, H3, H4, 1, 2, 9
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² ∈ 𝔽₂[P]: membership
+    requires a⁻²·b⁻²·a ∈ P: membership
+    requires a⁻²·b⁻²·a = a^(2·(−1))·b^(2·(−1))·(a·b)^(2·0)·a^1·b^0: group algebra
+
+11.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a, w := a²·a, i := 1, j := 0, k := 0, s := 1, t := 0, from H2, H3, H4, 1, 2, 10
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a ∈ 𝔽₂[P]: membership
+    requires a²·a ∈ P: membership
+    requires a²·a = a^(2·1)·b^(2·0)·(a·b)^(2·0)·a^1·b^0: group algebra
+
+12.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a, w := b⁻²·(a·b)²·a, i := 0, j := −1, k := 1, s := 1, t := 0, from H2, H3, H4, 1, 2, 11
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a ∈ 𝔽₂[P]: membership
+    requires b⁻²·(a·b)²·a ∈ P: membership
+    requires b⁻²·(a·b)²·a = a^(2·0)·b^(2·(−1))·(a·b)^(2·1)·a^1·b^0: group algebra
+
+13.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a, w := (a·b)²·a, i := 0, j := 0, k := 1, s := 1, t := 0, from H2, H3, H4, 1, 2, 12
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a ∈ 𝔽₂[P]: membership
+    requires (a·b)²·a ∈ P: membership
+    requires (a·b)²·a = a^(2·0)·b^(2·0)·(a·b)^(2·1)·a^1·b^0: group algebra
+
+14.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a, w := b, i := 0, j := 0, k := 0, s := 0, t := 1, from H2, H3, H4, 1, 2, 13
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a ∈ 𝔽₂[P]: membership
+    requires b = a^(2·0)·b^(2·0)·(a·b)^(2·0)·a^0·b^1: group algebra
+
+15.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b, w := a²·b, i := 1, j := 0, k := 0, s := 0, t := 1, from H2, H3, H4, 1, 2, 14
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b ∈ 𝔽₂[P]: membership
+    requires a²·b ∈ P: membership
+    requires a²·b = a^(2·1)·b^(2·0)·(a·b)^(2·0)·a^0·b^1: group algebra
+
+16.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b, w := b⁻²·(a·b)²·b, i := 0, j := −1, k := 1, s := 0, t := 1, from H2, H3, H4, 1, 2, 15
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b ∈ 𝔽₂[P]: membership
+    requires b⁻²·(a·b)²·b ∈ P: membership
+    requires b⁻²·(a·b)²·b = a^(2·0)·b^(2·(−1))·(a·b)^(2·1)·a^0·b^1: group algebra
+
+17.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b, w := a²·b²·(a·b)²·b, i := 1, j := 1, k := 1, s := 0, t := 1, from H2, H3, H4, 1, 2, 16
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b ∈ 𝔽₂[P]: membership
+    requires a²·b²·(a·b)²·b ∈ P: membership
+    requires a²·b²·(a·b)²·b = a^(2·1)·b^(2·1)·(a·b)^(2·1)·a^0·b^1: group algebra
+
+18.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b, w := a·b, i := 0, j := 0, k := 0, s := 1, t := 1, from H2, H3, H4, 2, 17
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b ∈ 𝔽₂[P]: membership
+    requires a·b ∈ P: membership
+    requires a·b = a^(2·0)·b^(2·0)·(a·b)^(2·0)·a^1·b^1: group algebra
+
+19.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b, w := a²·(a·b)⁻²·a·b, i := 1, j := 0, k := −1, s := 1, t := 1, from H2, H3, H4, 2, 18
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b ∈ 𝔽₂[P]: membership
+    requires a²·(a·b)⁻²·a·b ∈ P: membership
+    requires a²·(a·b)⁻²·a·b = a^(2·1)·b^(2·0)·(a·b)^(2·(−1))·a^1·b^1: group algebra
+
+20.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b, w := a⁻²·(a·b)⁻²·a·b, i := −1, j := 0, k := −1, s := 1, t := 1, from H2, H3, H4, 2, 19
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b ∈ 𝔽₂[P]: membership
+    requires a⁻²·(a·b)⁻²·a·b ∈ P: membership
+    requires a⁻²·(a·b)⁻²·a·b = a^(2·(−1))·b^(2·0)·(a·b)^(2·(−1))·a^1·b^1: group algebra
+
+21.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b, w := b²·(a·b)⁻²·a·b, i := 0, j := 1, k := −1, s := 1, t := 1, from H2, H3, H4, 2, 20
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b ∈ 𝔽₂[P]: membership
+    requires b²·(a·b)⁻²·a·b ∈ P: membership
+    requires b²·(a·b)⁻²·a·b = a^(2·0)·b^(2·1)·(a·b)^(2·(−1))·a^1·b^1: group algebra
+
+22.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b, w := b⁻²·(a·b)⁻²·a·b, i := 0, j := −1, k := −1, s := 1, t := 1, from H2, H3, H4, 2, 21
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b ∈ 𝔽₂[P]: membership
+    requires b⁻²·(a·b)⁻²·a·b ∈ P: membership
+    requires b⁻²·(a·b)⁻²·a·b = a^(2·0)·b^(2·(−1))·(a·b)^(2·(−1))·a^1·b^1: group algebra
+
+23.  b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b = 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b
+    ring algebra
+
+24.  The coefficient of a^(2n) in b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b = 0
+    calculation
+    the coefficient of a^(2n) in b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b = the coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b      substitute line 23
+      = 0      22
+
+25.  b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b ∈ 𝔽₂[P]
+    membership
+
+26.  b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b ∈ 𝔽₂[P]. The coefficient of a^(2n) in b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b = 0.
+    join 24, 25
+
+lemma the-element-it-must-be
+  note        The left side of H8 has coefficient 1 at h, and g has it only at
+              g.
+  let G be a group with operation · and identity e                    (H1)
+  let h ∈ G                                                           (H2)
+  let k ∈ G                                                           (H3)
+  assume h ≠ k                                                        (H4)
+  let w ∈ 𝔽₂[G]                                                       (H5)
+  assume the coefficient of h in w = 0                                (H6)
+  let g ∈ G                                                           (H7)
+  assume h + k + w = g                                                (H8)
+  then h = g
+  by          contradiction
+suppose h ≠ g   (S)
+
+1.  k ∈ 𝔽₂[G]. The coefficient of h in k = 0.
+    thm:coefficient-of-another g := h, h := k, from H2, H3, H4
+
+2.  The coefficient of h in k + w = 0
+    calculation
+    the coefficient of h in k + w = the coefficient of h in k      lem:a-coefficient-unchanged u := k, v := w, from H2, H5, H6, 1
+      = 0      1
+
+3.  h ∈ 𝔽₂[G]. The coefficient of h in h = 1.
+    thm:coefficient-of-itself g := h, from H2
+
+4.  The coefficient of h in h + (k + w) = the coefficient of h in h
+    lem:a-coefficient-unchanged u := h, v := k + w, from H2, 2, 3
+    requires k + w ∈ 𝔽₂[G]: membership
+
+5.  h + (k + w) = g
+    ring algebra, from H8
+
+6.  The coefficient of h in g = 1
+    calculation
+    the coefficient of h in g = the coefficient of h in h + (k + w)      substitute line 5
+      = the coefficient of h in h      4
+      = 1      3
+
+7.  The coefficient of h in g = 0
+    thm:coefficient-of-another g := h, h := g, from H2, H7, S
+
+8.  1 = 0, which is impossible
+    substitute the coefficient of h in g = 1 (line 6) into line 7
+
+lemma the-square-is-not-the-identity
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let b ∈ P                                                           (H3)
+  assume P is the group of a and b                                    (H4)
+  then e ≠ a²
+  by          contradiction
+suppose e = a²   (S)
+
+1.  a^(2·0)·b^(2·0)·(a·b)^(2·0)·a^0·b^0 = a^(2·1)·b^(2·0)·(a·b)^(2·0)·a^0·b^0
+    group algebra, from S
+
+2.  0 = 1, which is impossible
+    lem:coordinates i := 0, j := 0, k := 0, s := 0, t := 0, p := 1, q := 0, r := 0, u := 0, v := 0, from H2, H3, H4, 1
+    requires 0 ∈ {0, 1}: inspection
+
+lemma alpha-is-no-element
+  note        If α were g, then g would be the identity and a² both.
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let b ∈ P                                                           (H3)
+  assume P is the group of a and b                                    (H4)
+  let α ∈ 𝔽₂[P]                                                       (H5)
+  assume α = (1 + a²)·(1 + b²)·(1 + (a·b)⁻²) + (a⁻²·b⁻² + a² + b⁻²·(a·b)² + (a·b)²)·a + (1 + a² + b⁻²·(a·b)² + a²·b²·(a·b)²)·b + (1 + (a² + a⁻² + b² + b⁻²)·(a·b)⁻²)·a·b   (H6)
+  let g ∈ P                                                           (H7)
+  then α ≠ g
+  by          contradiction
+suppose α = g   (S)
+
+let w = b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b   (D2)
+         reads the terms of α but 1 and a²
+
+1.  w ∈ 𝔽₂[P]
+    membership, from D2
+
+2.  The coefficient of a^(2·0) in w = 0
+    lem:the-other-terms n := 0, from D2, H2, H3, H4
+
+3.  The coefficient of a² in w = 0
+    lem:the-other-terms n := 1, from D2, H2, H3, H4
+
+4.  a^(2·0) = e
+    group algebra
+
+5.  The coefficient of e in w = 0
+    substitute a^(2·0) = e (line 4) into line 2
+
+6.  e + a² + w = α
+    ring algebra, from D2, H6
+
+7.  e + a² + w = g
+    substitute α = g (S) into line 6
+
+8.  a² + e + w = g
+    ring algebra, from 1, 7
+
+9.  e ≠ a²
+    lem:the-square-is-not-the-identity, from H2, H3, H4
+
+10. e = g
+    lem:the-element-it-must-be G := P, h := e, k := a², from H7, 1, 5, 7, 9
+    requires a² ∈ P: membership
+    requires e ∈ P: membership
+
+11. a² = g
+    lem:the-element-it-must-be G := P, h := a², k := e, from H7, 1, 3, 8, 9
+    requires a² ∈ P: membership
+    requires e ∈ P: membership
+
+12. e = a²
+    substitute g = a² (line 11) into line 10, contradicting 9
+
+lemma four-parts
+  note        Two sums written by their parts at the identity, a, b and a·b.
+              Once v is known after a, b and a·b, their product has four
+              parts again.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  let x ∈ G                                                           (H4)
+  let y ∈ G                                                           (H5)
+  let z ∈ G                                                           (H6)
+  let u ∈ 𝔽₂[G]                                                       (H7)
+  let v ∈ 𝔽₂[G]                                                       (H8)
+  let k ∈ 𝔽₂[G]                                                       (H9)
+  let l ∈ 𝔽₂[G]                                                       (H10)
+  let m ∈ 𝔽₂[G]                                                       (H11)
+  let n ∈ 𝔽₂[G]                                                       (H12)
+  let p ∈ 𝔽₂[G]                                                       (H13)
+  let q ∈ 𝔽₂[G]                                                       (H14)
+  let r ∈ 𝔽₂[G]                                                       (H15)
+  let s ∈ 𝔽₂[G]                                                       (H16)
+  let p₁ ∈ 𝔽₂[G]                                                      (H17)
+  let q₁ ∈ 𝔽₂[G]                                                      (H18)
+  let r₁ ∈ 𝔽₂[G]                                                      (H19)
+  let s₁ ∈ 𝔽₂[G]                                                      (H20)
+  let p₂ ∈ 𝔽₂[G]                                                      (H21)
+  let q₂ ∈ 𝔽₂[G]                                                      (H22)
+  let r₂ ∈ 𝔽₂[G]                                                      (H23)
+  let s₂ ∈ 𝔽₂[G]                                                      (H24)
+  let p₃ ∈ 𝔽₂[G]                                                      (H25)
+  let q₃ ∈ 𝔽₂[G]                                                      (H26)
+  let r₃ ∈ 𝔽₂[G]                                                      (H27)
+  let s₃ ∈ 𝔽₂[G]                                                      (H28)
+  assume u = k + l·a + m·b + n·a·b                                    (H29)
+  assume v = p + q·a + r·b + s·a·b                                    (H30)
+  assume a·v = p₁·a + q₁·x + r₁·a·b + s₁·x·b                          (H31)
+  assume b·v = p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·z⁻¹·a          (H32)
+  assume a·(b·v) = p₃·a·b + q₃·y⁻¹·z·b + r₃·y⁻¹·a + s₃·z              (H33)
+  assume k·p + l·q₁·x + m·r₂·y + n·s₃·z = 1                           (H34)
+  assume k·q + l·p₁ + m·s₂·x⁻¹·z⁻¹ + n·r₃·y⁻¹ = 0                     (H35)
+  assume k·r + l·s₁·x + m·p₂ + n·q₃·y⁻¹·z = 0                         (H36)
+  assume k·s + l·r₁ + m·q₂·x⁻¹·y·z⁻¹ + n·p₃ = 0                       (H37)
+  then u·v = 1
+
+1.  u·v = 1
+    calculation
+    u·v = k·v + l·(a·v) + m·(b·v) + n·(a·(b·v))                                                                                                                           ring algebra, from H29
+        = k·(p + q·a + r·b + s·a·b) + l·(a·v) + m·(b·v) + n·(a·(b·v))                                                                                                     substitute H30
+        = k·(p + q·a + r·b + s·a·b) + l·(p₁·a + q₁·x + r₁·a·b + s₁·x·b) + m·(b·v) + n·(a·(b·v))                                                                           substitute H31
+        = k·(p + q·a + r·b + s·a·b) + l·(p₁·a + q₁·x + r₁·a·b + s₁·x·b) + m·(p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·z⁻¹·a) + n·(a·(b·v))                                 substitute H32
+        = k·(p + q·a + r·b + s·a·b) + l·(p₁·a + q₁·x + r₁·a·b + s₁·x·b) + m·(p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·z⁻¹·a) + n·(p₃·a·b + q₃·y⁻¹·z·b + r₃·y⁻¹·a + s₃·z)   substitute H33
+        = (k·p + l·q₁·x + m·r₂·y + n·s₃·z) + (k·q + l·p₁ + m·s₂·x⁻¹·z⁻¹ + n·r₃·y⁻¹)·a + (k·r + l·s₁·x + m·p₂ + n·q₃·y⁻¹·z)·b + (k·s + l·r₁ + m·q₂·x⁻¹·y·z⁻¹ + n·p₃)·a·b   ring algebra
+        = 1 + (k·q + l·p₁ + m·s₂·x⁻¹·z⁻¹ + n·r₃·y⁻¹)·a + (k·r + l·s₁·x + m·p₂ + n·q₃·y⁻¹·z)·b + (k·s + l·r₁ + m·q₂·x⁻¹·y·z⁻¹ + n·p₃)·a·b                                  substitute H34
+        = 1 + 0·a + (k·r + l·s₁·x + m·p₂ + n·q₃·y⁻¹·z)·b + (k·s + l·r₁ + m·q₂·x⁻¹·y·z⁻¹ + n·p₃)·a·b                                                                       substitute H35
+        = 1 + 0·a + 0·b + (k·s + l·r₁ + m·q₂·x⁻¹·y·z⁻¹ + n·p₃)·a·b                                                                                                        substitute H36
+        = 1 + 0·a + 0·b + 0·a·b                                                                                                                                           substitute H37
+        = 1                                                                                                                                                               ring algebra
+
+lemma beta-times-alpha
+  note        u is written k + l·a + m·b + n·a·b, and v likewise, with parts
+              in x, y and z alone. Moving a, b or a·b past a part of v turns
+              two of x, y and z into their inverses: p₁ is p after a, p₂ is
+              p after b, and p₃ is p after both. The four parts of the
+              product come to 1, 0, 0 and 0.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  let x ∈ G                                                           (H4)
+  let y ∈ G                                                           (H5)
+  let z ∈ G                                                           (H6)
+  let u ∈ 𝔽₂[G]                                                       (H7)
+  let v ∈ 𝔽₂[G]                                                       (H8)
+  assume u = (1 + x⁻¹)·(1 + y⁻¹)·(1 + z) + x⁻¹·(x⁻¹·y⁻¹ + x + y⁻¹·z + z)·a + y⁻¹·(1 + x + y⁻¹·z + x·y·z)·b + (z⁻¹ + x + x⁻¹ + y + y⁻¹)·a·b   (H9)
+  assume v = (1 + x)·(1 + y)·(1 + z⁻¹) + (x⁻¹·y⁻¹ + x + y⁻¹·z + z)·a + (1 + x + y⁻¹·z + x·y·z)·b + (1 + (x + x⁻¹ + y + y⁻¹)·z⁻¹)·a·b   (H10)
+  assume x·y = y·x                                                    (A1)
+  assume x·z = z·x                                                    (A2)
+  assume y·z = z·y                                                    (A3)
+  assume a·y = y⁻¹·a                                                  (B1)
+  assume a·z = z⁻¹·a                                                  (B2)
+  assume b·x = x⁻¹·b                                                  (B3)
+  assume b·z = z⁻¹·b                                                  (B4)
+  assume a·x = x·a                                                    (B5)
+  assume b·y = y·b                                                    (B6)
+  assume b·a = x⁻¹·y·z⁻¹·a·b                                          (B7)
+  assume a² = x                                                       (B8)
+  assume b² = y                                                       (B9)
+  then u·v = 1
+
+let k = (1 + x⁻¹)·(1 + y⁻¹)·(1 + z)                                   (D2)
+         reads u's part at the identity
+
+let l = x⁻¹·(x⁻¹·y⁻¹ + x + y⁻¹·z + z)                                 (D3)
+         reads u's part at a
+
+let m = y⁻¹·(1 + x + y⁻¹·z + x·y·z)                                   (D4)
+         reads u's part at b
+
+let n = z⁻¹ + x + x⁻¹ + y + y⁻¹                                       (D5)
+         reads u's part at a·b
+
+let p = (1 + x)·(1 + y)·(1 + z⁻¹)                                     (D6)
+         reads v's part at the identity
+
+let q = x⁻¹·y⁻¹ + x + y⁻¹·z + z                                       (D7)
+         reads v's part at a
+
+let r = 1 + x + y⁻¹·z + x·y·z                                         (D8)
+         reads v's part at b
+
+let s = 1 + (x + x⁻¹ + y + y⁻¹)·z⁻¹                                   (D9)
+         reads v's part at a·b
+
+let p₁ = (1 + x)·(1 + y⁻¹)·(1 + z)                                    (D10)
+         reads what p becomes when a moves past it
+
+let q₁ = x⁻¹·y + x + y·z⁻¹ + z⁻¹                                      (D11)
+         reads what q becomes when a moves past it
+
+let r₁ = 1 + x + y·z⁻¹ + x·y⁻¹·z⁻¹                                    (D12)
+         reads what r becomes when a moves past it
+
+let s₁ = 1 + (x + x⁻¹ + y⁻¹ + y)·z                                    (D13)
+         reads what s becomes when a moves past it
+
+let p₂ = (1 + x⁻¹)·(1 + y)·(1 + z)                                    (D14)
+         reads what p becomes when b moves past it
+
+let q₂ = x·y⁻¹ + x⁻¹ + y⁻¹·z⁻¹ + z⁻¹                                  (D15)
+         reads what q becomes when b moves past it
+
+let r₂ = 1 + x⁻¹ + y⁻¹·z⁻¹ + x⁻¹·y·z⁻¹                                (D16)
+         reads what r becomes when b moves past it
+
+let s₂ = 1 + (x⁻¹ + x + y + y⁻¹)·z                                    (D17)
+         reads what s becomes when b moves past it
+
+let p₃ = (1 + x⁻¹)·(1 + y⁻¹)·(1 + z⁻¹)                                (D18)
+         reads what p becomes when a·b moves past it
+
+let q₃ = x·y + x⁻¹ + y·z + z                                          (D19)
+         reads what q becomes when a·b moves past it
+
+let r₃ = 1 + x⁻¹ + y·z + x⁻¹·y⁻¹·z                                    (D20)
+         reads what r becomes when a·b moves past it
+
+let s₃ = 1 + (x⁻¹ + x + y⁻¹ + y)·z⁻¹                                  (D21)
+         reads what s becomes when a·b moves past it
+
+1.  a·v = p₁·a + q₁·x + r₁·a·b + s₁·x·b
+    calculation
+    a·v = p₁·a + q₁·a² + r₁·a·b + s₁·a²·b   ring algebra, from B1, B2, B5, D10, D11, D12, D13, H10
+        = p₁·a + q₁·x + r₁·a·b + s₁·x·b     substitute B8
+
+2.  b·v = p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·z⁻¹·a
+    calculation
+    b·v = p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·b² + s₂·x⁻¹·y·z⁻¹·a·b²   ring algebra, from B3, B4, B6, B7, D14, D15, D16, D17, H10
+        = p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·y·z⁻¹·a·y     substitute B9
+        = p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·z⁻¹·a         ring algebra, from A3, B1
+    requires p₂ ∈ 𝔽₂[G]: membership, from D14
+    requires q₂ ∈ 𝔽₂[G]: membership, from D15
+    requires r₂ ∈ 𝔽₂[G]: membership, from D16
+    requires s₂ ∈ 𝔽₂[G]: membership, from D17
+
+3.  a·(b·v) = p₃·a·b + q₃·y⁻¹·z·b + r₃·y⁻¹·a + s₃·z
+    calculation
+    a·(b·v) = a·(p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·z⁻¹·a)     substitute line 2
+            = p₃·a·b + q₃·x⁻¹·y⁻¹·z·a²·b + r₃·y⁻¹·a + s₃·x⁻¹·z·a²   ring algebra, from B1, B2, B5, D14, D15, D16, D17, D18, D19, D20, D21
+            = p₃·a·b + q₃·x⁻¹·y⁻¹·z·x·b + r₃·y⁻¹·a + s₃·x⁻¹·z·x     substitute B8
+            = p₃·a·b + q₃·y⁻¹·z·b + r₃·y⁻¹·a + s₃·z                 ring algebra, from A1, A2
+    requires p₃ ∈ 𝔽₂[G]: membership, from D18
+    requires q₃ ∈ 𝔽₂[G]: membership, from D19
+    requires r₃ ∈ 𝔽₂[G]: membership, from D20
+    requires s₃ ∈ 𝔽₂[G]: membership, from D21
+
+4.  k·p + l·q₁·x + m·r₂·y + n·s₃·z = 1
+    ring algebra, from A1, A2, A3, D2, D3, D4, D5, D6, D11, D16, D21
+
+5.  k·q + l·p₁ + m·s₂·x⁻¹·z⁻¹ + n·r₃·y⁻¹ = 0
+    ring algebra, from A1, A2, A3, D2, D3, D4, D5, D7, D10, D17, D20
+
+6.  k·r + l·s₁·x + m·p₂ + n·q₃·y⁻¹·z = 0
+    ring algebra, from A1, A2, A3, D2, D3, D4, D5, D8, D13, D14, D19
+
+7.  k·s + l·r₁ + m·q₂·x⁻¹·y·z⁻¹ + n·p₃ = 0
+    ring algebra, from A1, A2, A3, D2, D3, D4, D5, D9, D12, D15, D18
+
+8.  v = p + q·a + r·b + s·a·b
+    restate H10, D6, D7, D8, D9
+
+9.  u = k + l·a + m·b + n·a·b
+    restate H9, D2, D3, D4, D5
+
+10.  u·v = 1
+    lem:four-parts, from H2, H3, H4, H5, H6, H7, H8, 1, 2, 3, 4, 5, 6, 7, 8, 9
+    requires k ∈ 𝔽₂[G]: membership, from D2
+    requires l ∈ 𝔽₂[G]: membership, from D3
+    requires m ∈ 𝔽₂[G]: membership, from D4
+    requires n ∈ 𝔽₂[G]: membership, from D5
+    requires p ∈ 𝔽₂[G]: membership, from D6
+    requires q ∈ 𝔽₂[G]: membership, from D7
+    requires r ∈ 𝔽₂[G]: membership, from D8
+    requires s ∈ 𝔽₂[G]: membership, from D9
+    requires p₁ ∈ 𝔽₂[G]: membership, from D10
+    requires q₁ ∈ 𝔽₂[G]: membership, from D11
+    requires r₁ ∈ 𝔽₂[G]: membership, from D12
+    requires s₁ ∈ 𝔽₂[G]: membership, from D13
+    requires p₂ ∈ 𝔽₂[G]: membership, from D14
+    requires q₂ ∈ 𝔽₂[G]: membership, from D15
+    requires r₂ ∈ 𝔽₂[G]: membership, from D16
+    requires s₂ ∈ 𝔽₂[G]: membership, from D17
+    requires p₃ ∈ 𝔽₂[G]: membership, from D18
+    requires q₃ ∈ 𝔽₂[G]: membership, from D19
+    requires r₃ ∈ 𝔽₂[G]: membership, from D20
+    requires s₃ ∈ 𝔽₂[G]: membership, from D21
+
+lemma alpha-times-beta
+  note        As the lemma above, the other way round.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  let x ∈ G                                                           (H4)
+  let y ∈ G                                                           (H5)
+  let z ∈ G                                                           (H6)
+  let u ∈ 𝔽₂[G]                                                       (H7)
+  let v ∈ 𝔽₂[G]                                                       (H8)
+  assume u = (1 + x)·(1 + y)·(1 + z⁻¹) + (x⁻¹·y⁻¹ + x + y⁻¹·z + z)·a + (1 + x + y⁻¹·z + x·y·z)·b + (1 + (x + x⁻¹ + y + y⁻¹)·z⁻¹)·a·b   (H9)
+  assume v = (1 + x⁻¹)·(1 + y⁻¹)·(1 + z) + x⁻¹·(x⁻¹·y⁻¹ + x + y⁻¹·z + z)·a + y⁻¹·(1 + x + y⁻¹·z + x·y·z)·b + (z⁻¹ + x + x⁻¹ + y + y⁻¹)·a·b   (H10)
+  assume x·y = y·x                                                    (A1)
+  assume x·z = z·x                                                    (A2)
+  assume y·z = z·y                                                    (A3)
+  assume a·y = y⁻¹·a                                                  (B1)
+  assume a·z = z⁻¹·a                                                  (B2)
+  assume b·x = x⁻¹·b                                                  (B3)
+  assume b·z = z⁻¹·b                                                  (B4)
+  assume a·x = x·a                                                    (B5)
+  assume b·y = y·b                                                    (B6)
+  assume b·a = x⁻¹·y·z⁻¹·a·b                                          (B7)
+  assume a² = x                                                       (B8)
+  assume b² = y                                                       (B9)
+  then u·v = 1
+
+let k = (1 + x)·(1 + y)·(1 + z⁻¹)                                     (D2)
+         reads u's part at the identity
+
+let l = x⁻¹·y⁻¹ + x + y⁻¹·z + z                                       (D3)
+         reads u's part at a
+
+let m = 1 + x + y⁻¹·z + x·y·z                                         (D4)
+         reads u's part at b
+
+let n = 1 + (x + x⁻¹ + y + y⁻¹)·z⁻¹                                   (D5)
+         reads u's part at a·b
+
+let p = (1 + x⁻¹)·(1 + y⁻¹)·(1 + z)                                   (D6)
+         reads v's part at the identity
+
+let q = x⁻¹·(x⁻¹·y⁻¹ + x + y⁻¹·z + z)                                 (D7)
+         reads v's part at a
+
+let r = y⁻¹·(1 + x + y⁻¹·z + x·y·z)                                   (D8)
+         reads v's part at b
+
+let s = z⁻¹ + x + x⁻¹ + y + y⁻¹                                       (D9)
+         reads v's part at a·b
+
+let p₁ = (1 + x⁻¹)·(1 + y)·(1 + z⁻¹)                                  (D10)
+         reads what p becomes when a moves past it
+
+let q₁ = x⁻¹·(x⁻¹·y + x + y·z⁻¹ + z⁻¹)                                (D11)
+         reads what q becomes when a moves past it
+
+let r₁ = y·(1 + x + y·z⁻¹ + x·y⁻¹·z⁻¹)                                (D12)
+         reads what r becomes when a moves past it
+
+let s₁ = z + x + x⁻¹ + y⁻¹ + y                                        (D13)
+         reads what s becomes when a moves past it
+
+let p₂ = (1 + x)·(1 + y⁻¹)·(1 + z⁻¹)                                  (D14)
+         reads what p becomes when b moves past it
+
+let q₂ = x·(x·y⁻¹ + x⁻¹ + y⁻¹·z⁻¹ + z⁻¹)                              (D15)
+         reads what q becomes when b moves past it
+
+let r₂ = y⁻¹·(1 + x⁻¹ + y⁻¹·z⁻¹ + x⁻¹·y·z⁻¹)                          (D16)
+         reads what r becomes when b moves past it
+
+let s₂ = z + x⁻¹ + x + y + y⁻¹                                        (D17)
+         reads what s becomes when b moves past it
+
+let p₃ = (1 + x)·(1 + y)·(1 + z)                                      (D18)
+         reads what p becomes when a·b moves past it
+
+let q₃ = x·(x·y + x⁻¹ + y·z + z)                                      (D19)
+         reads what q becomes when a·b moves past it
+
+let r₃ = y·(1 + x⁻¹ + y·z + x⁻¹·y⁻¹·z)                                (D20)
+         reads what r becomes when a·b moves past it
+
+let s₃ = z⁻¹ + x⁻¹ + x + y⁻¹ + y                                      (D21)
+         reads what s becomes when a·b moves past it
+
+1.  a·v = p₁·a + q₁·x + r₁·a·b + s₁·x·b
+    calculation
+    a·v = p₁·a + q₁·a² + r₁·a·b + s₁·a²·b   ring algebra, from B1, B2, B5, D10, D11, D12, D13, H10
+        = p₁·a + q₁·x + r₁·a·b + s₁·x·b     substitute B8
+
+2.  b·v = p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·z⁻¹·a
+    calculation
+    b·v = p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·b² + s₂·x⁻¹·y·z⁻¹·a·b²   ring algebra, from B3, B4, B6, B7, D14, D15, D16, D17, H10
+        = p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·y·z⁻¹·a·y     substitute B9
+        = p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·z⁻¹·a         ring algebra, from A3, B1
+    requires p₂ ∈ 𝔽₂[G]: membership, from D14
+    requires q₂ ∈ 𝔽₂[G]: membership, from D15
+    requires r₂ ∈ 𝔽₂[G]: membership, from D16
+    requires s₂ ∈ 𝔽₂[G]: membership, from D17
+
+3.  a·(b·v) = p₃·a·b + q₃·y⁻¹·z·b + r₃·y⁻¹·a + s₃·z
+    calculation
+    a·(b·v) = a·(p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·z⁻¹·a)     substitute line 2
+            = p₃·a·b + q₃·x⁻¹·y⁻¹·z·a²·b + r₃·y⁻¹·a + s₃·x⁻¹·z·a²   ring algebra, from B1, B2, B5, D14, D15, D16, D17, D18, D19, D20, D21
+            = p₃·a·b + q₃·x⁻¹·y⁻¹·z·x·b + r₃·y⁻¹·a + s₃·x⁻¹·z·x     substitute B8
+            = p₃·a·b + q₃·y⁻¹·z·b + r₃·y⁻¹·a + s₃·z                 ring algebra, from A1, A2
+    requires p₃ ∈ 𝔽₂[G]: membership, from D18
+    requires q₃ ∈ 𝔽₂[G]: membership, from D19
+    requires r₃ ∈ 𝔽₂[G]: membership, from D20
+    requires s₃ ∈ 𝔽₂[G]: membership, from D21
+
+4.  k·p + l·q₁·x + m·r₂·y + n·s₃·z = 1
+    ring algebra, from A1, A2, A3, D2, D3, D4, D5, D6, D11, D16, D21
+
+5.  k·q + l·p₁ + m·s₂·x⁻¹·z⁻¹ + n·r₃·y⁻¹ = 0
+    ring algebra, from A1, A2, A3, D2, D3, D4, D5, D7, D10, D17, D20
+
+6.  k·r + l·s₁·x + m·p₂ + n·q₃·y⁻¹·z = 0
+    ring algebra, from A1, A2, A3, D2, D3, D4, D5, D8, D13, D14, D19
+
+7.  k·s + l·r₁ + m·q₂·x⁻¹·y·z⁻¹ + n·p₃ = 0
+    ring algebra, from A1, A2, A3, D2, D3, D4, D5, D9, D12, D15, D18
+
+8.  v = p + q·a + r·b + s·a·b
+    restate H10, D6, D7, D8, D9
+
+9.  u = k + l·a + m·b + n·a·b
+    restate H9, D2, D3, D4, D5
+
+10.  u·v = 1
+    lem:four-parts, from H2, H3, H4, H5, H6, H7, H8, 1, 2, 3, 4, 5, 6, 7, 8, 9
+    requires k ∈ 𝔽₂[G]: membership, from D2
+    requires l ∈ 𝔽₂[G]: membership, from D3
+    requires m ∈ 𝔽₂[G]: membership, from D4
+    requires n ∈ 𝔽₂[G]: membership, from D5
+    requires p ∈ 𝔽₂[G]: membership, from D6
+    requires q ∈ 𝔽₂[G]: membership, from D7
+    requires r ∈ 𝔽₂[G]: membership, from D8
+    requires s ∈ 𝔽₂[G]: membership, from D9
+    requires p₁ ∈ 𝔽₂[G]: membership, from D10
+    requires q₁ ∈ 𝔽₂[G]: membership, from D11
+    requires r₁ ∈ 𝔽₂[G]: membership, from D12
+    requires s₁ ∈ 𝔽₂[G]: membership, from D13
+    requires p₂ ∈ 𝔽₂[G]: membership, from D14
+    requires q₂ ∈ 𝔽₂[G]: membership, from D15
+    requires r₂ ∈ 𝔽₂[G]: membership, from D16
+    requires s₂ ∈ 𝔽₂[G]: membership, from D17
+    requires p₃ ∈ 𝔽₂[G]: membership, from D18
+    requires q₃ ∈ 𝔽₂[G]: membership, from D19
+    requires r₃ ∈ 𝔽₂[G]: membership, from D20
+    requires s₃ ∈ 𝔽₂[G]: membership, from D21
+
+theorem unit-conjecture-false
+  note        G. Gardam, "A counterexample to the unit conjecture for group
+              rings", Annals of Mathematics 194 (2021), Theorem A.
+              Kaplansky's unit conjecture said that where G is torsion-free
+              every unit of the ring of G is an element of G times a
+              number. In 𝔽₂[P] such a unit is the element itself, as the
+              number is 1.
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let b ∈ P                                                           (H3)
+  assume P is the group of a and b                                    (H4)
+  let α ∈ 𝔽₂[P]                                                       (H5)
+  let β ∈ 𝔽₂[P]                                                       (H6)
+  let x = a²                                                          (D2)
+         reads the square of a
+  let y = b²                                                          (D3)
+         reads the square of b
+  let z = (a·b)²                                                      (D4)
+         reads the square of a·b
+  let p = (1 + x)·(1 + y)·(1 + z⁻¹)                                   (D5)
+         reads α's part at the identity
+  let q = x⁻¹·y⁻¹ + x + y⁻¹·z + z                                     (D6)
+         reads α's part at a
+  let r = 1 + x + y⁻¹·z + x·y·z                                       (D7)
+         reads α's part at b
+  let s = 1 + (x + x⁻¹ + y + y⁻¹)·z⁻¹                                 (D8)
+         reads α's part at a·b
+  let k = (1 + x⁻¹)·(1 + y⁻¹)·(1 + z)                                 (D9)
+         reads β's part at the identity
+  let l = x⁻¹·q                                                       (D10)
+         reads β's part at a
+  let m = y⁻¹·r                                                       (D11)
+         reads β's part at b
+  let n = z⁻¹ + x + x⁻¹ + y + y⁻¹                                     (D12)
+         reads β's part at a·b
+  assume α = p + q·a + r·b + s·a·b                                    (H7)
+  assume β = k + l·a + m·b + n·a·b                                    (H8)
+  then P is torsion-free. α·β = 1. β·α = 1. For all g ∈ P, α ≠ g.
+
+1.  P is torsion-free
+    thm:no-torsion, from H2, H3, H4
+
+2.  b⁻¹·a²·b = a⁻². a⁻¹·b²·a = b⁻².
+    D1, from H4
+
+3.  a·b² = b⁻²·a. b·a² = a⁻²·b. a·(a·b)² = (a·b)⁻²·a. b·(a·b)² = (a·b)⁻²·b.
+    lem:turned-round G := P, from H2, H3, 2
+
+4.  a²·b² = b²·a². a²·(a·b)² = (a·b)²·a². b²·(a·b)² = (a·b)²·b².
+    lem:xyz-commute G := P, from H2, H3, 2
+
+5.  x·y = y·x. x·z = z·x. y·z = z·y.
+    restate 4, D2, D3, D4
+
+6.  a·y = y⁻¹·a
+    group algebra, from D3, 3
+
+7.  a·z = z⁻¹·a
+    group algebra, from D4, 3
+
+8.  b·x = x⁻¹·b
+    group algebra, from D2, 3
+
+9.  b·z = z⁻¹·b
+    group algebra, from D4, 3
+
+10. a·x = x·a
+    group algebra, from D2
+
+11. b·y = y·b
+    group algebra, from D3
+
+12. b·a = x⁻¹·y·z⁻¹·a·b
+    group algebra, from D2, D3, D4, 3
+
+13. α = (1 + x)·(1 + y)·(1 + z⁻¹) + (x⁻¹·y⁻¹ + x + y⁻¹·z + z)·a + (1 + x + y⁻¹·z + x·y·z)·b + (1 + (x + x⁻¹ + y + y⁻¹)·z⁻¹)·a·b
+    restate H7, D5, D6, D7, D8
+
+14. β = (1 + x⁻¹)·(1 + y⁻¹)·(1 + z) + x⁻¹·(x⁻¹·y⁻¹ + x + y⁻¹·z + z)·a + y⁻¹·(1 + x + y⁻¹·z + x·y·z)·b + (z⁻¹ + x + x⁻¹ + y + y⁻¹)·a·b
+    restate H8, D6, D7, D9, D10, D11, D12
+
+15. α·β = 1
+    lem:alpha-times-beta G := P, u := α, v := β, from D2, D3, H2, H3, H5, H6, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
+    requires x ∈ P: membership, from D2
+    requires y ∈ P: membership, from D3
+    requires z ∈ P: membership, from D4
+
+16. β·α = 1
+    lem:beta-times-alpha G := P, u := β, v := α, from D2, D3, H2, H3, H5, H6, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
+    requires x ∈ P: membership, from D2
+    requires y ∈ P: membership, from D3
+    requires z ∈ P: membership, from D4
+
+17. α = (1 + a²)·(1 + b²)·(1 + (a·b)⁻²) + (a⁻²·b⁻² + a² + b⁻²·(a·b)² + (a·b)²)·a + (1 + a² + b⁻²·(a·b)² + a²·b²·(a·b)²)·b + (1 + (a² + a⁻² + b² + b⁻²)·(a·b)⁻²)·a·b
+    ring algebra, from D2, D3, D4, 13
+
+18. For all g ∈ P, α ≠ g.
+    proof
+    let g ∈ P                                                         (K1)
+
+    18.1.  α ≠ g
+           lem:alpha-is-no-element, from H2, H3, H4, H5, K1, 17
+
+19. P is torsion-free. α·β = 1. β·α = 1. For all g ∈ P, α ≠ g.
+    join 1, 15, 16, 18

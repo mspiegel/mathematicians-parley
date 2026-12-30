@@ -153,6 +153,21 @@ theorem another-equation-beside-one-that-moves
 1.  a·u·v = (1 + y⁻¹)·a
     ring algebra, from A1, A2
 
+theorem another-equation-times-one-element
+  note        A3 is multiplied by a on the left, and by nothing longer.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let y ∈ G                                                           (H3)
+  let z ∈ G                                                           (H4)
+  let v ∈ 𝔽₂[G]                                                       (H5)
+  assume a·y = y⁻¹·a                                                  (A1)
+  assume a·z = z⁻¹·a                                                  (A2)
+  assume v = 1 + a·y·z                                                (A3)
+  then a·v = a + y·z·a²
+
+1.  a·v = a + y·z·a²
+    ring algebra, from A1, A2, A3
+
 theorem in-a-row-of-a-calculation
   let G be a group with operation · and identity e                    (H1)
   let a ∈ G                                                           (H2)
@@ -176,3 +191,18 @@ theorem a-define-read-out
 
 1.  p·p·u = (1 + x²)·u
     ring algebra, from D1
+
+theorem a-define-that-makes-the-sides-one
+  note        With r written out, the two sides are the same.
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let u ∈ 𝔽₂[G]                                                       (H3)
+  then (1 + x)·u·(1 + x) = u + x·u + u·x + x·u·x
+
+let r = 1 + x                                                         (D1)
+    reads one more than x
+
+1.  (1 + x)·u·(1 + x) = u + x·u + u·x + x·u·x
+    calculation
+    (1 + x)·u·(1 + x) = r·u·r                       ring algebra, from D1
+                      = u + x·u + u·x + x·u·x       ring algebra, from D1

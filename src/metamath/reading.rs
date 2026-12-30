@@ -50,10 +50,14 @@ use crate::term::Rpn;
 use crate::text::repr;
 use crate::{checker, t, targets};
 
-/// The class variables a theorem's `let` lines are given, in order.
-pub const CLASS_NAMES: [&str; 26] = [
+/// The class variables a theorem's `let` lines are given, in order: the
+/// letters, and then set.mm's variables for operations and relations.
+pub const CLASS_NAMES: [&str; 48] = [
     "cA", "cB", "cC", "cD", "cE", "cF", "cG", "cH", "cI", "cJ", "cK", "cL", "cM", "cN",
-    "cO", "cP", "cQ", "cR", "cS", "cT", "cU", "cV", "cW", "cX", "cY", "cZ",
+    "cO", "cP", "cQ", "cR", "cS", "cT", "cU", "cV", "cW", "cX", "cY", "cZ", "c.pl",
+    "c.mi", "c.x", "c.xp", "c.xb", "c.xo", "c.dv", "c.ex", "c.xi", "c.as", "c.or",
+    "c.an", "c.pe", "c.pa", "c.sm", "c.lt", "c.le", "c.1", "c.0", "c.0b", "c.op",
+    "c.po",
 ];
 
 /// What follows a binder's letter in the name its letter takes in a hole
@@ -1317,7 +1321,7 @@ impl<'a> Elaborator<'a> {
     /// it.
     pub fn hypotheses(&mut self) -> Checked<Vec<Node>> {
         let mut nodes = Vec::new();
-        let mut spare: Vec<&str> = CLASS_NAMES.to_vec();
+        let mut spare: Vec<&'static str> = CLASS_NAMES.to_vec();
         for h in &self.thm.hypotheses {
             let body = h.body(&self.thm.path);
             if h.kind == Intro::Let {
@@ -1326,14 +1330,14 @@ impl<'a> Elaborator<'a> {
                     Form::Group {
                         group, identity, ..
                     } => {
-                        let structure = t!(spare.remove(0));
+                        let structure = t!(self.class_for(&mut spare)?);
                         self.name_group(group, identity, &structure);
                         let said = self.group_said(&structure, &introduced)?;
                         nodes.push(literal(&said));
                         continue;
                     }
                     Form::Graph(line) | Form::GraphListed(line) => {
-                        let structure = spare.remove(0);
+                        let structure = self.class_for(&mut spare)?;
                         let node =
                             self.graph(line, structure, &introduced, &mut spare)?;
                         nodes.push(node);
@@ -1350,8 +1354,8 @@ impl<'a> Elaborator<'a> {
                 if !introduced.text().is_empty()
                     && !self.names.contains_key(introduced.text().as_str())
                 {
-                    self.names
-                        .insert(introduced.text().to_string(), t!(spare.remove(0)));
+                    let class = t!(self.class_for(&mut spare)?);
+                    self.names.insert(introduced.text().to_string(), class);
                 }
                 if node.notation() == MEMBERSHIP {
                     let set = self.term(&node.children()[1])?;
@@ -1361,6 +1365,18 @@ impl<'a> Elaborator<'a> {
             nodes.push(node);
         }
         Ok(nodes)
+    }
+
+    /// The next class variable a `let` line's name is given. Running out is
+    /// a defect, as it is in `spare_var`.
+    fn class_for(&self, spare: &mut Vec<&'static str>) -> Checked<&'static str> {
+        if spare.is_empty() {
+            return Err(self.defect(
+                self.at,
+                "the let lines name more things than there are classes to name them",
+            ));
+        }
+        Ok(spare.remove(0))
     }
 
     /// A group's set and its identity, named as those of `structure`. The

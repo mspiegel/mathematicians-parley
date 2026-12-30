@@ -1,0 +1,16 @@
+theorem tests/elaborator/ring-algebra/another-equation-times-one-element
+step 1 has letters 
+step 1 is one sum in 𝔽₂[G]: a moved past y leaving y⁻¹, by A1 sentence 0 between nothing and nothing in G; a moved past z leaving z⁻¹, by A2 sentence 0 between nothing and nothing in G; A3 sentence 0 between a and nothing in G
+read 156: a·v = a + y·z·a²  as  equality:=(ring-product:·(element-in-ring(name:a), name:v), ring-sum:+(element-in-ring(name:a), element-in-ring(group-operation:·(group-operation:·(name:y, name:z), group-power:^(name:a, numeral:2)))))  a statement
+read 158: G  as  name:G  a set of group elements
+read 158: e  as  name:e  a group element
+read 159: a ∈ G  as  membership:∈(name:a, name:G)  a statement
+read 160: y ∈ G  as  membership:∈(name:y, name:G)  a statement
+read 161: z ∈ G  as  membership:∈(name:z, name:G)  a statement
+read 162: v ∈ 𝔽₂[G]  as  membership:∈(name:v, group-ring:𝔽₂[](name:G))  a statement
+read 163: a·y = y⁻¹·a  as  equality:=(group-operation:·(name:a, name:y), group-operation:·(group-inverse:⁻¹(name:y), name:a))  a statement
+read 164: a·z = z⁻¹·a  as  equality:=(group-operation:·(name:a, name:z), group-operation:·(group-inverse:⁻¹(name:z), name:a))  a statement
+read 165: v = 1 + a·y·z  as  equality:=(name:v, ring-sum:+(ring-one:1, element-in-ring(group-operation:·(group-operation:·(name:a, name:y), name:z))))  a statement
+read 166: a·v = a + y·z·a²  as  equality:=(ring-product:·(element-in-ring(name:a), name:v), ring-sum:+(element-in-ring(name:a), element-in-ring(group-operation:·(group-operation:·(name:y, name:z), group-power:^(name:a, numeral:2)))))  a statement
+read 168: a·v = a + y·z·a²  as  equality:=(ring-product:·(element-in-ring(name:a), name:v), ring-sum:+(element-in-ring(name:a), element-in-ring(group-operation:·(group-operation:·(name:y, name:z), group-power:^(name:a, numeral:2)))))  a statement
+step 1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]

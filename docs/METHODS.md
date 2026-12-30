@@ -1280,8 +1280,8 @@ the page shows.
 
 ### Fact out
 
-`t ∈ S`, with S a number system or a set of matrices, `the n × m
-matrices over ℂ`; or "for all k ∈ X, t ∈ S", which is
+`t ∈ S`, with S a number system, a set of matrices, `the n × m
+matrices over ℂ`, a group, or the ring 𝔽₂[G] of one; or "for all k ∈ X, t ∈ S", which is
 proved as a `proof` block would prove it: k is taken in X, what that
 membership says is laid beside the other facts in, and t ∈ S is proved of
 it. One fact, as a step says one thing: `x(n) + 1 ∈ ℝ. x(n) − 1 ∈ ℝ.` is
@@ -1357,6 +1357,24 @@ whose laws each conclude membership in `( CC ^m ( N X. M ) )`, the set as
 the page builds it. A term by cases is `ifclda`, each value proved under its
 condition or that condition's denial. In Lean the set is all of the matrix
 type, so the claim is `True` once the term is written at that type.
+
+### Groups and their rings
+
+`x⁻¹·yⁿ ∈ G: membership` and `(1 + x)·u ∈ 𝔽₂[G]: membership`: a term is in a
+group, or in its ring, because what it is built from is. G is a group in
+scope.
+
+- a product, an inverse and a power of elements of G are in G, and so is its
+  identity;
+- 1, 0, and a sum and a product of elements of 𝔽₂[G] are in 𝔽₂[G], and so is
+  any element of G;
+- a letter is where its `let` line puts it, and any other term, f(x), where a
+  line the step takes says it is.
+
+A subgroup H of G is no such set: that x·y ∈ H is `mun:subgroup-closed`.
+Metamath proves each by the group's closure laws and by `rwel`, `rwadd` and
+`rwmul` of `ring-words.bridge`. In Lean G and 𝔽₂[G] are types, and there is
+nothing to prove.
 
 ### Refusals
 

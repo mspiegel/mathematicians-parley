@@ -342,6 +342,7 @@
 {"key":"(Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ))","kind":"term","modules":["Mathlib.Basic.Complex.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"(Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ))","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"(Set.univ : Set (MonoidAlgebra (ZMod 2) G))","kind":"term","modules":["Mathlib.Algebra.Field.Defs","Mathlib.Algebra.Field.ZMod","Mathlib.Algebra.MonoidAlgebra.Defs","Mathlib.Algebra.Ring.Defs","Mathlib.Data.Set.Defs","Mathlib.Data.ZMod.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Nat.Prime.Defs"]}
+{"key":"(Set.univ : Set (MonoidAlgebra (ZMod 2) P))","kind":"term","modules":["Mathlib.Algebra.Field.Defs","Mathlib.Algebra.Field.ZMod","Mathlib.Algebra.MonoidAlgebra.Defs","Mathlib.Algebra.Ring.Defs","Mathlib.Data.Set.Defs","Mathlib.Data.ZMod.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Nat.Prime.Defs"]}
 {"key":"(Set.univ : Set C)","kind":"term","modules":["Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(Set.univ : Set F)","kind":"term","modules":["Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(Set.univ : Set G)","kind":"term","modules":["Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
@@ -361,6 +362,7 @@
 {"key":"(a : H)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(a : K)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(a : MonoidAlgebra (ZMod 2) G)","kind":"term","modules":["Mathlib.Algebra.Field.Defs","Mathlib.Algebra.Field.ZMod","Mathlib.Algebra.MonoidAlgebra.Defs","Mathlib.Algebra.Ring.Defs","Mathlib.Data.ZMod.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Nat.Prime.Defs"]}
+{"key":"(a : MonoidAlgebra (ZMod 2) P)","kind":"term","modules":["Mathlib.Algebra.Field.Defs","Mathlib.Algebra.Field.ZMod","Mathlib.Algebra.MonoidAlgebra.Defs","Mathlib.Algebra.Ring.Defs","Mathlib.Data.ZMod.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Nat.Prime.Defs"]}
 {"key":"(a : P)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(a : Q)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(a : S)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
@@ -870,7 +872,10 @@
 {"key":"fun x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ => (sorry : Prop)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"fun x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ => (sorry : ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"fun x : MonoidAlgebra (ZMod 2) G => (sorry : Prop)","kind":"term","modules":["Mathlib.Algebra.Field.Defs","Mathlib.Algebra.Field.ZMod","Mathlib.Algebra.MonoidAlgebra.Defs","Mathlib.Algebra.Ring.Defs","Mathlib.Data.ZMod.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Nat.Prime.Defs"]}
+{"key":"fun x : MonoidAlgebra (ZMod 2) G => (sorry : ℤ)","kind":"term","modules":["Mathlib.Algebra.Field.Defs","Mathlib.Algebra.Field.ZMod","Mathlib.Algebra.MonoidAlgebra.Defs","Mathlib.Algebra.Ring.Defs","Mathlib.Data.Int.Notation","Mathlib.Data.ZMod.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Nat.Prime.Defs"]}
 {"key":"fun x : MonoidAlgebra (ZMod 2) G => a","kind":"term","modules":["Mathlib.Algebra.Field.Defs","Mathlib.Algebra.Field.ZMod","Mathlib.Algebra.MonoidAlgebra.Defs","Mathlib.Algebra.Ring.Defs","Mathlib.Data.ZMod.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Nat.Prime.Defs"]}
+{"key":"fun x : MonoidAlgebra (ZMod 2) P => (sorry : Prop)","kind":"term","modules":["Mathlib.Algebra.Field.Defs","Mathlib.Algebra.Field.ZMod","Mathlib.Algebra.MonoidAlgebra.Defs","Mathlib.Algebra.Ring.Defs","Mathlib.Data.ZMod.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Nat.Prime.Defs"]}
+{"key":"fun x : MonoidAlgebra (ZMod 2) P => (sorry : ℤ)","kind":"term","modules":["Mathlib.Algebra.Field.Defs","Mathlib.Algebra.Field.ZMod","Mathlib.Algebra.MonoidAlgebra.Defs","Mathlib.Algebra.Ring.Defs","Mathlib.Data.Int.Notation","Mathlib.Data.ZMod.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Nat.Prime.Defs"]}
 {"key":"fun x : P => (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"fun x : P => (sorry : ℤ → ℤ)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"fun x : P => (sorry : ℤ)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
@@ -1071,6 +1076,7 @@
 {"key":"¬ (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"‖(sorry : ℂ)‖","kind":"term","modules":["Mathlib.Analysis.Complex.Norm","Mathlib.Basic.Complex.Basic","Mathlib.Tactic.NormNum.Basic","Mathlib.Analysis.Normed.Group.Basic","Mathlib.Analysis.Normed.Group.Defs"]}
 {"key":"∀ (x : C), True","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
+{"key":"∀ (x : G → G), True","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : G → K), True","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : G → ℤ → ℤ), True","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : G), True","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
@@ -1106,6 +1112,7 @@
 {"key":"∀ (x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) p) ℝ), True","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"∀ (x : Matrix (Finset.Icc (1 : ℤ) p) (Finset.Icc (1 : ℤ) 1) ℝ), True","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"∀ (x : MonoidAlgebra (ZMod 2) G), True","kind":"term","modules":["Mathlib.Algebra.Field.Defs","Mathlib.Algebra.Field.ZMod","Mathlib.Algebra.MonoidAlgebra.Defs","Mathlib.Algebra.Ring.Defs","Mathlib.Data.ZMod.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Nat.Prime.Defs"]}
+{"key":"∀ (x : MonoidAlgebra (ZMod 2) P), True","kind":"term","modules":["Mathlib.Algebra.Field.Defs","Mathlib.Algebra.Field.ZMod","Mathlib.Algebra.MonoidAlgebra.Defs","Mathlib.Algebra.Ring.Defs","Mathlib.Data.ZMod.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Nat.Prime.Defs"]}
 {"key":"∀ (x : P), True","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : Prop), True","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : S → ℤ → ℤ), True","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
@@ -1191,6 +1198,7 @@
 {"key":"∀ x : Group K, (sorry : Prop)","kind":"term","modules":["Mathlib.Algebra.Group.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ x : K, (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ x : K, (sorry : Prop) → (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
+{"key":"∀ x : MonoidAlgebra (ZMod 2) G, (sorry : Prop) → (sorry : Prop)","kind":"term","modules":["Mathlib.Algebra.Field.Defs","Mathlib.Algebra.Field.ZMod","Mathlib.Algebra.MonoidAlgebra.Defs","Mathlib.Algebra.Ring.Defs","Mathlib.Data.ZMod.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Nat.Prime.Defs"]}
 {"key":"∀ x : P, (sorry : Prop) → (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ x : Q, (sorry : Prop) → (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ x : S, (sorry : Prop) → (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
@@ -1498,6 +1506,7 @@
 {"key":"set! a : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set","Mathlib.Basic.Complex.Basic","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"set! a : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set","Mathlib.Basic.Real.Basic","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"set! a : MonoidAlgebra (ZMod 2) G := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set","Mathlib.Algebra.MonoidAlgebra.Defs","Mathlib.Data.ZMod.Defs"]}
+{"key":"set! a : MonoidAlgebra (ZMod 2) P := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set","Mathlib.Algebra.MonoidAlgebra.Defs","Mathlib.Data.ZMod.Defs"]}
 {"key":"set! a : P := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set"]}
 {"key":"set! a : P → ℤ → ℤ := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set","Mathlib.Data.Int.Notation"]}
 {"key":"set! a : Set (Set G) := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set","Mathlib.Data.Set.Defs"]}

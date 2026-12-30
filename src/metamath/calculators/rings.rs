@@ -15,9 +15,16 @@ use indexmap::IndexMap;
 use super::groups::{spelt, word_term, Equal, Factor, Factors, Within, Worded};
 use super::*;
 use crate::checker::record::{ElementMoved, EquationUsed, RingMade};
+use crate::formula::symbol::Symbol;
 use crate::formula::{Node, Whole};
+use crate::metamath::reading::structure_of;
 use crate::methods::field::{self, Poly};
 use crate::methods::group_algebra::written_out;
+
+/// What stands before and after the group in the term of its ring,
+/// `( ( Z/nZ ` 2 ) MndRing G )`.
+const RING_OPENS: [&str; 3] = ["c2", "czn", "cfv"];
+const RING_CLOSES: [&str; 2] = ["cmnring", "co"];
 
 /// The ring 𝔽₂[G] a step works in.
 struct InRing<'s> {
@@ -179,6 +186,91 @@ impl Elaborator<'_> {
             &binds! {"ph" => scope, "A" => &left, "B" => &end, "C" => &right},
             &[&across, &of_right.proof],
         )))
+    }
+
+    /// ( scope -> `term` e. `set` ), for a set that is a group in scope or
+    /// the ring of one (`METHODS.md`, membership): by the group's closure
+    /// laws, and the ring's. None where the set is neither.
+    pub(super) fn element_member(
+        &mut self,
+        term: &Term,
+        set: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Route<Proof>>> {
+        let Some(structure) = structure_of(set) else {
+            return Ok(None);
+        };
+        let tokens = structure.tokens();
+        let of_ring = tokens
+            .strip_prefix(RING_OPENS.map(Symbol::of).as_slice())
+            .and_then(|rest| rest.strip_suffix(RING_CLOSES.map(Symbol::of).as_slice()));
+        let group = of_ring.map_or_else(|| structure.clone(), Rpn::from);
+        let g = match self.within_structure(group, scope, facts)? {
+            Built(g) => g,
+            // Nothing says it is a group.
+            Declined(_) => return Ok(None),
+        };
+        if of_ring.is_none() {
+            return self.element_held(&self.rpn(term), &g).map(Some);
+        }
+        let r = InRing {
+            ring: structure,
+            g,
+            held: RefCell::default(),
+        };
+        self.ring_element_held(term, &r).map(Some)
+    }
+
+    /// ( scope -> term e. ( Base ` ring ) ), by what the term is built from.
+    fn ring_element_held(&mut self, term: &Term, r: &InRing) -> Checked<Route<Proof>> {
+        let whole = self.rpn(term);
+        let kids: Vec<Rpn> = term.children().iter().map(|k| self.rpn(k)).collect();
+        let scope = r.g.scope;
+        match (term.label(), kids.as_slice()) {
+            _ if whole == r.zero() => self.ring_sum_held(&[], r),
+            _ if whole == r.part("cur") => {
+                let one = r.element(&r.g.part("c0g"));
+                let is_element = self.b.ap(
+                    "rwone",
+                    &binds! {"ph" => scope, "G" => &r.g.group},
+                    &[&r.g.is_group],
+                );
+                let held = take!(self.ring_product_held(&[], r)?);
+                Ok(Built(self.b.ap(
+                    "eqeltrd",
+                    &binds! {"ph" => scope, "A" => &whole, "B" => &one, "C" => r.part("cbs")},
+                    &[&is_element, &held],
+                )))
+            }
+            (Some("co"), [a, b, op])
+                if *op == r.part("cplusg") || *op == r.part("cmulr") =>
+            {
+                let first = take!(self.ring_element_held(&term.children()[0], r)?);
+                let second = take!(self.ring_element_held(&term.children()[1], r)?);
+                let closed = match *op == r.part("cplusg") {
+                    true => "rwadd",
+                    false => "rwmul",
+                };
+                Ok(Built(self.b.ap(
+                    closed,
+                    &binds! {"ph" => scope, "G" => &r.g.group, "U" => a, "V" => b},
+                    &[&r.g.is_group, &first, &second],
+                )))
+            }
+            (Some("cfv"), [x, units]) if *units == r.units() => {
+                let held = take!(self.element_held(x, &r.g)?);
+                Ok(Built(self.b.ap(
+                    "rwel",
+                    &binds! {"ph" => scope, "G" => &r.g.group, "A" => x},
+                    &[&r.g.is_group, &held],
+                )))
+            }
+            _ => {
+                let said = self.to_term(&t!(&whole, r.part("cbs"), "wcel"));
+                self.settle(&said, scope, &r.g.said, 3)
+            }
+        }
     }
 
     /// ( scope -> `from` = `to` ) by the cited equation the record uses
