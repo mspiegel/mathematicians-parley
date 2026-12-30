@@ -56,7 +56,7 @@ lemma rise_is_continuous (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ) (
   obtain ⟨q, s2a, s2b⟩ := (Parley.Stdlib.Continuity.ExtremeValue.extreme_value (a := a) (b := b) hH3 (f := f) (Set.mapsTo_univ _ _) hH5)
   -- 3. membership, from H4, 1
   -- 4. membership, from H4, 2
-  set K : ℝ := abs (f p) + abs (f q) + 1 with hD4
+  set! K : ℝ := abs (f p) + abs (f q) + 1 with hD4
   -- 5. mun:abs-nonneg, from 3
   have s5 : abs (f p) ≥ 0 := by
     have hI : abs (f p) ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (f p : ℂ))))
@@ -98,7 +98,7 @@ lemma rise_is_continuous (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ) (
     intro hK4
     -- 14.1. inequalities
     have s14_1 : K ≠ 0 := ne_of_gt (by linarith only [s7])
-    set r : ℝ := ε / K with hD5
+    set! r : ℝ := ε / K with hD5
     -- 14.2. mun:quotient-positive x := ε, y := K, from D5, K4, 7
     have s14_2 : r > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := ε) (y := K) hK4 s7)
     -- 14.3. proof

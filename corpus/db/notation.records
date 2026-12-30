@@ -19,9 +19,10 @@
 #   sort        the sort each hole takes, in order, and the sort the pattern
 #               produces: `α, set of α → formula` for membership, `→ set of
 #               number` for a pattern with no hole. A sort is number, point,
-#               formula, group-element, `set of S`, `property of S`,
-#               `function from S to S`, `matrix(R, C)`, or a Greek letter
-#               standing for any sort, shared by every hole that names it.
+#               formula, group-element, ring-element, `set of S`, `property
+#               of S`, `function from S to S`, `matrix(R, C)`, or a Greek
+#               letter standing for any sort, shared by every hole that names
+#               it.
 #               A matrix's sides R and C are each 1 or a Greek letter, which
 #               stands for a side of one or of another size: `matrix(α, β),
 #               matrix(β, γ) → matrix(α, γ)` is a product. `matrix` alone
@@ -179,9 +180,11 @@
 #
 #               A word beginning `@` stands for a part of the group the
 #               theorem lets, which the page never writes: `@op` its
-#               operation, `@inv` its inverse, `@subgroups` its subgroups and
-#               `@lsm` the sum of two of its subsets. So `_ · _` builds
-#               `_1 _2 @op co`, and the group's `let` line says which group.
+#               operation, `@inv` its inverse, `@pow` its powers, `@subgroups`
+#               its subgroups, `@lsm` the sum of two of its subsets and
+#               `@group` the group itself. So
+#               `_ · _` builds `_1 _2 @op co`, and the group's `let` line says
+#               which group.
 #
 #               A function a proof needs of its own, such as the sum of the
 #               first m numbers, is a `define` in that proof and not a
@@ -227,14 +230,15 @@ precedence order
   additive        tighter than relational, replacement
   replacement     tighter than relational
   relational      tighter than negation, predicate, betweenness
-  predicate       tighter than conjunction, disjunction, trailing
-  betweenness     tighter than implication, biconditional, trailing
-  negation        tighter than conjunction, disjunction, trailing
+  predicate       tighter than conjunction, disjunction, trailing, trailing-exists
+  betweenness     tighter than implication, biconditional, trailing, trailing-exists
+  negation        tighter than conjunction, disjunction, trailing, trailing-exists
   conjunction     tighter than implication, biconditional
   disjunction     tighter than implication, biconditional
   implication     tighter than binder
   biconditional   tighter than binder
   trailing        tighter than binder
+  trailing-exists tighter than binder
   note        `predicate` is where a relation written as words sits, and it is
               deliberately unrelated to negation: `not n is prime` does not parse,
               because a reader cannot tell it from "(not n) is prime", and
@@ -1419,6 +1423,111 @@ notation group-inverse
   note        g⁻¹ undoes g in the group: g·g⁻¹ = e. The pattern is the
               inverse of a function's, told apart by what it inverts.
 
+notation group-power
+  pattern     _^_
+  sort        group-element, number → group-element
+  level       power
+  assoc       right
+  reads       to the power
+  condition   _2 ∈ ℤ
+  metamath-syntax the group's .g, a whole number of copies combined
+  metamath-builds _2 _1 @pow co
+  note        g^n, for a whole number n: n copies of g combined, e where n is
+              0, and −n copies of g⁻¹ where n is negative. Told apart from a
+              number's power by what is raised.
+
+notation group-superscript
+  pattern     _ⁿ
+  sort        group-element, number → group-element
+  level       power
+  spells      group-power ^
+  reads       to the power
+  metamath-builds folded
+  note        a², a⁻², gⁿ: a power of a group's element, its exponent written
+              raised: the tree of a^2, so a term has one form wherever two
+              are compared. a⁻¹ is the inverse, `group-inverse`, and
+              `mun:stdlib/groups/power-minus-one` says that a^(−1) is it.
+
+notation group-ring
+  pattern     𝔽₂[_]
+  sort        set of group-element → set of ring-element
+  reads       the ring of sums of elements of
+  metamath-syntax the base of MndRing over the integers modulo 2
+  metamath-builds c2 czn cfv @group cmnring co cbs cfv
+  note        𝔽₂[G], the group ring of the group G over the field of two
+              elements: its elements are the finite sums of elements of G,
+              where u + u = 0, and a product is multiplied out by the
+              group's operation. G is the letter of a group's `let` line or
+              of a binder over groups. A sum or product of elements of G
+              beside a number is read in this ring only where the page has
+              named it (`SYNTAX.md`).
+
+notation ring-sum
+  pattern     _ + _
+  sort        ring-element, ring-element → ring-element
+  level       additive
+  assoc       left
+  reads       plus
+  metamath-syntax the ring's +g
+  metamath-builds _1 _2 c2 czn cfv @group cmnring co cplusg cfv co
+  note        Told apart from the sum of numbers by what it joins.
+
+notation ring-product
+  pattern     _ · _
+  sort        ring-element, ring-element → ring-element
+  level       multiplicative
+  assoc       left
+  reads       times
+  metamath-syntax the ring's .r
+  metamath-builds _1 _2 c2 czn cfv @group cmnring co cmulr cfv co
+  note        Told apart from the product of numbers and the group's
+              operation by what it joins: g·h of two elements of the group
+              is the group's. Not commutative.
+
+notation ring-one
+  pattern     1
+  sort        → ring-element
+  wanted      ring-element
+  reads       one
+  metamath-syntax the ring's 1r
+  metamath-builds c2 czn cfv @group cmnring co cur cfv
+  note        The 1 of the ring, read where an element of the ring is
+              wanted, as in 1 + x with x of the group. It is the group's
+              identity as an element of the ring
+              (`thm:stdlib/group-rings/ring-one`).
+
+notation ring-zero
+  pattern     0
+  sort        → ring-element
+  wanted      ring-element
+  reads       zero
+  metamath-syntax the ring's 0g
+  metamath-builds c2 czn cfv @group cmnring co c0g cfv
+  note        The 0 of the ring, the sum of no elements, read where an
+              element of the ring is wanted.
+
+notation element-in-ring
+  pattern     _
+  sort        group-element → ring-element
+  wanted      ring-element
+  reads       the element
+  metamath-syntax the unit vector of the element, by unitVec
+  metamath-builds _1 c2 czn cfv @group cbs cfv cuvc co cfv
+  note        An element of the group standing as an element of its ring,
+              where one is wanted: x in 1 + x. The page writes the element
+              and nothing more.
+
+notation coefficient
+  pattern     the coefficient of _ in _
+  sort        group-element, ring-element → number
+  level       replacement
+  reads       the coefficient of, in
+  metamath-syntax 0 or 1, by whether the sum's value at the element is 0
+  metamath-builds _1 _2 cfv c2 czn cfv c0g cfv wceq cc0 c1 cif
+  note        1 where the element is one of those the sum adds, and 0 where
+              it is not: a number, though the coefficients of 𝔽₂[G] add
+              modulo 2.
+
 notation subgroup
   pattern     _ is a subgroup of _
   sort        set of group-element, set of group-element → formula
@@ -1837,7 +1946,7 @@ notation for-all-after
   pattern     _ for all _ ∈ _
   sort        formula, α, set of α → formula
   level       trailing
-  assoc       left
+  assoc       none
   binds       hole 2 over hole 1
   reads       for all, written after what it says
   metamath-syntax wral
@@ -1848,8 +1957,10 @@ notation for-all-after
               single relation, predicate or negation: `trailing` is unrelated
               to "and", "or", "if … then" and "if and only if", so "P and Q
               for all x ∈ A" is refused rather than read one way, and the page
-              writes "(P and Q) for all x ∈ A" or the prefix form. Two in a
-              row, "P for all x ∈ A for all y ∈ B", are both over P.
+              writes "(P and Q) for all x ∈ A" or the prefix form. One
+              statement takes one of them: "P for all x ∈ A for all y ∈ B"
+              is refused, and the page writes "for all x ∈ A, for all y ∈ B,
+              P".
 
               It builds `for-all`'s node, its holes put in that notation's
               order by `places`, so a claim written either way meets an item
@@ -1861,7 +1972,7 @@ notation for-all-after-part
   pattern     _ for all _ ⊆ _
   sort        formula, set of α, set of α → formula
   level       trailing
-  assoc       left
+  assoc       none
   binds       hole 2 over hole 1
   wraps       hole 3 in powerset
   reads       for all parts of, written after what it says
@@ -1876,7 +1987,7 @@ notation for-all-after-bounded
   pattern     _ for all _ > _        _ for all _ ≥ _        _ for all _ < _        _ for all _ ≤ _        _ for all _ ≠ _
   sort        formula, α, α → formula
   level       trailing
-  assoc       left
+  assoc       none
   binds       hole 2 over hole 1
   bounds      hole 2 by hole 3, joined to hole 1 by conditional
   spells      for-all forall∈,
@@ -1893,7 +2004,7 @@ notation for-all-after-with
   pattern     _ for all _ ∈ _ with _
   sort        formula, α, set of α, formula → formula
   level       trailing
-  assoc       left
+  assoc       none
   binds       hole 2 over holes 1 and 4
   joins       hole 4 to hole 1 by conditional
   places      2 3 4
@@ -1933,7 +2044,7 @@ notation there-is-part
               as exactly that formula, as `for-all-part` is.
 
 notation there-is-function
-  pattern     there is _ : _ → _ with _
+  pattern     there is _ : _ → _ with _        there is a function _ : _ → _ with _
   sort        function from α to β, set of α, set of β, formula → formula
   level       binder
   binds       hole 1 over hole 4
@@ -1941,12 +2052,13 @@ notation there-is-function
   spells      there-is thereis∈with
   reads       there is a function, from, to, with
   metamath-syntax wrex over the functions from one set to another
-  metamath-builds _4 _1 _3 _2 cmap co wrex
+  metamath-builds _4 _1 _3 _2 cmap co wrex, _4 _1 _3 _2 cmap co wrex
   note        "There is f : X → Y with …" is "there is f ∈ (the functions
               from X to Y) with …", built as exactly that formula, as
               `there-is-part` builds its power set. An obtain from it states
               f : X → Y, which the elaborator reads off the membership
-              (`elmapi`).
+              (`elmapi`). "There is a function f : X → Y with …" is the same
+              formula: f : X → Y says already that f is a function.
 
 notation there-exists
   pattern     there exists _ ∈ _ such that _
@@ -1973,6 +2085,20 @@ notation there-exists-part
   metamath-builds _3 _1 _2 cpw wrex
   note        "There exists C ⊆ A such that …", built as there-is-part builds
               "there is C ⊆ A with …".
+
+notation there-exists-function
+  pattern     there exists _ : _ → _ such that _        there exists a function _ : _ → _ such that _
+  sort        function from α to β, set of α, set of β, formula → formula
+  level       binder
+  binds       hole 1 over hole 4
+  joins       hole 2 to hole 3 by functions-from
+  spells      there-is thereis∈with
+  reads       there exists a function, from, to, such that
+  metamath-syntax wrex over the functions from one set to another
+  metamath-builds _4 _1 _3 _2 cmap co wrex, _4 _1 _3 _2 cmap co wrex
+  note        "There exists a function f : X → Y such that …", the words a
+              textbook states a theorem in, built as `there-is-function`
+              builds "there is f : X → Y with …".
 
 notation for-all-bounded
   pattern     for all _ > _, _        for all _ ≥ _, _        for all _ < _, _        for all _ ≤ _, _        for all _ ≠ _, _
@@ -2021,6 +2147,25 @@ notation there-exists-bounded
   metamath-builds folded, folded, folded, folded, folded
   note        "There exists δ > 0 such that …", the words a textbook states a
               theorem in, built as "there is δ > 0 with …" builds it.
+
+notation there-is-after
+  pattern     _ for some _ ∈ _
+  sort        formula, α, set of α → formula
+  level       trailing-exists
+  assoc       none
+  binds       hole 2 over hole 1
+  reads       for some, written after what it says
+  metamath-syntax wrex
+  metamath-builds _1 _2 _3 wrex
+  note        "f(g) = u for some g ∈ S", the "there is" written after what it
+              says, as a textbook writes one inside "such that". The same
+              formula as "there is g ∈ S with f(g) = u". What it says is one
+              relation, as for `for-all-after`. Its level is not ordered
+              against `trailing`, so "P for some x ∈ A for all y ∈ B" is
+              refused: a reader cannot tell which of the two comes first, and
+              they are different claims.
+  places      2 3 1
+  spells      there-is thereis∈with
 
 notation there-is-some
   pattern     there is _ ∈ _
@@ -2102,6 +2247,36 @@ notation there-are-three
               first outermost.
   nests       1 4, 2 4, 3 4
   spells      there-is thereis∈with
+
+notation there-is-group
+  pattern     there is a group _ with operation · and identity _ with _
+  sort        set of group-element, group-element, formula → formula
+  level       binder
+  binds       holes 1 and 2 over hole 3
+  reads       there is a group
+  metamath-syntax wrex over the class of groups
+  metamath-builds folded
+
+notation is-a-group
+  pattern     _ is a group with operation · and identity _
+  sort        set of group-element, group-element → formula
+  level       relation
+  reads       is a group
+  metamath-syntax wcel, a member of the class of groups
+  metamath-builds folded
+  note        What `let G be a group with operation · and identity e` says of
+              G and e, as `x ∈ S` is what `let x ∈ S` says. It is said only
+              of a group and the identity a `let` line, an obtain or a
+              quantifier over groups names together.
+
+notation for-all-groups
+  pattern     for all groups _ with operation · and identity _, _
+  sort        set of group-element, group-element, formula → formula
+  level       binder
+  binds       holes 1 and 2 over hole 3
+  reads       for all groups
+  metamath-syntax wral over the class of groups
+  metamath-builds folded
 
 notation for-all-sets
   pattern     for all sets _, _

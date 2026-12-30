@@ -1,5 +1,6 @@
 //! Obtaining, defines and the frames' facts.
 
+use std::collections::BTreeMap;
 use std::vec::IntoIter;
 
 use super::*;
@@ -10,7 +11,7 @@ use crate::matching::{free_names, Tree};
 use crate::metamath;
 use crate::metamath::matcher::conjuncts_of;
 use crate::metamath::Kind;
-use crate::notations::{FOR_ALL, SUBSET};
+use crate::notations::{FOR_ALL, IS_A_GROUP, SUBSET};
 
 impl<'a> Elaborator<'a> {
     /// X, where an induction runs over `over` = 𝒫X, the parts of X; None
@@ -202,6 +203,7 @@ impl<'a> Elaborator<'a> {
         // obtains is added to the whole scope.
         let facts = &self.in_hand(whole);
         let got: Vec<String> = step.just.obtained.clone();
+        let taken = self.taken(step)?;
         let named = step.just.obtained_from.clone();
         let cited = match named.as_deref() {
             Some(n) => Some(self.item_cited(n)?),
@@ -261,12 +263,12 @@ impl<'a> Elaborator<'a> {
                     .iter()
                     .map(|v| self.float_of(v))
                     .collect();
-                let renames = got
+                let renames = taken
                     .iter()
                     .zip(binders.iter())
-                    .any(|(name, letter)| self.bound_as.get(name) != Some(letter));
+                    .any(|(one, letter)| self.bound_as.get(&one.name) != Some(letter));
                 if binders.iter().any(|b| standing.contains(b)) || renames {
-                    let fresh = self.renamed(&ex, got.len())?;
+                    let fresh = self.renamed(&ex, taken.len())?;
                     let apart =
                         self.renaming(&self.to_term(&ex), &self.to_term(&fresh))?;
                     let Some(apart) = apart else {
@@ -285,8 +287,8 @@ impl<'a> Elaborator<'a> {
                 // names nothing else holds, reached as a step claiming it
                 // would reach it.
                 let item = cited.expect("the guard found it");
-                let claimed = self.existence_claimed(step, &got)?;
-                ex = self.renamed(&claimed, got.len())?;
+                let claimed = self.existence_claimed(step, &taken)?;
+                ex = self.renamed(&claimed, taken.len())?;
                 let lines = self.lines.clone();
                 // An equation written the other way round from the one the
                 // item gives, `a·x + b·y = d` for `d = a·x + b·y`, is carried
@@ -340,9 +342,9 @@ impl<'a> Elaborator<'a> {
                     // A name is a variable of the kernel whatever it is
                     // spelt with, and a spare stands for it as one does for
                     // a binder's name.
-                    for name in &got {
-                        let var = me.binder_var(name)?;
-                        me.names.insert(name.clone(), t!(var, "cv"));
+                    for one in &taken {
+                        let var = me.binder_var(&one.name)?;
+                        me.name_taken(one, &t!(var, "cv"));
                     }
                     let held: BTreeSet<String> = me
                         .names
@@ -418,7 +420,7 @@ impl<'a> Elaborator<'a> {
                     });
                 if let Some((given, there)) = sides {
                     let given = self.rpn(&given);
-                    ex = self.renamed(&self.rpn(&there), got.len())?;
+                    ex = self.renamed(&self.rpn(&there), taken.len())?;
                     let iff = t!(given, ex, "wb");
                     let p_iff = match self.cite_item(step, &iff, scope, facts, item)? {
                         Built(p) => p,
@@ -451,7 +453,7 @@ impl<'a> Elaborator<'a> {
                     };
                     p_ex = pf!(self.b; scope, given, ex, p_given, p_iff, "mpbid");
                 } else {
-                    ex = self.renamed(&claimed, got.len())?;
+                    ex = self.renamed(&claimed, taken.len())?;
                     p_ex = match self.cite_item(step, &ex, scope, facts, item)? {
                         Built(p) => p,
                         Declined(d) => {
@@ -472,7 +474,7 @@ impl<'a> Elaborator<'a> {
         // so the scope is read off it rather than off the text.
         let mut layers: Vec<(String, Rpn)> = Vec::new();
         let mut rest = self.to_term(&ex);
-        while layers.len() < got.len() {
+        while layers.len() < taken.len() {
             let kids = rest.children().to_vec();
             if rest.label() != Some("wrex") || kids.len() != 3 {
                 return Err(self.unreached(
@@ -499,9 +501,11 @@ impl<'a> Elaborator<'a> {
         for one in &memberships[1..] {
             member = t!(member, one, "wa");
         }
-        for (name, (variable, over_term)) in got.iter().zip(layers.iter()) {
-            self.names.insert(name.clone(), t!(variable, "cv"));
-            self.let_into(name.clone(), over_term.clone())?;
+        for (one, (variable, over_term)) in taken.iter().zip(layers.iter()) {
+            self.name_taken(one, &t!(variable, "cv"));
+            if one.identity.is_none() {
+                self.let_into(one.name.clone(), over_term.clone())?;
+            }
         }
         // Read after the obtained names are bound, so a sentence naming one of
         // them is about the variable the existential introduced.
@@ -509,16 +513,18 @@ impl<'a> Elaborator<'a> {
         // The body is taken apart as deep as the sentences the claim wrote
         // for it, as any line saying several things is; the claim's other
         // sentences are the memberships.
-        let deep = sentences.len().saturating_sub(got.len() + 1);
+        let deep = sentences.len().saturating_sub(taken.len() + 1);
         // A point is a point as `let A be a point` says it is: a sort, which
         // a step rests on without citing the line and the checker does not
         // let it cite. So is a function among the functions from X to Y,
         // f : X → Y, as `let f : X → Y` says it: the checker asks a
         // function's type only of one the proof defines. A number obtained
         // is cited for its membership, as a requires line from the obtain.
-        let points = got.iter().zip(layers.iter()).all(|(name, (_, over))| {
-            let sort = self.sorts_now.get(name.as_str()).and_then(|s| s.name());
+        // A group's being one is a sort too, as its `let` line's is.
+        let points = taken.iter().zip(layers.iter()).all(|(one, (_, over))| {
+            let sort = self.sorts_now.get(one.name.as_str()).and_then(|s| s.name());
             sort == Some("point")
+                || one.identity.is_some()
                 || (sort == Some("function")
                     && over.len() > 2
                     && over.ends_with(&["cmap", "co"]))
@@ -558,6 +564,21 @@ impl<'a> Elaborator<'a> {
             self.sorts.insert(sort.clone());
             let sealed = self.seal(made, &sort);
             self.know(&lifted, typed, sealed);
+        }
+        // A group's being one is a sort, beside elements of it the claim
+        // obtains too, whose memberships are cited.
+        for (one, (variable, over_term)) in taken.iter().zip(&layers) {
+            if one.identity.is_none() || points {
+                continue;
+            }
+            let member = t!(variable, "cv", over_term, "wcel");
+            let Some(is_member) = self.held(&lifted, &member, &inner)? else {
+                continue;
+            };
+            let sort = format!("{number}∈");
+            self.sorts.insert(sort.clone());
+            let sealed = self.seal(is_member, &sort);
+            self.know(&lifted, member, sealed);
         }
         // The claim's first sentences are the memberships of the names, each
         // met with the one the existence lays down as the record says
@@ -658,12 +679,12 @@ impl<'a> Elaborator<'a> {
         // (`obtained_line`). An obtain that claims only its memberships is
         // the body as it stands.
         let pairs = self.checked.obtained_parts.get(&step.just.line).cloned();
-        let (line_term, line_proof) = match (sentences.get(got.len()..), pairs) {
+        let (line_term, line_proof) = match (sentences.get(taken.len()..), pairs) {
             (Some([_, ..]), Some(pairs)) => self.obtained_line(
                 step,
                 &pairs,
                 &sentences,
-                got.len(),
+                taken.len(),
                 &body,
                 &proof,
                 &inner,
@@ -1541,21 +1562,57 @@ impl<'a> Elaborator<'a> {
         out
     }
 
-    pub(super) fn existence_claimed(
-        &mut self,
-        step: &Step,
-        got: &[String],
-    ) -> Checked<Rpn> {
+    /// What an obtain takes, in the order its "there is" binds them: each
+    /// name it gives, or a group with the identity its claim says it has.
+    fn taken(&self, step: &Step) -> Checked<Vec<Taken>> {
+        let mut identities: BTreeMap<String, String> = BTreeMap::new();
+        for sentence in step.claim.sentences() {
+            let said = self.read(&sentence)?;
+            if let (IS_A_GROUP, [group, identity]) = (said.notation(), said.children())
+            {
+                identities
+                    .insert(group.text().to_string(), identity.text().to_string());
+            }
+        }
+        let mut names = step.just.obtained.iter().peekable();
+        let mut out = Vec::new();
+        while let Some(name) = names.next() {
+            let identity = identities.get(name).filter(|i| names.peek() == Some(i));
+            if identity.is_some() {
+                names.next();
+            }
+            out.push(Taken {
+                name: name.clone(),
+                identity: identity.cloned(),
+            });
+        }
+        Ok(out)
+    }
+
+    /// Give what an obtain takes the kernel term `term`: a group's is its
+    /// structure.
+    fn name_taken(&mut self, taken: &Taken, term: &Rpn) {
+        match &taken.identity {
+            Some(identity) => self.name_group(&taken.name, identity, term),
+            None => {
+                self.names.insert(taken.name.clone(), term.clone());
+            }
+        }
+    }
+
+    fn existence_claimed(&mut self, step: &Step, taken: &[Taken]) -> Checked<Rpn> {
         let mut domains: IndexMap<String, Node> = IndexMap::new();
         let mut rest: Vec<Node> = Vec::new();
         for sentence in step.claim.sentences() {
             let said = self.read(&sentence)?;
             let named = |n: &Node| {
                 n.is_name()
-                    && got.iter().any(|g| *g == n.text())
+                    && taken.iter().any(|one| one.name == n.text())
                     && !domains.contains_key(n.text().as_str())
             };
             match (said.notation(), said.spelling(), said.children()) {
+                // A group's sentence is over the groups.
+                (IS_A_GROUP, _, [group, _]) if named(group) => {}
                 // A function's membership is its type, `f : X → Y`, which
                 // says it is among the functions from X to Y, where "there
                 // is f : X → Y" runs.
@@ -1581,10 +1638,11 @@ impl<'a> Elaborator<'a> {
                 _ => rest.push(said),
             }
         }
-        let missing: Vec<&str> = got
+        let missing: Vec<&str> = taken
             .iter()
-            .filter(|n| !domains.contains_key(*n))
-            .map(String::as_str)
+            .filter(|one| one.identity.is_none())
+            .map(|one| one.name.as_str())
+            .filter(|name| !domains.contains_key(*name))
             .collect();
         if !missing.is_empty() {
             return Err(self.unreached(
@@ -1603,9 +1661,9 @@ impl<'a> Elaborator<'a> {
             ));
         }
         self.names_kept(|me| -> Checked<Rpn> {
-            for name in got {
-                let var = me.binder_var(name)?;
-                me.names.insert(name.clone(), t!(var, "cv"));
+            for one in taken {
+                let var = me.binder_var(&one.name)?;
+                me.name_taken(one, &t!(var, "cv"));
             }
             // What is said of them is one claim of several sentences, their
             // conjunction in the order written (`claim_of`).
@@ -1617,9 +1675,12 @@ impl<'a> Elaborator<'a> {
             for extra in &said[1..] {
                 body = t!(body, extra, "wa");
             }
-            for name in got.iter().rev() {
-                let var = me.binder_var(name)?;
-                let over = me.term(&domains[name])?;
+            for one in taken.iter().rev() {
+                let var = me.binder_var(&one.name)?;
+                let over = match domains.get(&one.name) {
+                    Some(set) => me.term(set)?,
+                    None => t!("cgrp"),
+                };
                 body = t!(body, var, over, "wrex");
             }
             Ok(body)
@@ -1926,6 +1987,13 @@ struct JoinPlaces {
     /// Each part of the claim as the record has it, in set.mm
     /// (`CheckedTheorem::joined_claim`); empty for a `restate`.
     claim: Vec<Rpn>,
+}
+
+/// One thing an obtain takes (`Elaborator::taken`).
+struct Taken {
+    name: String,
+    /// Of a group, the name of its identity.
+    identity: Option<String>,
 }
 
 /// The "for all" a line read as a step is said under (`binder_of`), as the

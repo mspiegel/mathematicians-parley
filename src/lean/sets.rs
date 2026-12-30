@@ -8,7 +8,9 @@
 
 use std::slice;
 
+use super::algebra::at_least;
 use super::doc::bridges::BridgeModule;
+use super::doc::forms::PERMUTATIONS;
 use super::doc::{CountForm, LeanType, Source, TermKind};
 use super::expr::{
     letter_type, listed_set, relation_of, set_type, system_of, witnessed,
@@ -23,11 +25,12 @@ use crate::formula::{Node, Sort, Sorts, Whole};
 use crate::notations;
 use crate::notations::{
     ADDITIVE, APPLICATION, APPLICATION_TO_SEVERAL, BY_CASES, CARDINALITY,
-    CLOSED_INTERVAL, COMPOSITION, COSET, DOMAIN, EMPTY_SET, EQUALITY, FINITE,
-    GROUP_INVERSE, GROUP_OPERATION, IMAGE, INDEXED_INTERSECTION, INDEXED_UNION,
-    INTEGER_RANGE, LISTED_FOUR, LISTED_THREE, LISTED_TWO, MAP, MEMBERSHIP,
-    MULTIPLICATIVE, NUMBER_SYSTEMS, OPEN_INTERVAL, PAIR, POWERSET, PRODUCT_SET,
-    SET_BUILDER, SET_IMAGE, SET_OPERATIONS, SINGLETON, SUBGROUP, THE_ONE_SUCH_THAT,
+    CLOSED_INTERVAL, COMPOSITION, COSET, DOMAIN, ELEMENT_IN_RING, EMPTY_SET, EQUALITY,
+    FINITE, GROUP_INVERSE, GROUP_OPERATION, GROUP_POWER, GROUP_RING, IMAGE,
+    INDEXED_INTERSECTION, INDEXED_UNION, INTEGER_RANGE, LISTED_FOUR, LISTED_THREE,
+    LISTED_TWO, MAP, MEMBERSHIP, MULTIPLICATIVE, NUMBER_SYSTEMS, OPEN_INTERVAL, PAIR,
+    POWERSET, PRODUCT_SET, RING_ONE, RING_PRODUCT, RING_SUM, RING_ZERO, SET_BUILDER,
+    SET_IMAGE, SET_OPERATIONS, SINGLETON, SUBGROUP, THE_ONE_SUCH_THAT,
 };
 use crate::outcome::Route;
 
@@ -54,8 +57,14 @@ const HAS_TYPE: &str = "LeanBridges.Functions.HasType";
 
 pub(super) use super::doc::forms::{FUNCTIONS_FROM, HELD_TO};
 
-/// The permutations of X, in the bridges: functions on X itself.
-const PERMUTATIONS: &str = "LeanBridges.Functions.permutations";
+/// The page name of the group whose ring a term is an element of, G of 𝔽₂[G],
+/// as the checker's sort of it says; None for any other term.
+fn ring_of(node: &Node) -> Option<String> {
+    match node.sort().full()? {
+        Whole::RingElement(Some(group)) => Some(group.to_string()),
+        _ => None,
+    }
+}
 
 /// One side of an equation between functions: the function, and the set it
 /// is defined on (`Writer::function_equality`).
@@ -325,6 +334,10 @@ impl Writer<'_> {
         match node.notation() {
             // gH holds elements of g's group.
             COSET => self.member_kind(node.children().first()?),
+            // 𝔽₂[G] holds sums of G's elements.
+            GROUP_RING => Some(Members::GroupRing(
+                node.children().first()?.text().to_string(),
+            )),
             SET_OPERATIONS | SET_BUILDER => {
                 let first = match node.notation() {
                     SET_BUILDER => node.children().get(1)?,
@@ -557,35 +570,63 @@ impl Writer<'_> {
     /// a set's members as it stands, and any other function f with domain X
     /// held to X, `heldTo f X`, the one Lean function the set has for it.
     fn function_member(&self, node: &Node) -> Route<Printed> {
-        if self.member_map(node).is_some() || !self.is_function(node) {
+        let composed = node.notation() == COMPOSITION && self.map_types(node).is_some();
+        if self.member_map(node).is_some() || !(composed || self.is_function(node)) {
             return self.set_term(node);
         }
-        match (self.function_printed(node), self.the_domain(node)) {
-            (Route::Built(f), Route::Built(on)) => {
-                let ty = f.ty.clone();
-                Route::Built(Printed {
-                    ty,
-                    ..Printed::applied(
-                        HELD_TO,
-                        Source::Bridge(BridgeModule::Functions),
-                        vec![f, on],
-                        LeanType::Prop,
-                    )
-                })
+        let printed = match self.map_term(node).filter(|_| composed) {
+            Some(composition) => Route::Built(composition),
+            None => self.function_printed(node),
+        };
+        held_to(printed, self.the_domain(node))
+    }
+
+    /// A function f as a member of a set of functions on X, `on`, where the
+    /// statement says of f no more than that: the f of "f ∈ the permutations
+    /// of X" in the definition of one. Held to X, as `function_member` holds
+    /// a function whose domain is known.
+    pub fn member_on(&self, node: &Node, on: &Node) -> Route<Printed> {
+        match self.the_domain(node) {
+            Route::Declined(_) if self.member_map(node).is_none() && node.is_name() => {
+                held_to(self.function_printed(node), self.set_term(on))
             }
-            (Route::Declined(d), _) | (_, Route::Declined(d)) => Route::Declined(d),
+            _ => self.function_member(node),
         }
     }
 
-    /// What a letter that is a member of a set of functions takes and gives;
-    /// None for any other term.
-    fn member_map(&self, f: &Node) -> Option<MapTypes> {
+    /// What a term that is a member of a set of functions takes and gives: a
+    /// letter σ of one, or a value j(g) of a map into one. None for any other
+    /// term.
+    pub(super) fn member_map(&self, f: &Node) -> Option<MapTypes> {
+        match self.member_of_functions(f)? {
+            Members::Maps { from, to, .. } => Some(MapTypes {
+                from: (**from).clone(),
+                to: (**to).clone(),
+            }),
+            _ => None,
+        }
+    }
+
+    /// Whether a term is a member of a set of functions, which Lean writes as
+    /// it stands (`function_member`).
+    pub fn is_member_map(&self, f: &Node) -> bool {
+        self.member_map(f).is_some()
+    }
+
+    /// The functions the term is one of, as `member_map` finds it.
+    fn member_of_functions(&self, f: &Node) -> Option<&Members> {
+        let functions = |m: &'_ Members| matches!(m, Members::Maps { .. });
+        if let (APPLICATION, [map, _]) = (f.notation(), f.children()) {
+            return match self.letters.get(map.text().as_str()) {
+                Some(LetterType::Map { to, .. }) if map.is_name() => {
+                    Some(to).filter(|to| functions(to))
+                }
+                _ => None,
+            };
+        }
         match self.letters.get(f.text().as_str()) {
-            Some(LetterType::Member(Members::Maps { from, to, .. })) if f.is_name() => {
-                Some(MapTypes {
-                    from: (**from).clone(),
-                    to: (**to).clone(),
-                })
+            Some(LetterType::Member(m)) if f.is_name() => {
+                Some(m).filter(|m| functions(m))
             }
             _ => None,
         }
@@ -649,6 +690,18 @@ impl Writer<'_> {
         // a·b and a⁻¹ in a group are elements of it.
         if matches!(node.notation(), GROUP_OPERATION | GROUP_INVERSE) {
             return node.children().iter().find_map(|c| self.member_kind(c));
+        }
+        // So of 𝔽₂[G]: x + y and x·y of its elements, its 1 and 0, and an
+        // element of G standing in it, by the group the checker's sort names.
+        if matches!(
+            node.notation(),
+            RING_SUM | RING_PRODUCT | RING_ONE | RING_ZERO | ELEMENT_IN_RING
+        ) {
+            return ring_of(node).map(Members::GroupRing);
+        }
+        // gⁿ is an element of g's group.
+        if node.notation() == GROUP_POWER {
+            return self.member_kind(node.children().first()?);
         }
         if let Some(LetterType::Map { to, .. }) = node
             .children()
@@ -789,6 +842,91 @@ impl Writer<'_> {
                     kind: TermKind::Postfix {
                         mark: super::doc::PostfixMark::Inverse,
                         inner: Box::new(p[0].clone()),
+                    },
+                    ty,
+                });
+            }
+            // 𝔽₂[G] is all of its Lean type.
+            GROUP_RING => {
+                let Some(members) = self.members_of(node) else {
+                    return Route::no("the ring of no group");
+                };
+                return Route::Built(Printed::cast(
+                    Printed::head("Set.univ", Source::Mathlib),
+                    LeanType::Set(Box::new(members.member_type())),
+                ));
+            }
+            RING_SUM | RING_PRODUCT => {
+                let p = match self.set_parts(node, 2) {
+                    Route::Built(p) => p,
+                    Route::Declined(d) => return Route::Declined(d),
+                };
+                let ty = p[0].ty.clone();
+                return Route::Built(Printed {
+                    kind: TermKind::Infix {
+                        op: match node.notation() {
+                            RING_SUM => super::doc::Op::PLUS,
+                            _ => super::doc::Op::TIMES,
+                        },
+                        lhs: Box::new(p[0].clone()),
+                        rhs: Box::new(p[1].clone()),
+                    },
+                    ty,
+                });
+            }
+            // The ring's 1 and 0, told their type, which a numeral beside
+            // nothing else gives Lean no other way.
+            RING_ONE | RING_ZERO => {
+                let Some(group) = ring_of(node) else {
+                    return Route::no("a 1 or 0 of a ring no line names");
+                };
+                let numeral = match node.notation() {
+                    RING_ONE => "1",
+                    _ => "0",
+                };
+                let ty = LeanType::GroupRing(group);
+                return Route::Built(Printed::cast(
+                    Printed::numeral(numeral, ty.clone()),
+                    ty,
+                ));
+            }
+            ELEMENT_IN_RING => {
+                let Some(group) = ring_of(node) else {
+                    return Route::no("an element of a ring no line names");
+                };
+                let p = match self.set_parts(node, 1) {
+                    Route::Built(p) => p,
+                    Route::Declined(d) => return Route::Declined(d),
+                };
+                return Route::Built(Printed::applied(
+                    super::expr::ELEMENT_OF_RING,
+                    Source::Bridge(BridgeModule::GroupRings),
+                    p,
+                    LeanType::GroupRing(group),
+                ));
+            }
+            // gⁿ is `g ^ n` with n an integer, whatever system the page puts
+            // it in, so that a power has one form.
+            GROUP_POWER => {
+                let [base, exponent] = node.children() else {
+                    return Route::no("a power of other than two parts");
+                };
+                let base = match self.set_term(base) {
+                    Route::Built(base) => base,
+                    declined => return declined,
+                };
+                // Lean reads `g ^ -n` as no term: its `^` binds tighter than
+                // its negation.
+                let exponent = match self.number_fixed(exponent, Num::Int) {
+                    Route::Built(e) => at_least(e, 76),
+                    declined => return declined,
+                };
+                let ty = base.ty.clone();
+                return Route::Built(Printed {
+                    kind: TermKind::Infix {
+                        op: super::doc::Op::POWER,
+                        lhs: Box::new(base),
+                        rhs: Box::new(exponent),
                     },
                     ty,
                 });
@@ -1219,6 +1357,14 @@ impl Writer<'_> {
                 }
                 _ => Route::no("a combination at each point of no function"),
             };
+        }
+        // g ∘ f is defined where f is, and a member of the functions from X
+        // on X.
+        if let (COMPOSITION, [_, inner]) = (f.notation(), f.children()) {
+            return self.the_domain(inner);
+        }
+        if let Some(Members::Maps { on, .. }) = self.member_of_functions(f) {
+            return Route::Built((**on).clone());
         }
         // A symbol a define gives by recursion: the second half of the pair
         // its define's function gives at its index (`symbol_pair`).
@@ -1675,6 +1821,9 @@ impl Writer<'_> {
             };
         }
         match (f.notation(), f.children()) {
+            (APPLICATION, _) if self.member_map(f).is_some() => {
+                self.set_term(f).built().map(super::tactics::bracket)
+            }
             (COMPOSITION, [g, inner]) => {
                 let (outer, inner) = (self.map_term(g)?, self.map_term(inner)?);
                 let ty = outer.ty.clone();
@@ -2001,8 +2150,10 @@ impl Writer<'_> {
         })
     }
 
-    /// H is a subgroup of G, of a letter Lean types `Subgroup G`: its type
-    /// says it, so the claim is `True`. None for any other claim.
+    /// H is a subgroup of G. Of a letter Lean types `Subgroup G` its type
+    /// says it, so the claim is `True`; of any other set of G's elements, as
+    /// "for all H ⊆ G, if H is a subgroup of G …" binds one, it is the
+    /// bridges' `IsSubgroup`. None for any other claim.
     pub fn subgroup_claim(&self, node: &Node) -> Option<Route<Printed>> {
         if node.notation() != SUBGROUP {
             return None;
@@ -2012,12 +2163,17 @@ impl Writer<'_> {
         };
         let typed = matches!(self.letters.get(h.text().as_str()),
             Some(LetterType::Subgroup(of)) if *of == *g.text());
-        Some(match typed {
-            true => Route::Built(Printed::truth()),
-            false => {
-                Route::no(format!("{} as a subgroup, which no line types", h.text()))
-            }
-        })
+        if typed {
+            return Some(Route::Built(Printed::truth()));
+        }
+        Some(self.set_term(h).map(|set| {
+            Printed::applied(
+                super::expr::IS_SUBGROUP,
+                Source::Bridge(super::doc::bridges::BridgeModule::Groups),
+                vec![set],
+                LeanType::Prop,
+            )
+        }))
     }
 
     /// An image as Lean writes it, typed as a set of what its map gives,
@@ -2242,8 +2398,11 @@ impl Writer<'_> {
             return None;
         }
         // Beside a member of a set of functions, each is written as one.
-        let mapped =
-            |side: &Node| self.member_map(side).is_some() || self.is_function(side);
+        let mapped = |side: &Node| {
+            self.member_map(side).is_some()
+                || self.is_function(side)
+                || (side.notation() == COMPOSITION && self.map_types(side).is_some())
+        };
         if mapped(f)
             && mapped(g)
             && (self.member_map(f).is_some() || self.member_map(g).is_some())
@@ -2461,5 +2620,24 @@ impl Writer<'_> {
             },
             LeanType::Prop,
         )))
+    }
+}
+
+/// The function `f` held to its domain `on`, `heldTo f X`.
+fn held_to(f: Route<Printed>, on: Route<Printed>) -> Route<Printed> {
+    match (f, on) {
+        (Route::Built(f), Route::Built(on)) => {
+            let ty = f.ty.clone();
+            Route::Built(Printed {
+                ty,
+                ..Printed::applied(
+                    HELD_TO,
+                    Source::Bridge(BridgeModule::Functions),
+                    vec![f, on],
+                    LeanType::Prop,
+                )
+            })
+        }
+        (Route::Declined(d), _) | (_, Route::Declined(d)) => Route::Declined(d),
     }
 }

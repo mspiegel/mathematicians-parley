@@ -46,7 +46,7 @@ lemma root_at_an_angle (r : ℝ) (hH2 : r > 0) (θ : ℝ) (hH3 : θ ∈ (Set.Ioo
   have s2 : r * Real.sin θ > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := r) (y := Real.sin θ) hH2 s1)
   -- 3. inequalities
   have s3 : r * Real.sin θ ≥ 0 := by linarith only [s2]
-  set v : ℝ := Real.sqrt (r ^ 2 - (-(r * Real.cos θ)) ^ 2) with hD1
+  set! v : ℝ := Real.sqrt (r ^ 2 - (-(r * Real.cos θ)) ^ 2) with hD1
   -- 4. def:sqrt x := r² − (−r·cos(θ))², from D1, H4
   have s4a : v ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := r ^ 2 - (-(r * Real.cos θ)) ^ 2) hH4)
   have s4b : v ^ 2 = r ^ 2 - (-(r * Real.cos θ)) ^ 2 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := r ^ 2 - (-(r * Real.cos θ)) ^ 2) hH4)

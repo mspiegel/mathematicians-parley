@@ -182,9 +182,9 @@ never says it: a name whose sort only fitting a citation settles is reported,
 proof's sorts come from its own lines, as the elaborator reads them.
 
 The parser tells two readings apart by a coarser class than the sort, its
-**category**: a number, a point, a statement, a group element, a matrix, a
-set, a set of group elements, a set of sets, a function, a property. Each notation's holes
-and result take the category of the sort its `sort` field gives them, and a
+**category**: a number, a point, a statement, a group element, an element of
+a group's ring, a matrix, a set, a set of group elements, a set of sets, a
+function, a property. Each notation's holes and result take the category of the sort its `sort` field gives them, and a
 hole its `binds` line says introduces a name takes a name. Where a formula still
 reads two ways, the checker names the readings and the names nothing gives a
 sort: `'|W| = 2^k' reads as absolute-value or as cardinality, and nothing says
@@ -289,7 +289,7 @@ corpus states the membership, so the rule costs nothing, and the checker
 enforces it.
 
 The categories are `number`, `set`, `point`, `formula`, `function`, `property`,
-`group-element`, `matrix`, `group-set` and `set-of-sets`; a hole may also take `variable`,
+`group-element`, `ring-element`, `matrix`, `group-set` and `set-of-sets`; a hole may also take `variable`,
 a name its notation binds, or `any`, any term and never a formula, for a hole
 whose sort is a variable. The three categories of a set fit where a set is
 wanted, and a set's sort says what its members are: `for all g ∈ G, g ∈ gH`
@@ -309,9 +309,41 @@ it, `one-by-one-product`, as `real-power` is read instead of a power. Where
 two readings both apply they give one value (`SYNTAX.md`, "Every product is
 written with the dot").
 
+A group element's sort carries its group, which its `let` line or its
+binder's set gives. The elements in one record's `sort` field are of one
+group, so `_ · _` takes two elements of one group and gives a third. A cited
+item's group is whichever the citation gives, as its other sorts are.
+
+"For all groups K with operation `·` and identity i" and "there is a group"
+bind K and i alike, and inside them an element of K has a sort that carries
+K. Where a group is given for K, what named K in those sorts names the group
+given.
+
+A letter a sentence binds is what its own binder says, throughout the
+sentence, whatever another line calls by that name: in `for all x ∈ K, x·x =
+i` the product is K's, though a later line takes an x of G. Where the binder
+does not say what its set holds, the letter's sort elsewhere is kept.
+
 A hole whose category is `group-element` takes nothing of unknown sort: `k·m`
 with neither sort known is a product of numbers, and a letter is a group's
 element only where the page says so or says what it ranges over.
+
+An element of 𝔽₂[G] has the sort `ring-element`, which carries G. Three
+readings are made only where an element of the ring is wanted (`wanted` in
+their records): `1` and `0`, the ring's own, and a group element standing in
+the ring, `element-in-ring`, which the page writes as the element and nothing
+more. What wants one is:
+- a hole whose category is `ring-element`, as the second of `the coefficient
+  of _ in _`;
+- the other side of an equation or of a membership, as in `1 = e` and
+  `1 ∈ 𝔽₂[G]`;
+- the other operand of a sum or product, where one is in the ring already, or
+  where a group element is added to something.
+
+A number or a group element is taken into the ring only where the line or one
+above it names 𝔽₂[G]. Where a formula also reads with nothing taken into the
+ring, that reading is the one meant: x·y of two group elements is the group's
+product, and `1 + 1` alone is a number.
 
 ## Reading a run of letters
 
@@ -414,7 +446,8 @@ become a parse.
 A `<raised>` token is an exponent written raised. It stands where a notation's
 pattern writes `ⁿ`, and it is read as the term it spells when each character is
 lowered. `x²` is x to the 2, `aᵏ⁺¹` is a to the k + 1, `(x − c)ⁿ⁺¹` is (x − c)
-to the n + 1, and `x²ⁿ` is x to the 2n. Any exponent may also be written with
+to the n + 1, and `x²ⁿ` is x to the 2n. A run a notation writes whole, the `⁻¹` of an inverse, is
+that notation's symbol, and `a⁻²` is a to the −2. Any exponent may also be written with
 `^`: `aᵏ⁺¹` and `a^(k + 1)` are one formula wherever two are compared, as `x²`
 and `x^2` are. An exponent with a character Unicode does not raise (q, and the
 capitals C, F, Q, S, X, Y, Z) is written with `^`. A raised run in brackets
@@ -539,7 +572,7 @@ related by that record, the expression is ambiguous and needs round brackets,
 whichever side each stands on: an operator extends what stands to its left
 only where that binds tighter, as it takes into its right hole only what
 binds tighter, and a bracketed group is closed and extends at any level.
-Three pairs are unrelated on purpose. Conjunction against disjunction is the
+Four pairs are unrelated on purpose. Conjunction against disjunction is the
 pair nobody agrees about, and no formula in the corpus writes it. Negation
 against a relation written as words is the pair a reader cannot see: `not n
 is odd` does not parse, because it reads as easily as "(not n) is odd", and
@@ -547,7 +580,10 @@ the brackets in `not (n is odd)` say which was meant. And a universal written
 after what it says, `trailing`, against the connectives: in "P and Q for all
 x ∈ A" a reader cannot tell whether the "for all" covers P, so the text
 brackets what it covers. A relation, a word predicate and a negation bind
-tighter than it, so "f(x) ≠ B for all x ∈ A" needs none.
+tighter than it, so "f(x) ≠ B for all x ∈ A" needs none. A "for some" after
+what it says, `trailing-exists`, stands to the connectives the same way, and
+is unrelated to `trailing`: "P for some x ∈ A for all y ∈ B" is two claims,
+by which of the two is inside the other.
 Betweenness stands apart from the connectives the same way. "P is between A
 and B" writes an "and" of its own, so in `P = A or P is between A and B or B
 is between A and P` a reader has to work out which "and" joins what. It is
@@ -721,6 +757,9 @@ lands, the step is rejected and the text carries a variable condition in words
 rather than the variable being renamed in silence. The checker enforces this
 without a formula parser, by reading the binders of the target line, and no
 substitution in the corpus comes close.
+Where an item is cited, the match that finds what its letters stand for
+gives none of them a term naming a letter bound where it lands
+(`SYNTAX.md`), and goes on to the next way the item fits.
 
 ## Files
 
@@ -793,6 +832,7 @@ substitution in the corpus comes close.
                 | <slot> `is a number`
                 | <slot> { `,` <slot> } `and` <slot> `are numbers`
                 | <slot> `is a function from` <things> `to` <things>
+                | <slot> `is a group with operation` `·` `and identity` <name>
 <slot condition> ::= <slot> ( `∈` | `⊆` ) <term>
                    | <slot> `a function from` <things> `to` <things>
 <things>      ::= `numbers` | `points` | `reals`
@@ -921,7 +961,9 @@ slot applied to the letter, and it is read as the map sending the letter to
 that term, an integral's letter over the closed interval between its ends. The phrase and its negation, with `not` after `is`, or `does
 not` and the verb's plain form in place of a verb,
 are added to the grammar of the file that writes the define and of each file
-that imports it, and to no other. A phrase another notation already writes
+that imports it, and to no other. A meaning of several sentences is read as
+those sentences joined by "and", in order, each with the sorts the ones before
+it gave the letters. A phrase another notation already writes
 is added beside it where its `where` part says what every slot is and some
 slot takes another sort than the other notation's hole; the sorts of the
 holes then tell the two apart (Applying a notation). Otherwise it is a defect
@@ -1121,11 +1163,11 @@ A constant the page writes as a letter is that constant until a line
 introduces a name with the same letter, if its notation is marked
 `shadowed`; then, in that line's scope, the letter is the name. Two
 constants are marked, the imaginary unit i and Euler's number e: a proof may
-write `obtain i` or `Σ(i = 1 to n)` and mean its own i, and a group's
-identity e, a walk `let e : {1, …, n} → E` or `let e = ⌊A + 1/2⌋ − A` is
-the proof's own e, as a reader takes it. Which constants yield is decided
-one at a time, since a letter a reader would not reuse is one the page
-should not let them reuse.
+write `obtain i`, `Σ(i = 1 to n)` or `lim(i → ∞) x(i)` and mean its own i,
+and a group's identity e, a walk `let e : {1, …, n} → E` or
+`let e = ⌊A + 1/2⌋ − A` is the proof's own e, as a reader takes it. Which
+constants yield is decided one at a time, since a letter a reader would not
+reuse is one the page should not let them reuse.
 
 **Each of these is a defect:** an item cited or applied and not imported; an
 import that nothing cites or applies; an item imported twice; an import whose
@@ -1205,7 +1247,10 @@ A justification is a head and a set of optional slots. The slots are:
 | from | `from <ref> { , <ref> }` \| `from line <number>` |
 | start | `starting at <term>` |
 
-The eighteen heads and the slots each admits:
+A comma has something on both sides of it: `from H1,, H2` and `from H1,` match
+no production.
+
+The heads and the slots each admits:
 
 ```grammar
 <justification> ::=
@@ -1218,6 +1263,8 @@ The eighteen heads and the slots each admits:
   | `substitute`                                  -- rows follow
   | `instantiate` <instantiation> <target> [ `,` <from> ]
   | `algebra` [ `,` <from> ]
+  | `group algebra` [ `,` <from> ]
+  | `ring algebra` [ `,` <from> ]
   | `arithmetic`
   | `real arithmetic`
   | `inequalities` [ `,` <from> ]                  -- with no `from`, rows may follow
@@ -1309,6 +1356,8 @@ Blocks): a contradiction block takes none, and a `proof` block no `by proof`.
 <modulus>    ::= `(mod` <term> `)`
 <citation>   ::= <ref> | `arithmetic` | `real arithmetic` | <line reason>
 <line reason> ::= `algebra` [ `,` <from> ]
+               | `group algebra` [ `,` <from> ]
+               | `ring algebra` [ `,` <from> ]
                | `substitute` ( `line` <number> | <label> )
                | `instantiate` <instantiation> <target> [ `,` <from> ]
                | <prefix> <cited> [ <instantiation> ] [ `,` <from> ]
@@ -1326,8 +1375,8 @@ The citation is separated from the term by two or more spaces in every chain
 line. A parser should not rely on that. Read it by its words instead:
 
 - The citation starts at the first word after the relation that opens a
-  reason: `algebra`, `arithmetic`, `real arithmetic`, `substitute`,
-  `instantiate`, or a cited item such as `def:divides`.
+  reason: `algebra`, `group algebra`, `ring algebra`, `arithmetic`, `real arithmetic`,
+  `substitute`, `instantiate`, or a cited item such as `def:divides`.
 - Where no word opens a reason, the citation is the last word, a step
   number or a label.
 - So a line ending `real arithmetic` cites that method, and its term does

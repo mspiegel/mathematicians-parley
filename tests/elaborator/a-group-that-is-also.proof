@@ -1,0 +1,15 @@
+import definition         proofs/annals/unit-conjecture/torsion-free
+
+theorem a-torsion-free-group-given
+  note        What else a group "there is" is, said in a sentence of its own.
+  let G be a group with operation · and identity e                    (H1)
+  let u ∈ G                                                           (H2)
+  assume u ≠ e                                                        (H3)
+  assume G is torsion-free                                            (H4)
+  then there is a group P with operation · and identity e with there is g ∈ P with g ≠ e. P is also torsion-free.
+
+1.  there is g ∈ G with g ≠ e
+    exhibit, from H2, H3
+
+2.  there is a group P with operation · and identity e with there is g ∈ P with g ≠ e. P is also torsion-free.
+    exhibit, from H1, H4, 1

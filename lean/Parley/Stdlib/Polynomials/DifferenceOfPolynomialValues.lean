@@ -48,7 +48,7 @@ namespace Parley.Stdlib.Polynomials.DifferenceOfPolynomialValues
 
 theorem difference_of_polynomial_values (a : ℤ → ℝ) (t : ℝ) (u : ℝ) (m : ℤ) (hH4 : 0 ≤ m) :
     (∑ j ∈ Finset.Icc (0 : ℤ) (m + 1), (a j * t ^ (m + 1 - j) : ℝ)) - (∑ j ∈ Finset.Icc (0 : ℤ) (m + 1), (a j * u ^ (m + 1 - j) : ℝ)) = (t - u) * (∑ j ∈ Finset.Icc (0 : ℤ) m, ((∑ l ∈ Finset.Icc (0 : ℤ) j, (a l * u ^ (j - l) : ℝ)) * t ^ (m - j) : ℝ)) := by
-  set P : ℝ → ℤ → ℝ := fun x : ℝ => fun M : ℤ => ∑ j ∈ Finset.Icc (0 : ℤ) M, (a j * x ^ (M - j) : ℝ) with hD1
+  set! P : ℝ → ℤ → ℝ := fun x : ℝ => fun M : ℤ => ∑ j ∈ Finset.Icc (0 : ℤ) M, (a j * x ^ (M - j) : ℝ) with hD1
   -- 1. proof
   have s1 : ∀ x : ℝ, ∀ M : ℤ, 0 ≤ M → P x (M + 1) = x * P x M + a (M + 1) := by
     intro x
@@ -65,7 +65,7 @@ theorem difference_of_polynomial_values (a : ℤ → ℝ) (t : ℝ) (u : ℝ) (m
       _ = a 0 * x ^ ((0 - 0) : ℤ).toNat := by (have hyp := (Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun j : ℤ => a j * x ^ (0 - j))) (a := (0 : ℤ))); simp only [Int.reduceAdd, Int.reduceSub, Int.reduceMul, zpow_zero, zpow_one, zpow_ofNat] at hyp; simp (disch := omega) only [Int.reduceSub, Int.reduceToNat, Int.toNat_add, Int.toNat_mul, Nat.reduceSub] at ⊢; push_cast at hyp ⊢; linear_combination hyp)
       _ = a 0 * x ^ 0 := by norm_num
       _ = a 0 := by ring1
-  set b : ℤ → ℝ := fun j : ℤ => P u j with hD2
+  set! b : ℤ → ℝ := fun j : ℤ => P u j with hD2
   -- 4. proof
   -- what this block shows, Lean's types give
   -- 5. mun:function-into, from 4

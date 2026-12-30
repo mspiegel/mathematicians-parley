@@ -118,6 +118,8 @@ pub enum Members {
     Numbers(Num),
     /// The elements of the group of this page name, of Lean type G.
     Elements(String),
+    /// The elements of 𝔽₂[G], G the group of this page name.
+    GroupRing(String),
     /// Functions on the set `on`, the members of the functions from X to
     /// Y: a page's function has values on X alone, and these are the Lean
     /// functions on X's whole type with one value everywhere off X
@@ -151,6 +153,18 @@ pub const DEGREE: &str = "LeanBridges.Polynomials.degree";
 /// its vertices and edges, set.mm's UMGraph (`corpus/lean-bridges/
 /// Graphs.lean`).
 pub const GRAPH_CLASS: &str = "LeanBridges.Graphs.Multigraph";
+
+/// That a set of a group's elements is a subgroup
+/// (`corpus/lean-bridges/Groups.lean`).
+pub const IS_SUBGROUP: &str = "LeanBridges.Groups.IsSubgroup";
+
+/// An element of a group as an element of its ring
+/// (`corpus/lean-bridges/GroupRings.lean`).
+pub const ELEMENT_OF_RING: &str = "LeanBridges.GroupRings.element";
+
+/// The coefficient of an element of a group in one of its ring, a number
+/// (`corpus/lean-bridges/GroupRings.lean`).
+pub const COEFFICIENT_IN: &str = "LeanBridges.GroupRings.coefficient";
 
 /// That a thing is one of ZF's sets, what "X exists" says
 /// (`corpus/lean-bridges/ZF.lean`).
@@ -199,6 +213,7 @@ impl Members {
             Members::Sets(m) => LeanType::Set(Box::new(m.member_type())),
             Members::Numbers(n) => LeanType::Num(*n),
             Members::Elements(g) => LeanType::Elements(g.clone()),
+            Members::GroupRing(g) => LeanType::GroupRing(g.clone()),
             Members::Maps { from, to, .. } => LeanType::Fun {
                 from: Box::new(from.member_type()),
                 to: Box::new(to.member_type()),
@@ -245,9 +260,10 @@ impl Members {
                 out.extend(second.things_vars());
                 out
             }
-            Members::Numbers(_) | Members::Elements(_) | Members::Matrices(_) => {
-                Vec::new()
-            }
+            Members::Numbers(_)
+            | Members::Elements(_)
+            | Members::GroupRing(_)
+            | Members::Matrices(_) => Vec::new(),
         }
     }
 
@@ -435,6 +451,8 @@ pub const APP: u32 = 1023;
 pub struct Writer<'a> {
     pub grammar: &'a Grammar,
     pub templates: &'a Templates,
+    /// The universe of the groups a formula binds.
+    pub level: super::doc::term::Level,
     /// The reading's notations and the targets, which the one membership
     /// rule reads a term by (`membership::shown`, `said_whole`), and every
     /// question of whether a tree is an "and" asks (`is_and`).
@@ -821,6 +839,7 @@ impl<'a> Writer<'a> {
             part_misses: Default::default(),
             meaning_ands: Default::default(),
             motive: None,
+            level: super::doc::term::Level::Any,
         }
     }
 
@@ -854,7 +873,36 @@ impl<'a> Writer<'a> {
             part_misses: self.part_misses.clone(),
             meaning_ands: self.meaning_ands.clone(),
             motive: self.motive.clone(),
+            level: self.level,
         }
+    }
+
+    /// Brings a group and its identity into scope.
+    pub fn introduce_group(&mut self, group: &Node, identity: &Node) {
+        let name = group.text().to_string();
+        self.letters.insert(
+            identity.text().to_string(),
+            LetterType::Identity(name.clone()),
+        );
+        self.letters.insert(name, LetterType::Group);
+    }
+
+    /// What Lean asks of a group given for the letter of a "for all groups"
+    /// or a "there is a group": its type, and the group on it, which Lean
+    /// has of every letter that is one.
+    pub fn group_given(&self, group: &Node) -> Route<[Printed; 2]> {
+        let name = group.text().to_string();
+        if self.letters.get(&name) != Some(&LetterType::Group) {
+            return Route::no(format!(
+                "{name}, given as a group and not a letter of one"
+            ));
+        }
+        let level = LeanType::Carrier(self.level);
+        let on = LeanType::GroupOn(super::names::letter(&name));
+        Route::Built([
+            Printed::letter(super::names::letter(&name), level),
+            Printed::constant("inferInstance", super::doc::Source::Core, on),
+        ])
     }
 
     /// Give a letter the type its number system makes it: the page's ℕ and

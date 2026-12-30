@@ -1,0 +1,4192 @@
+import theorem            proofs/setmm/group-cancellation/quotient-is-identity
+import definition         stdlib/divisibility/congruent-mod
+import definition         stdlib/divisibility/divides
+import mundane theorem    stdlib/functions/composition-value
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/functions/function-value
+import definition         stdlib/functions/one-to-one
+import definition         stdlib/functions/one-to-one-onto
+import definition         stdlib/functions/onto
+import theorem            stdlib/group-rings/coefficient-in-zero
+import theorem            stdlib/group-rings/coefficient-of-a-sum
+import theorem            stdlib/group-rings/coefficient-of-another
+import theorem            stdlib/group-rings/coefficient-of-itself
+import mundane theorem    stdlib/group-rings/coefficient-zero-or-one
+import theorem            stdlib/groups/free-group
+import theorem            stdlib/groups/group-cancel
+import axiom              stdlib/groups/group-closed
+import axiom              stdlib/groups/group-identity
+import axiom              stdlib/groups/group-identity-closed
+import axiom              stdlib/groups/group-inverse
+import axiom              stdlib/groups/group-inverse-closed
+import definition         stdlib/groups/permutation
+import theorem            stdlib/groups/permutation-group
+import mundane theorem    stdlib/groups/power-closed
+import theorem            stdlib/groups/power-of-a-sum
+import mundane theorem    stdlib/groups/power-one
+import mundane theorem    stdlib/groups/power-zero
+import theorem            stdlib/groups/quotient-group
+import mundane theorem    stdlib/groups/subgroup-closed
+import theorem            stdlib/groups/subgroup-from-its-laws
+import mundane theorem    stdlib/groups/subgroup-identity
+import mundane theorem    stdlib/groups/subgroup-inverse
+import mundane theorem    stdlib/numbers/integer-sign
+import axiom              stdlib/reasoning/excluded-middle
+import definition         stdlib/sets/pair
+import mundane theorem    stdlib/sets/pair-subset
+import definition         stdlib/sets/set-builder
+import mundane theorem    stdlib/sets/set-builder-subset
+import definition         stdlib/sets/subset
+import mundane theorem    stdlib/sets/subset-antisymmetric
+
+define the-group: P is the group of a and b means
+       a ∈ P. b ∈ P.
+       b⁻¹·a²·b = a⁻². a⁻¹·b²·a = b⁻².
+       For all H ⊆ P, if H is a subgroup of P and a ∈ H and b ∈ H then H = P.
+       For all groups K with operation · and identity i, for all u, v ∈ K, if v⁻¹·u²·v = u⁻² and u⁻¹·v²·u = v⁻² then there exists a function f : P → K such that f(a) = u and f(b) = v and (for all g, h ∈ P, f(g·h) = f(g)·f(h)).
+       P is a group with operation · and identity e.                   (D1)
+       reads P has generators a and b, those two relations, and no others
+
+lemma identity-kept
+  note        f(e)·f(e) = f(e·e) = f(e), and only the identity is its own
+              square.
+  let G be a group with operation · and identity e                    (H1)
+  let K be a group with operation · and identity i                    (H2)
+  let f : G → K                                                       (H3)
+  assume for all g, h ∈ G, f(g·h) = f(g)·f(h)                         (H4)
+  then f(e) = i
+
+1.  e ∈ G
+    axi:group-identity-closed
+
+2.  i ∈ K
+    axi:group-identity-closed
+
+3.  f(e·e) = f(e)·f(e)
+    instantiate g := e, h := e in H4, from 1
+
+4.  e·e = e
+    axi:group-identity a := e, from 1
+
+5.  f(e)·f(e) = f(e)·i
+    calculation
+    f(e)·f(e) = f(e·e)     3
+              = f(e)       substitute line 4
+              = f(e)·i     axi:group-identity G := K, a := f(e), from H3, 1
+
+6.  f(e) = i
+    thm:group-cancel G := K, a := f(e), b := i, g := f(e), from H3, 1, 2, 5
+
+lemma inverse-kept
+  note        f(g)·f(g⁻¹) = f(g·g⁻¹) = i, as f(g)·f(g)⁻¹ is.
+  let G be a group with operation · and identity e                    (H1)
+  let K be a group with operation · and identity i                    (H2)
+  let f : G → K                                                       (H3)
+  assume for all g, h ∈ G, f(g·h) = f(g)·f(h)                         (H4)
+  let g ∈ G                                                           (H5)
+  then f(g⁻¹) = f(g)⁻¹
+
+1.  g⁻¹ ∈ G
+    axi:group-inverse-closed, from H5
+
+2.  f(g)⁻¹ ∈ K
+    axi:group-inverse-closed G := K, a := f(g), from H3, H5
+
+3.  f(g·g⁻¹) = f(g)·f(g⁻¹)
+    instantiate g := g, h := g⁻¹ in H4, from H5, 1
+
+4.  g·g⁻¹ = e
+    axi:group-inverse a := g, from H5
+
+5.  f(g)·f(g⁻¹) = f(g)·f(g)⁻¹
+    calculation
+    f(g)·f(g⁻¹) = f(g·g⁻¹)       3
+                = f(e)           substitute line 4
+                = i              lem:identity-kept, from H4
+                = f(g)·f(g)⁻¹    axi:group-inverse G := K, a := f(g), from H3, H5
+
+6.  f(g⁻¹) = f(g)⁻¹
+    thm:group-cancel G := K, a := f(g⁻¹), b := f(g)⁻¹, g := f(g), from H3, H5, 1, 2, 5
+
+lemma square
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  then g² = g·g
+
+1.  g¹ = g
+    mun:power-one, from H2
+
+2.  g² = g·g
+    calculation
+    g² = g¹⁺¹       arithmetic
+       = g¹·g¹      thm:power-of-a-sum m := 1, n := 1, from H2
+       = g·g        substitute line 1
+
+lemma minus-two
+  note        g⁻²·g² = g⁰ = e, and only the inverse of g² gives e with it.
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  then g⁻² = (g²)⁻¹
+
+1.  g² ∈ G
+    mun:power-closed n := 2, from H2
+
+2.  g⁻² ∈ G
+    mun:power-closed n := −2, from H2
+
+3.  (g²)⁻¹ ∈ G
+    axi:group-inverse-closed a := g², from 1
+
+4.  g²·g⁻² = g²·(g²)⁻¹
+    calculation
+    g²·g⁻² = g^(2 + (−2))    thm:power-of-a-sum m := 2, n := −2, from H2
+           = g⁰              arithmetic
+           = e               mun:power-zero, from H2
+           = g²·(g²)⁻¹       axi:group-inverse a := g², from 1
+
+5.  g⁻² = (g²)⁻¹
+    thm:group-cancel a := g⁻², b := (g²)⁻¹, g := g², from 1, 2, 3, 4
+
+lemma powers-kept
+  let G be a group with operation · and identity e                    (H1)
+  let K be a group with operation · and identity i                    (H2)
+  let f : G → K                                                       (H3)
+  assume for all g, h ∈ G, f(g·h) = f(g)·f(h)                         (H4)
+  let g ∈ G                                                           (H5)
+  then f(g²) = f(g)². f(g⁻²) = f(g)⁻².
+
+1.  g² ∈ G
+    mun:power-closed n := 2, from H5
+
+2.  g² = g·g
+    lem:square, from H5
+
+3.  f(g²) = f(g)²
+    calculation
+    f(g²) = f(g·g)        substitute line 2
+          = f(g)·f(g)     instantiate g := g, h := g in H4, from H5
+          = f(g)²         lem:square G := K, g := f(g), from H3, H5
+
+4.  g⁻² = (g²)⁻¹
+    lem:minus-two, from H5
+
+5.  f(g⁻²) = f(g)⁻²
+    calculation
+    f(g⁻²) = f((g²)⁻¹)     substitute line 4
+           = f(g²)⁻¹       lem:inverse-kept g := g², from H4, 1
+           = (f(g)²)⁻¹     substitute line 3
+           = f(g)⁻²        lem:minus-two G := K, g := f(g), from H3, H5
+
+6.  f(g²) = f(g)². f(g⁻²) = f(g)⁻².
+    join 3, 5
+
+lemma relator-kept
+  note        d⁻¹·c²·d·(c⁻²)⁻¹ is the identity exactly where d⁻¹·c²·d is
+              c⁻², and a map that keeps products takes it to the same word
+              in f(c) and f(d).
+  let G be a group with operation · and identity e                    (H1)
+  let K be a group with operation · and identity i                    (H2)
+  let f : G → K                                                       (H3)
+  assume for all g, h ∈ G, f(g·h) = f(g)·f(h)                         (H4)
+  let c ∈ G                                                           (H5)
+  let d ∈ G                                                           (H6)
+  then f(d⁻¹·c²·d·(c⁻²)⁻¹) = i ↔ f(d)⁻¹·f(c)²·f(d) = f(c)⁻²
+
+1.  d⁻¹ ∈ G
+    axi:group-inverse-closed a := d, from H6
+
+2.  c² ∈ G
+    mun:power-closed g := c, n := 2, from H5
+
+3.  c⁻² ∈ G
+    mun:power-closed g := c, n := −2, from H5
+
+4.  (c⁻²)⁻¹ ∈ G
+    axi:group-inverse-closed a := c⁻², from 3
+
+5.  d⁻¹·c² ∈ G
+    axi:group-closed a := d⁻¹, b := c², from 1, 2
+
+6.  d⁻¹·c²·d ∈ G
+    axi:group-closed a := d⁻¹·c², b := d, from H6, 5
+
+7.  f(c²) = f(c)². f(c⁻²) = f(c)⁻².
+    lem:powers-kept g := c, from H4, H5
+
+8.  f(d⁻¹) = f(d)⁻¹
+    lem:inverse-kept g := d, from H4, H6
+
+9.  f((c⁻²)⁻¹) = f(c⁻²)⁻¹
+    lem:inverse-kept g := c⁻², from H4, 3
+
+10. f(d⁻¹·c²) = f(d⁻¹)·f(c²)
+    instantiate g := d⁻¹, h := c² in H4, from 1, 2
+
+11. f(d⁻¹·c²·d) = f(d⁻¹·c²)·f(d)
+    instantiate g := d⁻¹·c², h := d in H4, from H6, 5
+
+12. f(d⁻¹·c²·d·(c⁻²)⁻¹) = f(d)⁻¹·f(c)²·f(d)·(f(c)⁻²)⁻¹
+    calculation
+    f(d⁻¹·c²·d·(c⁻²)⁻¹) = f(d⁻¹·c²·d)·f((c⁻²)⁻¹)            instantiate g := d⁻¹·c²·d, h := (c⁻²)⁻¹ in H4, from 4, 6
+                        = f(d⁻¹·c²)·f(d)·f((c⁻²)⁻¹)         substitute line 11
+                        = f(d⁻¹)·f(c²)·f(d)·f((c⁻²)⁻¹)      substitute line 10
+                        = f(d)⁻¹·f(c²)·f(d)·f((c⁻²)⁻¹)      substitute line 8
+                        = f(d)⁻¹·f(c)²·f(d)·f((c⁻²)⁻¹)      substitute line 7
+                        = f(d)⁻¹·f(c)²·f(d)·f(c⁻²)⁻¹        substitute line 9
+                        = f(d)⁻¹·f(c)²·f(d)·(f(c)⁻²)⁻¹      substitute line 7
+
+13. f(d)⁻¹ ∈ K
+    axi:group-inverse-closed G := K, a := f(d), from H3, H6
+
+14. f(c)² ∈ K
+    mun:power-closed G := K, g := f(c), n := 2, from H3, H5
+
+15. f(c)⁻² ∈ K
+    mun:power-closed G := K, g := f(c), n := −2, from H3, H5
+
+16. f(d)⁻¹·f(c)² ∈ K
+    axi:group-closed G := K, a := f(d)⁻¹, b := f(c)², from 13, 14
+
+17. f(d)⁻¹·f(c)²·f(d) ∈ K
+    axi:group-closed G := K, a := f(d)⁻¹·f(c)², b := f(d), from H3, H6, 16
+
+18. f(d)⁻¹·f(c)²·f(d)·(f(c)⁻²)⁻¹ = i ↔ f(d)⁻¹·f(c)²·f(d) = f(c)⁻²
+    thm:quotient-is-identity G := K, a := f(d)⁻¹·f(c)²·f(d), b := f(c)⁻², from 15, 17
+
+19. f(d⁻¹·c²·d·(c⁻²)⁻¹) = i ↔ f(d)⁻¹·f(c)²·f(d) = f(c)⁻²
+    substitute f(d)⁻¹·f(c)²·f(d)·(f(c)⁻²)⁻¹ = f(d⁻¹·c²·d·(c⁻²)⁻¹) (line 12) into line 18
+
+lemma taken-into-a-subgroup
+  note        If f takes generators of G into a subgroup H of K, it takes
+              all of G there: what it takes into H is a subgroup of G.
+  let G be a group with operation · and identity e                    (H1)
+  let K be a group with operation · and identity i                    (H2)
+  let f : G → K                                                       (H3)
+  assume for all g, h ∈ G, f(g·h) = f(g)·f(h)                         (H4)
+  assume H is a subgroup of K                                         (H5)
+  let S = {g ∈ G : f(g) ∈ H}                                          (D2)
+         reads what f takes into H
+  then S is a subgroup of G
+
+1.  S ⊆ G
+    mun:set-builder-subset, from D2
+
+2.  i ∈ H
+    mun:subgroup-identity, from H5
+
+3.  f(e) = i
+    lem:identity-kept, from H4
+
+4.  f(e) ∈ H
+    substitute i = f(e) (line 3) into line 2
+
+5.  e ∈ G
+    axi:group-identity-closed
+
+6.  e ∈ S
+    def:set-builder u := e, from D2, 4, 5
+
+7.  For all g, h ∈ S, g·h ∈ S.
+    proof
+    let g ∈ S                                                         (K1)
+    let h ∈ S                                                         (K2)
+
+    7.1.  g ∈ G. f(g) ∈ H.
+          def:set-builder u := g, from D2, K1
+
+    7.2.  h ∈ G. f(h) ∈ H.
+          def:set-builder u := h, from D2, K2
+
+    7.3.  g·h ∈ G
+          axi:group-closed a := g, b := h, from 7.1, 7.2
+
+    7.4.  f(g)·f(h) ∈ H
+          mun:subgroup-closed a := f(g), b := f(h), from H5, 7.1, 7.2
+
+    7.5.  f(g·h) = f(g)·f(h)
+          instantiate g := g, h := h in H4, from 7.1, 7.2
+
+    7.6.  f(g·h) ∈ H
+          substitute f(g)·f(h) = f(g·h) (line 7.5) into line 7.4
+
+    7.7.  g·h ∈ S
+          def:set-builder u := g·h, from D2, 7.3, 7.6
+
+8.  For all g ∈ S, g⁻¹ ∈ S.
+    proof
+    let g ∈ S                                                         (K3)
+
+    8.1.  g ∈ G. f(g) ∈ H.
+          def:set-builder u := g, from D2, K3
+
+    8.2.  g⁻¹ ∈ G
+          axi:group-inverse-closed a := g, from 8.1
+
+    8.3.  f(g)⁻¹ ∈ H
+          mun:subgroup-inverse a := f(g), from H5, 8.1
+
+    8.4.  f(g⁻¹) = f(g)⁻¹
+          lem:inverse-kept, from H4, 8.1
+
+    8.5.  f(g⁻¹) ∈ H
+          substitute f(g)⁻¹ = f(g⁻¹) (line 8.4) into line 8.3
+
+    8.6.  g⁻¹ ∈ S
+          def:set-builder u := g⁻¹, from D2, 8.2, 8.5
+
+9.  S is a subgroup of G
+    thm:subgroup-from-its-laws H := S, from 1, 6, 7, 8
+
+lemma free-on-two-letters
+  note        The free group on the set {1, 2}, with c and d for its two
+              letters.
+  then there is a group F with operation · and identity e with there are c, d ∈ F with (for all H ⊆ F, if H is a subgroup of F and c ∈ H and d ∈ H then H = F) and (for all groups K with operation · and identity i, for all u, v ∈ K, there is h : F → K with h(c) = u and h(d) = v and (for all y, z ∈ F, h(y·z) = h(y)·h(z)))
+
+1.  There is a group F with operation · and identity e with there is j : {1, 2} → F with (for all H ⊆ F, if H is a subgroup of F and (for all x ∈ {1, 2}, j(x) ∈ H) then H = F) and (for all groups K with operation · and identity i, for all f : {1, 2} → K, there is h : F → K with (for all x ∈ {1, 2}, h(j(x)) = f(x)) and (for all y, z ∈ F, h(y·z) = h(y)·h(z))).
+    thm:free-group X := {1, 2}
+
+2.  F is a group with operation · and identity e. j : {1, 2} → F. For all H ⊆ F, if H is a subgroup of F and (for all x ∈ {1, 2}, j(x) ∈ H) then H = F. For all groups K with operation · and identity i, for all f : {1, 2} → K, there is h : F → K with (for all x ∈ {1, 2}, h(j(x)) = f(x)) and (for all y, z ∈ F, h(y·z) = h(y)·h(z)).
+    obtain F, e, j from line 1
+
+3.  1 ∈ {1, 2}
+    def:pair x := 1, u := 1, w := 2
+
+4.  2 ∈ {1, 2}
+    def:pair x := 2, u := 1, w := 2
+
+5.  j(1) ∈ F
+    mun:function-value f := j, x := 1, from 3
+
+6.  j(2) ∈ F
+    mun:function-value f := j, x := 2, from 4
+
+7.  For all H ⊆ F, if H is a subgroup of F and j(1) ∈ H and j(2) ∈ H then H = F.
+    proof
+    let H ⊆ F                                                         (K1)
+    assume H is a subgroup of F and j(1) ∈ H and j(2) ∈ H             (A1)
+
+    7.1.  For all x ∈ {1, 2}, j(x) ∈ H.
+          proof
+          let x ∈ {1, 2}                                              (K2)
+
+          7.1.1.  x = 1 or x = 2
+                  def:pair u := 1, w := 2, from K2
+
+          7.1.2.  j(x) ∈ H
+                  cases, from 7.1.1
+
+                  case
+                  assume x = 1                                        (C1)
+
+                  7.1.2.1.  j(x) ∈ H
+                            substitute 1 = x (C1) into A1
+
+                  case
+                  assume x = 2                                        (C2)
+
+                  7.1.2.2.  j(x) ∈ H
+                            substitute 2 = x (C2) into A1
+
+    7.2.  H = F
+          instantiate H := H in line 2, from A1, K1, 7.1
+
+8.  For all groups K with operation · and identity i, for all u, v ∈ K, there is h : F → K with h(j(1)) = u and h(j(2)) = v and (for all y, z ∈ F, h(y·z) = h(y)·h(z)).
+    proof
+    let K be a group with operation · and identity i                  (K3)
+    let u ∈ K                                                         (K4)
+    let v ∈ K                                                         (K5)
+    let f(x) = u    if x = 1
+               v    otherwise,  for x ∈ {1, 2}                        (D2)
+           reads f sends 1 to u and 2 to v
+
+    8.1.  For all x ∈ {1, 2}, f(x) ∈ K.
+          proof
+          let x ∈ {1, 2}                                              (K6)
+
+          8.1.1.  x = 1 or x ≠ 1
+                  axi:excluded-middle P := x = 1
+
+          8.1.2.  f(x) ∈ K
+                  cases, from 8.1.1
+
+                  case
+                  assume x = 1                                        (C3)
+
+                  8.1.2.1.  f(x) = u
+                            D2, from C3, K6
+
+                  8.1.2.2.  f(x) ∈ K
+                            substitute u = f(x) (line 8.1.2.1) into K4
+
+                  case
+                  assume x ≠ 1                                        (C4)
+
+                  8.1.2.3.  f(x) = v
+                            D2, from C4, K6
+
+                  8.1.2.4.  f(x) ∈ K
+                            substitute v = f(x) (line 8.1.2.3) into K5
+
+    8.2.  For all x ∈ {1, 2}, if x = 1 then f(x) = u.
+          proof
+          let x ∈ {1, 2}                                              (K7)
+          assume x = 1                                                (A2)
+
+          8.2.1.  f(x) = u
+                  D2, from A2, K7
+
+    8.3.  f : {1, 2} → K
+          mun:function-into, from 8.1
+          requires f is a function on {1, 2}: from D2
+
+    8.4.  There is h : F → K with (for all x ∈ {1, 2}, h(j(x)) = f(x)) and (for all y, z ∈ F, h(y·z) = h(y)·h(z)).
+          instantiate K := K, i := i, f := f in line 2, from K3, 8.3
+
+    8.5.  h : F → K. For all x ∈ {1, 2}, h(j(x)) = f(x). For all y, z ∈ F, h(y·z) = h(y)·h(z).
+          obtain h from line 8.4
+
+    8.6.  2 ≠ 1
+          arithmetic
+
+    8.7.  f(1) = u
+          instantiate x := 1 in line 8.2, from 3
+
+    8.8.  f(2) = v
+          D2, from 4, 8.6
+
+    8.9.  h(j(1)) = u
+          calculation
+          h(j(1)) = f(1)      instantiate x := 1 in line 8.5, from 3
+                  = u         8.7
+
+    8.10. h(j(2)) = v
+          calculation
+          h(j(2)) = f(2)      instantiate x := 2 in line 8.5, from 4
+                  = v         8.8
+
+    8.11. There is h : F → K with h(j(1)) = u and h(j(2)) = v and (for all y, z ∈ F, h(y·z) = h(y)·h(z)).
+          exhibit, from 8.5, 8.9, 8.10
+
+9.  There is a group F with operation · and identity e with there are c, d ∈ F with (for all H ⊆ F, if H is a subgroup of F and c ∈ H and d ∈ H then H = F) and (for all groups K with operation · and identity i, for all u, v ∈ K, there is h : F → K with h(c) = u and h(d) = v and (for all y, z ∈ F, h(y·z) = h(y)·h(z))).
+    exhibit, from 2, 5, 6, 7, 8
+
+lemma relator-in-the-group
+  let G be a group with operation · and identity e                    (H1)
+  let c ∈ G                                                           (H2)
+  let d ∈ G                                                           (H3)
+  then d⁻¹·c²·d·(c⁻²)⁻¹ ∈ G
+
+1.  d⁻¹ ∈ G
+    axi:group-inverse-closed a := d, from H3
+
+2.  c² ∈ G
+    mun:power-closed g := c, n := 2, from H2
+
+3.  c⁻² ∈ G
+    mun:power-closed g := c, n := −2, from H2
+
+4.  (c⁻²)⁻¹ ∈ G
+    axi:group-inverse-closed a := c⁻², from 3
+
+5.  d⁻¹·c² ∈ G
+    axi:group-closed a := d⁻¹, b := c², from 1, 2
+
+6.  d⁻¹·c²·d ∈ G
+    axi:group-closed a := d⁻¹·c², b := d, from H3, 5
+
+7.  d⁻¹·c²·d·(c⁻²)⁻¹ ∈ G
+    axi:group-closed a := d⁻¹·c²·d, b := (c⁻²)⁻¹, from 4, 6
+
+theorem the-group-exists
+  note        Take the free group on c and d, and make the two words that say
+              the relations equal to the identity. In the quotient the
+              relations hold, and it goes to every group where they hold.
+  then there is a group P with operation · and identity e with there are a, b ∈ P with P is the group of a and b
+
+1.  There is a group F with operation · and identity i with there are c, d ∈ F with (for all H ⊆ F, if H is a subgroup of F and c ∈ H and d ∈ H then H = F) and (for all groups K with operation · and identity j, for all u, v ∈ K, there is h : F → K with h(c) = u and h(d) = v and (for all y, z ∈ F, h(y·z) = h(y)·h(z))).
+    lem:free-on-two-letters
+
+2.  F is a group with operation · and identity i. c ∈ F. d ∈ F. For all H ⊆ F, if H is a subgroup of F and c ∈ H and d ∈ H then H = F. For all groups K with operation · and identity j, for all u, v ∈ K, there is h : F → K with h(c) = u and h(d) = v and (for all y, z ∈ F, h(y·z) = h(y)·h(z)).
+    obtain F, i, c, d from line 1
+
+let r = d⁻¹·c²·d·(c⁻²)⁻¹                                          (D2)
+       reads the word that says the first relation
+let s = c⁻¹·d²·c·(d⁻²)⁻¹                                          (D3)
+       reads the word that says the second relation
+let R = {r, s}                                                         (D4)
+       reads the two words together
+
+3.  r ∈ F
+    lem:relator-in-the-group G := F, from D2, 2
+
+4.  s ∈ F
+    lem:relator-in-the-group G := F, c := d, d := c, from D3, 2
+
+5.  {r, s} ⊆ F
+    mun:pair-subset, from 3, 4
+
+6.  R ⊆ F
+    substitute {r, s} = R (D4) into line 5
+
+7.  There is a group P with operation · and identity e with there is q : F → P with (for all g, h ∈ F, q(g·h) = q(g)·q(h)) and (for all y ∈ P, there is g ∈ F with y = q(g)) and (for all x ∈ R, q(x) = e) and (for all groups K with operation · and identity j, for all f : F → K, if (for all g, h ∈ F, f(g·h) = f(g)·f(h)) and (for all x ∈ R, f(x) = j) then there is k : P → K with (for all g ∈ F, k(q(g)) = f(g)) and (for all y, z ∈ P, k(y·z) = k(y)·k(z))).
+    thm:quotient-group G := F, from 6
+
+8.  P is a group with operation · and identity e. q : F → P. For all g, h ∈ F, q(g·h) = q(g)·q(h). For all y ∈ P, there is g ∈ F with y = q(g). For all x ∈ R, q(x) = e. For all groups K with operation · and identity j, for all f : F → K, if (for all g, h ∈ F, f(g·h) = f(g)·f(h)) and (for all x ∈ R, f(x) = j) then there is k : P → K with (for all g ∈ F, k(q(g)) = f(g)) and (for all y, z ∈ P, k(y·z) = k(y)·k(z)).
+    obtain P, e, q from line 7
+
+9.  q(c) ∈ P
+    mun:function-value f := q, x := c, from 2
+
+10. q(d) ∈ P
+    mun:function-value f := q, x := d, from 2
+
+11. r ∈ R
+    inspection, from D4
+
+12. s ∈ R
+    inspection, from D4
+
+13. q(r) = e
+    instantiate x := r in line 8, from 11
+
+14. q(s) = e
+    instantiate x := s in line 8, from 12
+
+15. q(d)⁻¹·q(c)²·q(d) = q(c)⁻²
+    lem:relator-kept G := F, K := P, f := q, from D2, 2, 8, 13
+
+16. q(c)⁻¹·q(d)²·q(c) = q(d)⁻²
+    lem:relator-kept G := F, K := P, f := q, c := d, d := c, from D3, 2, 8, 14
+
+17. For all H ⊆ P, if H is a subgroup of P and q(c) ∈ H and q(d) ∈ H then H = P.
+    proof
+    let H ⊆ P                                                         (K1)
+    assume H is a subgroup of P and q(c) ∈ H and q(d) ∈ H             (A1)
+    let S = {g ∈ F : q(g) ∈ H}                                        (D5)
+           reads what q takes into H
+
+    17.1.  S is a subgroup of F
+           lem:taken-into-a-subgroup G := F, K := P, f := q, from A1, D5, 8
+
+    17.2.  S ⊆ F
+           mun:set-builder-subset, from D5
+
+    17.3.  c ∈ S
+           def:set-builder u := c, from A1, D5, 2
+
+    17.4.  d ∈ S
+           def:set-builder u := d, from A1, D5, 2
+
+    17.5.  S = F
+           instantiate H := S in line 2, from 17.1, 17.2, 17.3, 17.4
+
+    17.6.  For all y ∈ P, y ∈ H.
+           proof
+           let y ∈ P                                                  (K2)
+
+           17.6.1.  There is g ∈ F with y = q(g).
+                    instantiate y := y in line 8, from K2
+
+           17.6.2.  g ∈ F. y = q(g).
+                    obtain g from line 17.6.1
+
+           17.6.3.  g ∈ S
+                    substitute F = S (line 17.5) into line 17.6.2
+
+           17.6.4.  q(g) ∈ H
+                    def:set-builder u := g, from D5, 17.6.3
+
+           17.6.5.  y ∈ H
+                    substitute q(g) = y (line 17.6.2) into line 17.6.4
+
+    17.7.  P ⊆ H
+           def:subset, from 17.6
+
+    17.8.  H = P
+           mun:subset-antisymmetric, from K1, 17.7
+
+18. For all groups K with operation · and identity j, for all u, v ∈ K, if v⁻¹·u²·v = u⁻² and u⁻¹·v²·u = v⁻² then there exists a function f : P → K such that f(q(c)) = u and f(q(d)) = v and (for all g, h ∈ P, f(g·h) = f(g)·f(h)).
+    proof
+    let K be a group with operation · and identity j                  (K3)
+    let u ∈ K                                                         (K4)
+    let v ∈ K                                                         (K5)
+    assume v⁻¹·u²·v = u⁻² and u⁻¹·v²·u = v⁻²                          (A2)
+
+    18.1.  There is p : F → K with p(c) = u and p(d) = v and (for all y, z ∈ F, p(y·z) = p(y)·p(z)).
+           instantiate K := K, j := j, u := u, v := v in line 2, from K3, K4, K5
+
+    18.2.  p : F → K. p(c) = u. p(d) = v. For all y, z ∈ F, p(y·z) = p(y)·p(z).
+           obtain p from line 18.1
+
+    18.3.  p(d)⁻¹·p(c)²·p(d) = p(c)⁻²
+           substitute
+             v⁻¹·u²·v = u⁻²                  A2
+             p(d)⁻¹·u²·p(d) = u⁻²            substitute line 18.2
+             p(d)⁻¹·p(c)²·p(d) = p(c)⁻²      substitute line 18.2
+
+    18.4.  p(c)⁻¹·p(d)²·p(c) = p(d)⁻²
+           substitute
+             u⁻¹·v²·u = v⁻²                  A2
+             p(c)⁻¹·v²·p(c) = v⁻²            substitute line 18.2
+             p(c)⁻¹·p(d)²·p(c) = p(d)⁻²      substitute line 18.2
+
+    18.5.  p(r) = j
+           lem:relator-kept G := F, f := p, from D2, 2, 18.2, 18.3
+
+    18.6.  p(s) = j
+           lem:relator-kept G := F, f := p, c := d, d := c, from D3, 2, 18.2, 18.4
+
+    18.7.  For all x ∈ R, p(x) = j.
+           proof
+           let x ∈ R                                                  (K6)
+
+           18.7.1.  x = r or x = s
+                    def:pair, from D4, K6
+
+           18.7.2.  p(x) = j
+                    cases, from 18.7.1
+
+                    case
+                    assume x = r                                      (C1)
+
+                    18.7.2.1.  p(x) = j
+                               substitute r = x (C1) into line 18.5
+
+                    case
+                    assume x = s                                      (C2)
+
+                    18.7.2.2.  p(x) = j
+                               substitute s = x (C2) into line 18.6
+
+    18.8.  There is k : P → K with (for all g ∈ F, k(q(g)) = p(g)) and (for all y, z ∈ P, k(y·z) = k(y)·k(z)).
+           instantiate K := K, j := j, f := p in line 8, from K3, 18.2, 18.7
+
+    18.9.  k : P → K. For all g ∈ F, k(q(g)) = p(g). For all y, z ∈ P, k(y·z) = k(y)·k(z).
+           obtain k from line 18.8
+
+    18.10. k(q(c)) = u
+           calculation
+           k(q(c)) = p(c)      instantiate g := c in line 18.9, from 2
+                   = u         18.2
+
+    18.11. k(q(d)) = v
+           calculation
+           k(q(d)) = p(d)      instantiate g := d in line 18.9, from 2
+                   = v         18.2
+
+    18.12. There exists a function f : P → K such that f(q(c)) = u and f(q(d)) = v and (for all g, h ∈ P, f(g·h) = f(g)·f(h)).
+           exhibit, from 18.9, 18.10, 18.11
+
+19. P is the group of q(c) and q(d)
+    D1, from 9, 10, 15, 16, 17, 18
+
+20. There is a group P with operation · and identity e with there are a, b ∈ P with P is the group of a and b.
+    exhibit, from 8, 9, 10, 19
+
+lemma moved-past
+  note        Moving g past uⁿ is moving it past u, n times.
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  let u ∈ G                                                           (H3)
+  let v ∈ G                                                           (H4)
+  let n ∈ ℤ                                                           (H5)
+  assume g·u = v·g                                                    (H6)
+  then g·uⁿ = vⁿ·g
+
+1.  For all k ∈ ℕ₀, g·uᵏ = vᵏ·g.
+    induction on k starting at 0
+
+    base
+    1.1.  g·u⁰ = v⁰·g
+          group algebra
+
+    step
+    let k ∈ ℕ₀                                                        (K)
+    assume step 1 is true for k, the induction hypothesis             (IH)
+
+    1.2.  g·uᵏ⁺¹ = vᵏ⁺¹·g
+          calculation
+          g·uᵏ⁺¹ = vᵏ·g·u      group algebra, from IH
+                 = vᵏ⁺¹·g      group algebra, from H6
+
+2.  n ∈ ℕ₀ or −n ∈ ℕ₀
+    mun:integer-sign
+
+3.  g·uⁿ = vⁿ·g
+    cases, from 2
+
+    case
+    assume n ∈ ℕ₀                                                     (C1)
+
+    3.1.  g·uⁿ = vⁿ·g
+          instantiate k := n in line 1, from C1
+
+    case
+    assume −n ∈ ℕ₀                                                    (C2)
+
+    3.2.  g·u⁻ⁿ = v⁻ⁿ·g
+          instantiate k := −n in line 1, from C2
+
+    3.3.  g·uⁿ = vⁿ·g
+          group algebra, from 3.2
+
+lemma turned-round
+  note        Moving a or b past one of a², b² and (a·b)² leaves that one as
+              it is, or turns it into its inverse.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  assume b⁻¹·a²·b = a⁻²                                               (H4)
+  assume a⁻¹·b²·a = b⁻²                                               (H5)
+  then a·b² = b⁻²·a. b·a² = a⁻²·b. a·(a·b)² = (a·b)⁻²·a. b·(a·b)² = (a·b)⁻²·b.
+
+1.  a·b² = b⁻²·a
+    group algebra, from H5
+
+2.  b·a² = a⁻²·b
+    group algebra, from H4
+
+3.  a·(a·b)² = (a·b)⁻²·a
+    calculation
+    a·(a·b)² = a²·b⁻¹·a·b⁻¹      group algebra, from 1
+             = (a·b)⁻²·a          group algebra, from 2
+
+4.  b·(a·b)² = (a·b)⁻²·b
+    calculation
+    b·(a·b)² = b⁻¹·a·b⁻¹·a·b     group algebra, from 1
+             = (a·b)⁻²·b          group algebra, from 2
+
+5.  a·b² = b⁻²·a. b·a² = a⁻²·b. a·(a·b)² = (a·b)⁻²·a. b·(a·b)² = (a·b)⁻²·b.
+    join 1, 2, 3, 4
+
+lemma xyz-commute
+  note        Each of the three is a square, and moving its root past another
+              turns that one into its inverse, so moving the root past twice
+              leaves it as it is.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  assume b⁻¹·a²·b = a⁻²                                               (H4)
+  assume a⁻¹·b²·a = b⁻²                                               (H5)
+  then a²·b² = b²·a². a²·(a·b)² = (a·b)²·a². b²·(a·b)² = (a·b)²·b².
+
+1.  a·b² = b⁻²·a. b·a² = a⁻²·b. a·(a·b)² = (a·b)⁻²·a. b·(a·b)² = (a·b)⁻²·b.
+    lem:turned-round, from H2, H3, H4, H5
+
+2.  a²·b² = b²·a²
+    calculation
+    a²·b² = a·b⁻²·a        group algebra, from 1
+          = b²·a²           group algebra, from 1
+
+3.  a²·(a·b)² = (a·b)²·a²
+    calculation
+    a²·(a·b)² = a·(a·b)⁻²·a     group algebra, from 1
+              = (a·b)²·a²        group algebra, from 1
+
+4.  b²·(a·b)² = (a·b)²·b²
+    calculation
+    b²·(a·b)² = b·(a·b)⁻²·b     group algebra, from 1
+              = (a·b)²·b²        group algebra, from 1
+
+5.  a²·b² = b²·a². a²·(a·b)² = (a·b)²·a². b²·(a·b)² = (a·b)²·b².
+    join 2, 3, 4
+
+lemma powers-commute
+  let G be a group with operation · and identity e                    (H1)
+  let u ∈ G                                                           (H2)
+  let v ∈ G                                                           (H3)
+  let m ∈ ℤ                                                           (H4)
+  let n ∈ ℤ                                                           (H5)
+  assume u·v = v·u                                                    (H6)
+  then uᵐ·vⁿ = vⁿ·uᵐ
+
+1.  u·vⁿ = vⁿ·u
+    lem:moved-past g := u, u := v, from H2, H3, H6
+
+2.  vⁿ·u = u·vⁿ
+    restate 1
+
+3.  vⁿ ∈ G
+    mun:power-closed g := v, from H3
+
+4.  vⁿ·uᵐ = uᵐ·vⁿ
+    lem:moved-past g := vⁿ, v := u, n := m, from H2, 2, 3
+
+5.  uᵐ·vⁿ = vⁿ·uᵐ
+    restate 4
+
+lemma squares-multiply
+  note        a², b² and (a·b)² commute, so a product of their powers may be
+              put in one order.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  assume b⁻¹·a²·b = a⁻²                                               (H4)
+  assume a⁻¹·b²·a = b⁻²                                               (H5)
+  let i ∈ ℤ                                                           (H6)
+  let j ∈ ℤ                                                           (H7)
+  let k ∈ ℤ                                                           (H8)
+  let p ∈ ℤ                                                           (H9)
+  let q ∈ ℤ                                                           (H10)
+  let r ∈ ℤ                                                           (H11)
+  then a²ⁱ·b²ʲ·(a·b)²ᵏ·(a²ᵖ·b^(2q)·(a·b)²ʳ) = a^(2(i + p))·b^(2(j + q))·(a·b)^(2(k + r))
+
+1.  a²·b² = b²·a². a²·(a·b)² = (a·b)²·a². b²·(a·b)² = (a·b)²·b².
+    lem:xyz-commute, from H2, H3, H4, H5
+
+2.  a·b ∈ G
+    axi:group-closed, from H2, H3
+
+3.  a² ∈ G
+    mun:power-closed g := a, n := 2, from H2
+
+4.  b² ∈ G
+    mun:power-closed g := b, n := 2, from H3
+
+5.  (a·b)² ∈ G
+    mun:power-closed g := a·b, n := 2, from 2
+
+6.  (a²)ᵖ·(b²)ʲ = (b²)ʲ·(a²)ᵖ
+    lem:powers-commute u := a², v := b², m := p, n := j, from 1, 3, 4
+
+7.  (a²)ᵖ·((a·b)²)ᵏ = ((a·b)²)ᵏ·(a²)ᵖ
+    lem:powers-commute u := a², v := (a·b)², m := p, n := k, from 1, 3, 5
+
+8.  (b²)^q·((a·b)²)ᵏ = ((a·b)²)ᵏ·(b²)^q
+    lem:powers-commute u := b², v := (a·b)², m := q, n := k, from 1, 4, 5
+
+9.  a²ⁱ·b²ʲ·(a·b)²ᵏ·(a²ᵖ·b^(2q)·(a·b)²ʳ) = a^(2(i + p))·b^(2(j + q))·(a·b)^(2(k + r))
+    calculation
+    a²ⁱ·b²ʲ·(a·b)²ᵏ·(a²ᵖ·b^(2q)·(a·b)²ʳ) = a²ⁱ·b²ʲ·a²ᵖ·(a·b)²ᵏ·b^(2q)·(a·b)²ʳ      group algebra, from 7
+                                         = a²ⁱ·a²ᵖ·b²ʲ·(a·b)²ᵏ·b^(2q)·(a·b)²ʳ      group algebra, from 6
+                                         = a^(2(i + p))·b^(2(j + q))·(a·b)^(2(k + r))      group algebra, from 8
+
+lemma past-the-squares
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  assume b⁻¹·a²·b = a⁻²                                               (H4)
+  assume a⁻¹·b²·a = b⁻²                                               (H5)
+  let i ∈ ℤ                                                           (H6)
+  let j ∈ ℤ                                                           (H7)
+  let k ∈ ℤ                                                           (H8)
+  then a·(a²ⁱ·b²ʲ·(a·b)²ᵏ) = a²ⁱ·b⁻²ʲ·(a·b)⁻²ᵏ·a. b·(a²ⁱ·b²ʲ·(a·b)²ᵏ) = a⁻²ⁱ·b²ʲ·(a·b)⁻²ᵏ·b.
+
+1.  a·b² = b⁻²·a. b·a² = a⁻²·b. a·(a·b)² = (a·b)⁻²·a. b·(a·b)² = (a·b)⁻²·b.
+    lem:turned-round, from H2, H3, H4, H5
+
+2.  a·b ∈ G
+    axi:group-closed, from H2, H3
+
+3.  a² ∈ G
+    mun:power-closed g := a, n := 2, from H2
+
+4.  a⁻² ∈ G
+    mun:power-closed g := a, n := −2, from H2
+
+5.  b² ∈ G
+    mun:power-closed g := b, n := 2, from H3
+
+6.  b⁻² ∈ G
+    mun:power-closed g := b, n := −2, from H3
+
+7.  (a·b)² ∈ G
+    mun:power-closed g := a·b, n := 2, from 2
+
+8.  (a·b)⁻² ∈ G
+    mun:power-closed g := a·b, n := −2, from 2
+
+9.  a·(b²)ʲ = (b⁻²)ʲ·a
+    lem:moved-past g := a, u := b², v := b⁻², n := j, from H2, 1, 5, 6
+
+10. a·((a·b)²)ᵏ = ((a·b)⁻²)ᵏ·a
+    lem:moved-past g := a, u := (a·b)², v := (a·b)⁻², n := k, from H2, 1, 7, 8
+
+11. b·(a²)ⁱ = (a⁻²)ⁱ·b
+    lem:moved-past g := b, u := a², v := a⁻², n := i, from H3, 1, 3, 4
+
+12. b·((a·b)²)ᵏ = ((a·b)⁻²)ᵏ·b
+    lem:moved-past g := b, u := (a·b)², v := (a·b)⁻², n := k, from H3, 1, 7, 8
+
+13. a·(a²ⁱ·b²ʲ·(a·b)²ᵏ) = a²ⁱ·b⁻²ʲ·(a·b)⁻²ᵏ·a
+    calculation
+    a·(a²ⁱ·b²ʲ·(a·b)²ᵏ) = a²ⁱ·b⁻²ʲ·a·(a·b)²ᵏ      group algebra, from 9
+                        = a²ⁱ·b⁻²ʲ·(a·b)⁻²ᵏ·a     group algebra, from 10
+
+14. b·(a²ⁱ·b²ʲ·(a·b)²ᵏ) = a⁻²ⁱ·b²ʲ·(a·b)⁻²ᵏ·b
+    calculation
+    b·(a²ⁱ·b²ʲ·(a·b)²ᵏ) = a⁻²ⁱ·b·b²ʲ·(a·b)²ᵏ      group algebra, from 11
+                        = a⁻²ⁱ·b²ʲ·(a·b)⁻²ᵏ·b     group algebra, from 12
+
+15. a·(a²ⁱ·b²ʲ·(a·b)²ᵏ) = a²ⁱ·b⁻²ʲ·(a·b)⁻²ᵏ·a. b·(a²ⁱ·b²ʲ·(a·b)²ᵏ) = a⁻²ⁱ·b²ʲ·(a·b)⁻²ᵏ·b.
+    join 13, 14
+
+lemma squares-times-a-form
+  note        An element has the form where it is a product of even powers of
+              a, b and a·b, then at most one a and at most one b. Even powers
+              put before such an element leave it with the form.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  assume b⁻¹·a²·b = a⁻²                                               (H4)
+  assume a⁻¹·b²·a = b⁻²                                               (H5)
+  let g ∈ G                                                           (H6)
+  let p ∈ ℤ                                                           (H7)
+  let q ∈ ℤ                                                           (H8)
+  let r ∈ ℤ                                                           (H9)
+  assume there are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with g = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n   (H10)
+  then there are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with a^(2p)·b^(2q)·(a·b)^(2r)·g = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n
+
+1.  i ∈ ℤ. j ∈ ℤ. k ∈ ℤ. m ∈ {0, 1}. n ∈ {0, 1}. g = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+    obtain i, j, k, m, n from H10
+
+2.  a^(2p)·b^(2q)·(a·b)^(2r)·(a^(2i)·b^(2j)·(a·b)^(2k)) = a^(2(p + i))·b^(2(q + j))·(a·b)^(2(r + k))
+    lem:squares-multiply i := p, j := q, k := r, p := i, q := j, r := k, from H2, H3, H4, H5
+
+3.  a^(2p)·b^(2q)·(a·b)^(2r)·g = a^(2(p + i))·b^(2(q + j))·(a·b)^(2(r + k))·a^m·b^n
+    calculation
+    a^(2p)·b^(2q)·(a·b)^(2r)·g = a^(2p)·b^(2q)·(a·b)^(2r)·(a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n)      substitute line 1
+        = a^(2(p + i))·b^(2(q + j))·(a·b)^(2(r + k))·a^m·b^n      group algebra, from 2
+
+4.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with a^(2p)·b^(2q)·(a·b)^(2r)·g = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+    exhibit, from 1, 3
+
+lemma a-times-a-short-one
+  note        A short one is a^s·b^t, with s and t each 0 or 1.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  let s ∈ {0, 1}                                                      (H4)
+  let t ∈ {0, 1}                                                      (H5)
+  then there are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with a·a^s·b^t = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n
+
+1.  0 ∈ {0, 1}
+    inspection
+
+2.  1 ∈ {0, 1}
+    inspection
+
+3.  s = 0 or s = 1
+    inspection, from H4
+
+4.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with a·a^s·b^t = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+    cases, from 3
+
+    case
+    assume s = 0                                                      (C1)
+
+    4.1.  a·a^s·b^t = a^(2·0)·b^(2·0)·(a·b)^(2·0)·a^1·b^t
+          calculation
+          a·a^s·b^t = a·a^0·b^t      substitute C1
+              = a^(2·0)·b^(2·0)·(a·b)^(2·0)·a^1·b^t      group algebra
+
+    4.2.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with a·a^s·b^t = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+          exhibit, from H5, 2, 4.1
+
+    case
+    assume s = 1                                                      (C2)
+
+    4.3.  a·a^s·b^t = a^(2·1)·b^(2·0)·(a·b)^(2·0)·a^0·b^t
+          calculation
+          a·a^s·b^t = a·a^1·b^t      substitute C2
+              = a^(2·1)·b^(2·0)·(a·b)^(2·0)·a^0·b^t      group algebra
+
+    4.4.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with a·a^s·b^t = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+          exhibit, from H5, 1, 4.3
+
+lemma b-times-a-short-one
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  assume b⁻¹·a²·b = a⁻²                                               (H4)
+  assume a⁻¹·b²·a = b⁻²                                               (H5)
+  let s ∈ {0, 1}                                                      (H6)
+  let t ∈ {0, 1}                                                      (H7)
+  then there are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with b·a^s·b^t = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n
+
+1.  0 ∈ {0, 1}
+    inspection
+
+2.  1 ∈ {0, 1}
+    inspection
+
+3.  a·b² = b⁻²·a. b·a² = a⁻²·b. a·(a·b)² = (a·b)⁻²·a. b·(a·b)² = (a·b)⁻²·b.
+    lem:turned-round, from H2, H3, H4, H5
+
+4.  a²·b² = b²·a². a²·(a·b)² = (a·b)²·a². b²·(a·b)² = (a·b)²·b².
+    lem:xyz-commute, from H2, H3, H4, H5
+
+5.  s = 0 or s = 1
+    inspection, from H6
+
+6.  t = 0 or t = 1
+    inspection, from H7
+
+7.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with b·a^s·b^t = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+    cases, from 5
+
+    case
+    assume s = 0                                                      (C1)
+
+    7.1.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with b·a^s·b^t = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+          cases, from 6
+
+          case
+          assume t = 0                                                (C2)
+
+          7.1.1.  b·a^s·b^t = a^(2·0)·b^(2·0)·(a·b)^(2·0)·a^0·b^1
+                  calculation
+                  b·a^s·b^t = b·a^0·b^t      substitute C1
+                      = b·a^0·b^0      substitute C2
+                      = a^(2·0)·b^(2·0)·(a·b)^(2·0)·a^0·b^1      group algebra
+
+          7.1.2.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with b·a^s·b^t = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+                  exhibit, from 1, 2, 7.1.1
+
+          case
+          assume t = 1                                                (C3)
+
+          7.1.3.  b·a^s·b^t = a^(2·0)·b^(2·1)·(a·b)^(2·0)·a^0·b^0
+                  calculation
+                  b·a^s·b^t = b·a^0·b^t      substitute C1
+                      = b·a^0·b^1      substitute C3
+                      = a^(2·0)·b^(2·1)·(a·b)^(2·0)·a^0·b^0      group algebra
+
+          7.1.4.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with b·a^s·b^t = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+                  exhibit, from 1, 7.1.3
+
+    case
+    assume s = 1                                                      (C4)
+
+    7.2.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with b·a^s·b^t = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+          cases, from 6
+
+          case
+          assume t = 0                                                (C5)
+
+          7.2.1.  b·a^s·b^t = a^(2·(−1))·b^(2·1)·(a·b)^(2·(−1))·a^1·b^1
+                  calculation
+                  b·a^s·b^t = b·a^1·b^t      substitute C4
+                      = b·a^1·b^0      substitute C5
+                      = a⁻²·(a·b)⁻²·a·b⁻¹      group algebra, from 3
+                      = a⁻²·(a·b)⁻²·b²·a·b      group algebra, from 3
+                      = a^(2·(−1))·b^(2·1)·(a·b)^(2·(−1))·a^1·b^1      group algebra, from 4
+
+          7.2.2.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with b·a^s·b^t = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+                  exhibit, from 2, 7.2.1
+
+          case
+          assume t = 1                                                (C6)
+
+          7.2.3.  b·a^s·b^t = a^(2·(−1))·b^(2·0)·(a·b)^(2·(−1))·a^1·b^0
+                  calculation
+                  b·a^s·b^t = b·a^1·b^t      substitute C4
+                      = b·a^1·b^1      substitute C6
+                      = a^(2·(−1))·b^(2·0)·(a·b)^(2·(−1))·a^1·b^0      group algebra, from 3
+
+          7.2.4.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with b·a^s·b^t = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+                  exhibit, from 1, 2, 7.2.3
+
+lemma a-times-a-form
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  assume b⁻¹·a²·b = a⁻²                                               (H4)
+  assume a⁻¹·b²·a = b⁻²                                               (H5)
+  let g ∈ G                                                           (H6)
+  assume there are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with g = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n   (H7)
+  then there are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with a·g = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n
+
+1.  p ∈ ℤ. q ∈ ℤ. r ∈ ℤ. s ∈ {0, 1}. t ∈ {0, 1}. g = a^(2p)·b^(2q)·(a·b)^(2r)·a^s·b^t.
+    obtain p, q, r, s, t from H7
+
+2.  a·(a^(2p)·b^(2q)·(a·b)^(2r)) = a^(2p)·b^(−2q)·(a·b)^(−2r)·a. b·(a^(2p)·b^(2q)·(a·b)^(2r)) = a^(−2p)·b^(2q)·(a·b)^(−2r)·b.
+    lem:past-the-squares i := p, j := q, k := r, from H2, H3, H4, H5
+
+3.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with a·a^s·b^t = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+    lem:a-times-a-short-one, from H2, H3, 1
+
+4.  a^s ∈ G
+    mun:power-closed g := a, n := s, from H2
+
+5.  b^t ∈ G
+    mun:power-closed g := b, from H3
+
+6.  a·a^s ∈ G
+    axi:group-closed b := a^s, from H2, 4
+
+7.  a·a^s·b^t ∈ G
+    axi:group-closed a := a·a^s, b := b^t, from 5, 6
+
+8.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with a^(2p)·b^(2·(−q))·(a·b)^(2·(−r))·(a·a^s·b^t) = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+    lem:squares-times-a-form g := a·a^s·b^t, q := −q, r := −r, from H2, H3, H4, H5, 3, 7
+
+9.  a·g = a^(2p)·b^(2·(−q))·(a·b)^(2·(−r))·(a·a^s·b^t)
+    calculation
+    a·g = a·(a^(2p)·b^(2q)·(a·b)^(2r)·a^s·b^t)      substitute line 1
+        = a^(2p)·b^(2·(−q))·(a·b)^(2·(−r))·(a·a^s·b^t)      group algebra, from 2
+
+10. There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with a·g = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+    substitute a^(2p)·b^(2·(−q))·(a·b)^(2·(−r))·(a·a^s·b^t) = a·g (line 9) into line 8
+
+lemma b-times-a-form
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  assume b⁻¹·a²·b = a⁻²                                               (H4)
+  assume a⁻¹·b²·a = b⁻²                                               (H5)
+  let g ∈ G                                                           (H6)
+  assume there are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with g = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n   (H7)
+  then there are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with b·g = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n
+
+1.  p ∈ ℤ. q ∈ ℤ. r ∈ ℤ. s ∈ {0, 1}. t ∈ {0, 1}. g = a^(2p)·b^(2q)·(a·b)^(2r)·a^s·b^t.
+    obtain p, q, r, s, t from H7
+
+2.  a·(a^(2p)·b^(2q)·(a·b)^(2r)) = a^(2p)·b^(−2q)·(a·b)^(−2r)·a. b·(a^(2p)·b^(2q)·(a·b)^(2r)) = a^(−2p)·b^(2q)·(a·b)^(−2r)·b.
+    lem:past-the-squares i := p, j := q, k := r, from H2, H3, H4, H5
+
+3.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with b·a^s·b^t = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+    lem:b-times-a-short-one, from H2, H3, H4, H5, 1
+
+4.  a^s ∈ G
+    mun:power-closed g := a, n := s, from H2
+
+5.  b^t ∈ G
+    mun:power-closed g := b, from H3
+
+6.  b·a^s ∈ G
+    axi:group-closed a := b, b := a^s, from H3, 4
+
+7.  b·a^s·b^t ∈ G
+    axi:group-closed a := b·a^s, b := b^t, from 5, 6
+
+8.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with a^(2·(−p))·b^(2q)·(a·b)^(2·(−r))·(b·a^s·b^t) = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+    lem:squares-times-a-form g := b·a^s·b^t, p := −p, r := −r, from H2, H3, H4, H5, 3, 7
+
+9.  b·g = a^(2·(−p))·b^(2q)·(a·b)^(2·(−r))·(b·a^s·b^t)
+    calculation
+    b·g = b·(a^(2p)·b^(2q)·(a·b)^(2r)·a^s·b^t)      substitute line 1
+        = a^(2·(−p))·b^(2q)·(a·b)^(2·(−r))·(b·a^s·b^t)      group algebra, from 2
+
+10. There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with b·g = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+    substitute a^(2·(−p))·b^(2q)·(a·b)^(2·(−r))·(b·a^s·b^t) = b·g (line 9) into line 8
+
+lemma normal-form
+  note        Multiplying by a, by b or by the inverse of either keeps the
+              form. The g that keep it, with their inverses, make up a
+              subgroup, so it is all of P.
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let b ∈ P                                                           (H3)
+  assume P is the group of a and b                                    (H4)
+  let g ∈ P                                                           (H5)
+  then there are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with g = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n
+
+1.  b⁻¹·a²·b = a⁻². a⁻¹·b²·a = b⁻². For all H ⊆ P, if H is a subgroup of P and a ∈ H and b ∈ H then H = P.
+    D1, from H4
+
+let N = {h ∈ P : there are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with h = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n}   (D2)
+       reads the elements that have the form
+let S = {x ∈ P : for all h ∈ N, x·h ∈ N and x⁻¹·h ∈ N}   (D3)
+       reads what keeps the form
+
+2.  For all h ∈ N, h ∈ P.
+    proof
+    let h ∈ N                                                         (K1)
+
+    2.1.  h ∈ P
+          def:set-builder u := h, from D2, K1
+
+3.  For all h ∈ N, a·h ∈ N and a⁻¹·h ∈ N.
+    proof
+    let h ∈ N                                                         (K2)
+
+    3.1.  h ∈ P. there are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with h = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+          def:set-builder u := h, from D2, K2
+
+    3.2.  a·h ∈ P
+          axi:group-closed b := h, from H2, 3.1
+
+    3.3.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with a·h = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+          lem:a-times-a-form g := h, from H2, H3, 1, 3.1
+
+    3.4.  a·h ∈ N
+          def:set-builder u := a·h, from D2, 3.2, 3.3
+
+    3.5.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with a^(2·(−1))·b^(2·0)·(a·b)^(2·0)·(a·h) = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+          lem:squares-times-a-form g := a·h, p := −1, q := 0, r := 0, from H2, H3, 1, 3.2, 3.3
+
+    3.6.  a^(2·(−1))·b^(2·0)·(a·b)^(2·0)·(a·h) = a⁻¹·h
+          group algebra, from 3.1
+
+    3.7.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with a⁻¹·h = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+          substitute a^(2·(−1))·b^(2·0)·(a·b)^(2·0)·(a·h) = a⁻¹·h (line 3.6) into line 3.5
+
+    3.8.  a⁻¹ ∈ P
+          axi:group-inverse-closed, from H2
+
+    3.9.  a⁻¹·h ∈ P
+          axi:group-closed a := a⁻¹, b := h, from 3.1, 3.8
+
+    3.10.  a⁻¹·h ∈ N
+           def:set-builder u := a⁻¹·h, from D2, 3.7, 3.9
+
+    3.11.  a·h ∈ N and a⁻¹·h ∈ N
+           join 3.4, 3.10
+
+4.  a ∈ S
+    def:set-builder u := a, from D3, H2, 3
+
+5.  For all h ∈ N, b·h ∈ N and b⁻¹·h ∈ N.
+    proof
+    let h ∈ N                                                         (K3)
+
+    5.1.  h ∈ P. there are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with h = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+          def:set-builder u := h, from D2, K3
+
+    5.2.  b·h ∈ P
+          axi:group-closed a := b, b := h, from H3, 5.1
+
+    5.3.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with b·h = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+          lem:b-times-a-form g := h, from H2, H3, 1, 5.1
+
+    5.4.  b·h ∈ N
+          def:set-builder u := b·h, from D2, 5.2, 5.3
+
+    5.5.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with a^(2·0)·b^(2·(−1))·(a·b)^(2·0)·(b·h) = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+          lem:squares-times-a-form g := b·h, p := 0, q := −1, r := 0, from H2, H3, 1, 5.2, 5.3
+
+    5.6.  a^(2·0)·b^(2·(−1))·(a·b)^(2·0)·(b·h) = b⁻¹·h
+          group algebra, from 5.1
+
+    5.7.  There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with b⁻¹·h = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+          substitute a^(2·0)·b^(2·(−1))·(a·b)^(2·0)·(b·h) = b⁻¹·h (line 5.6) into line 5.5
+
+    5.8.  b⁻¹ ∈ P
+          axi:group-inverse-closed a := b, from H3
+
+    5.9.  b⁻¹·h ∈ P
+          axi:group-closed a := b⁻¹, b := h, from 5.1, 5.8
+
+    5.10.  b⁻¹·h ∈ N
+           def:set-builder u := b⁻¹·h, from D2, 5.7, 5.9
+
+    5.11.  b·h ∈ N and b⁻¹·h ∈ N
+           join 5.4, 5.10
+
+6.  b ∈ S
+    def:set-builder u := b, from D3, H3, 5
+
+7.  S ⊆ P
+    mun:set-builder-subset, from D3
+
+8.  e ∈ P
+    axi:group-identity-closed
+
+9.  For all h ∈ N, e·h ∈ N and e⁻¹·h ∈ N.
+    proof
+    let h ∈ N                                                         (K4)
+
+    9.1.  h ∈ P
+          instantiate h := h in line 2, from K4
+
+    9.2.  e·h = h
+          group algebra, from 9.1
+
+    9.3.  e⁻¹·h = h
+          group algebra, from 9.1
+
+    9.4.  e·h ∈ N
+          substitute h = e·h (line 9.2) into K4
+
+    9.5.  e⁻¹·h ∈ N
+          substitute h = e⁻¹·h (line 9.3) into K4
+
+    9.6.  e·h ∈ N and e⁻¹·h ∈ N
+          join 9.4, 9.5
+
+10. e ∈ S
+    def:set-builder u := e, from D3, 8, 9
+
+11. For all x, y ∈ S, x·y ∈ S.
+    proof
+    let x ∈ S                                                         (K5)
+    let y ∈ S                                                         (K6)
+
+    11.1.  x ∈ P. For all h ∈ N, x·h ∈ N and x⁻¹·h ∈ N.
+           def:set-builder u := x, from D3, K5
+
+    11.2.  y ∈ P. For all h ∈ N, y·h ∈ N and y⁻¹·h ∈ N.
+           def:set-builder u := y, from D3, K6
+
+    11.3.  x·y ∈ P
+           axi:group-closed a := x, b := y, from 11.1, 11.2
+
+    11.4.  For all h ∈ N, x·y·h ∈ N and (x·y)⁻¹·h ∈ N.
+           proof
+           let h ∈ N                                                  (K7)
+
+           11.4.1.  h ∈ P
+                    instantiate h := h in line 2, from K7
+
+           11.4.2.  y·h ∈ N and y⁻¹·h ∈ N
+                    instantiate h := h in line 11.2, from K7
+
+           11.4.3.  x·h ∈ N and x⁻¹·h ∈ N
+                    instantiate h := h in line 11.1, from K7
+
+           11.4.4.  x·(y·h) ∈ N and x⁻¹·(y·h) ∈ N
+                    instantiate h := y·h in line 11.1, from 11.4.2
+
+           11.4.5.  y·(x⁻¹·h) ∈ N and y⁻¹·(x⁻¹·h) ∈ N
+                    instantiate h := x⁻¹·h in line 11.2, from 11.4.3
+
+           11.4.6.  x·(y·h) = x·y·h
+                    group algebra, from 11.1, 11.2, 11.4.1
+
+           11.4.7.  y⁻¹·(x⁻¹·h) = (x·y)⁻¹·h
+                    group algebra, from 11.1, 11.2, 11.4.1
+
+           11.4.8.  x·y·h ∈ N
+                    substitute x·(y·h) = x·y·h (line 11.4.6) into line 11.4.4
+
+           11.4.9.  (x·y)⁻¹·h ∈ N
+                    substitute y⁻¹·(x⁻¹·h) = (x·y)⁻¹·h (line 11.4.7) into line 11.4.5
+
+           11.4.10.  x·y·h ∈ N and (x·y)⁻¹·h ∈ N
+                     join 11.4.8, 11.4.9
+
+    11.5.  x·y ∈ S
+           def:set-builder u := x·y, from D3, 11.3, 11.4
+
+12. For all x ∈ S, x⁻¹ ∈ S.
+    proof
+    let x ∈ S                                                         (K8)
+
+    12.1.  x ∈ P. For all h ∈ N, x·h ∈ N and x⁻¹·h ∈ N.
+           def:set-builder u := x, from D3, K8
+
+    12.2.  x⁻¹ ∈ P
+           axi:group-inverse-closed a := x, from 12.1
+
+    12.3.  For all h ∈ N, x⁻¹·h ∈ N and (x⁻¹)⁻¹·h ∈ N.
+           proof
+           let h ∈ N                                                  (K9)
+
+           12.3.1.  h ∈ P
+                    instantiate h := h in line 2, from K9
+
+           12.3.2.  x·h ∈ N and x⁻¹·h ∈ N
+                    instantiate h := h in line 12.1, from K9
+
+           12.3.3.  x·h = (x⁻¹)⁻¹·h
+                    group algebra, from 12.1, 12.3.1
+
+           12.3.4.  (x⁻¹)⁻¹·h ∈ N and x⁻¹·h ∈ N
+                    substitute x·h = (x⁻¹)⁻¹·h (line 12.3.3) into line 12.3.2
+
+           12.3.5.  x⁻¹·h ∈ N and (x⁻¹)⁻¹·h ∈ N
+                    restate 12.3.4
+
+    12.4.  x⁻¹ ∈ S
+           def:set-builder u := x⁻¹, from D3, 12.2, 12.3
+
+13. S is a subgroup of P
+    thm:subgroup-from-its-laws H := S, from 7, 10, 11, 12
+
+14. S = P
+    instantiate H := S in line 1, from 4, 6, 7, 13
+
+15. g ∈ S
+    substitute P = S (line 14) into H5
+
+16. 0 ∈ {0, 1}
+    inspection
+
+17. e = a^(2·0)·b^(2·0)·(a·b)^(2·0)·a^0·b^0
+    group algebra
+
+18. There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with e = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+    exhibit, from 16, 17
+
+19. e ∈ N
+    def:set-builder u := e, from D2, 8, 18
+
+20. g ∈ P. For all h ∈ N, g·h ∈ N and g⁻¹·h ∈ N.
+    def:set-builder u := g, from D3, 15
+
+21. g·e ∈ N and g⁻¹·e ∈ N
+    instantiate h := e in line 20, from 19
+
+22. g·e = g
+    group algebra
+
+23. g ∈ N
+    substitute g·e = g (line 22) into line 21
+
+24. There are i, j, k ∈ ℤ with there are m, n ∈ {0, 1} with g = a^(2i)·b^(2j)·(a·b)^(2k)·a^m·b^n.
+    def:set-builder u := g, from D2, 23
+
+lemma adding-one-permutes
+  let s : ℤ → ℤ                                                       (H1)
+  assume for all m ∈ ℤ, s(m) = m + 1                                  (H2)
+  then s ∈ the permutations of ℤ
+
+1.  For all m, n ∈ ℤ, if s(m) = s(n) then m = n.
+    proof
+    let m ∈ ℤ                                                         (K1)
+    let n ∈ ℤ                                                         (K2)
+    assume s(m) = s(n)                                                (K3)
+
+    1.1.  s(m) = m + 1
+          instantiate m := m in H2
+
+    1.2.  s(n) = n + 1
+          instantiate m := n in H2
+
+    1.3.  m = n
+          algebra, from K3, 1.1, 1.2
+
+2.  s : ℤ → ℤ is one-to-one
+    def:one-to-one, from H1, 1
+
+3.  For all k ∈ ℤ, there is m ∈ ℤ with k = s(m).
+    proof
+    let k ∈ ℤ                                                         (K4)
+
+    3.1.  s(k − 1) = k − 1 + 1
+          instantiate m := k − 1 in H2
+
+    3.2.  k = s(k − 1)
+          algebra, from 3.1
+
+    3.3.  k = s(m) for some m ∈ ℤ
+          exhibit, from 3.2
+
+4.  s : ℤ → ℤ is onto
+    def:onto, from H1, 3
+
+5.  s : ℤ → ℤ is one-to-one and onto
+    def:one-to-one-onto, from 2, 4
+
+6.  s ∈ the permutations of ℤ
+    def:permutation f := s, from 5
+
+lemma changing-sign-permutes
+  let t : ℤ → ℤ                                                       (H1)
+  assume for all m ∈ ℤ, t(m) = −m                                     (H2)
+  then t ∈ the permutations of ℤ
+
+1.  For all m, n ∈ ℤ, if t(m) = t(n) then m = n.
+    proof
+    let m ∈ ℤ                                                         (K1)
+    let n ∈ ℤ                                                         (K2)
+    assume t(m) = t(n)                                                (K3)
+
+    1.1.  t(m) = −m
+          instantiate m := m in H2
+
+    1.2.  t(n) = −n
+          instantiate m := n in H2
+
+    1.3.  m = n
+          algebra, from K3, 1.1, 1.2
+
+2.  t : ℤ → ℤ is one-to-one
+    def:one-to-one f := t, from H1, 1
+
+3.  For all k ∈ ℤ, there is m ∈ ℤ with k = t(m).
+    proof
+    let k ∈ ℤ                                                         (K4)
+
+    3.1.  t(−k) = −(−k)
+          instantiate m := −k in H2
+
+    3.2.  k = t(−k)
+          algebra, from 3.1
+
+    3.3.  k = t(m) for some m ∈ ℤ
+          exhibit, from 3.2
+
+4.  t : ℤ → ℤ is onto
+    def:onto f := t, from H1, 3
+
+5.  t : ℤ → ℤ is one-to-one and onto
+    def:one-to-one-onto f := t, from 2, 4
+
+6.  t ∈ the permutations of ℤ
+    def:permutation f := t, from 5
+
+lemma permutation-as-a-function
+  let S be a set                                                      (H1)
+  let j : S → the permutations of ℤ                                   (H2)
+  let g ∈ S                                                           (H3)
+  then j(g) : ℤ → ℤ
+
+1.  j(g) ∈ the permutations of ℤ
+    mun:function-value f := j, x := g, from H3
+
+2.  j(g) : ℤ → ℤ is one-to-one and onto
+    def:permutation f := j(g), from 1
+
+3.  j(g) : ℤ → ℤ is onto
+    def:one-to-one-onto f := j(g), from 2
+
+4.  j(g) : ℤ → ℤ
+    def:onto f := j(g), from 3
+
+lemma motions-of-the-integers
+  note        Adding 1 and changing the sign, as elements of a group. Doing
+              the second twice moves nothing, and doing it between two of
+              the first is doing it alone.
+  then there is a group S with operation · and identity i with there is j : S → the permutations of ℤ with there are s, t ∈ S with (for all g, h ∈ S, for all x ∈ ℤ, j(g·h)(x) = j(g)(j(h)(x))) and (for all x ∈ ℤ, j(s)(x) = x + 1) and (for all x ∈ ℤ, j(t)(x) = −x) and t·t = i and s·(t·s) = t
+
+let σ(m) = m + 1, for m ∈ ℤ                                           (D2)
+       reads adding 1
+let τ(m) = −m, for m ∈ ℤ                                              (D3)
+       reads changing the sign
+
+1.  For all m ∈ ℤ, σ(m) = m + 1.
+    proof
+    let m ∈ ℤ                                                         (K1)
+
+    1.1.  σ(m) = m + 1
+          D2
+
+2.  σ ∈ the permutations of ℤ
+    lem:adding-one-permutes s := σ, from 1
+
+3.  For all m ∈ ℤ, τ(m) = −m.
+    proof
+    let m ∈ ℤ                                                         (K2)
+
+    3.1.  τ(m) = −m
+          D3
+
+4.  τ ∈ the permutations of ℤ
+    lem:changing-sign-permutes t := τ, from 3
+
+5.  There is a group S with operation · and identity i with there is j : S → the permutations of ℤ with (for all g, h ∈ S, j(g·h) = j(g) ∘ j(h)) and (for all g, h ∈ S, if (for all x ∈ ℤ, j(g)(x) = j(h)(x)) then g = h) and (for all ρ ∈ the permutations of ℤ, there is g ∈ S with j(g) = ρ).
+    thm:permutation-group
+
+6.  S is a group with operation · and identity i. j : S → the permutations of ℤ. For all g, h ∈ S, j(g·h) = j(g) ∘ j(h). For all g, h ∈ S, if (for all x ∈ ℤ, j(g)(x) = j(h)(x)) then g = h. For all ρ ∈ the permutations of ℤ, there is g ∈ S with j(g) = ρ.
+    obtain S, i, j from line 5
+
+7.  There is g ∈ S with j(g) = σ.
+    instantiate ρ := σ in line 6, from 2
+
+8.  s ∈ S. j(s) = σ.
+    obtain s from line 7
+
+9.  There is g ∈ S with j(g) = τ.
+    instantiate ρ := τ in line 6, from 4
+
+10. t ∈ S. j(t) = τ.
+    obtain t from line 9
+
+11. For all x ∈ ℤ, j(s)(x) = x + 1.
+    proof
+    let x ∈ ℤ                                                         (M1)
+
+    11.1.  j(s)(x) = x + 1
+           calculation
+           j(s)(x) = σ(x)       substitute line 8
+                   = x + 1      D2
+
+12. For all x ∈ ℤ, j(t)(x) = −x.
+    proof
+    let x ∈ ℤ                                                         (M2)
+
+    12.1.  j(t)(x) = −x
+           calculation
+           j(t)(x) = τ(x)      substitute line 10
+                   = −x        D3
+
+13. For all g, h ∈ S, for all x ∈ ℤ, j(g·h)(x) = j(g)(j(h)(x)).
+    proof
+    let g ∈ S                                                         (M3)
+    let h ∈ S                                                         (M4)
+    let x ∈ ℤ                                                         (M5)
+
+    13.1.  j(g) : ℤ → ℤ
+           lem:permutation-as-a-function, from M3
+
+    13.2.  j(h) : ℤ → ℤ
+           lem:permutation-as-a-function g := h, from M4
+
+    13.3.  j(g·h) = j(g) ∘ j(h)
+           instantiate g := g, h := h in line 6, from M3, M4
+
+    13.4.  g·h ∈ S
+           axi:group-closed a := g, b := h, from M3, M4
+
+    13.5.  j(g·h)(x) = j(g)(j(h)(x))
+           calculation
+           j(g·h)(x) = (j(g) ∘ j(h))(x)      substitute line 13.3
+                     = j(g)(j(h)(x))         mun:composition-value f := j(h), g := j(g), from 13.1, 13.2
+           requires g·h ∈ S: from 13.4
+
+14. t·s ∈ S
+    axi:group-closed a := t, b := s, from 8, 10
+
+15. t·(t·s) ∈ S
+    axi:group-closed a := t, b := t·s, from 10, 14
+
+16. For all x ∈ ℤ, j(t·(t·s))(x) = j(s)(x).
+    proof
+    let x ∈ ℤ                                                         (M6)
+
+    16.1.  j(s)(x) = x + 1
+           instantiate x := x in line 11
+
+    16.2.  j(t·s)(x) = −(x + 1)
+           calculation
+           j(t·s)(x) = j(t)(j(s)(x))      instantiate g := t, h := s, x := x in line 13, from 8, 10
+                     = j(t)(x + 1)        substitute line 16.1
+                     = −(x + 1)           instantiate x := x + 1 in line 12
+
+    16.3.  j(t·(t·s))(x) = j(s)(x)
+           calculation
+           j(t·(t·s))(x) = j(t)(j(t·s)(x))      instantiate g := t, h := t·s, x := x in line 13, from 10, 14
+                         = j(t)(−(x + 1))       substitute line 16.2
+                         = −(−(x + 1))          instantiate x := −(x + 1) in line 12
+                         = x + 1                algebra
+                         = j(s)(x)              16.1
+
+17. t·(t·s) = s
+    instantiate g := t·(t·s), h := s in line 6, from 8, 15, 16
+
+18. t·t = i
+    group algebra, from 8, 10, 17
+
+19. s·(t·s) ∈ S
+    axi:group-closed a := s, b := t·s, from 8, 14
+
+20. For all x ∈ ℤ, j(s·(t·s))(x) = j(t)(x).
+    proof
+    let x ∈ ℤ                                                         (M7)
+
+    20.1.  j(s)(x) = x + 1
+           instantiate x := x in line 11
+
+    20.2.  j(t·s)(x) = −(x + 1)
+           calculation
+           j(t·s)(x) = j(t)(j(s)(x))      instantiate g := t, h := s, x := x in line 13, from 8, 10
+                     = j(t)(x + 1)        substitute line 20.1
+                     = −(x + 1)           instantiate x := x + 1 in line 12
+
+    20.3.  j(s·(t·s))(x) = j(t)(x)
+           calculation
+           j(s·(t·s))(x) = j(s)(j(t·s)(x))      instantiate g := s, h := t·s, x := x in line 13, from 8, 14
+                         = j(s)(−(x + 1))       substitute line 20.2
+                         = −(x + 1) + 1         instantiate x := −(x + 1) in line 11
+                         = −x                   algebra
+                         = j(t)(x)              instantiate x := x in line 12
+
+21. s·(t·s) = t
+    instantiate g := s·(t·s), h := t in line 6, from 10, 19, 20
+
+22. There is a group S with operation · and identity i with there is j : S → the permutations of ℤ with there are s, t ∈ S with (for all g, h ∈ S, for all x ∈ ℤ, j(g·h)(x) = j(g)(j(h)(x))) and (for all x ∈ ℤ, j(s)(x) = x + 1) and (for all x ∈ ℤ, j(t)(x) = −x) and t·t = i and s·(t·s) = t.
+    exhibit, from 6, 8, 10, 11, 12, 13, 18, 21
+
+lemma identity-moves-nothing
+  let G be a group with operation · and identity e                    (H1)
+  let F : G → the permutations of ℤ                                   (H2)
+  assume for all g, h ∈ G, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))   (H3)
+  then for all x ∈ ℤ, F(e)(x) = x
+
+1.  e ∈ G
+    axi:group-identity-closed
+
+2.  F(e) ∈ the permutations of ℤ
+    mun:function-value f := F, x := e, from 1
+
+3.  F(e) : ℤ → ℤ is one-to-one and onto
+    def:permutation f := F(e), from 2
+
+4.  F(e) : ℤ → ℤ is one-to-one
+    def:one-to-one-onto f := F(e), from 3
+
+5.  F(e) : ℤ → ℤ. For all x, y ∈ ℤ, if F(e)(x) = F(e)(y) then x = y.
+    def:one-to-one f := F(e), from 4
+
+6.  For all x ∈ ℤ, F(e)(x) = x.
+    proof
+    let x ∈ ℤ                                                         (K1)
+
+    6.1.  e·e = e
+          axi:group-identity a := e, from 1
+
+    6.2.  F(e)(F(e)(x)) = F(e)(x)
+          calculation
+          F(e)(F(e)(x)) = F(e·e)(x)      instantiate g := e, h := e, x := x in H3, from 1
+                        = F(e)(x)        substitute line 6.1
+
+    6.3.  F(e)(x) = x
+          instantiate x := F(e)(x), y := x in line 5, from 6.2
+
+lemma moved-by-a-power
+  note        Where g adds c, gⁿ adds n·c.
+  let G be a group with operation · and identity e                    (H1)
+  let F : G → the permutations of ℤ                                   (H2)
+  assume for all g, h ∈ G, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))   (H3)
+  let g ∈ G                                                           (H4)
+  let c ∈ ℤ                                                           (H5)
+  assume for all x ∈ ℤ, F(g)(x) = x + c                               (H6)
+  then for all n ∈ ℤ, for all x ∈ ℤ, F(gⁿ)(x) = x + n·c
+
+1.  For all x ∈ ℤ, F(e)(x) = x.
+    lem:identity-moves-nothing, from H3
+
+2.  For all n ∈ ℕ₀, for all x ∈ ℤ, F(gⁿ)(x) = x + n·c.
+    induction on n starting at 0
+
+    base
+    2.1.  For all x ∈ ℤ, F(g⁰)(x) = x + 0·c.
+          proof
+          let x ∈ ℤ                                                   (K1)
+
+          2.1.1.  g⁰ = e
+                  mun:power-zero, from H4
+
+          2.1.2.  F(g⁰)(x) = x + 0·c
+                  calculation
+                  F(g⁰)(x) = F(e)(x)      substitute line 2.1.1
+                           = x            instantiate x := x in line 1
+                           = x + 0·c      algebra
+
+    step
+    let n ∈ ℕ₀                                                        (K2)
+    assume step 2 is true for n, the induction hypothesis             (IH)
+
+    2.2.  gⁿ ∈ G
+          mun:power-closed, from H4
+
+    2.3.  gⁿ⁺¹ = gⁿ·g
+          group algebra
+
+    2.4.  For all x ∈ ℤ, F(gⁿ⁺¹)(x) = x + (n + 1)·c.
+          proof
+          let x ∈ ℤ                                                   (K3)
+
+          2.4.1.  F(g)(x) = x + c
+                  instantiate x := x in H6
+
+          2.4.2.  F(gⁿ⁺¹)(x) = x + (n + 1)·c
+                  calculation
+                  F(gⁿ⁺¹)(x) = F(gⁿ·g)(x)          substitute line 2.3
+                             = F(gⁿ)(F(g)(x))      instantiate g := gⁿ, h := g, x := x in H3, from H4, 2.2
+                             = F(gⁿ)(x + c)        substitute line 2.4.1
+                             = x + c + n·c         instantiate x := x + c in IH
+                             = x + (n + 1)·c       algebra
+
+3.  For all n ∈ ℤ, for all x ∈ ℤ, F(gⁿ)(x) = x + n·c.
+    proof
+    let n ∈ ℤ                                                         (K4)
+    let x ∈ ℤ                                                         (K5)
+
+    3.1.  n ∈ ℕ₀ or −n ∈ ℕ₀
+          mun:integer-sign
+
+    3.2.  F(gⁿ)(x) = x + n·c
+          cases, from 3.1
+
+          case
+          assume n ∈ ℕ₀                                               (C1)
+
+          3.2.1.  F(gⁿ)(x) = x + n·c
+                  instantiate n := n, x := x in line 2, from C1
+
+          case
+          assume −n ∈ ℕ₀                                              (C2)
+
+          3.2.2.  F(g⁻ⁿ)(x + n·c) = x + n·c + (−n)·c
+                  instantiate n := −n, x := x + n·c in line 2, from C2
+
+          3.2.3.  F(g⁻ⁿ)(x + n·c) = x
+                  algebra, from 3.2.2
+
+          3.2.4.  gⁿ ∈ G
+                  mun:power-closed, from H4
+
+          3.2.5.  g⁻ⁿ ∈ G
+                  mun:power-closed n := −n, from H4
+
+          3.2.6.  gⁿ·g⁻ⁿ = e
+                  group algebra
+
+          3.2.7.  F(gⁿ)(x) = x + n·c
+                  calculation
+                  F(gⁿ)(x) = F(gⁿ)(F(g⁻ⁿ)(x + n·c))      substitute line 3.2.3
+                           = F(gⁿ·g⁻ⁿ)(x + n·c)          instantiate g := gⁿ, h := g⁻ⁿ, x := x + n·c in H3, from 3.2.4, 3.2.5
+                           = F(e)(x + n·c)               substitute line 3.2.6
+                           = x + n·c                     instantiate x := x + n·c in line 1
+
+lemma carried-to-the-integers
+  note        P goes to every group where its two relations hold. Where that
+              group moves the integers, so does P.
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let b ∈ P                                                           (H3)
+  assume P is the group of a and b                                    (H4)
+  let S be a group with operation · and identity i                    (H5)
+  let j : S → the permutations of ℤ                                   (H6)
+  assume for all g, h ∈ S, for all x ∈ ℤ, j(g·h)(x) = j(g)(j(h)(x))   (H7)
+  let u ∈ S                                                           (H8)
+  let v ∈ S                                                           (H9)
+  assume v⁻¹·u²·v = u⁻²                                               (H10)
+  assume u⁻¹·v²·u = v⁻²                                               (H11)
+  then there is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = j(u)(x)) and (for all x ∈ ℤ, F(b)(x) = j(v)(x))
+
+1.  For all groups K with operation · and identity k, for all c, d ∈ K, if d⁻¹·c²·d = c⁻² and c⁻¹·d²·c = d⁻² then there exists a function f : P → K such that f(a) = c and f(b) = d and (for all g, h ∈ P, f(g·h) = f(g)·f(h)).
+    D1, from H4
+
+2.  There exists a function f : P → S such that f(a) = u and f(b) = v and (for all g, h ∈ P, f(g·h) = f(g)·f(h)).
+    instantiate K := S, k := i, c := u, d := v in line 1, from H5, H8, H9, H10, H11
+
+3.  f : P → S. f(a) = u. f(b) = v. For all g, h ∈ P, f(g·h) = f(g)·f(h).
+    obtain f from line 2
+
+let q(g) = j(f(g)), for g ∈ P                                         (D2)
+       reads how g moves the integers
+
+4.  For all g ∈ P, q(g) = j(f(g)).
+    proof
+    let g ∈ P                                                         (K1)
+
+    4.1.  q(g) = j(f(g))
+          D2, from K1
+
+5.  For all g ∈ P, q(g) ∈ the permutations of ℤ.
+    proof
+    let g ∈ P                                                         (K2)
+
+    5.1.  f(g) ∈ S
+          mun:function-value x := g, from K2
+
+    5.2.  j(f(g)) ∈ the permutations of ℤ
+          mun:function-value f := j, x := f(g), from 5.1
+
+    5.3.  q(g) = j(f(g))
+          instantiate g := g in line 4, from K2
+
+    5.4.  q(g) ∈ the permutations of ℤ
+          substitute j(f(g)) = q(g) (line 5.3) into line 5.2
+
+6.  q : P → the permutations of ℤ
+    mun:function-into, from 5
+    requires q is a function on P: from D2
+
+7.  For all g ∈ P, for all x ∈ ℤ, q(g)(x) = j(f(g))(x).
+    proof
+    let g ∈ P                                                         (K3)
+    let x ∈ ℤ                                                         (K4)
+
+    7.1.  q(g) = j(f(g))
+          instantiate g := g in line 4, from K3
+
+    7.2.  q(g)(x) = j(f(g))(x)
+          substitute line 7.1
+          requires q : P → the permutations of ℤ: from 6
+
+8.  For all g, h ∈ P, for all x ∈ ℤ, q(g·h)(x) = q(g)(q(h)(x)).
+    proof
+    let g ∈ P                                                         (K5)
+    let h ∈ P                                                         (K6)
+    let x ∈ ℤ                                                         (K7)
+
+    8.1.  g·h ∈ P
+          axi:group-closed a := g, b := h, from K5, K6
+
+    8.2.  f(g) ∈ S
+          mun:function-value x := g, from K5
+
+    8.3.  f(h) ∈ S
+          mun:function-value x := h, from K6
+
+    8.4.  f(g·h) = f(g)·f(h)
+          instantiate g := g, h := h in line 3, from K5, K6
+
+    8.5.  q(h) : ℤ → ℤ
+          lem:permutation-as-a-function S := P, j := q, g := h, from K6, 6
+
+    8.6.  q(h)(x) ∈ ℤ
+          mun:function-value f := q(h), from 8.5
+
+    8.7.  j(f(g)·f(h))(x) = j(f(g))(j(f(h))(x))
+          instantiate g := f(g), h := f(h), x := x in H7, from 8.2, 8.3
+
+    8.8.  j(f(g·h))(x) = j(f(g))(j(f(h))(x))
+          substitute f(g)·f(h) = f(g·h) (line 8.4) into line 8.7
+
+    8.9.  q(h)(x) = j(f(h))(x)
+          instantiate g := h, x := x in line 7, from K6
+
+    8.10. q(g·h)(x) = q(g)(q(h)(x))
+          calculation
+          q(g·h)(x) = j(f(g·h))(x)             instantiate g := g·h, x := x in line 7, from 8.1
+                    = j(f(g))(j(f(h))(x))      8.8
+                    = j(f(g))(q(h)(x))         substitute line 8.9
+                    = q(g)(q(h)(x))            instantiate g := g, x := q(h)(x) in line 7, from K5, 8.6
+
+9.  For all x ∈ ℤ, q(a)(x) = j(u)(x).
+    proof
+    let x ∈ ℤ                                                         (K8)
+
+    9.1.  q(a)(x) = j(f(a))(x)
+          instantiate g := a, x := x in line 7, from H2
+
+    9.2.  q(a)(x) = j(u)(x)
+          substitute f(a) = u (line 3) into line 9.1
+
+10. For all x ∈ ℤ, q(b)(x) = j(v)(x).
+    proof
+    let x ∈ ℤ                                                         (K9)
+
+    10.1.  q(b)(x) = j(f(b))(x)
+          instantiate g := b, x := x in line 7, from H3
+
+    10.2.  q(b)(x) = j(v)(x)
+          substitute f(b) = v (line 3) into line 10.1
+
+11. There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = j(u)(x)) and (for all x ∈ ℤ, F(b)(x) = j(v)(x)).
+    exhibit, from 6, 8, 9, 10
+
+lemma three-lines
+  note        P moves the integers in three ways. On the first line a adds 1,
+              on the second b does, and on the third a·b.
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let b ∈ P                                                           (H3)
+  assume P is the group of a and b                                    (H4)
+  then There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = x + 1) and (for all x ∈ ℤ, F(b)(x) = −x). There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = −x) and (for all x ∈ ℤ, F(b)(x) = x + 1). There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = −x) and (for all x ∈ ℤ, F(b)(x) = −(x + 1)).
+
+1.  There is a group S with operation · and identity i with there is j : S → the permutations of ℤ with there are s, t ∈ S with (for all g, h ∈ S, for all x ∈ ℤ, j(g·h)(x) = j(g)(j(h)(x))) and (for all x ∈ ℤ, j(s)(x) = x + 1) and (for all x ∈ ℤ, j(t)(x) = −x) and t·t = i and s·(t·s) = t.
+    lem:motions-of-the-integers
+
+2.  S is a group with operation · and identity i. j : S → the permutations of ℤ. s ∈ S. t ∈ S. For all g, h ∈ S, for all x ∈ ℤ, j(g·h)(x) = j(g)(j(h)(x)). For all x ∈ ℤ, j(s)(x) = x + 1. For all x ∈ ℤ, j(t)(x) = −x. t·t = i. s·(t·s) = t.
+    obtain S, i, j, s, t from line 1
+
+3.  t·s ∈ S
+    axi:group-closed a := t, b := s, from 2
+
+4.  s·t = t·s⁻¹
+    group algebra, from 2
+
+5.  t⁻¹·s²·t = s⁻²
+    calculation
+    t⁻¹·s²·t = t⁻¹·s·(s·t)          group algebra, from 2
+             = t⁻¹·s·(t·s⁻¹)        substitute line 4
+             = t⁻¹·(s·t)·s⁻¹        group algebra, from 2
+             = t⁻¹·(t·s⁻¹)·s⁻¹      substitute line 4
+             = s⁻²                  group algebra, from 2
+
+6.  t⁻² = i
+    group algebra, from 2
+
+7.  s⁻¹·t²·s = t⁻²
+    calculation
+    s⁻¹·t²·s = i        group algebra, from 2
+             = t⁻²      6
+
+8.  (t·s)·(t·s) = i
+    calculation
+    (t·s)·(t·s) = t·t      group algebra, from 2
+                = i        2
+
+9.  (t·s)⁻¹·t²·(t·s) = t⁻²
+    calculation
+    (t·s)⁻¹·t²·(t·s) = i        group algebra, from 2
+                     = t⁻²      6
+
+10. (t·s)⁻² = i
+    group algebra, from 2, 8
+
+11. t⁻¹·(t·s)²·t = (t·s)⁻²
+    calculation
+    t⁻¹·(t·s)²·t = i            group algebra, from 2, 8
+                 = (t·s)⁻²      10
+
+
+12. There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = j(s)(x)) and (for all x ∈ ℤ, F(b)(x) = j(t)(x)).
+    lem:carried-to-the-integers u := s, v := t, from H2, H3, H4, 2, 5, 7
+
+13. E : P → the permutations of ℤ. For all g, h ∈ P, for all x ∈ ℤ, E(g·h)(x) = E(g)(E(h)(x)). For all x ∈ ℤ, E(a)(x) = j(s)(x). For all x ∈ ℤ, E(b)(x) = j(t)(x).
+    obtain E from line 12
+
+14. For all x ∈ ℤ, E(a)(x) = x + 1.
+    proof
+    let x ∈ ℤ                                                         (K1)
+
+    14.1.  E(a)(x) = x + 1
+           calculation
+           E(a)(x) = j(s)(x)      instantiate x := x in line 13
+                   = x + 1        instantiate x := x in line 2
+
+15. For all x ∈ ℤ, E(b)(x) = −x.
+    proof
+    let x ∈ ℤ                                                         (K2)
+
+    15.1.  E(b)(x) = −x
+           calculation
+           E(b)(x) = j(t)(x)      instantiate x := x in line 13
+                   = −x           instantiate x := x in line 2
+
+16. There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = x + 1) and (for all x ∈ ℤ, F(b)(x) = −x).
+    exhibit, from 13, 14, 15
+
+17. There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = j(t)(x)) and (for all x ∈ ℤ, F(b)(x) = j(s)(x)).
+    lem:carried-to-the-integers u := t, v := s, from H2, H3, H4, 2, 5, 7
+
+18. F : P → the permutations of ℤ. For all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x)). For all x ∈ ℤ, F(a)(x) = j(t)(x). For all x ∈ ℤ, F(b)(x) = j(s)(x).
+    obtain F from line 17
+
+19. For all x ∈ ℤ, F(a)(x) = −x.
+    proof
+    let x ∈ ℤ                                                         (K3)
+
+    19.1.  F(a)(x) = −x
+           calculation
+           F(a)(x) = j(t)(x)      instantiate x := x in line 18
+                   = −x           instantiate x := x in line 2
+
+20. For all x ∈ ℤ, F(b)(x) = x + 1.
+    proof
+    let x ∈ ℤ                                                         (K4)
+
+    20.1.  F(b)(x) = x + 1
+           calculation
+           F(b)(x) = j(s)(x)      instantiate x := x in line 18
+                   = x + 1        instantiate x := x in line 2
+
+21. There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = −x) and (for all x ∈ ℤ, F(b)(x) = x + 1).
+    exhibit, from 18, 19, 20
+
+22. There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = j(t)(x)) and (for all x ∈ ℤ, F(b)(x) = j(t·s)(x)).
+    lem:carried-to-the-integers u := t, v := t·s, from H2, H3, H4, 2, 3, 9, 11
+
+23. H : P → the permutations of ℤ. For all g, h ∈ P, for all x ∈ ℤ, H(g·h)(x) = H(g)(H(h)(x)). For all x ∈ ℤ, H(a)(x) = j(t)(x). For all x ∈ ℤ, H(b)(x) = j(t·s)(x).
+    obtain H from line 22
+
+24. For all x ∈ ℤ, H(a)(x) = −x.
+    proof
+    let x ∈ ℤ                                                         (K5)
+
+    24.1.  H(a)(x) = −x
+           calculation
+           H(a)(x) = j(t)(x)      instantiate x := x in line 23
+                   = −x           instantiate x := x in line 2
+
+25. For all x ∈ ℤ, H(b)(x) = −(x + 1).
+    proof
+    let x ∈ ℤ                                                         (K6)
+
+    25.1.  j(s)(x) = x + 1
+           instantiate x := x in line 2
+
+    25.2.  H(b)(x) = −(x + 1)
+           calculation
+           H(b)(x) = j(t·s)(x)          instantiate x := x in line 23
+                   = j(t)(j(s)(x))      instantiate g := t, h := s, x := x in line 2
+                   = j(t)(x + 1)        substitute line 25.1
+                   = −(x + 1)           instantiate x := x + 1 in line 2
+
+26. There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = −x) and (for all x ∈ ℤ, F(b)(x) = −(x + 1)).
+    exhibit, from 23, 24, 25
+
+27. There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = x + 1) and (for all x ∈ ℤ, F(b)(x) = −x). There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = −x) and (for all x ∈ ℤ, F(b)(x) = x + 1). There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = −x) and (for all x ∈ ℤ, F(b)(x) = −(x + 1)).
+    join 16, 21, 26
+
+lemma moved-by-the-squares
+  note        Where a², b² and (a·b)² each add a number, so does a product
+              of their powers.
+  let G be a group with operation · and identity e                    (H1)
+  let F : G → the permutations of ℤ                                   (H2)
+  assume for all g, h ∈ G, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))   (H3)
+  let a ∈ G                                                           (H4)
+  let b ∈ G                                                           (H5)
+  let p ∈ ℤ                                                           (H6)
+  let q ∈ ℤ                                                           (H7)
+  let r ∈ ℤ                                                           (H8)
+  assume for all x ∈ ℤ, F(a²)(x) = x + p                              (H9)
+  assume for all x ∈ ℤ, F(b²)(x) = x + q                              (H10)
+  assume for all x ∈ ℤ, F((a·b)²)(x) = x + r                          (H11)
+  let i ∈ ℤ                                                           (H12)
+  let j ∈ ℤ                                                           (H13)
+  let k ∈ ℤ                                                           (H14)
+  then for all x ∈ ℤ, F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + (i·p + j·q + k·r)
+
+1.  a·b ∈ G
+    axi:group-closed, from H4, H5
+
+2.  a² ∈ G
+    mun:power-closed g := a, n := 2, from H4
+
+3.  b² ∈ G
+    mun:power-closed g := b, n := 2, from H5
+
+4.  (a·b)² ∈ G
+    mun:power-closed g := a·b, n := 2, from 1
+
+5.  (a²)ⁱ ∈ G
+    mun:power-closed g := a², n := i, from 2
+
+6.  (b²)ʲ ∈ G
+    mun:power-closed g := b², n := j, from 3
+
+7.  ((a·b)²)ᵏ ∈ G
+    mun:power-closed g := (a·b)², n := k, from 4
+
+8.  (b²)ʲ·((a·b)²)ᵏ ∈ G
+    axi:group-closed a := (b²)ʲ, b := ((a·b)²)ᵏ, from 6, 7
+
+9.  a^(2i)·b^(2j)·(a·b)^(2k) = (a²)ⁱ·((b²)ʲ·((a·b)²)ᵏ)
+    group algebra
+
+10. For all n ∈ ℤ, for all x ∈ ℤ, F((a²)ⁿ)(x) = x + n·p.
+    lem:moved-by-a-power g := a², c := p, from H3, H9, 2
+
+11. For all n ∈ ℤ, for all x ∈ ℤ, F((b²)ⁿ)(x) = x + n·q.
+    lem:moved-by-a-power g := b², c := q, from H3, H10, 3
+
+12. For all n ∈ ℤ, for all x ∈ ℤ, F(((a·b)²)ⁿ)(x) = x + n·r.
+    lem:moved-by-a-power g := (a·b)², c := r, from H3, H11, 4
+
+13. For all x ∈ ℤ, F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + (i·p + j·q + k·r).
+    proof
+    let x ∈ ℤ                                                         (K1)
+
+    13.1.  F(((a·b)²)ᵏ)(x) = x + k·r
+           instantiate n := k, x := x in line 12
+
+    13.2.  F((b²)ʲ·((a·b)²)ᵏ)(x) = x + k·r + j·q
+           calculation
+           F((b²)ʲ·((a·b)²)ᵏ)(x) = F((b²)ʲ)(F(((a·b)²)ᵏ)(x))      instantiate g := (b²)ʲ, h := ((a·b)²)ᵏ, x := x in H3, from 6, 7
+                                 = F((b²)ʲ)(x + k·r)              substitute line 13.1
+                                 = x + k·r + j·q                  instantiate n := j, x := x + k·r in line 11
+
+    13.3.  F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + (i·p + j·q + k·r)
+           calculation
+           F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = F((a²)ⁱ·((b²)ʲ·((a·b)²)ᵏ))(x)        substitute line 9
+                                          = F((a²)ⁱ)(F((b²)ʲ·((a·b)²)ᵏ)(x))      instantiate g := (a²)ⁱ, h := (b²)ʲ·((a·b)²)ᵏ, x := x in H3, from 5, 8
+                                          = F((a²)ⁱ)(x + k·r + j·q)              substitute line 13.2
+                                          = x + k·r + j·q + i·p                  instantiate n := i, x := x + k·r + j·q in line 10
+                                          = x + (i·p + j·q + k·r)                algebra
+
+lemma no-way-back
+  note        Where g adds c and a positive power of g is the identity, c is
+              0.
+  let G be a group with operation · and identity e                    (H1)
+  let F : G → the permutations of ℤ                                   (H2)
+  assume for all g, h ∈ G, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))   (H3)
+  let g ∈ G                                                           (H4)
+  let c ∈ ℤ                                                           (H5)
+  assume for all x ∈ ℤ, F(g)(x) = x + c                               (H6)
+  let n ∈ ℕ                                                           (H7)
+  assume gⁿ = e                                                       (H8)
+  then c = 0
+
+1.  For all m ∈ ℤ, for all x ∈ ℤ, F(gᵐ)(x) = x + m·c.
+    lem:moved-by-a-power, from H3, H4, H6
+
+2.  F(gⁿ)(0) = 0 + n·c
+    instantiate m := n, x := 0 in line 1
+
+3.  F(e)(0) = 0 + n·c
+    substitute gⁿ = e (H8) into line 2
+
+4.  For all x ∈ ℤ, F(e)(x) = x.
+    lem:identity-moves-nothing, from H3
+
+5.  F(e)(0) = 0
+    instantiate x := 0 in line 4
+
+6.  c = 0
+    calculation
+    c = (0 + n·c)/n      algebra
+      = F(e)(0)/n        substitute line 3
+      = 0/n              substitute line 5
+      = 0                algebra
+
+lemma an-odd-number-is-not-zero
+  let k ∈ ℤ                                                           (H1)
+  then 2k + 1 ≠ 0
+  by          contradiction
+
+suppose 2k + 1 = 0                                                    (S)
+
+1.  1 = 2·(−k)
+    algebra, from S
+
+2.  2 divides 1
+    def:divides d := 2, n := 1, from 1
+
+3.  not (2 divides 1)
+    arithmetic, contradicting 2
+
+lemma the-first-line
+  note        On the first line a adds 1 and b changes the sign, so only the
+              power of a moves anything.
+  let G be a group with operation · and identity e                    (H1)
+  let F : G → the permutations of ℤ                                   (H2)
+  assume for all g, h ∈ G, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))   (H3)
+  let a ∈ G                                                           (H4)
+  let b ∈ G                                                           (H5)
+  assume for all x ∈ ℤ, F(a)(x) = x + 1                               (H6)
+  assume for all x ∈ ℤ, F(b)(x) = −x                                  (H7)
+  let i ∈ ℤ                                                           (H8)
+  let j ∈ ℤ                                                           (H9)
+  let k ∈ ℤ                                                           (H10)
+  then for all x ∈ ℤ, F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + 2i
+
+1.  a·b ∈ G
+    axi:group-closed, from H4, H5
+
+2.  a² = a·a
+    lem:square g := a, from H4
+
+3.  b² = b·b
+    lem:square g := b, from H5
+
+4.  (a·b)² = (a·b)·(a·b)
+    lem:square g := a·b, from 1
+
+5.  For all x ∈ ℤ, F(a²)(x) = x + 2.
+    proof
+    let x ∈ ℤ                                                         (K1)
+
+    5.1.  F(a)(x) = x + 1
+          instantiate x := x in H6
+
+    5.2.  F(a²)(x) = x + 2
+          calculation
+          F(a²)(x) = F(a·a)(x)          substitute line 2
+                   = F(a)(F(a)(x))      instantiate g := a, h := a, x := x in H3, from H4
+                   = F(a)(x + 1)        substitute line 5.1
+                   = x + 1 + 1          instantiate x := x + 1 in H6
+                   = x + 2              algebra
+
+6.  For all x ∈ ℤ, F(b²)(x) = x + 0.
+    proof
+    let x ∈ ℤ                                                         (K2)
+
+    6.1.  F(b)(x) = −x
+          instantiate x := x in H7
+
+    6.2.  F(b²)(x) = x + 0
+          calculation
+          F(b²)(x) = F(b·b)(x)          substitute line 3
+                   = F(b)(F(b)(x))      instantiate g := b, h := b, x := x in H3, from H5
+                   = F(b)(−x)           substitute line 6.1
+                   = −(−x)              instantiate x := −x in H7
+                   = x + 0              algebra
+
+7.  For all x ∈ ℤ, F(a·b)(x) = −x + 1.
+    proof
+    let x ∈ ℤ                                                         (K3)
+
+    7.1.  F(b)(x) = −x
+          instantiate x := x in H7
+
+    7.2.  F(a·b)(x) = −x + 1
+          calculation
+          F(a·b)(x) = F(a)(F(b)(x))      instantiate g := a, h := b, x := x in H3, from H4, H5
+                    = F(a)(−x)           substitute line 7.1
+                    = −x + 1             instantiate x := −x in H6
+
+8.  For all x ∈ ℤ, F((a·b)²)(x) = x + 0.
+    proof
+    let x ∈ ℤ                                                         (K4)
+
+    8.1.  F(a·b)(x) = −x + 1
+          instantiate x := x in line 7
+
+    8.2.  F((a·b)²)(x) = x + 0
+          calculation
+          F((a·b)²)(x) = F((a·b)·(a·b))(x)      substitute line 4
+                       = F(a·b)(F(a·b)(x))      instantiate g := a·b, h := a·b, x := x in H3, from 1
+                       = F(a·b)(−x + 1)         substitute line 8.1
+                       = −(−x + 1) + 1          instantiate x := −x + 1 in line 7
+                       = x + 0                  algebra
+
+9.  For all x ∈ ℤ, F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + (i·2 + j·0 + k·0).
+    lem:moved-by-the-squares p := 2, q := 0, r := 0, from H3, H4, H5, 5, 6, 8
+
+10. For all x ∈ ℤ, F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + 2i.
+    proof
+    let x ∈ ℤ                                                         (K5)
+
+    10.1.  F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + 2i
+           calculation
+           F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + (i·2 + j·0 + k·0)      instantiate x := x in line 9
+                                          = x + 2i                     algebra
+
+lemma the-second-line
+  note        On the second line b adds 1 and a changes the sign, so only the
+              power of b moves anything.
+  let G be a group with operation · and identity e                    (H1)
+  let F : G → the permutations of ℤ                                   (H2)
+  assume for all g, h ∈ G, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))   (H3)
+  let a ∈ G                                                           (H4)
+  let b ∈ G                                                           (H5)
+  assume for all x ∈ ℤ, F(a)(x) = −x                                  (H6)
+  assume for all x ∈ ℤ, F(b)(x) = x + 1                               (H7)
+  let i ∈ ℤ                                                           (H8)
+  let j ∈ ℤ                                                           (H9)
+  let k ∈ ℤ                                                           (H10)
+  then for all x ∈ ℤ, F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + 2j
+
+1.  a·b ∈ G
+    axi:group-closed, from H4, H5
+
+2.  a² = a·a
+    lem:square g := a, from H4
+
+3.  b² = b·b
+    lem:square g := b, from H5
+
+4.  (a·b)² = (a·b)·(a·b)
+    lem:square g := a·b, from 1
+
+5.  For all x ∈ ℤ, F(a²)(x) = x + 0.
+    proof
+    let x ∈ ℤ                                                         (K1)
+
+    5.1.  F(a)(x) = −x
+          instantiate x := x in H6
+
+    5.2.  F(a²)(x) = x + 0
+          calculation
+          F(a²)(x) = F(a·a)(x)          substitute line 2
+                   = F(a)(F(a)(x))      instantiate g := a, h := a, x := x in H3, from H4
+                   = F(a)(−x)           substitute line 5.1
+                   = −(−x)              instantiate x := −x in H6
+                   = x + 0              algebra
+
+6.  For all x ∈ ℤ, F(b²)(x) = x + 2.
+    proof
+    let x ∈ ℤ                                                         (K2)
+
+    6.1.  F(b)(x) = x + 1
+          instantiate x := x in H7
+
+    6.2.  F(b²)(x) = x + 2
+          calculation
+          F(b²)(x) = F(b·b)(x)          substitute line 3
+                   = F(b)(F(b)(x))      instantiate g := b, h := b, x := x in H3, from H5
+                   = F(b)(x + 1)        substitute line 6.1
+                   = x + 1 + 1          instantiate x := x + 1 in H7
+                   = x + 2              algebra
+
+7.  For all x ∈ ℤ, F(a·b)(x) = −(x + 1).
+    proof
+    let x ∈ ℤ                                                         (K3)
+
+    7.1.  F(b)(x) = x + 1
+          instantiate x := x in H7
+
+    7.2.  F(a·b)(x) = −(x + 1)
+          calculation
+          F(a·b)(x) = F(a)(F(b)(x))      instantiate g := a, h := b, x := x in H3, from H4, H5
+                    = F(a)(x + 1)        substitute line 7.1
+                    = −(x + 1)           instantiate x := x + 1 in H6
+
+8.  For all x ∈ ℤ, F((a·b)²)(x) = x + 0.
+    proof
+    let x ∈ ℤ                                                         (K4)
+
+    8.1.  F(a·b)(x) = −(x + 1)
+          instantiate x := x in line 7
+
+    8.2.  F((a·b)²)(x) = x + 0
+          calculation
+          F((a·b)²)(x) = F((a·b)·(a·b))(x)      substitute line 4
+                       = F(a·b)(F(a·b)(x))      instantiate g := a·b, h := a·b, x := x in H3, from 1
+                       = F(a·b)(−(x + 1))       substitute line 8.1
+                       = −(−(x + 1) + 1)        instantiate x := −(x + 1) in line 7
+                       = x + 0                  algebra
+
+9.  For all x ∈ ℤ, F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + (i·0 + j·2 + k·0).
+    lem:moved-by-the-squares p := 0, q := 2, r := 0, from H3, H4, H5, 5, 6, 8
+
+10. For all x ∈ ℤ, F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + 2j.
+    proof
+    let x ∈ ℤ                                                         (K5)
+
+    10.1.  F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + 2j
+           calculation
+           F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + (i·0 + j·2 + k·0)      instantiate x := x in line 9
+                                          = x + 2j                     algebra
+
+lemma the-third-line
+  note        On the third line a·b adds 1 and a changes the sign, so only
+              the power of a·b moves anything.
+  let G be a group with operation · and identity e                    (H1)
+  let F : G → the permutations of ℤ                                   (H2)
+  assume for all g, h ∈ G, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))   (H3)
+  let a ∈ G                                                           (H4)
+  let b ∈ G                                                           (H5)
+  assume for all x ∈ ℤ, F(a)(x) = −x                                  (H6)
+  assume for all x ∈ ℤ, F(b)(x) = −(x + 1)                            (H7)
+  let i ∈ ℤ                                                           (H8)
+  let j ∈ ℤ                                                           (H9)
+  let k ∈ ℤ                                                           (H10)
+  then for all x ∈ ℤ, F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + 2k
+
+1.  a·b ∈ G
+    axi:group-closed, from H4, H5
+
+2.  a² = a·a
+    lem:square g := a, from H4
+
+3.  b² = b·b
+    lem:square g := b, from H5
+
+4.  (a·b)² = (a·b)·(a·b)
+    lem:square g := a·b, from 1
+
+5.  For all x ∈ ℤ, F(a²)(x) = x + 0.
+    proof
+    let x ∈ ℤ                                                         (K1)
+
+    5.1.  F(a)(x) = −x
+          instantiate x := x in H6
+
+    5.2.  F(a²)(x) = x + 0
+          calculation
+          F(a²)(x) = F(a·a)(x)          substitute line 2
+                   = F(a)(F(a)(x))      instantiate g := a, h := a, x := x in H3, from H4
+                   = F(a)(−x)           substitute line 5.1
+                   = −(−x)              instantiate x := −x in H6
+                   = x + 0              algebra
+
+6.  For all x ∈ ℤ, F(b²)(x) = x + 0.
+    proof
+    let x ∈ ℤ                                                         (K2)
+
+    6.1.  F(b)(x) = −(x + 1)
+          instantiate x := x in H7
+
+    6.2.  F(b²)(x) = x + 0
+          calculation
+          F(b²)(x) = F(b·b)(x)            substitute line 3
+                   = F(b)(F(b)(x))        instantiate g := b, h := b, x := x in H3, from H5
+                   = F(b)(−(x + 1))       substitute line 6.1
+                   = −(−(x + 1) + 1)      instantiate x := −(x + 1) in H7
+                   = x + 0                algebra
+
+7.  For all x ∈ ℤ, F(a·b)(x) = x + 1.
+    proof
+    let x ∈ ℤ                                                         (K3)
+
+    7.1.  F(b)(x) = −(x + 1)
+          instantiate x := x in H7
+
+    7.2.  F(a·b)(x) = x + 1
+          calculation
+          F(a·b)(x) = F(a)(F(b)(x))       instantiate g := a, h := b, x := x in H3, from H4, H5
+                    = F(a)(−(x + 1))      substitute line 7.1
+                    = −(−(x + 1))         instantiate x := −(x + 1) in H6
+                    = x + 1               algebra
+
+8.  For all x ∈ ℤ, F((a·b)²)(x) = x + 2.
+    proof
+    let x ∈ ℤ                                                         (K4)
+
+    8.1.  F(a·b)(x) = x + 1
+          instantiate x := x in line 7
+
+    8.2.  F((a·b)²)(x) = x + 2
+          calculation
+          F((a·b)²)(x) = F((a·b)·(a·b))(x)      substitute line 4
+                       = F(a·b)(F(a·b)(x))      instantiate g := a·b, h := a·b, x := x in H3, from 1
+                       = F(a·b)(x + 1)          substitute line 8.1
+                       = x + 1 + 1              instantiate x := x + 1 in line 7
+                       = x + 2                  algebra
+
+9.  For all x ∈ ℤ, F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + (i·0 + j·0 + k·2).
+    lem:moved-by-the-squares p := 0, q := 0, r := 2, from H3, H4, H5, 5, 6, 8
+
+10. For all x ∈ ℤ, F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + 2k.
+    proof
+    let x ∈ ℤ                                                         (K5)
+
+    10.1.  F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + 2k
+           calculation
+           F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + (i·0 + j·0 + k·2)      instantiate x := x in line 9
+                                          = x + 2k                     algebra
+
+lemma one-more
+  note        Where w adds an even number and c adds 1, no positive power of
+              w·c is the identity.
+  let G be a group with operation · and identity e                    (H1)
+  let F : G → the permutations of ℤ                                   (H2)
+  assume for all g, h ∈ G, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))   (H3)
+  let w ∈ G                                                           (H4)
+  let c ∈ G                                                           (H5)
+  let k ∈ ℤ                                                           (H6)
+  assume for all x ∈ ℤ, F(w)(x) = x + 2k                              (H7)
+  assume for all x ∈ ℤ, F(c)(x) = x + 1                               (H8)
+  let n ∈ ℕ                                                           (H9)
+  then (w·c)ⁿ ≠ e
+  by          contradiction
+
+suppose (w·c)ⁿ = e                                                    (S)
+
+1.  w·c ∈ G
+    axi:group-closed a := w, b := c, from H4, H5
+
+2.  For all x ∈ ℤ, F(w·c)(x) = x + (2k + 1).
+    proof
+    let x ∈ ℤ                                                         (K1)
+
+    2.1.  F(c)(x) = x + 1
+          instantiate x := x in H8
+
+    2.2.  F(w·c)(x) = x + (2k + 1)
+          calculation
+          F(w·c)(x) = F(w)(F(c)(x))      instantiate g := w, h := c, x := x in H3, from H4, H5
+                    = F(w)(x + 1)        substitute line 2.1
+                    = x + 1 + 2k         instantiate x := x + 1 in H7
+                    = x + (2k + 1)       algebra
+
+3.  2k + 1 = 0
+    lem:no-way-back g := w·c, c := 2k + 1, from H3, S, 1, 2
+
+4.  2k + 1 ≠ 0
+    lem:an-odd-number-is-not-zero, contradicting 3
+
+lemma only-the-identity
+  note        Write g with even powers of a, b and a·b, and at most one a and
+              one b more. On one of the three lines g adds a number c, and c
+              is 0 where a positive power of g is the identity. With an a or
+              a b more, c is odd. With neither, the three lines say that the
+              three powers are 0.
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let b ∈ P                                                           (H3)
+  assume P is the group of a and b                                    (H4)
+  let g ∈ P                                                           (H5)
+  let n ∈ ℕ                                                           (H6)
+  assume gⁿ = e                                                       (H7)
+  then g = e
+
+1.  There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = x + 1) and (for all x ∈ ℤ, F(b)(x) = −x). There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = −x) and (for all x ∈ ℤ, F(b)(x) = x + 1). There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = −x) and (for all x ∈ ℤ, F(b)(x) = −(x + 1)).
+    lem:three-lines, from H2, H3, H4
+
+2.  There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = x + 1) and (for all x ∈ ℤ, F(b)(x) = −x).
+    restate 1
+
+3.  E : P → the permutations of ℤ. For all g, h ∈ P, for all x ∈ ℤ, E(g·h)(x) = E(g)(E(h)(x)). For all x ∈ ℤ, E(a)(x) = x + 1. For all x ∈ ℤ, E(b)(x) = −x.
+    obtain E from line 2
+
+4.  There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = −x) and (for all x ∈ ℤ, F(b)(x) = x + 1).
+    restate 1
+
+5.  F : P → the permutations of ℤ. For all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x)). For all x ∈ ℤ, F(a)(x) = −x. For all x ∈ ℤ, F(b)(x) = x + 1.
+    obtain F from line 4
+
+6.  There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = −x) and (for all x ∈ ℤ, F(b)(x) = −(x + 1)).
+    restate 1
+
+7.  H : P → the permutations of ℤ. For all g, h ∈ P, for all x ∈ ℤ, H(g·h)(x) = H(g)(H(h)(x)). For all x ∈ ℤ, H(a)(x) = −x. For all x ∈ ℤ, H(b)(x) = −(x + 1).
+    obtain H from line 6
+
+8.  There are i, j, k ∈ ℤ with there are s, t ∈ {0, 1} with g = a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t.
+    lem:normal-form, from H2, H3, H4, H5
+
+9.  i ∈ ℤ. j ∈ ℤ. k ∈ ℤ. s ∈ {0, 1}. t ∈ {0, 1}. g = a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t.
+    obtain i, j, k, s, t from line 8
+
+let w = a^(2i)·b^(2j)·(a·b)^(2k)                                      (D2)
+       reads the even powers of g
+
+10. For all x ∈ ℤ, E(w)(x) = x + 2i.
+    lem:the-first-line G := P, F := E, from D2, H2, H3, 3
+
+11. For all x ∈ ℤ, F(w)(x) = x + 2j.
+    lem:the-second-line G := P, from D2, H2, H3, 5
+
+12. For all x ∈ ℤ, H(w)(x) = x + 2k.
+    lem:the-third-line G := P, F := H, from D2, H2, H3, 7
+
+13. a^(2i) ∈ P
+    mun:power-closed g := a, n := 2i, from H2
+
+14. b^(2j) ∈ P
+    mun:power-closed g := b, n := 2j, from H3
+
+15. a·b ∈ P
+    axi:group-closed, from H2, H3
+
+16. (a·b)^(2k) ∈ P
+    mun:power-closed g := a·b, n := 2k, from 15
+
+17. a^(2i)·b^(2j) ∈ P
+    axi:group-closed a := a^(2i), b := b^(2j), from 13, 14
+
+18. w ∈ P
+    axi:group-closed a := a^(2i)·b^(2j), b := (a·b)^(2k), from D2, 16, 17
+
+19. g = w·a^s·b^t
+    substitute a^(2i)·b^(2j)·(a·b)^(2k) = w (D2) into line 9
+
+20. For all x ∈ ℤ, H(a·b)(x) = x + 1.
+    proof
+    let x ∈ ℤ                                                         (K1)
+
+    20.1.  H(b)(x) = −(x + 1)
+           instantiate x := x in line 7
+
+    20.2.  H(a·b)(x) = x + 1
+           calculation
+           H(a·b)(x) = H(a)(H(b)(x))       instantiate g := a, h := b, x := x in line 7, from H2, H3
+                     = H(a)(−(x + 1))      substitute line 20.1
+                     = −(−(x + 1))         instantiate x := −(x + 1) in line 7
+                     = x + 1               algebra
+
+21. s = 0 or s = 1
+    inspection, from 9
+
+22. t = 0 or t = 1
+    inspection, from 9
+
+23. g = e
+    cases, from 21
+
+    case
+    assume s = 0                                                      (C1)
+
+    23.1. g = e
+          cases, from 22
+
+          case
+          assume t = 0                                                (C2)
+
+          23.1.1. g = w
+                  calculation
+                  g = w·a^s·b^t      19
+                    = w·a^0·b^t      substitute C1
+                    = w·a^0·b^0      substitute C2
+                    = w              group algebra, from 18
+
+          23.1.2. wⁿ = e
+                  substitute g = w (line 23.1.1) into H7
+
+          23.1.3. 2i = 0
+                  lem:no-way-back G := P, F := E, g := w, c := 2i, from 3, 10, 18, 23.1.2
+
+          23.1.4. i = 0
+                  algebra, from 23.1.3
+
+          23.1.5. 2j = 0
+                  lem:no-way-back G := P, g := w, c := 2j, from 5, 11, 18, 23.1.2
+
+          23.1.6. j = 0
+                  algebra, from 23.1.5
+
+          23.1.7. 2k = 0
+                  lem:no-way-back G := P, F := H, g := w, c := 2k, from 7, 12, 18, 23.1.2
+
+          23.1.8. k = 0
+                  algebra, from 23.1.7
+
+          23.1.9. g = e
+                  calculation
+                  g = w                                23.1.1
+                    = a^(2i)·b^(2j)·(a·b)^(2k)         D2
+                    = a^(2·0)·b^(2j)·(a·b)^(2k)        substitute line 23.1.4
+                    = a^(2·0)·b^(2·0)·(a·b)^(2k)       substitute line 23.1.6
+                    = a^(2·0)·b^(2·0)·(a·b)^(2·0)      substitute line 23.1.8
+                    = e                                group algebra
+
+          case
+          assume t = 1                                                (C3)
+
+          23.1.10. g = w·b
+                   calculation
+                   g = w·a^s·b^t      19
+                     = w·a^0·b^t      substitute C1
+                     = w·a^0·b^1      substitute C3
+                     = w·b            group algebra, from 18
+
+          23.1.11. (w·b)ⁿ = e
+                   substitute g = w·b (line 23.1.10) into H7
+
+          23.1.12. (w·b)ⁿ ≠ e
+                   lem:one-more G := P, c := b, k := j, from H3, 5, 11, 18, contradicting 23.1.11
+
+    case
+    assume s = 1                                                      (C4)
+
+    23.2. g = e
+          cases, from 22
+
+          case
+          assume t = 0                                                (C5)
+
+          23.2.1. g = w·a
+                  calculation
+                  g = w·a^s·b^t      19
+                    = w·a^1·b^t      substitute C4
+                    = w·a^1·b^0      substitute C5
+                    = w·a            group algebra, from 18
+
+          23.2.2. (w·a)ⁿ = e
+                  substitute g = w·a (line 23.2.1) into H7
+
+          23.2.3. (w·a)ⁿ ≠ e
+                  lem:one-more G := P, F := E, c := a, k := i, from H2, 3, 10, 18, contradicting 23.2.2
+
+          case
+          assume t = 1                                                (C6)
+
+          23.2.4. g = w·(a·b)
+                  calculation
+                  g = w·a^s·b^t      19
+                    = w·a^1·b^t      substitute C4
+                    = w·a^1·b^1      substitute C6
+                    = w·(a·b)        group algebra, from 18
+
+          23.2.5. (w·(a·b))ⁿ = e
+                  substitute g = w·(a·b) (line 23.2.4) into H7
+
+          23.2.6. (w·(a·b))ⁿ ≠ e
+                  lem:one-more G := P, F := H, c := a·b, from 7, 12, 15, 18, 20, contradicting 23.2.5
+
+lemma half-and-remainder
+  let i ∈ ℤ                                                           (H1)
+  let p ∈ ℤ                                                           (H2)
+  let s ∈ {0, 1}                                                      (H3)
+  let u ∈ {0, 1}                                                      (H4)
+  assume 2i + s = 2p + u                                              (H5)
+  then i = p. s = u.
+
+1.  s = 0 or s = 1
+    inspection, from H3
+
+2.  u = 0 or u = 1
+    inspection, from H4
+
+3.  s = u
+    cases, from 1
+
+    case
+    assume s = 0                                                      (C1)
+
+    3.1.  s = u
+          cases, from 2
+
+          case
+          assume u = 0                                                (C2)
+
+          3.1.1.  s = u
+                  substitute 0 = u (C2) into C1
+
+          case
+          assume u = 1                                                (C3)
+
+          3.1.2.  2(p − i) + 1 = 0
+                  algebra, from C1, C3, H5
+
+          3.1.3.  2(p − i) + 1 ≠ 0
+                  lem:an-odd-number-is-not-zero, contradicting 3.1.2
+
+    case
+    assume s = 1                                                      (C4)
+
+    3.2.  s = u
+          cases, from 2
+
+          case
+          assume u = 0                                                (C5)
+
+          3.2.1.  2(i − p) + 1 = 0
+                  algebra, from C4, C5, H5
+
+          3.2.2.  2(i − p) + 1 ≠ 0
+                  lem:an-odd-number-is-not-zero, contradicting 3.2.1
+
+          case
+          assume u = 1                                                (C6)
+
+          3.2.3.  s = u
+                  substitute 1 = u (C6) into C4
+
+4.  i = p
+    algebra, from H5, 3
+
+5.  i = p. s = u.
+    join 3, 4
+
+lemma where-the-first-line-takes-0
+  note        Where an element in the form moves 0 on the first line.
+  let G be a group with operation · and identity e                    (H1)
+  let F : G → the permutations of ℤ                                   (H2)
+  assume for all g, h ∈ G, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))   (H3)
+  let a ∈ G                                                           (H4)
+  let b ∈ G                                                           (H5)
+  assume for all x ∈ ℤ, F(a)(x) = x + 1                               (H6)
+  assume for all x ∈ ℤ, F(b)(x) = −x                                  (H7)
+  let i ∈ ℤ                                                           (H8)
+  let j ∈ ℤ                                                           (H9)
+  let k ∈ ℤ                                                           (H10)
+  let s ∈ {0, 1}                                                      (H11)
+  let t ∈ {0, 1}                                                      (H12)
+  then F(a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t)(0) = 2i + s
+
+1.  For all x ∈ ℤ, F(e)(x) = x.
+    lem:identity-moves-nothing, from H3
+
+2.  For all x ∈ ℤ, F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + 2i.
+    lem:the-first-line, from H3, H4, H5, H6, H7
+
+3.  s = 0 or s = 1
+    inspection, from H11
+
+4.  t = 0 or t = 1
+    inspection, from H12
+
+5.  For all x ∈ ℤ, F(a^s)(x) = x + s.
+    proof
+    let x ∈ ℤ                                                         (K1)
+
+    5.1.  F(a^s)(x) = x + s
+          cases, from 3
+
+          case
+          assume s = 0                                                (C1)
+
+          5.1.1.  a^0 = e
+                  mun:power-zero, from H4
+
+          5.1.2.  F(a^s)(x) = x + s
+                  calculation
+                  F(a^s)(x) = F(a^0)(x)      substitute C1
+                            = F(e)(x)        substitute line 5.1.1
+                            = x              instantiate x := x in line 1
+                            = x + s          algebra, from C1
+
+          case
+          assume s = 1                                                (C2)
+
+          5.1.3.  a^1 = a
+                  mun:power-one, from H4
+
+          5.1.4.  F(a^s)(x) = x + s
+                  calculation
+                  F(a^s)(x) = F(a^1)(x)      substitute C2
+                            = F(a)(x)        substitute line 5.1.3
+                            = x + 1          instantiate x := x in H6
+                            = x + s          algebra, from C2
+
+6.  F(b^t)(0) = 0
+    cases, from 4
+
+    case
+    assume t = 0                                                      (C3)
+
+    6.1.  b^0 = e
+          mun:power-zero, from H5
+
+    6.2.  F(b^t)(0) = 0
+          calculation
+          F(b^t)(0) = F(b^0)(0)      substitute C3
+                    = F(e)(0)        substitute line 6.1
+                    = 0              instantiate x := 0 in line 1
+
+    case
+    assume t = 1                                                      (C4)
+
+    6.3.  b^1 = b
+          mun:power-one, from H5
+
+    6.4.  F(b^t)(0) = 0
+          calculation
+          F(b^t)(0) = F(b^1)(0)      substitute C4
+                    = F(b)(0)        substitute line 6.3
+                    = −0             instantiate x := 0 in H7
+                    = 0              arithmetic
+
+7.  a^(2i) ∈ G
+    mun:power-closed g := a, n := 2i, from H4
+
+8.  b^(2j) ∈ G
+    mun:power-closed g := b, n := 2j, from H5
+
+9.  a·b ∈ G
+    axi:group-closed, from H4, H5
+
+10. (a·b)^(2k) ∈ G
+    mun:power-closed g := a·b, n := 2k, from 9
+
+11. a^(2i)·b^(2j) ∈ G
+    axi:group-closed a := a^(2i), b := b^(2j), from 7, 8
+
+12. a^(2i)·b^(2j)·(a·b)^(2k) ∈ G
+    axi:group-closed a := a^(2i)·b^(2j), b := (a·b)^(2k), from 10, 11
+
+13. a^s ∈ G
+    mun:power-closed g := a, n := s, from H4
+
+14. b^t ∈ G
+    mun:power-closed g := b, n := t, from H5
+
+15. a^(2i)·b^(2j)·(a·b)^(2k)·a^s ∈ G
+    axi:group-closed a := a^(2i)·b^(2j)·(a·b)^(2k), b := a^s, from 12, 13
+
+16. F(a^s)(0) = 0 + s
+    instantiate x := 0 in line 5
+
+17. F(a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t)(0) = 2i + s
+    calculation
+    F(a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t)(0) = F(a^(2i)·b^(2j)·(a·b)^(2k)·a^s)(F(b^t)(0))      instantiate g := a^(2i)·b^(2j)·(a·b)^(2k)·a^s, h := b^t, x := 0 in H3, from 14, 15
+                                           = F(a^(2i)·b^(2j)·(a·b)^(2k)·a^s)(0)              substitute line 6
+                                           = F(a^(2i)·b^(2j)·(a·b)^(2k))(F(a^s)(0))          instantiate g := a^(2i)·b^(2j)·(a·b)^(2k), h := a^s, x := 0 in H3, from 12, 13
+                                           = F(a^(2i)·b^(2j)·(a·b)^(2k))(0 + s)              substitute line 16
+                                           = 0 + s + 2i                                      instantiate x := 0 + s in line 2
+                                           = 2i + s                                          algebra
+
+lemma where-the-second-line-takes-0
+  note        Where an element in the form moves 0 on the second line.
+  let G be a group with operation · and identity e                    (H1)
+  let F : G → the permutations of ℤ                                   (H2)
+  assume for all g, h ∈ G, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))   (H3)
+  let a ∈ G                                                           (H4)
+  let b ∈ G                                                           (H5)
+  assume for all x ∈ ℤ, F(a)(x) = −x                                  (H6)
+  assume for all x ∈ ℤ, F(b)(x) = x + 1                               (H7)
+  let i ∈ ℤ                                                           (H8)
+  let j ∈ ℤ                                                           (H9)
+  let k ∈ ℤ                                                           (H10)
+  let s ∈ {0, 1}                                                      (H11)
+  let t ∈ {0, 1}                                                      (H12)
+  then F(a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t)(0) = 2j + t·(1 − 2s)
+
+1.  For all x ∈ ℤ, F(e)(x) = x.
+    lem:identity-moves-nothing, from H3
+
+2.  For all x ∈ ℤ, F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + 2j.
+    lem:the-second-line, from H3, H4, H5, H6, H7
+
+3.  s = 0 or s = 1
+    inspection, from H11
+
+4.  t = 0 or t = 1
+    inspection, from H12
+
+5.  For all x ∈ ℤ, F(a^s)(x) = x·(1 − 2s).
+    proof
+    let x ∈ ℤ                                                         (K1)
+
+    5.1.  F(a^s)(x) = x·(1 − 2s)
+          cases, from 3
+
+          case
+          assume s = 0                                                (C1)
+
+          5.1.1.  a^0 = e
+                  mun:power-zero, from H4
+
+          5.1.2.  F(a^s)(x) = x·(1 − 2s)
+                  calculation
+                  F(a^s)(x) = F(a^0)(x)       substitute C1
+                            = F(e)(x)         substitute line 5.1.1
+                            = x               instantiate x := x in line 1
+                            = x·(1 − 2s)      algebra, from C1
+
+          case
+          assume s = 1                                                (C2)
+
+          5.1.3.  a^1 = a
+                  mun:power-one, from H4
+
+          5.1.4.  F(a^s)(x) = x·(1 − 2s)
+                  calculation
+                  F(a^s)(x) = F(a^1)(x)       substitute C2
+                            = F(a)(x)         substitute line 5.1.3
+                            = −x              instantiate x := x in H6
+                            = x·(1 − 2s)      algebra, from C2
+
+6.  F(b^t)(0) = t
+    cases, from 4
+
+    case
+    assume t = 0                                                      (C3)
+
+    6.1.  b^0 = e
+          mun:power-zero, from H5
+
+    6.2.  F(b^t)(0) = t
+          calculation
+          F(b^t)(0) = F(b^0)(0)      substitute C3
+                    = F(e)(0)        substitute line 6.1
+                    = 0              instantiate x := 0 in line 1
+                    = t              substitute C3
+
+    case
+    assume t = 1                                                      (C4)
+
+    6.3.  b^1 = b
+          mun:power-one, from H5
+
+    6.4.  F(b^t)(0) = t
+          calculation
+          F(b^t)(0) = F(b^1)(0)      substitute C4
+                    = F(b)(0)        substitute line 6.3
+                    = 0 + 1          instantiate x := 0 in H7
+                    = 1              arithmetic
+                    = t              substitute C4
+
+7.  a^(2i) ∈ G
+    mun:power-closed g := a, n := 2i, from H4
+
+8.  b^(2j) ∈ G
+    mun:power-closed g := b, n := 2j, from H5
+
+9.  a·b ∈ G
+    axi:group-closed, from H4, H5
+
+10. (a·b)^(2k) ∈ G
+    mun:power-closed g := a·b, n := 2k, from 9
+
+11. a^(2i)·b^(2j) ∈ G
+    axi:group-closed a := a^(2i), b := b^(2j), from 7, 8
+
+12. a^(2i)·b^(2j)·(a·b)^(2k) ∈ G
+    axi:group-closed a := a^(2i)·b^(2j), b := (a·b)^(2k), from 10, 11
+
+13. a^s ∈ G
+    mun:power-closed g := a, n := s, from H4
+
+14. b^t ∈ G
+    mun:power-closed g := b, n := t, from H5
+
+15. a^(2i)·b^(2j)·(a·b)^(2k)·a^s ∈ G
+    axi:group-closed a := a^(2i)·b^(2j)·(a·b)^(2k), b := a^s, from 12, 13
+
+16. F(a^s)(t) = t·(1 − 2s)
+    instantiate x := t in line 5
+
+17. F(a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t)(0) = 2j + t·(1 − 2s)
+    calculation
+    F(a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t)(0) = F(a^(2i)·b^(2j)·(a·b)^(2k)·a^s)(F(b^t)(0))      instantiate g := a^(2i)·b^(2j)·(a·b)^(2k)·a^s, h := b^t, x := 0 in H3, from 14, 15
+                                           = F(a^(2i)·b^(2j)·(a·b)^(2k)·a^s)(t)              substitute line 6
+                                           = F(a^(2i)·b^(2j)·(a·b)^(2k))(F(a^s)(t))          instantiate g := a^(2i)·b^(2j)·(a·b)^(2k), h := a^s, x := t in H3, from 12, 13
+                                           = F(a^(2i)·b^(2j)·(a·b)^(2k))(t·(1 − 2s))         substitute line 16
+                                           = t·(1 − 2s) + 2j                                 instantiate x := t·(1 − 2s) in line 2
+                                           = 2j + t·(1 − 2s)                                 algebra
+
+lemma where-the-third-line-takes-0
+  note        Where an element in the form moves 0 on the third line.
+  let G be a group with operation · and identity e                    (H1)
+  let F : G → the permutations of ℤ                                   (H2)
+  assume for all g, h ∈ G, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))   (H3)
+  let a ∈ G                                                           (H4)
+  let b ∈ G                                                           (H5)
+  assume for all x ∈ ℤ, F(a)(x) = −x                                  (H6)
+  assume for all x ∈ ℤ, F(b)(x) = −(x + 1)                            (H7)
+  let i ∈ ℤ                                                           (H8)
+  let j ∈ ℤ                                                           (H9)
+  let k ∈ ℤ                                                           (H10)
+  let s ∈ {0, 1}                                                      (H11)
+  let t ∈ {0, 1}                                                      (H12)
+  then F(a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t)(0) = 2k − t·(1 − 2s)
+
+1.  For all x ∈ ℤ, F(e)(x) = x.
+    lem:identity-moves-nothing, from H3
+
+2.  For all x ∈ ℤ, F(a^(2i)·b^(2j)·(a·b)^(2k))(x) = x + 2k.
+    lem:the-third-line, from H3, H4, H5, H6, H7
+
+3.  s = 0 or s = 1
+    inspection, from H11
+
+4.  t = 0 or t = 1
+    inspection, from H12
+
+5.  For all x ∈ ℤ, F(a^s)(x) = x·(1 − 2s).
+    proof
+    let x ∈ ℤ                                                         (K1)
+
+    5.1.  F(a^s)(x) = x·(1 − 2s)
+          cases, from 3
+
+          case
+          assume s = 0                                                (C1)
+
+          5.1.1.  a^0 = e
+                  mun:power-zero, from H4
+
+          5.1.2.  F(a^s)(x) = x·(1 − 2s)
+                  calculation
+                  F(a^s)(x) = F(a^0)(x)       substitute C1
+                            = F(e)(x)         substitute line 5.1.1
+                            = x               instantiate x := x in line 1
+                            = x·(1 − 2s)      algebra, from C1
+
+          case
+          assume s = 1                                                (C2)
+
+          5.1.3.  a^1 = a
+                  mun:power-one, from H4
+
+          5.1.4.  F(a^s)(x) = x·(1 − 2s)
+                  calculation
+                  F(a^s)(x) = F(a^1)(x)       substitute C2
+                            = F(a)(x)         substitute line 5.1.3
+                            = −x              instantiate x := x in H6
+                            = x·(1 − 2s)      algebra, from C2
+
+6.  F(b^t)(0) = −t
+    cases, from 4
+
+    case
+    assume t = 0                                                      (C3)
+
+    6.1.  b^0 = e
+          mun:power-zero, from H5
+
+    6.2.  F(b^t)(0) = −t
+          calculation
+          F(b^t)(0) = F(b^0)(0)      substitute C3
+                    = F(e)(0)        substitute line 6.1
+                    = 0              instantiate x := 0 in line 1
+                    = −t             algebra, from C3
+
+    case
+    assume t = 1                                                      (C4)
+
+    6.3.  b^1 = b
+          mun:power-one, from H5
+
+    6.4.  F(b^t)(0) = −t
+          calculation
+          F(b^t)(0) = F(b^1)(0)      substitute C4
+                    = F(b)(0)        substitute line 6.3
+                    = −(0 + 1)       instantiate x := 0 in H7
+                    = −t             algebra, from C4
+
+7.  a^(2i) ∈ G
+    mun:power-closed g := a, n := 2i, from H4
+
+8.  b^(2j) ∈ G
+    mun:power-closed g := b, n := 2j, from H5
+
+9.  a·b ∈ G
+    axi:group-closed, from H4, H5
+
+10. (a·b)^(2k) ∈ G
+    mun:power-closed g := a·b, n := 2k, from 9
+
+11. a^(2i)·b^(2j) ∈ G
+    axi:group-closed a := a^(2i), b := b^(2j), from 7, 8
+
+12. a^(2i)·b^(2j)·(a·b)^(2k) ∈ G
+    axi:group-closed a := a^(2i)·b^(2j), b := (a·b)^(2k), from 10, 11
+
+13. a^s ∈ G
+    mun:power-closed g := a, n := s, from H4
+
+14. b^t ∈ G
+    mun:power-closed g := b, n := t, from H5
+
+15. a^(2i)·b^(2j)·(a·b)^(2k)·a^s ∈ G
+    axi:group-closed a := a^(2i)·b^(2j)·(a·b)^(2k), b := a^s, from 12, 13
+
+16. F(a^s)(−t) = (−t)·(1 − 2s)
+    instantiate x := −t in line 5
+
+17. F(a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t)(0) = 2k − t·(1 − 2s)
+    calculation
+    F(a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t)(0) = F(a^(2i)·b^(2j)·(a·b)^(2k)·a^s)(F(b^t)(0))      instantiate g := a^(2i)·b^(2j)·(a·b)^(2k)·a^s, h := b^t, x := 0 in H3, from 14, 15
+                                           = F(a^(2i)·b^(2j)·(a·b)^(2k)·a^s)(−t)             substitute line 6
+                                           = F(a^(2i)·b^(2j)·(a·b)^(2k))(F(a^s)(−t))         instantiate g := a^(2i)·b^(2j)·(a·b)^(2k), h := a^s, x := −t in H3, from 12, 13
+                                           = F(a^(2i)·b^(2j)·(a·b)^(2k))((−t)·(1 − 2s))      substitute line 16
+                                           = (−t)·(1 − 2s) + 2k                              instantiate x := (−t)·(1 − 2s) in line 2
+                                           = 2k − t·(1 − 2s)                                 algebra
+
+lemma coordinates
+  note        An element of P has one form only: where it moves 0 on each of
+              the three lines settles i, j, k, s and t.
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let b ∈ P                                                           (H3)
+  assume P is the group of a and b                                    (H4)
+  let i ∈ ℤ                                                           (H5)
+  let j ∈ ℤ                                                           (H6)
+  let k ∈ ℤ                                                           (H7)
+  let s ∈ {0, 1}                                                      (H8)
+  let t ∈ {0, 1}                                                      (H9)
+  let p ∈ ℤ                                                           (H10)
+  let q ∈ ℤ                                                           (H11)
+  let r ∈ ℤ                                                           (H12)
+  let u ∈ {0, 1}                                                      (H13)
+  let v ∈ {0, 1}                                                      (H14)
+  assume a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t = a^(2p)·b^(2q)·(a·b)^(2r)·a^u·b^v   (H15)
+  then i = p. j = q. k = r. s = u. t = v.
+
+1.  There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = x + 1) and (for all x ∈ ℤ, F(b)(x) = −x). There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = −x) and (for all x ∈ ℤ, F(b)(x) = x + 1). There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = −x) and (for all x ∈ ℤ, F(b)(x) = −(x + 1)).
+    lem:three-lines, from H2, H3, H4
+
+2.  There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = x + 1) and (for all x ∈ ℤ, F(b)(x) = −x).
+    restate 1
+
+3.  E : P → the permutations of ℤ. For all g, h ∈ P, for all x ∈ ℤ, E(g·h)(x) = E(g)(E(h)(x)). For all x ∈ ℤ, E(a)(x) = x + 1. For all x ∈ ℤ, E(b)(x) = −x.
+    obtain E from line 2
+
+4.  E(a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t)(0) = 2i + s
+    lem:where-the-first-line-takes-0 G := P, F := E, from H2, H3, H8, H9, 3
+
+5.  E(a^(2p)·b^(2q)·(a·b)^(2r)·a^u·b^v)(0) = 2p + u
+    lem:where-the-first-line-takes-0 G := P, F := E, i := p, j := q, k := r, s := u, t := v, from H2, H3, H13, H14, 3
+
+6.  2i + s = 2p + u
+    calculation
+    2i + s = E(a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t)(0)      4
+           = E(a^(2p)·b^(2q)·(a·b)^(2r)·a^u·b^v)(0)      substitute H15
+           = 2p + u                                      5
+
+7.  There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = −x) and (for all x ∈ ℤ, F(b)(x) = x + 1).
+    restate 1
+
+8.  F : P → the permutations of ℤ. For all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x)). For all x ∈ ℤ, F(a)(x) = −x. For all x ∈ ℤ, F(b)(x) = x + 1.
+    obtain F from line 7
+
+9.  F(a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t)(0) = 2j + t·(1 − 2s)
+    lem:where-the-second-line-takes-0 G := P, from H2, H3, H8, H9, 8
+
+10. F(a^(2p)·b^(2q)·(a·b)^(2r)·a^u·b^v)(0) = 2q + v·(1 − 2u)
+    lem:where-the-second-line-takes-0 G := P, i := p, j := q, k := r, s := u, t := v, from H2, H3, H13, H14, 8
+
+11. 2j + t·(1 − 2s) = 2q + v·(1 − 2u)
+    calculation
+    2j + t·(1 − 2s) = F(a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t)(0)      9
+                    = F(a^(2p)·b^(2q)·(a·b)^(2r)·a^u·b^v)(0)      substitute H15
+                    = 2q + v·(1 − 2u)                             10
+
+12. There is F : P → the permutations of ℤ with (for all g, h ∈ P, for all x ∈ ℤ, F(g·h)(x) = F(g)(F(h)(x))) and (for all x ∈ ℤ, F(a)(x) = −x) and (for all x ∈ ℤ, F(b)(x) = −(x + 1)).
+    restate 1
+
+13. H : P → the permutations of ℤ. For all g, h ∈ P, for all x ∈ ℤ, H(g·h)(x) = H(g)(H(h)(x)). For all x ∈ ℤ, H(a)(x) = −x. For all x ∈ ℤ, H(b)(x) = −(x + 1).
+    obtain H from line 12
+
+14. H(a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t)(0) = 2k − t·(1 − 2s)
+    lem:where-the-third-line-takes-0 G := P, F := H, from H2, H3, H8, H9, 13
+
+15. H(a^(2p)·b^(2q)·(a·b)^(2r)·a^u·b^v)(0) = 2r − v·(1 − 2u)
+    lem:where-the-third-line-takes-0 G := P, F := H, i := p, j := q, k := r, s := u, t := v, from H2, H3, H13, H14, 13
+
+16. 2k − t·(1 − 2s) = 2r − v·(1 − 2u)
+    calculation
+    2k − t·(1 − 2s) = H(a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t)(0)      14
+                    = H(a^(2p)·b^(2q)·(a·b)^(2r)·a^u·b^v)(0)      substitute H15
+                    = 2r − v·(1 − 2u)                             15
+
+17. i = p. s = u.
+    lem:half-and-remainder, from H8, H13, 6
+
+18. 2(j − t·s) + t = 2(q − v·s) + v
+    algebra, from 11, 17
+
+19. j − t·s = q − v·s. t = v.
+    lem:half-and-remainder i := j − t·s, p := q − v·s, s := t, u := v, from H9, H14, 18
+
+20. j = q
+    algebra, from 19
+
+21. 2k − v·(1 − 2u) = 2r − v·(1 − 2u)
+    substitute
+      2k − t·(1 − 2s) = 2r − v·(1 − 2u)      16
+      2k − t·(1 − 2u) = 2r − v·(1 − 2u)      substitute line 17
+      2k − v·(1 − 2u) = 2r − v·(1 − 2u)      substitute line 19
+
+22. k = r
+    algebra, from 21
+
+23. i = p. j = q. k = r. s = u. t = v.
+    join 17, 19, 20, 22
+
+define torsion-free: P is torsion-free means
+       for all g ∈ P, for all n ∈ ℕ, if gⁿ = e then g = e,
+       where P is a group with operation · and identity e              (T1)
+       reads only the identity of P has a power gⁿ, n ≥ 1, that is the identity
+
+theorem no-torsion
+  note        The hypothesis of the unit conjecture, that P is torsion-free.
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let b ∈ P                                                           (H3)
+  assume P is the group of a and b                                    (H4)
+  then P is torsion-free
+
+1.  For all g ∈ P, for all n ∈ ℕ, if gⁿ = e then g = e.
+    proof
+    let g ∈ P                                                         (K1)
+    let n ∈ ℕ                                                         (K2)
+    assume gⁿ = e                                                     (K3)
+
+    1.1.  g = e
+          lem:only-the-identity, from H2, H3, H4, K1, K3
+
+2.  P is torsion-free
+    T1, from 1
+
+lemma bits-that-agree-modulo-two
+  let c ∈ {0, 1}                                                      (H1)
+  let d ∈ {0, 1}                                                      (H2)
+  let z ∈ {0, 1}                                                      (H3)
+  assume z = 0                                                        (H4)
+  assume c ≡ d + z (mod 2)                                            (H5)
+  then c = d
+
+1.  2 divides c − (d + z)
+    def:congruent-mod, from H5
+
+2.  m ∈ ℤ. c − (d + z) = 2·m.
+    obtain m: def:divides, from 1
+
+3.  2·0 + c = 2·m + d
+    algebra, from H4, 2
+
+4.  0 = m. c = d.
+    lem:half-and-remainder i := 0, p := m, s := c, u := d, from H1, H2, 3
+
+5.  c = d
+    restate 4
+
+lemma a-coefficient-unchanged
+  note        Coefficients add modulo 2, and each is 0 or 1.
+  let G be a group with operation · and identity e                    (H1)
+  let h ∈ G                                                           (H2)
+  let u ∈ 𝔽₂[G]                                                       (H3)
+  let v ∈ 𝔽₂[G]                                                       (H4)
+  assume the coefficient of h in v = 0                                (H5)
+  then the coefficient of h in u + v = the coefficient of h in u
+
+1.  The coefficient of h in u + v ≡ (the coefficient of h in u) + (the coefficient of h in v) (mod 2)
+    thm:coefficient-of-a-sum g := h, from H2, H3, H4
+
+2.  The coefficient of h in u ∈ {0, 1}
+    mun:coefficient-zero-or-one g := h, from H2, H3
+
+3.  The coefficient of h in u + v ∈ {0, 1}
+    mun:coefficient-zero-or-one g := h, u := u + v, from H2
+    requires u + v ∈ 𝔽₂[G]: membership
+
+4.  The coefficient of h in v ∈ {0, 1}
+    mun:coefficient-zero-or-one g := h, u := v, from H2, H4
+
+5.  The coefficient of h in u + v = the coefficient of h in u
+    lem:bits-that-agree-modulo-two c := the coefficient of h in u + v, d := the coefficient of h in u, z := the coefficient of h in v, from H5, 1, 2, 3, 4
+
+lemma no-power-of-the-square
+  note        The coordinates of a²ⁿ after the first are all 0.
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let b ∈ P                                                           (H3)
+  assume P is the group of a and b                                    (H4)
+  let n ∈ ℤ                                                           (H5)
+  let i ∈ ℤ                                                           (H6)
+  let j ∈ ℤ                                                           (H7)
+  let k ∈ ℤ                                                           (H8)
+  let s ∈ {0, 1}                                                      (H9)
+  let t ∈ {0, 1}                                                      (H10)
+  assume j² + k² + s² + t² ≠ 0                                        (H11)
+  then a^(2n) ≠ a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t
+  by          contradiction
+suppose a^(2n) = a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t   (S)
+
+1.  a^(2n)·b^(2·0)·(a·b)^(2·0)·a^0·b^0 = a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t
+    group algebra, from S
+
+2.  n = i. 0 = j. 0 = k. 0 = s. 0 = t.
+    lem:coordinates i := n, j := 0, k := 0, s := 0, t := 0, p := i, q := j, r := k, u := s, v := t, from H2, H3, H4, H9, H10, 1
+    requires 0 ∈ {0, 1}: inspection
+
+3.  j² + k² + s² + t² = 0
+    calculation
+    j² + k² + s² + t² = 0² + k² + s² + t²      substitute j = 0 (line 2)
+      = 0² + 0² + s² + t²      substitute k = 0 (line 2)
+      = 0² + 0² + 0² + t²      substitute s = 0 (line 2)
+      = 0² + 0² + 0² + 0²      substitute t = 0 (line 2)
+      = 0      arithmetic
+
+4.  j² + k² + s² + t² ≠ 0
+    restate H11, contradicting 3
+
+lemma one-term-more
+  note        The condition j² + k² + s² + t² ≠ 0 says that j, k, s and t are
+              not all 0, so the term added is no power of a².
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let b ∈ P                                                           (H3)
+  assume P is the group of a and b                                    (H4)
+  let n ∈ ℤ                                                           (H5)
+  let u ∈ 𝔽₂[P]                                                       (H6)
+  assume the coefficient of a^(2n) in u = 0                           (H7)
+  let w ∈ P                                                           (H8)
+  let i ∈ ℤ                                                           (H9)
+  let j ∈ ℤ                                                           (H10)
+  let k ∈ ℤ                                                           (H11)
+  let s ∈ {0, 1}                                                      (H12)
+  let t ∈ {0, 1}                                                      (H13)
+  assume w = a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t                         (H14)
+  assume j² + k² + s² + t² ≠ 0                                        (H15)
+  then the coefficient of a^(2n) in u + w = 0
+
+1.  a^(2n) ≠ a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t
+    lem:no-power-of-the-square, from H2, H3, H4, H12, H13, H15
+
+2.  a^(2n) ≠ w
+    substitute a^(2i)·b^(2j)·(a·b)^(2k)·a^s·b^t = w (H14) into line 1
+
+3.  w ∈ 𝔽₂[P]. The coefficient of a^(2n) in w = 0.
+    thm:coefficient-of-another G := P, g := a^(2n), h := w, from H8, 2
+    requires a^(2n) ∈ P: membership
+
+4.  The coefficient of a^(2n) in u + w = 0
+    calculation
+    the coefficient of a^(2n) in u + w = the coefficient of a^(2n) in u      lem:a-coefficient-unchanged G := P, h := a^(2n), v := w, from H6, 3
+      = 0      H7
+    requires a^(2n) ∈ P: membership
+
+lemma the-other-terms
+  note        The 19 terms of α other than 1 and a², added one at a time:
+              none is a power of a², so the coefficient of a^(2n) stays 0.
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let b ∈ P                                                           (H3)
+  assume P is the group of a and b                                    (H4)
+  let n ∈ ℤ                                                           (H5)
+  then b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b ∈ 𝔽₂[P]. the coefficient of a^(2n) in b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b = 0.
+
+1.  0 ∈ {0, 1}
+    inspection
+
+2.  1 ∈ {0, 1}
+    inspection
+
+3.  0 ∈ 𝔽₂[P]. The coefficient of a^(2n) in 0 = 0.
+    thm:coefficient-in-zero G := P, g := a^(2n)
+    requires a^(2n) ∈ P: membership
+
+4.  The coefficient of a^(2n) in 0 + b² = 0
+    lem:one-term-more u := 0, w := b², i := 0, j := 1, k := 0, s := 0, t := 0, from H2, H3, H4, 1, 3
+    requires b² ∈ P: membership
+    requires b² = a^(2·0)·b^(2·1)·(a·b)^(2·0)·a^0·b^0: group algebra
+
+5.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² = 0
+    lem:one-term-more u := 0 + b², w := (a·b)⁻², i := 0, j := 0, k := −1, s := 0, t := 0, from H2, H3, H4, 1, 4
+    requires 0 + b² ∈ 𝔽₂[P]: membership
+    requires (a·b)⁻² ∈ P: membership
+    requires (a·b)⁻² = a^(2·0)·b^(2·0)·(a·b)^(2·(−1))·a^0·b^0: group algebra
+
+6.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻², w := a²·b², i := 1, j := 1, k := 0, s := 0, t := 0, from H2, H3, H4, 1, 5
+    requires 0 + b² + (a·b)⁻² ∈ 𝔽₂[P]: membership
+    requires a²·b² ∈ P: membership
+    requires a²·b² = a^(2·1)·b^(2·1)·(a·b)^(2·0)·a^0·b^0: group algebra
+
+7.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b², w := a²·(a·b)⁻², i := 1, j := 0, k := −1, s := 0, t := 0, from H2, H3, H4, 1, 6
+    requires 0 + b² + (a·b)⁻² + a²·b² ∈ 𝔽₂[P]: membership
+    requires a²·(a·b)⁻² ∈ P: membership
+    requires a²·(a·b)⁻² = a^(2·1)·b^(2·0)·(a·b)^(2·(−1))·a^0·b^0: group algebra
+
+8.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻², w := b²·(a·b)⁻², i := 0, j := 1, k := −1, s := 0, t := 0, from H2, H3, H4, 1, 7
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² ∈ 𝔽₂[P]: membership
+    requires b²·(a·b)⁻² ∈ P: membership
+    requires b²·(a·b)⁻² = a^(2·0)·b^(2·1)·(a·b)^(2·(−1))·a^0·b^0: group algebra
+
+9.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻², w := a²·b²·(a·b)⁻², i := 1, j := 1, k := −1, s := 0, t := 0, from H2, H3, H4, 1, 8
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² ∈ 𝔽₂[P]: membership
+    requires a²·b²·(a·b)⁻² ∈ P: membership
+    requires a²·b²·(a·b)⁻² = a^(2·1)·b^(2·1)·(a·b)^(2·(−1))·a^0·b^0: group algebra
+
+10.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻², w := a⁻²·b⁻²·a, i := −1, j := −1, k := 0, s := 1, t := 0, from H2, H3, H4, 1, 2, 9
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² ∈ 𝔽₂[P]: membership
+    requires a⁻²·b⁻²·a ∈ P: membership
+    requires a⁻²·b⁻²·a = a^(2·(−1))·b^(2·(−1))·(a·b)^(2·0)·a^1·b^0: group algebra
+
+11.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a, w := a²·a, i := 1, j := 0, k := 0, s := 1, t := 0, from H2, H3, H4, 1, 2, 10
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a ∈ 𝔽₂[P]: membership
+    requires a²·a ∈ P: membership
+    requires a²·a = a^(2·1)·b^(2·0)·(a·b)^(2·0)·a^1·b^0: group algebra
+
+12.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a, w := b⁻²·(a·b)²·a, i := 0, j := −1, k := 1, s := 1, t := 0, from H2, H3, H4, 1, 2, 11
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a ∈ 𝔽₂[P]: membership
+    requires b⁻²·(a·b)²·a ∈ P: membership
+    requires b⁻²·(a·b)²·a = a^(2·0)·b^(2·(−1))·(a·b)^(2·1)·a^1·b^0: group algebra
+
+13.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a, w := (a·b)²·a, i := 0, j := 0, k := 1, s := 1, t := 0, from H2, H3, H4, 1, 2, 12
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a ∈ 𝔽₂[P]: membership
+    requires (a·b)²·a ∈ P: membership
+    requires (a·b)²·a = a^(2·0)·b^(2·0)·(a·b)^(2·1)·a^1·b^0: group algebra
+
+14.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a, w := b, i := 0, j := 0, k := 0, s := 0, t := 1, from H2, H3, H4, 1, 2, 13
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a ∈ 𝔽₂[P]: membership
+    requires b = a^(2·0)·b^(2·0)·(a·b)^(2·0)·a^0·b^1: group algebra
+
+15.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b, w := a²·b, i := 1, j := 0, k := 0, s := 0, t := 1, from H2, H3, H4, 1, 2, 14
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b ∈ 𝔽₂[P]: membership
+    requires a²·b ∈ P: membership
+    requires a²·b = a^(2·1)·b^(2·0)·(a·b)^(2·0)·a^0·b^1: group algebra
+
+16.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b, w := b⁻²·(a·b)²·b, i := 0, j := −1, k := 1, s := 0, t := 1, from H2, H3, H4, 1, 2, 15
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b ∈ 𝔽₂[P]: membership
+    requires b⁻²·(a·b)²·b ∈ P: membership
+    requires b⁻²·(a·b)²·b = a^(2·0)·b^(2·(−1))·(a·b)^(2·1)·a^0·b^1: group algebra
+
+17.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b, w := a²·b²·(a·b)²·b, i := 1, j := 1, k := 1, s := 0, t := 1, from H2, H3, H4, 1, 2, 16
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b ∈ 𝔽₂[P]: membership
+    requires a²·b²·(a·b)²·b ∈ P: membership
+    requires a²·b²·(a·b)²·b = a^(2·1)·b^(2·1)·(a·b)^(2·1)·a^0·b^1: group algebra
+
+18.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b, w := a·b, i := 0, j := 0, k := 0, s := 1, t := 1, from H2, H3, H4, 2, 17
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b ∈ 𝔽₂[P]: membership
+    requires a·b ∈ P: membership
+    requires a·b = a^(2·0)·b^(2·0)·(a·b)^(2·0)·a^1·b^1: group algebra
+
+19.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b, w := a²·(a·b)⁻²·a·b, i := 1, j := 0, k := −1, s := 1, t := 1, from H2, H3, H4, 2, 18
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b ∈ 𝔽₂[P]: membership
+    requires a²·(a·b)⁻²·a·b ∈ P: membership
+    requires a²·(a·b)⁻²·a·b = a^(2·1)·b^(2·0)·(a·b)^(2·(−1))·a^1·b^1: group algebra
+
+20.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b, w := a⁻²·(a·b)⁻²·a·b, i := −1, j := 0, k := −1, s := 1, t := 1, from H2, H3, H4, 2, 19
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b ∈ 𝔽₂[P]: membership
+    requires a⁻²·(a·b)⁻²·a·b ∈ P: membership
+    requires a⁻²·(a·b)⁻²·a·b = a^(2·(−1))·b^(2·0)·(a·b)^(2·(−1))·a^1·b^1: group algebra
+
+21.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b, w := b²·(a·b)⁻²·a·b, i := 0, j := 1, k := −1, s := 1, t := 1, from H2, H3, H4, 2, 20
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b ∈ 𝔽₂[P]: membership
+    requires b²·(a·b)⁻²·a·b ∈ P: membership
+    requires b²·(a·b)⁻²·a·b = a^(2·0)·b^(2·1)·(a·b)^(2·(−1))·a^1·b^1: group algebra
+
+22.  The coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b = 0
+    lem:one-term-more u := 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b, w := b⁻²·(a·b)⁻²·a·b, i := 0, j := −1, k := −1, s := 1, t := 1, from H2, H3, H4, 2, 21
+    requires 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b ∈ 𝔽₂[P]: membership
+    requires b⁻²·(a·b)⁻²·a·b ∈ P: membership
+    requires b⁻²·(a·b)⁻²·a·b = a^(2·0)·b^(2·(−1))·(a·b)^(2·(−1))·a^1·b^1: group algebra
+
+23.  b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b = 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b
+    ring algebra
+
+24.  The coefficient of a^(2n) in b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b = 0
+    calculation
+    the coefficient of a^(2n) in b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b = the coefficient of a^(2n) in 0 + b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b      substitute line 23
+      = 0      22
+
+25.  b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b ∈ 𝔽₂[P]
+    membership
+
+26.  b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b ∈ 𝔽₂[P]. The coefficient of a^(2n) in b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b = 0.
+    join 24, 25
+
+lemma the-element-it-must-be
+  note        The left side of H8 has coefficient 1 at h, and g has it only at
+              g.
+  let G be a group with operation · and identity e                    (H1)
+  let h ∈ G                                                           (H2)
+  let k ∈ G                                                           (H3)
+  assume h ≠ k                                                        (H4)
+  let w ∈ 𝔽₂[G]                                                       (H5)
+  assume the coefficient of h in w = 0                                (H6)
+  let g ∈ G                                                           (H7)
+  assume h + k + w = g                                                (H8)
+  then h = g
+  by          contradiction
+suppose h ≠ g   (S)
+
+1.  k ∈ 𝔽₂[G]. The coefficient of h in k = 0.
+    thm:coefficient-of-another g := h, h := k, from H2, H3, H4
+
+2.  The coefficient of h in k + w = 0
+    calculation
+    the coefficient of h in k + w = the coefficient of h in k      lem:a-coefficient-unchanged u := k, v := w, from H2, H5, H6, 1
+      = 0      1
+
+3.  h ∈ 𝔽₂[G]. The coefficient of h in h = 1.
+    thm:coefficient-of-itself g := h, from H2
+
+4.  The coefficient of h in h + (k + w) = the coefficient of h in h
+    lem:a-coefficient-unchanged u := h, v := k + w, from H2, 2, 3
+    requires k + w ∈ 𝔽₂[G]: membership
+
+5.  h + (k + w) = g
+    ring algebra, from H8
+
+6.  The coefficient of h in g = 1
+    calculation
+    the coefficient of h in g = the coefficient of h in h + (k + w)      substitute line 5
+      = the coefficient of h in h      4
+      = 1      3
+
+7.  The coefficient of h in g = 0
+    thm:coefficient-of-another g := h, h := g, from H2, H7, S
+
+8.  1 = 0, which is impossible
+    substitute the coefficient of h in g = 1 (line 6) into line 7
+
+lemma the-square-is-not-the-identity
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let b ∈ P                                                           (H3)
+  assume P is the group of a and b                                    (H4)
+  then e ≠ a²
+  by          contradiction
+suppose e = a²   (S)
+
+1.  a^(2·0)·b^(2·0)·(a·b)^(2·0)·a^0·b^0 = a^(2·1)·b^(2·0)·(a·b)^(2·0)·a^0·b^0
+    group algebra, from S
+
+2.  0 = 1, which is impossible
+    lem:coordinates i := 0, j := 0, k := 0, s := 0, t := 0, p := 1, q := 0, r := 0, u := 0, v := 0, from H2, H3, H4, 1
+    requires 0 ∈ {0, 1}: inspection
+
+lemma alpha-is-no-element
+  note        If α were g, then g would be the identity and a² both.
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let b ∈ P                                                           (H3)
+  assume P is the group of a and b                                    (H4)
+  let α ∈ 𝔽₂[P]                                                       (H5)
+  assume α = (1 + a²)·(1 + b²)·(1 + (a·b)⁻²) + (a⁻²·b⁻² + a² + b⁻²·(a·b)² + (a·b)²)·a + (1 + a² + b⁻²·(a·b)² + a²·b²·(a·b)²)·b + (1 + (a² + a⁻² + b² + b⁻²)·(a·b)⁻²)·a·b   (H6)
+  let g ∈ P                                                           (H7)
+  then α ≠ g
+  by          contradiction
+suppose α = g   (S)
+
+let w = b² + (a·b)⁻² + a²·b² + a²·(a·b)⁻² + b²·(a·b)⁻² + a²·b²·(a·b)⁻² + a⁻²·b⁻²·a + a²·a + b⁻²·(a·b)²·a + (a·b)²·a + b + a²·b + b⁻²·(a·b)²·b + a²·b²·(a·b)²·b + a·b + a²·(a·b)⁻²·a·b + a⁻²·(a·b)⁻²·a·b + b²·(a·b)⁻²·a·b + b⁻²·(a·b)⁻²·a·b   (D2)
+         reads the terms of α but 1 and a²
+
+1.  w ∈ 𝔽₂[P]
+    membership, from D2
+
+2.  The coefficient of a^(2·0) in w = 0
+    lem:the-other-terms n := 0, from D2, H2, H3, H4
+
+3.  The coefficient of a² in w = 0
+    lem:the-other-terms n := 1, from D2, H2, H3, H4
+
+4.  a^(2·0) = e
+    group algebra
+
+5.  The coefficient of e in w = 0
+    substitute a^(2·0) = e (line 4) into line 2
+
+6.  e + a² + w = α
+    ring algebra, from D2, H6
+
+7.  e + a² + w = g
+    substitute α = g (S) into line 6
+
+8.  a² + e + w = g
+    ring algebra, from 1, 7
+
+9.  e ≠ a²
+    lem:the-square-is-not-the-identity, from H2, H3, H4
+
+10. e = g
+    lem:the-element-it-must-be G := P, h := e, k := a², from H7, 1, 5, 7, 9
+    requires a² ∈ P: membership
+    requires e ∈ P: membership
+
+11. a² = g
+    lem:the-element-it-must-be G := P, h := a², k := e, from H7, 1, 3, 8, 9
+    requires a² ∈ P: membership
+    requires e ∈ P: membership
+
+12. e = a²
+    substitute g = a² (line 11) into line 10, contradicting 9
+
+lemma four-parts
+  note        Two sums written by their parts at the identity, a, b and a·b.
+              Once a·v, b·v and a·(b·v) are known, u·v has four parts again,
+              and here they are 1, 0, 0 and 0.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  let x ∈ G                                                           (H4)
+  let y ∈ G                                                           (H5)
+  let z ∈ G                                                           (H6)
+  let u ∈ 𝔽₂[G]                                                       (H7)
+  let v ∈ 𝔽₂[G]                                                       (H8)
+  let k ∈ 𝔽₂[G]                                                       (H9)
+  let l ∈ 𝔽₂[G]                                                       (H10)
+  let m ∈ 𝔽₂[G]                                                       (H11)
+  let n ∈ 𝔽₂[G]                                                       (H12)
+  let p ∈ 𝔽₂[G]                                                       (H13)
+  let q ∈ 𝔽₂[G]                                                       (H14)
+  let r ∈ 𝔽₂[G]                                                       (H15)
+  let s ∈ 𝔽₂[G]                                                       (H16)
+  let p₁ ∈ 𝔽₂[G]                                                      (H17)
+  let q₁ ∈ 𝔽₂[G]                                                      (H18)
+  let r₁ ∈ 𝔽₂[G]                                                      (H19)
+  let s₁ ∈ 𝔽₂[G]                                                      (H20)
+  let p₂ ∈ 𝔽₂[G]                                                      (H21)
+  let q₂ ∈ 𝔽₂[G]                                                      (H22)
+  let r₂ ∈ 𝔽₂[G]                                                      (H23)
+  let s₂ ∈ 𝔽₂[G]                                                      (H24)
+  let p₃ ∈ 𝔽₂[G]                                                      (H25)
+  let q₃ ∈ 𝔽₂[G]                                                      (H26)
+  let r₃ ∈ 𝔽₂[G]                                                      (H27)
+  let s₃ ∈ 𝔽₂[G]                                                      (H28)
+  assume u = k + l·a + m·b + n·a·b                                    (H29)
+  assume v = p + q·a + r·b + s·a·b                                    (H30)
+  assume a·v = p₁·a + q₁·x + r₁·a·b + s₁·x·b                          (H31)
+  assume b·v = p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·z⁻¹·a          (H32)
+  assume a·(b·v) = p₃·a·b + q₃·y⁻¹·z·b + r₃·y⁻¹·a + s₃·z              (H33)
+  assume k·p + l·q₁·x + m·r₂·y + n·s₃·z = 1                           (H34)
+  assume k·q + l·p₁ + m·s₂·x⁻¹·z⁻¹ + n·r₃·y⁻¹ = 0                     (H35)
+  assume k·r + l·s₁·x + m·p₂ + n·q₃·y⁻¹·z = 0                         (H36)
+  assume k·s + l·r₁ + m·q₂·x⁻¹·y·z⁻¹ + n·p₃ = 0                       (H37)
+  then u·v = 1
+
+1.  u·v = 1
+    calculation
+    u·v = k·v + l·(a·v) + m·(b·v) + n·(a·(b·v))                                                                                                                           ring algebra, from H29
+        = k·(p + q·a + r·b + s·a·b) + l·(a·v) + m·(b·v) + n·(a·(b·v))                                                                                                     substitute H30
+        = k·(p + q·a + r·b + s·a·b) + l·(p₁·a + q₁·x + r₁·a·b + s₁·x·b) + m·(b·v) + n·(a·(b·v))                                                                           substitute H31
+        = k·(p + q·a + r·b + s·a·b) + l·(p₁·a + q₁·x + r₁·a·b + s₁·x·b) + m·(p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·z⁻¹·a) + n·(a·(b·v))                                 substitute H32
+        = k·(p + q·a + r·b + s·a·b) + l·(p₁·a + q₁·x + r₁·a·b + s₁·x·b) + m·(p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·z⁻¹·a) + n·(p₃·a·b + q₃·y⁻¹·z·b + r₃·y⁻¹·a + s₃·z)   substitute H33
+        = (k·p + l·q₁·x + m·r₂·y + n·s₃·z) + (k·q + l·p₁ + m·s₂·x⁻¹·z⁻¹ + n·r₃·y⁻¹)·a + (k·r + l·s₁·x + m·p₂ + n·q₃·y⁻¹·z)·b + (k·s + l·r₁ + m·q₂·x⁻¹·y·z⁻¹ + n·p₃)·a·b   ring algebra
+        = 1 + (k·q + l·p₁ + m·s₂·x⁻¹·z⁻¹ + n·r₃·y⁻¹)·a + (k·r + l·s₁·x + m·p₂ + n·q₃·y⁻¹·z)·b + (k·s + l·r₁ + m·q₂·x⁻¹·y·z⁻¹ + n·p₃)·a·b                                  substitute H34
+        = 1 + 0·a + (k·r + l·s₁·x + m·p₂ + n·q₃·y⁻¹·z)·b + (k·s + l·r₁ + m·q₂·x⁻¹·y·z⁻¹ + n·p₃)·a·b                                                                       substitute H35
+        = 1 + 0·a + 0·b + (k·s + l·r₁ + m·q₂·x⁻¹·y·z⁻¹ + n·p₃)·a·b                                                                                                        substitute H36
+        = 1 + 0·a + 0·b + 0·a·b                                                                                                                                           substitute H37
+        = 1                                                                                                                                                               ring algebra
+
+lemma beta-times-alpha
+  note        u is β of unit-conjecture-false and v is α, each written by its
+              parts, which are in x, y and z alone. Moving a, b or a·b past a
+              part of v turns two of x, y and z into their inverses: p₁ is
+              what p becomes when a moves past it, p₂ when b does, and p₃
+              when both do. The four parts of the product come to 1, 0, 0 and
+              0.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  let x ∈ G                                                           (H4)
+  let y ∈ G                                                           (H5)
+  let z ∈ G                                                           (H6)
+  let u ∈ 𝔽₂[G]                                                       (H7)
+  let v ∈ 𝔽₂[G]                                                       (H8)
+  assume u = (1 + x⁻¹)·(1 + y⁻¹)·(1 + z) + x⁻¹·(x⁻¹·y⁻¹ + x + y⁻¹·z + z)·a + y⁻¹·(1 + x + y⁻¹·z + x·y·z)·b + (z⁻¹ + x + x⁻¹ + y + y⁻¹)·a·b   (H9)
+  assume v = (1 + x)·(1 + y)·(1 + z⁻¹) + (x⁻¹·y⁻¹ + x + y⁻¹·z + z)·a + (1 + x + y⁻¹·z + x·y·z)·b + (1 + (x + x⁻¹ + y + y⁻¹)·z⁻¹)·a·b   (H10)
+  assume x·y = y·x                                                    (A1)
+  assume x·z = z·x                                                    (A2)
+  assume y·z = z·y                                                    (A3)
+  assume a·y = y⁻¹·a                                                  (B1)
+  assume a·z = z⁻¹·a                                                  (B2)
+  assume b·x = x⁻¹·b                                                  (B3)
+  assume b·z = z⁻¹·b                                                  (B4)
+  assume a·x = x·a                                                    (B5)
+  assume b·y = y·b                                                    (B6)
+  assume b·a = x⁻¹·y·z⁻¹·a·b                                          (B7)
+  assume a² = x                                                       (B8)
+  assume b² = y                                                       (B9)
+  then u·v = 1
+
+let k = (1 + x⁻¹)·(1 + y⁻¹)·(1 + z)                                   (D2)
+         reads u's part at the identity
+
+let l = x⁻¹·(x⁻¹·y⁻¹ + x + y⁻¹·z + z)                                 (D3)
+         reads u's part at a
+
+let m = y⁻¹·(1 + x + y⁻¹·z + x·y·z)                                   (D4)
+         reads u's part at b
+
+let n = z⁻¹ + x + x⁻¹ + y + y⁻¹                                       (D5)
+         reads u's part at a·b
+
+let p = (1 + x)·(1 + y)·(1 + z⁻¹)                                     (D6)
+         reads v's part at the identity
+
+let q = x⁻¹·y⁻¹ + x + y⁻¹·z + z                                       (D7)
+         reads v's part at a
+
+let r = 1 + x + y⁻¹·z + x·y·z                                         (D8)
+         reads v's part at b
+
+let s = 1 + (x + x⁻¹ + y + y⁻¹)·z⁻¹                                   (D9)
+         reads v's part at a·b
+
+let p₁ = (1 + x)·(1 + y⁻¹)·(1 + z)                                    (D10)
+         reads what p becomes when a moves past it
+
+let q₁ = x⁻¹·y + x + y·z⁻¹ + z⁻¹                                      (D11)
+         reads what q becomes when a moves past it
+
+let r₁ = 1 + x + y·z⁻¹ + x·y⁻¹·z⁻¹                                    (D12)
+         reads what r becomes when a moves past it
+
+let s₁ = 1 + (x + x⁻¹ + y⁻¹ + y)·z                                    (D13)
+         reads what s becomes when a moves past it
+
+let p₂ = (1 + x⁻¹)·(1 + y)·(1 + z)                                    (D14)
+         reads what p becomes when b moves past it
+
+let q₂ = x·y⁻¹ + x⁻¹ + y⁻¹·z⁻¹ + z⁻¹                                  (D15)
+         reads what q becomes when b moves past it
+
+let r₂ = 1 + x⁻¹ + y⁻¹·z⁻¹ + x⁻¹·y·z⁻¹                                (D16)
+         reads what r becomes when b moves past it
+
+let s₂ = 1 + (x⁻¹ + x + y + y⁻¹)·z                                    (D17)
+         reads what s becomes when b moves past it
+
+let p₃ = (1 + x⁻¹)·(1 + y⁻¹)·(1 + z⁻¹)                                (D18)
+         reads what p becomes when a·b moves past it
+
+let q₃ = x·y + x⁻¹ + y·z + z                                          (D19)
+         reads what q becomes when a·b moves past it
+
+let r₃ = 1 + x⁻¹ + y·z + x⁻¹·y⁻¹·z                                    (D20)
+         reads what r becomes when a·b moves past it
+
+let s₃ = 1 + (x⁻¹ + x + y⁻¹ + y)·z⁻¹                                  (D21)
+         reads what s becomes when a·b moves past it
+
+1.  a·v = p₁·a + q₁·x + r₁·a·b + s₁·x·b
+    calculation
+    a·v = p₁·a + q₁·a² + r₁·a·b + s₁·a²·b   ring algebra, from B1, B2, B5, D10, D11, D12, D13, H10
+        = p₁·a + q₁·x + r₁·a·b + s₁·x·b     substitute B8
+
+2.  b·v = p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·z⁻¹·a
+    calculation
+    b·v = p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·b² + s₂·x⁻¹·y·z⁻¹·a·b²   ring algebra, from B3, B4, B6, B7, D14, D15, D16, D17, H10
+        = p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·y·z⁻¹·a·y     substitute B9
+        = p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·z⁻¹·a         ring algebra, from A3, B1
+    requires p₂ ∈ 𝔽₂[G]: membership, from D14
+    requires q₂ ∈ 𝔽₂[G]: membership, from D15
+    requires r₂ ∈ 𝔽₂[G]: membership, from D16
+    requires s₂ ∈ 𝔽₂[G]: membership, from D17
+
+3.  a·(b·v) = p₃·a·b + q₃·y⁻¹·z·b + r₃·y⁻¹·a + s₃·z
+    calculation
+    a·(b·v) = a·(p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·z⁻¹·a)     substitute line 2
+            = p₃·a·b + q₃·x⁻¹·y⁻¹·z·a²·b + r₃·y⁻¹·a + s₃·x⁻¹·z·a²   ring algebra, from B1, B2, B5, D14, D15, D16, D17, D18, D19, D20, D21
+            = p₃·a·b + q₃·x⁻¹·y⁻¹·z·x·b + r₃·y⁻¹·a + s₃·x⁻¹·z·x     substitute B8
+            = p₃·a·b + q₃·y⁻¹·z·b + r₃·y⁻¹·a + s₃·z                 ring algebra, from A1, A2
+    requires p₃ ∈ 𝔽₂[G]: membership, from D18
+    requires q₃ ∈ 𝔽₂[G]: membership, from D19
+    requires r₃ ∈ 𝔽₂[G]: membership, from D20
+    requires s₃ ∈ 𝔽₂[G]: membership, from D21
+
+4.  k·p + l·q₁·x + m·r₂·y + n·s₃·z = 1
+    ring algebra, from A1, A2, A3, D2, D3, D4, D5, D6, D11, D16, D21
+
+5.  k·q + l·p₁ + m·s₂·x⁻¹·z⁻¹ + n·r₃·y⁻¹ = 0
+    ring algebra, from A1, A2, A3, D2, D3, D4, D5, D7, D10, D17, D20
+
+6.  k·r + l·s₁·x + m·p₂ + n·q₃·y⁻¹·z = 0
+    ring algebra, from A1, A2, A3, D2, D3, D4, D5, D8, D13, D14, D19
+
+7.  k·s + l·r₁ + m·q₂·x⁻¹·y·z⁻¹ + n·p₃ = 0
+    ring algebra, from A1, A2, A3, D2, D3, D4, D5, D9, D12, D15, D18
+
+8.  v = p + q·a + r·b + s·a·b
+    restate H10, D6, D7, D8, D9
+
+9.  u = k + l·a + m·b + n·a·b
+    restate H9, D2, D3, D4, D5
+
+10.  u·v = 1
+    lem:four-parts, from H2, H3, H4, H5, H6, H7, H8, 1, 2, 3, 4, 5, 6, 7, 8, 9
+    requires k ∈ 𝔽₂[G]: membership, from D2
+    requires l ∈ 𝔽₂[G]: membership, from D3
+    requires m ∈ 𝔽₂[G]: membership, from D4
+    requires n ∈ 𝔽₂[G]: membership, from D5
+    requires p ∈ 𝔽₂[G]: membership, from D6
+    requires q ∈ 𝔽₂[G]: membership, from D7
+    requires r ∈ 𝔽₂[G]: membership, from D8
+    requires s ∈ 𝔽₂[G]: membership, from D9
+    requires p₁ ∈ 𝔽₂[G]: membership, from D10
+    requires q₁ ∈ 𝔽₂[G]: membership, from D11
+    requires r₁ ∈ 𝔽₂[G]: membership, from D12
+    requires s₁ ∈ 𝔽₂[G]: membership, from D13
+    requires p₂ ∈ 𝔽₂[G]: membership, from D14
+    requires q₂ ∈ 𝔽₂[G]: membership, from D15
+    requires r₂ ∈ 𝔽₂[G]: membership, from D16
+    requires s₂ ∈ 𝔽₂[G]: membership, from D17
+    requires p₃ ∈ 𝔽₂[G]: membership, from D18
+    requires q₃ ∈ 𝔽₂[G]: membership, from D19
+    requires r₃ ∈ 𝔽₂[G]: membership, from D20
+    requires s₃ ∈ 𝔽₂[G]: membership, from D21
+
+lemma alpha-times-beta
+  note        As beta-times-alpha, with the two sums exchanged: u is α of
+              unit-conjecture-false and v is β.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  let x ∈ G                                                           (H4)
+  let y ∈ G                                                           (H5)
+  let z ∈ G                                                           (H6)
+  let u ∈ 𝔽₂[G]                                                       (H7)
+  let v ∈ 𝔽₂[G]                                                       (H8)
+  assume u = (1 + x)·(1 + y)·(1 + z⁻¹) + (x⁻¹·y⁻¹ + x + y⁻¹·z + z)·a + (1 + x + y⁻¹·z + x·y·z)·b + (1 + (x + x⁻¹ + y + y⁻¹)·z⁻¹)·a·b   (H9)
+  assume v = (1 + x⁻¹)·(1 + y⁻¹)·(1 + z) + x⁻¹·(x⁻¹·y⁻¹ + x + y⁻¹·z + z)·a + y⁻¹·(1 + x + y⁻¹·z + x·y·z)·b + (z⁻¹ + x + x⁻¹ + y + y⁻¹)·a·b   (H10)
+  assume x·y = y·x                                                    (A1)
+  assume x·z = z·x                                                    (A2)
+  assume y·z = z·y                                                    (A3)
+  assume a·y = y⁻¹·a                                                  (B1)
+  assume a·z = z⁻¹·a                                                  (B2)
+  assume b·x = x⁻¹·b                                                  (B3)
+  assume b·z = z⁻¹·b                                                  (B4)
+  assume a·x = x·a                                                    (B5)
+  assume b·y = y·b                                                    (B6)
+  assume b·a = x⁻¹·y·z⁻¹·a·b                                          (B7)
+  assume a² = x                                                       (B8)
+  assume b² = y                                                       (B9)
+  then u·v = 1
+
+let k = (1 + x)·(1 + y)·(1 + z⁻¹)                                     (D2)
+         reads u's part at the identity
+
+let l = x⁻¹·y⁻¹ + x + y⁻¹·z + z                                       (D3)
+         reads u's part at a
+
+let m = 1 + x + y⁻¹·z + x·y·z                                         (D4)
+         reads u's part at b
+
+let n = 1 + (x + x⁻¹ + y + y⁻¹)·z⁻¹                                   (D5)
+         reads u's part at a·b
+
+let p = (1 + x⁻¹)·(1 + y⁻¹)·(1 + z)                                   (D6)
+         reads v's part at the identity
+
+let q = x⁻¹·(x⁻¹·y⁻¹ + x + y⁻¹·z + z)                                 (D7)
+         reads v's part at a
+
+let r = y⁻¹·(1 + x + y⁻¹·z + x·y·z)                                   (D8)
+         reads v's part at b
+
+let s = z⁻¹ + x + x⁻¹ + y + y⁻¹                                       (D9)
+         reads v's part at a·b
+
+let p₁ = (1 + x⁻¹)·(1 + y)·(1 + z⁻¹)                                  (D10)
+         reads what p becomes when a moves past it
+
+let q₁ = x⁻¹·(x⁻¹·y + x + y·z⁻¹ + z⁻¹)                                (D11)
+         reads what q becomes when a moves past it
+
+let r₁ = y·(1 + x + y·z⁻¹ + x·y⁻¹·z⁻¹)                                (D12)
+         reads what r becomes when a moves past it
+
+let s₁ = z + x + x⁻¹ + y⁻¹ + y                                        (D13)
+         reads what s becomes when a moves past it
+
+let p₂ = (1 + x)·(1 + y⁻¹)·(1 + z⁻¹)                                  (D14)
+         reads what p becomes when b moves past it
+
+let q₂ = x·(x·y⁻¹ + x⁻¹ + y⁻¹·z⁻¹ + z⁻¹)                              (D15)
+         reads what q becomes when b moves past it
+
+let r₂ = y⁻¹·(1 + x⁻¹ + y⁻¹·z⁻¹ + x⁻¹·y·z⁻¹)                          (D16)
+         reads what r becomes when b moves past it
+
+let s₂ = z + x⁻¹ + x + y + y⁻¹                                        (D17)
+         reads what s becomes when b moves past it
+
+let p₃ = (1 + x)·(1 + y)·(1 + z)                                      (D18)
+         reads what p becomes when a·b moves past it
+
+let q₃ = x·(x·y + x⁻¹ + y·z + z)                                      (D19)
+         reads what q becomes when a·b moves past it
+
+let r₃ = y·(1 + x⁻¹ + y·z + x⁻¹·y⁻¹·z)                                (D20)
+         reads what r becomes when a·b moves past it
+
+let s₃ = z⁻¹ + x⁻¹ + x + y⁻¹ + y                                      (D21)
+         reads what s becomes when a·b moves past it
+
+1.  a·v = p₁·a + q₁·x + r₁·a·b + s₁·x·b
+    calculation
+    a·v = p₁·a + q₁·a² + r₁·a·b + s₁·a²·b   ring algebra, from B1, B2, B5, D10, D11, D12, D13, H10
+        = p₁·a + q₁·x + r₁·a·b + s₁·x·b     substitute B8
+
+2.  b·v = p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·z⁻¹·a
+    calculation
+    b·v = p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·b² + s₂·x⁻¹·y·z⁻¹·a·b²   ring algebra, from B3, B4, B6, B7, D14, D15, D16, D17, H10
+        = p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·y·z⁻¹·a·y     substitute B9
+        = p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·z⁻¹·a         ring algebra, from A3, B1
+    requires p₂ ∈ 𝔽₂[G]: membership, from D14
+    requires q₂ ∈ 𝔽₂[G]: membership, from D15
+    requires r₂ ∈ 𝔽₂[G]: membership, from D16
+    requires s₂ ∈ 𝔽₂[G]: membership, from D17
+
+3.  a·(b·v) = p₃·a·b + q₃·y⁻¹·z·b + r₃·y⁻¹·a + s₃·z
+    calculation
+    a·(b·v) = a·(p₂·b + q₂·x⁻¹·y·z⁻¹·a·b + r₂·y + s₂·x⁻¹·z⁻¹·a)     substitute line 2
+            = p₃·a·b + q₃·x⁻¹·y⁻¹·z·a²·b + r₃·y⁻¹·a + s₃·x⁻¹·z·a²   ring algebra, from B1, B2, B5, D14, D15, D16, D17, D18, D19, D20, D21
+            = p₃·a·b + q₃·x⁻¹·y⁻¹·z·x·b + r₃·y⁻¹·a + s₃·x⁻¹·z·x     substitute B8
+            = p₃·a·b + q₃·y⁻¹·z·b + r₃·y⁻¹·a + s₃·z                 ring algebra, from A1, A2
+    requires p₃ ∈ 𝔽₂[G]: membership, from D18
+    requires q₃ ∈ 𝔽₂[G]: membership, from D19
+    requires r₃ ∈ 𝔽₂[G]: membership, from D20
+    requires s₃ ∈ 𝔽₂[G]: membership, from D21
+
+4.  k·p + l·q₁·x + m·r₂·y + n·s₃·z = 1
+    ring algebra, from A1, A2, A3, D2, D3, D4, D5, D6, D11, D16, D21
+
+5.  k·q + l·p₁ + m·s₂·x⁻¹·z⁻¹ + n·r₃·y⁻¹ = 0
+    ring algebra, from A1, A2, A3, D2, D3, D4, D5, D7, D10, D17, D20
+
+6.  k·r + l·s₁·x + m·p₂ + n·q₃·y⁻¹·z = 0
+    ring algebra, from A1, A2, A3, D2, D3, D4, D5, D8, D13, D14, D19
+
+7.  k·s + l·r₁ + m·q₂·x⁻¹·y·z⁻¹ + n·p₃ = 0
+    ring algebra, from A1, A2, A3, D2, D3, D4, D5, D9, D12, D15, D18
+
+8.  v = p + q·a + r·b + s·a·b
+    restate H10, D6, D7, D8, D9
+
+9.  u = k + l·a + m·b + n·a·b
+    restate H9, D2, D3, D4, D5
+
+10.  u·v = 1
+    lem:four-parts, from H2, H3, H4, H5, H6, H7, H8, 1, 2, 3, 4, 5, 6, 7, 8, 9
+    requires k ∈ 𝔽₂[G]: membership, from D2
+    requires l ∈ 𝔽₂[G]: membership, from D3
+    requires m ∈ 𝔽₂[G]: membership, from D4
+    requires n ∈ 𝔽₂[G]: membership, from D5
+    requires p ∈ 𝔽₂[G]: membership, from D6
+    requires q ∈ 𝔽₂[G]: membership, from D7
+    requires r ∈ 𝔽₂[G]: membership, from D8
+    requires s ∈ 𝔽₂[G]: membership, from D9
+    requires p₁ ∈ 𝔽₂[G]: membership, from D10
+    requires q₁ ∈ 𝔽₂[G]: membership, from D11
+    requires r₁ ∈ 𝔽₂[G]: membership, from D12
+    requires s₁ ∈ 𝔽₂[G]: membership, from D13
+    requires p₂ ∈ 𝔽₂[G]: membership, from D14
+    requires q₂ ∈ 𝔽₂[G]: membership, from D15
+    requires r₂ ∈ 𝔽₂[G]: membership, from D16
+    requires s₂ ∈ 𝔽₂[G]: membership, from D17
+    requires p₃ ∈ 𝔽₂[G]: membership, from D18
+    requires q₃ ∈ 𝔽₂[G]: membership, from D19
+    requires r₃ ∈ 𝔽₂[G]: membership, from D20
+    requires s₃ ∈ 𝔽₂[G]: membership, from D21
+
+theorem unit-conjecture-false
+  note        G. Gardam, "A counterexample to the unit conjecture for group
+              rings", Annals of Mathematics 194 (2021), Theorem A.
+              Kaplansky's unit conjecture said that where G is torsion-free
+              and K is a field, every unit of the ring K[G] is an element of
+              G times a nonzero element of K. In 𝔽₂ the only nonzero element
+              is 1, so in 𝔽₂[P] such a unit is an element of P. α is a unit
+              and is none of them. That there is such a group P is the-group-
+              exists.
+  let P be a group with operation · and identity e                    (H1)
+  let a ∈ P                                                           (H2)
+  let b ∈ P                                                           (H3)
+  assume P is the group of a and b                                    (H4)
+  let α ∈ 𝔽₂[P]                                                       (H5)
+  let β ∈ 𝔽₂[P]                                                       (H6)
+  let x = a²                                                          (D2)
+         reads the square of a
+  let y = b²                                                          (D3)
+         reads the square of b
+  let z = (a·b)²                                                      (D4)
+         reads the square of a·b
+  let p = (1 + x)·(1 + y)·(1 + z⁻¹)                                   (D5)
+         reads α's part at the identity
+  let q = x⁻¹·y⁻¹ + x + y⁻¹·z + z                                     (D6)
+         reads α's part at a
+  let r = 1 + x + y⁻¹·z + x·y·z                                       (D7)
+         reads α's part at b
+  let s = 1 + (x + x⁻¹ + y + y⁻¹)·z⁻¹                                 (D8)
+         reads α's part at a·b
+  let k = (1 + x⁻¹)·(1 + y⁻¹)·(1 + z)                                 (D9)
+         reads β's part at the identity
+  let l = x⁻¹·q                                                       (D10)
+         reads β's part at a
+  let m = y⁻¹·r                                                       (D11)
+         reads β's part at b
+  let n = z⁻¹ + x + x⁻¹ + y + y⁻¹                                     (D12)
+         reads β's part at a·b
+  assume α = p + q·a + r·b + s·a·b                                    (H7)
+  assume β = k + l·a + m·b + n·a·b                                    (H8)
+  then P is torsion-free. α·β = 1. β·α = 1. For all g ∈ P, α ≠ g.
+
+1.  P is torsion-free
+    thm:no-torsion, from H2, H3, H4
+
+2.  b⁻¹·a²·b = a⁻². a⁻¹·b²·a = b⁻².
+    D1, from H4
+
+3.  a·b² = b⁻²·a. b·a² = a⁻²·b. a·(a·b)² = (a·b)⁻²·a. b·(a·b)² = (a·b)⁻²·b.
+    lem:turned-round G := P, from H2, H3, 2
+
+4.  a²·b² = b²·a². a²·(a·b)² = (a·b)²·a². b²·(a·b)² = (a·b)²·b².
+    lem:xyz-commute G := P, from H2, H3, 2
+
+5.  x·y = y·x. x·z = z·x. y·z = z·y.
+    restate 4, D2, D3, D4
+
+6.  a·y = y⁻¹·a
+    group algebra, from D3, 3
+
+7.  a·z = z⁻¹·a
+    group algebra, from D4, 3
+
+8.  b·x = x⁻¹·b
+    group algebra, from D2, 3
+
+9.  b·z = z⁻¹·b
+    group algebra, from D4, 3
+
+10. a·x = x·a
+    group algebra, from D2
+
+11. b·y = y·b
+    group algebra, from D3
+
+12. b·a = x⁻¹·y·z⁻¹·a·b
+    group algebra, from D2, D3, D4, 3
+
+13. α = (1 + x)·(1 + y)·(1 + z⁻¹) + (x⁻¹·y⁻¹ + x + y⁻¹·z + z)·a + (1 + x + y⁻¹·z + x·y·z)·b + (1 + (x + x⁻¹ + y + y⁻¹)·z⁻¹)·a·b
+    restate H7, D5, D6, D7, D8
+
+14. β = (1 + x⁻¹)·(1 + y⁻¹)·(1 + z) + x⁻¹·(x⁻¹·y⁻¹ + x + y⁻¹·z + z)·a + y⁻¹·(1 + x + y⁻¹·z + x·y·z)·b + (z⁻¹ + x + x⁻¹ + y + y⁻¹)·a·b
+    restate H8, D6, D7, D9, D10, D11, D12
+
+15. α·β = 1
+    lem:alpha-times-beta G := P, u := α, v := β, from D2, D3, H2, H3, H5, H6, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
+    requires x ∈ P: membership, from D2
+    requires y ∈ P: membership, from D3
+    requires z ∈ P: membership, from D4
+
+16. β·α = 1
+    lem:beta-times-alpha G := P, u := β, v := α, from D2, D3, H2, H3, H5, H6, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
+    requires x ∈ P: membership, from D2
+    requires y ∈ P: membership, from D3
+    requires z ∈ P: membership, from D4
+
+17. α = (1 + a²)·(1 + b²)·(1 + (a·b)⁻²) + (a⁻²·b⁻² + a² + b⁻²·(a·b)² + (a·b)²)·a + (1 + a² + b⁻²·(a·b)² + a²·b²·(a·b)²)·b + (1 + (a² + a⁻² + b² + b⁻²)·(a·b)⁻²)·a·b
+    ring algebra, from D2, D3, D4, 13
+
+18. For all g ∈ P, α ≠ g.
+    proof
+    let g ∈ P                                                         (K1)
+
+    18.1.  α ≠ g
+           lem:alpha-is-no-element, from H2, H3, H4, H5, K1, 17
+
+19. P is torsion-free. α·β = 1. β·α = 1. For all g ∈ P, α ≠ g.
+    join 1, 15, 16, 18

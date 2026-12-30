@@ -58,7 +58,7 @@ theorem derivative_power (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (h : �
   have s2 : c ∈ (Set.Ioo (c - r) (c + r) : Set ℝ) := by exact (Parley.Stdlib.Derivatives.IntervalCentre.interval_centre (a := c) (δ := r) hH6)
   -- 3. mun:in-subset, from H7, 2
   have s3 : c ∈ D := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo (c - r) (c + r) : Set ℝ)) (Y := D) (u := c) hH7 s2)
-  set v : ℝ → ℝ := fun t : ℝ => t with hD6
+  set! v : ℝ → ℝ := fun t : ℝ => t with hD6
   -- 4. D6
   have s4 : ∀ x ∈ D, v x = x := by simp (disch := omega) only [hD6, implies_true]
   -- 5. proof
@@ -103,7 +103,7 @@ theorem derivative_power (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (h : �
     | succ k hK3 hIH =>
       intro p hK4
       intro hA2
-      set u : ℝ → ℝ := fun t : ℝ => t ^ (k + 1).toNat with hD7
+      set! u : ℝ → ℝ := fun t : ℝ => t ^ (k + 1).toNat with hD7
       -- 8.2. D7
       have s8_2 : ∀ x ∈ D, u x = x ^ (k + 1).toNat := by simp (disch := omega) only [hD7, implies_true]
       -- 8.3. proof

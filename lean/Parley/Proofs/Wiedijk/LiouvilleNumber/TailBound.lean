@@ -63,7 +63,7 @@ namespace Parley.Proofs.Wiedijk.LiouvilleNumber.TailBound
 lemma tail_bound (n : ℤ) (hH1 : 0 < n) :
     (∀ j : ℤ, 0 ≤ j → (∑ k ∈ Finset.Icc (1 : ℤ) (n + j), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) - (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ 2 / 2 ^ LeanBridges.Counting.factorial (n + 1) - 2 / 2 ^ ((LeanBridges.Counting.factorial (n + 1) : ℤ) + j).toNat) := by
   have hD1_kind : 0 < (LeanBridges.Counting.factorial (n + 1) : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_factorial_nat (n := n + 1) (add_nonneg (le_of_lt hH1) (by norm_num)))
-  set A : ℤ := (LeanBridges.Counting.factorial (n + 1) : ℤ) with hD1
+  set! A : ℤ := (LeanBridges.Counting.factorial (n + 1) : ℤ) with hD1
   have hD1_pos := hD1_kind
   -- 1. lem:factorial-gap
   have s1 : ∀ j : ℤ, 0 ≤ j → (LeanBridges.Counting.factorial (n + 1) : ℤ) + j ≤ (LeanBridges.Counting.factorial (n + 1 + j) : ℤ) := by exact (Parley.Proofs.Wiedijk.LiouvilleNumber.FactorialGap.factorial_gap (n := n) hH1)

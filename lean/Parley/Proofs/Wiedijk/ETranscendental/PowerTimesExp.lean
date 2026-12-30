@@ -55,8 +55,8 @@ lemma power_times_exp (m : ℤ) (hH1 : 0 ≤ m) (h : ℝ → ℝ) (hH3 : ∀ x :
   have s1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
   -- 2. mun:open-interval-real a := c − 1, b := c + 1
   have s2 : (Set.Ioo (c - 1) (c + 1) : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_real (a := c - 1) (b := c + 1))
-  set P : ℝ → ℝ := fun x : ℝ => x ^ (m + 1).toNat with hD3
-  set E : ℝ → ℝ := fun x : ℝ => Real.exp (-1 * x) with hD4
+  set! P : ℝ → ℝ := fun x : ℝ => x ^ (m + 1).toNat with hD3
+  set! E : ℝ → ℝ := fun x : ℝ => Real.exp (-1 * x) with hD4
   -- 3. D3
   have s3 : ∀ x : ℝ, P x = x ^ (m + 1).toNat := by simp (disch := omega) only [hD3, implies_true]
   -- 4. D4

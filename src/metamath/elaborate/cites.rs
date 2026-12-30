@@ -826,7 +826,7 @@ impl<'a> Elaborator<'a> {
     /// hypothesis of its lemmas `lemmas` stands for (`metamath_asks`), at
     /// the citation's scope.
     pub(super) fn item_hypotheses(
-        &self,
+        &mut self,
         step: &Step,
         record: &Record,
         lemmas: &[String],
@@ -844,6 +844,7 @@ impl<'a> Elaborator<'a> {
             lemmas: lemmas.to_vec(),
             scope: scope.clone(),
             at_citation: facts.copy(),
+            groups: self.groups_cited(step, scope, facts)?,
         })
     }
 

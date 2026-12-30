@@ -37,7 +37,7 @@ namespace Parley.Stdlib.Divisibility.Bezout
 
 theorem bezout (a : ℤ) (b : ℤ) (hH2 : 0 < b) :
     (∃ x : ℤ, ∃ y : ℤ, a * x + b * y = (Int.gcd a b : ℤ)) := by
-  set S : Set ℤ := {t : ℤ | 0 < t ∧ (∃ m : ℤ, ∃ n : ℤ, t = a * m + b * n)} with hD3
+  set! S : Set ℤ := {t : ℤ | 0 < t ∧ (∃ m : ℤ, ∃ n : ℤ, t = a * m + b * n)} with hD3
   -- 1. algebra
   have s1 : b = a * 0 + b * 1 := by
     refine (show b = a * 0 + b * 1 ↔ b = a * 0 + b by simp only [mul_one]).mpr ?_

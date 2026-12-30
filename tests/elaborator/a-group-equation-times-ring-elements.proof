@@ -1,0 +1,26 @@
+theorem an-element-before
+  note        A1 is of two elements of G, and u, which multiplies it, is of
+              the ring.
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let y ∈ G                                                           (H3)
+  let u ∈ 𝔽₂[G]                                                       (H4)
+  assume x = y                                                        (A1)
+  then u·x = u·y
+
+1.  u·x = u·y
+    ring algebra, from A1
+
+theorem an-element-of-each-kind-before
+  note        A1 is multiplied by x·u, of the group's x and the ring's u, and
+              by v.
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let y ∈ G                                                           (H3)
+  let u ∈ 𝔽₂[G]                                                       (H4)
+  let v ∈ 𝔽₂[G]                                                       (H5)
+  assume x·x = y                                                      (A1)
+  then x·u·x·x·v = x·u·y·v
+
+1.  x·u·x·x·v = x·u·y·v
+    ring algebra, from A1

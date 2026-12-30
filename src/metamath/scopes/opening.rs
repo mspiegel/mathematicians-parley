@@ -5,7 +5,7 @@ use crate::checker::record::{Negating, ReadAt, SuppliedBy};
 use crate::matching::Tree;
 use crate::metamath;
 use crate::metamath::state::Assumed;
-use crate::notations::MEMBERSHIP;
+use crate::notations::{IS_A_GROUP, MEMBERSHIP};
 
 impl<'a> Elaborator<'a> {
     /// The first frame: the theorem's hypotheses, and what they say.
@@ -790,7 +790,15 @@ impl<'a> Elaborator<'a> {
                         let node = said.clone();
                         let name = node.leftmost().text().to_string();
                         let var = self.let_var(&node, &block.scope.clone())?;
-                        self.names.insert(name.clone(), t!(var, "cv"));
+                        let term = t!(var, "cv");
+                        match (node.notation(), node.children()) {
+                            (IS_A_GROUP, [_, identity]) => {
+                                self.name_group(&name, &identity.text(), &term);
+                            }
+                            _ => {
+                                self.names.insert(name.clone(), term);
+                            }
+                        }
                         block.variable = Some(var);
                         // `let X be a set` fixes a name over nothing, so
                         // there is no set to record.

@@ -57,10 +57,10 @@ namespace Parley.Proofs.Wiedijk.Derangements.TableStep
 
 lemma table_step (b : ℤ) (hH1 : 0 ≤ b) (m : ℤ) (hH2 : 0 ≤ m) (T : ℤ → ℤ → ℤ) (hD1 : ∀ b : ℤ, 0 ≤ b → (∀ m : ℤ, 0 ≤ m → T b m = (∑ j ∈ Finset.Icc (0 : ℤ) b, ((-1) ^ j.toNat * (LeanBridges.Counting.choose b j : ℤ) * (LeanBridges.Counting.factorial (m + (b - j)) : ℤ) : ℤ)))) :
     T (b + 1) m = T b (m + 1) - T b m := by
-  set u : ℤ → ℝ := fun j : ℤ => (-1) ^ j.toNat * (LeanBridges.Counting.choose b j : ℝ) * (LeanBridges.Counting.factorial (m + (b + 1 - j)) : ℝ) with hD2
-  set w : ℤ → ℝ := fun j : ℤ => (-1) ^ j.toNat * (LeanBridges.Counting.choose b (j - 1) : ℝ) * (LeanBridges.Counting.factorial (m + (b + 1 - j)) : ℝ) with hD3
-  set t : ℤ → ℝ := fun j : ℤ => (-1) ^ j.toNat * (LeanBridges.Counting.choose b j : ℝ) * (LeanBridges.Counting.factorial (m + (b - j)) : ℝ) with hD4
-  set v : ℤ → ℝ := fun j : ℤ => (-1) ^ j.toNat * (LeanBridges.Counting.choose b j : ℝ) * (LeanBridges.Counting.factorial (m + 1 + (b - j)) : ℝ) with hD5
+  set! u : ℤ → ℝ := fun j : ℤ => (-1) ^ j.toNat * (LeanBridges.Counting.choose b j : ℝ) * (LeanBridges.Counting.factorial (m + (b + 1 - j)) : ℝ) with hD2
+  set! w : ℤ → ℝ := fun j : ℤ => (-1) ^ j.toNat * (LeanBridges.Counting.choose b (j - 1) : ℝ) * (LeanBridges.Counting.factorial (m + (b + 1 - j)) : ℝ) with hD3
+  set! t : ℤ → ℝ := fun j : ℤ => (-1) ^ j.toNat * (LeanBridges.Counting.choose b j : ℝ) * (LeanBridges.Counting.factorial (m + (b - j)) : ℝ) with hD4
+  set! v : ℤ → ℝ := fun j : ℤ => (-1) ^ j.toNat * (LeanBridges.Counting.choose b j : ℝ) * (LeanBridges.Counting.factorial (m + 1 + (b - j)) : ℝ) with hD5
   -- 1. proof
   -- what this block shows, Lean's types give
   -- 2. mun:function-into, from 1

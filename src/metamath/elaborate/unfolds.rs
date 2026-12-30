@@ -7,7 +7,7 @@ use super::running::Folded;
 use super::*;
 use crate::checker::record::{
     ConditionBy, First, HeldByLines, InDomain, MatrixPointwise, ObtainedPart, OrSide,
-    Pointwise, Shown, ShownPart, Sign, SubsetLine, Supplied, Unfolded,
+    Pointwise, Shown, ShownPart, Sign, SubsetLine, Supplied, SuppliedPart, Unfolded,
 };
 use crate::citing::{HypothesisAt, Implication};
 use crate::corpus::records::LemmaReading;
@@ -17,6 +17,7 @@ use crate::metamath::calculators::{RecordedTerms, SpaceHeld, TermsBy};
 use crate::metamath::cited::Subset;
 use crate::metamath::matcher::{Held, ItemFact, Reads, RecordedHypotheses};
 use crate::metamath::provenance::MEMBERSHIP as SAID_ONCE;
+use crate::metamath::reading::structure_of;
 use crate::metamath::tables::{self, Row};
 use crate::notations::{APPLICATION, FOR_ALL, PROPERTY_OF};
 use crate::rules::System;
@@ -2626,38 +2627,78 @@ impl<'a> Elaborator<'a> {
                 .settle_or_bare(&self.to_term(wanted), scope, facts)?
                 .built()),
             SuppliedBy::Parts(parts) => {
-                // A chain is its equations joined, besides itself.
-                let asked: Vec<Rpn> = self
-                    .parts(wanted)
-                    .into_iter()
-                    .filter(|p| p != wanted)
-                    .collect();
-                if asked.len() != parts.len() {
-                    return Ok(None);
-                }
-                let mut joined: Option<(Rpn, Proof)> = None;
-                for (part, by) in asked.iter().zip(parts) {
-                    let Some(p) =
-                        self.supplied_proof(step, &by.by, None, part, scope, facts)?
-                    else {
-                        return Ok(None);
-                    };
-                    joined = Some(match joined {
-                        None => (part.clone(), p),
-                        Some((left, q)) => (
-                            t!(left, part, "wa"),
-                            pf!(self.b; scope, left, part, q, p, "jca"),
-                        ),
-                    });
-                }
-                let Some((made, proof)) = joined else {
-                    return Ok(None);
-                };
-                if made == *wanted {
-                    return Ok(Some(proof));
-                }
-                self.carried_to(step, &made, &proof, wanted, meeting, scope, facts)
+                self.parts_supplied(step, parts, wanted, scope, facts)
             }
+        }
+    }
+
+    /// ( scope -> wanted ) for an "and" no one line says, from the parts the
+    /// checker placed (`SuppliedBy::Parts`), in the order they are written.
+    /// `wanted` groups them in twos or threes, (x > 0 ∧ y > 0) ∧ z > 0, and
+    /// is taken apart only as far as leaves a part for each: a part may be
+    /// an "and" of set.mm's too, as a chain 0 < x ≤ 1 is. "A and B and C"
+    /// is grouped from the left, so the parts are shared out from there.
+    /// None where a supplier does not give its part, or `wanted` has fewer.
+    fn parts_supplied(
+        &mut self,
+        step: &Step,
+        parts: &[SuppliedPart],
+        wanted: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if let [only] = parts {
+            return self.supplied_proof(step, &only.by, None, wanted, scope, facts);
+        }
+        let node = self.to_term(wanted);
+        let Some(join) = node.label().and_then(|l| lookup(rules::JOIN, l)) else {
+            return Ok(None);
+        };
+        let sides: Vec<Rpn> = node.children().iter().map(|c| self.rpn(c)).collect();
+        let Some(shares) = self.parts_shared(&sides, parts.len()) else {
+            return Ok(None);
+        };
+        let mut rest = parts;
+        let mut proofs = Vec::new();
+        for (side, share) in sides.iter().zip(shares) {
+            let (own, after) = rest.split_at(share);
+            rest = after;
+            match self.parts_supplied(step, own, side, scope, facts)? {
+                Some(p) => proofs.push(p),
+                None => return Ok(None),
+            }
+        }
+        let mut given = binds! {"ph" => scope};
+        for (letter, side) in ["ps", "ch", "th"].iter().zip(&sides) {
+            given.insert(String::from(*letter), side.clone());
+        }
+        let proofs: Vec<&Proof> = proofs.iter().collect();
+        Ok(Some(self.b.ap(join, &given, &proofs)))
+    }
+
+    /// How many of `count` parts each of `sides` is, the first taking as
+    /// many as it can; None where they do not come to `count`.
+    fn parts_shared(&self, sides: &[Rpn], count: usize) -> Option<Vec<usize>> {
+        let [first, rest @ ..] = sides else {
+            return (count == 0).then(Vec::new);
+        };
+        let most = self.conjuncts_at_most(first).min(count);
+        (1..=most).rev().find_map(|own| {
+            let mut shares = vec![own];
+            shares.extend(self.parts_shared(rest, count - own)?);
+            Some(shares)
+        })
+    }
+
+    /// How many parts `term` comes to, taken apart as far as it goes.
+    fn conjuncts_at_most(&self, term: &Rpn) -> usize {
+        let node = self.to_term(term);
+        match node.label().and_then(|l| lookup(rules::JOIN, l)) {
+            Some(_) => {
+                let sides = node.children().iter();
+                sides.map(|c| self.conjuncts_at_most(&self.rpn(c))).sum()
+            }
+            None => 1,
         }
     }
 
@@ -3331,6 +3372,37 @@ impl<'a> Elaborator<'a> {
             facts: given,
             items,
         })
+    }
+
+    /// The groups the step's citation gives the item's, `G := K`: of each,
+    /// that its structure is one. Of two groups a proof has, a lemma whose
+    /// conclusion says neither, `grplcan`'s a = b, is read of these
+    /// (`fit_open_antecedents`).
+    pub(super) fn groups_cited(
+        &mut self,
+        step: &Step,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Facts> {
+        let groups = Facts::new();
+        let Some(cited) = self.citation_read(step).cloned() else {
+            return Ok(groups);
+        };
+        let binding = cited.binding_with_written();
+        for line in self.item_library().group_lines(&cited.item) {
+            let structure = binding
+                .get(line.group.as_str())
+                .and_then(|group| self.names.get(group.text().as_str()))
+                .and_then(structure_of);
+            let Some(structure) = structure else {
+                continue;
+            };
+            let said = t!(structure, "cgrp", "wcel");
+            if let Some(proof) = self.held(facts, &said, scope)? {
+                self.know(&groups, said, proof);
+            }
+        }
+        Ok(groups)
     }
 
     /// A "for all" line `said`, proved by `proof` as `wanted`, carried to the

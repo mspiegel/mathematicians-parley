@@ -199,7 +199,7 @@ pub fn introduces(node: &Node) -> Option<(String, System)> {
     if set.notation() != NUMBER_SYSTEMS {
         return None;
     }
-    let (letter, system) = citing::introduction(node)?;
+    let (letter, system) = citing::introduction(node, &citing::Introduced::new())?;
     Some((letter, System::recorded(system)))
 }
 
@@ -245,7 +245,7 @@ pub fn range_letter(node: &Node) -> Option<String> {
     if set.notation() != INTEGER_RANGE {
         return None;
     }
-    citing::introduction(node).map(|(letter, _)| letter)
+    citing::introduction(node, &citing::Introduced::new()).map(|(letter, _)| letter)
 }
 
 /// A letter a line introduces in or under a set, or as a map between sets.
@@ -423,22 +423,13 @@ pub fn things_binder(
     // Each type stands for set.mm's universe of sets, which is never empty:
     // ∅ is in it. So a function between two of them exists, and an inverse
     // has a value where it takes nothing back.
-    let mut text = format!("{{{} : Type*}}", names.join(" "));
-    for n in &names {
-        text.push_str(&format!(" [Nonempty {n}]"));
-    }
+    let mut classes = vec!["Nonempty"];
     // Where the statement says a collection exists, its things are of a
     // type whose ZF sets `Sets` says, as `ZFSet` and sets of it are.
     if says_exists(binders, statement) {
-        for n in &names {
-            text.push_str(&format!(" [{} {n}]", super::expr::ZF_SETS));
-        }
+        classes.push(super::expr::ZF_SETS);
     }
-    Some(super::doc::file::Binder::Typed {
-        sample: text.clone(),
-        text,
-        ty: None,
-    })
+    Some(super::doc::file::Binder::Types { names, classes })
 }
 
 /// That a thing is one of ZF's sets, `LeanBridges.ZF.IsSet X`.

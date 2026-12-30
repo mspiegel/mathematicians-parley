@@ -34,7 +34,7 @@ namespace Parley.Tests.Elaborator.MapsOfPoints.TheCoordinatesExchanged
 
 theorem the_coordinates_exchanged (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (Y : Set ℤ) (hH2 : Y ⊆ (Set.univ : Set ℤ)) (hH3 : (X ×ˢ Y).Finite) :
     (((X ×ˢ Y).ncard : ℕ) : ℕ∞) = (Y ×ˢ X).encard := by
-  set s : ℤ × ℤ → ℤ × ℤ := fun z : ℤ × ℤ => (z.2, z.1) with hD1
+  set! s : ℤ × ℤ → ℤ × ℤ := fun z : ℤ × ℤ => (z.2, z.1) with hD1
   -- 1. proof
   have s1 : ∀ z ∈ X ×ˢ Y, s z ∈ Y ×ˢ X := by
     intro z hK1

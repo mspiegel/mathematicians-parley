@@ -81,6 +81,21 @@ a bridge, `none`. This changes the record format (`DATABASE.md`), the
 checker's matching of records with proofs, and about 90 records, so it is
 shown first.
 
+## A group made on the page
+
+A proof can take a group only from a `let` line or from a theorem that says
+there is one. So `free-group`, `quotient-group` and `permutation-group` are
+proved by each backend and not in Parley, though the group laws of the last
+two are ordinary steps.
+
+To do: one basic record in place of the special ones. Where a set X has an
+operation that satisfies the group laws, there is a group S and j : S → X,
+one-to-one and onto, that takes g·h to j(g) and j(h) combined by it.
+`permutation-group` is then proved in Parley, and perhaps `quotient-group`.
+`free-group` also needs a notation for strings of letters. The proofs need a
+record the library lacks: two functions with the same values are equal. None
+of this has been tried.
+
 ## Another wording for an unwritten "for all"
 
 A define's sentences bind a letter the meaning leaves unbound with a range
@@ -155,3 +170,46 @@ power, and a line proving it whole does not change that. So
 `(−1)^((p − 1)/2·((q − 1)/2))`, for odd p and q, is not read as the textbook's
 product of copies, though the exponent is a whole number. Quadratic reciprocity
 is stated with p = 2h + 1, q = 2k + 1 and `(−1)^(h·k)` instead.
+
+## A define whose name is a word
+
+A define names one letter, perhaps with a subscript or a prime
+(`GRAMMAR.md`), since a run of letters that no notation declares is read
+letter by letter: `avg(x)` would be a, v and g. A define could declare its
+name as a word instead, in the file that writes it and in each file that
+imports it, as the words of a phrase define are:
+
+    define Sym(X) := the permutations of X, for X a set
+    define avg(x, y) := (x + y)/2, for x ∈ ℝ, y ∈ ℝ
+    define deg(v) := |{e ∈ E : v ∈ e}|, for v ∈ V
+
+A reader would then see what a textbook writes:
+
+    There exists a function f : S → Sym(ℤ) such that f(g) = σ for some g ∈ S.
+
+and a file could import it under a name of its own:
+
+    import definition stdlib/functions/Sym as Perm
+
+To decide:
+
+- What happens where the name is a word another notation writes, or is the
+  beginning of one.
+- How a define says that its argument is any set. `for X a set` is refused
+  today, since a `for` part says `x ∈ D` or `X ⊆ A`; and with `for X ⊆ ℤ`
+  each use at ℤ needs a line saying ℤ ⊆ ℤ.
+
+## Two letters under one "for all"
+
+`for all x, y ∈ A, x < y` is read, and so is `for all x ∈ A, for all y ∈ B,
+x < y`. Three more ways a textbook writes the same are not:
+
+    for all x ∈ A and y ∈ B, x < y
+    x < y for all x, y ∈ A
+    x < y for all x ∈ A and y ∈ B
+
+Each would be another spelling of the two that are read, as "there are x ∈ A
+and y ∈ B with …" is of two "there is".
+
+To decide: how the "and" between the letters is told from an "and" that joins
+two statements.

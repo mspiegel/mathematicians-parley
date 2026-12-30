@@ -59,7 +59,7 @@ theorem continuous_sqrt (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (hH2 : 
     -- 3.1. mun:in-subset, from H1, K1
     -- 3.2. instantiate x := c in H2, from K1
     have s3_2 : c ≥ 0 := by exact (hH2 c hK1)
-    set v : ℝ := Real.sqrt c with hD3
+    set! v : ℝ := Real.sqrt c with hD3
     -- 3.3. def:sqrt x := c, from D3, 3.1, 3.2
     have s3_3a : v ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := c) s3_2)
     have s3_3b : v ^ 2 = c := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := c) s3_2)
@@ -80,7 +80,7 @@ theorem continuous_sqrt (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (hH2 : 
       -- 3.7.1. mun:in-subset, from H1, K4
       -- 3.7.2. instantiate x := x in H2, from K4
       have s3_7_2 : x ≥ 0 := by exact (hH2 x hK4)
-      set u : ℝ := Real.sqrt x with hD4
+      set! u : ℝ := Real.sqrt x with hD4
       -- 3.7.3. def:sqrt, from D4, 3.7.1, 3.7.2
       have s3_7_3a : u ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := x) s3_7_2)
       have s3_7_3b : u ^ 2 = x := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := x) s3_7_2)

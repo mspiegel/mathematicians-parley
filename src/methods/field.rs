@@ -695,6 +695,14 @@ pub fn read(term: &Term, labels: &FloatLabels) -> Quotient {
     Quotient::whole(atom(&term.rpn(labels)))
 }
 
+/// A term as a polynomial with whole coefficients; None where it is none,
+/// as n/2.
+pub fn whole_polynomial(term: &Term, labels: &FloatLabels) -> Option<Poly> {
+    let read = read(term, labels);
+    let whole = read.over.terms.values().all(Q::is_integer);
+    (read.under == one() && whole).then_some(read.over)
+}
+
 /// A claim as a polynomial that must vanish, or None if it is not one.
 pub fn equation(term: &Term, labels: &FloatLabels) -> Option<Poly> {
     if term.variable().is_some() || term.label() != Some("wceq") {

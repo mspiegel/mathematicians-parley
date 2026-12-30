@@ -1,0 +1,23 @@
+lemma an-element-moved-over
+  let G be a group with operation · and identity e                    (H1)
+  let u ∈ 𝔽₂[G]                                                       (H2)
+  let v ∈ 𝔽₂[G]                                                       (H3)
+  let w ∈ G                                                           (H4)
+  assume u + w = v                                                    (H5)
+  then u = v + w
+
+1.  u = v + w
+    ring algebra, from H5
+
+theorem a-lemma-with-an-element-in-a-ring
+  note        The lemma's u + w is read where it is cited as it is in the
+              lemma, with w in the ring its let lines name.
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  let p ∈ 𝔽₂[G]                                                       (H3)
+  let q ∈ 𝔽₂[G]                                                       (H4)
+  assume p + g = q                                                    (H5)
+  then p = q + g
+
+1.  p = q + g
+    lem:an-element-moved-over u := p, v := q, w := g, from H2, H3, H4, H5

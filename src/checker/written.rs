@@ -13,6 +13,7 @@ use std::{iter, slice};
 
 use indexmap::IndexMap;
 
+use super::record::EquationUsed;
 use super::record::{
     AlgebraMade, BoundInside, CheckedTheorem, IdentityDropped, OrderFact, ReadWithout,
     ShownBy, SuppliedBy, Unfolded,
@@ -543,7 +544,19 @@ pub fn written_out(
     Some(written)
 }
 
-/// A tree keyed by its shape, written out.
+/// The parts of a cited equation multiplied on both sides, as `made_parts`.
+fn equation_parts<'m>(
+    used: &'m mut EquationUsed,
+    facts: &mut Vec<&'m mut OrderFact>,
+) -> Vec<&'m mut Node> {
+    facts.push(&mut used.fact);
+    [&mut used.left, &mut used.right]
+        .into_iter()
+        .chain(used.before.as_mut())
+        .chain(used.after.as_mut())
+        .collect()
+}
+
 /// The multipliers an `algebra` making writes, each to be written out;
 /// the facts it takes are put in `facts`.
 fn made_parts<'m>(
@@ -567,6 +580,20 @@ fn made_parts<'m>(
             .iter_mut()
             .flat_map(|(_, one)| made_parts(one, facts))
             .collect(),
+        AlgebraMade::Group(made) => {
+            let used = made.used.as_mut().into_iter();
+            used.flat_map(|u| equation_parts(u, facts)).collect()
+        }
+        AlgebraMade::Ring(made) => {
+            let mut parts = Vec::new();
+            for m in &mut made.moves {
+                parts.extend([&mut m.mover, &mut m.past, &mut m.becomes]);
+                parts.extend(equation_parts(&mut m.used, facts));
+            }
+            let used = made.used.as_mut().into_iter();
+            parts.extend(used.flat_map(|u| equation_parts(&mut u.equation, facts)));
+            parts
+        }
         AlgebraMade::Matrices(made) => {
             made.terms
                 .iter_mut()
@@ -585,6 +612,7 @@ fn made_parts<'m>(
     }
 }
 
+/// A tree keyed by its shape, written out.
 fn written_key(key: &ByShape, out: &impl Fn(&Node) -> Node) -> ByShape {
     ByShape(out(&key.0))
 }
@@ -755,7 +783,6 @@ pub fn group_written(
         wants,
         gives,
         functions,
-        identities: group.identities.clone(),
         defines: group.defines,
     }
 }
@@ -837,7 +864,7 @@ fn group_facts(
     // what they bound.
     let mut letters = Introduced::new();
     for want in &wants {
-        if let Some((letter, system)) = citing::introduction(want) {
+        if let Some((letter, system)) = citing::introduction(want, &letters) {
             letters.insert(letter, system);
         }
     }

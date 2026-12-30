@@ -34,7 +34,7 @@ namespace Parley.Tests.Elaborator.SetsADefineNames.SizesADefineGives
 
 theorem sizes_a_define_gives (N : ℤ) (hH1 : 0 < N) (hH2 : N ∈ Finset.Icc (1 : ℤ) N) :
     (∃ x ∈ 𝒫 (Set.Icc (1 : ℤ) N : Set ℤ), (({N} : Set ℤ).ncard : ℤ) = (x.ncard : ℤ)) := by
-  set I : ℤ → Set ℤ := fun k : ℤ => (fun x : Set ℤ => (x.ncard : ℤ)) '' (𝒫 (Set.Icc (1 : ℤ) k : Set ℤ)) with hD1
+  set! I : ℤ → Set ℤ := fun k : ℤ => (fun x : Set ℤ => (x.ncard : ℤ)) '' (𝒫 (Set.Icc (1 : ℤ) k : Set ℤ)) with hD1
   -- 1. mun:singleton-subset, from H2
   have s1 : ({N} : Set ℤ) ⊆ (Set.Icc (1 : ℤ) N : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_singleton_subset (X := (Set.Icc (1 : ℤ) N : Set ℤ)) (a := N) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using hH2))
   -- 2. def:powerset S := {N}, from 1

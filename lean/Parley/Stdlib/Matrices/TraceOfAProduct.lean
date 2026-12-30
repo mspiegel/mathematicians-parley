@@ -42,7 +42,7 @@ namespace Parley.Stdlib.Matrices.TraceOfAProduct
 
 theorem trace_of_a_product (n : ℤ) (hH1 : 0 < n) (m : ℤ) (hH2 : 0 < m) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ) (B : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) n) ℂ) :
     Matrix.trace (A * B) = Matrix.trace (B * A) := by
-  set C : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ := LeanBridges.Matrices.ofEntries (fun i : ℤ => fun k : ℤ => LeanBridges.Matrices.entry A i k * LeanBridges.Matrices.entry B k i) with hD1
+  set! C : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ := LeanBridges.Matrices.ofEntries (fun i : ℤ => fun k : ℤ => LeanBridges.Matrices.entry A i k * LeanBridges.Matrices.entry B k i) with hD1
   -- 1. proof
   have s1 : ∀ i : ℤ, i ∈ Finset.Icc 1 n → LeanBridges.Matrices.entry (A * B) i i = (∑ k ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry C i k : ℂ)) := by
     intro i hK1

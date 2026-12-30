@@ -1,0 +1,146 @@
+import definition         stdlib/functions/one-to-one
+import definition         stdlib/functions/one-to-one-onto
+import definition         stdlib/functions/onto
+import definition         stdlib/groups/permutation
+import theorem            stdlib/groups/subgroup-from-its-laws
+import axiom              stdlib/groups/group-closed
+import mundane theorem    stdlib/groups/subgroup-closed
+import mundane theorem    stdlib/groups/subgroup-identity
+import mundane theorem    stdlib/groups/subgroup-inverse
+import axiom              stdlib/groups/group-identity-closed
+import axiom              stdlib/groups/group-inverse-closed
+import definition         stdlib/sets/set-builder
+import mundane theorem    stdlib/sets/set-builder-subset
+
+theorem what-a-subgroup-goes-back-to
+  note        The elements that a map keeping products takes into a subgroup
+              are a subgroup.
+  let G be a group with operation · and identity e                    (H1)
+  let K be a group with operation · and identity i                    (H2)
+  let f : G → K                                                       (H3)
+  assume f(e) = i                                                     (H4)
+  assume for all a, b ∈ G, f(a·b) = f(a)·f(b)                         (H5)
+  assume for all a ∈ G, f(a⁻¹) = f(a)⁻¹                               (H6)
+  assume H is a subgroup of K                                         (H7)
+  let S = {g ∈ G : f(g) ∈ H}                                       (D1)
+         reads the elements of G that f takes into H
+  then S is a subgroup of G
+
+1.  S ⊆ G
+    mun:set-builder-subset, from D1
+
+2.  i ∈ H
+    mun:subgroup-identity, from H7
+
+3.  f(e) ∈ H
+    substitute i = f(e) (H4) into line 2
+
+4.  e ∈ G
+    axi:group-identity-closed
+
+5.  e ∈ S
+    def:set-builder u := e, from D1, 3, 4
+
+6.  For all a, b ∈ S, a·b ∈ S.
+    proof
+    let a ∈ S                                                         (K1)
+    let b ∈ S                                                         (K2)
+
+    6.1.  a ∈ G. f(a) ∈ H.
+          def:set-builder u := a, from D1, K1
+
+    6.2.  b ∈ G. f(b) ∈ H.
+          def:set-builder u := b, from D1, K2
+
+    6.3.  a·b ∈ G
+          axi:group-closed, from 6.1, 6.2
+
+    6.4.  f(a)·f(b) ∈ H
+          mun:subgroup-closed, from H7, 6.1, 6.2
+
+    6.5.  f(a·b) = f(a)·f(b)
+          instantiate a := a, b := b in H5, from 6.1, 6.2
+
+    6.6.  f(a·b) ∈ H
+          substitute f(a)·f(b) = f(a·b) (line 6.5) into line 6.4
+
+    6.7.  a·b ∈ S
+          def:set-builder u := a·b, from D1, 6.3, 6.6
+
+7.  For all a ∈ S, a⁻¹ ∈ S.
+    proof
+    let a ∈ S                                                         (K1)
+
+    7.1.  a ∈ G. f(a) ∈ H.
+          def:set-builder u := a, from D1, K1
+
+    7.2.  a⁻¹ ∈ G
+          axi:group-inverse-closed, from 7.1
+
+    7.3.  f(a)⁻¹ ∈ H
+          mun:subgroup-inverse, from H7, 7.1
+
+    7.4.  f(a⁻¹) = f(a)⁻¹
+          instantiate a := a in H6, from 7.1
+
+    7.5.  f(a⁻¹) ∈ H
+          substitute f(a)⁻¹ = f(a⁻¹) (line 7.4) into line 7.3
+
+    7.6.  a⁻¹ ∈ S
+          def:set-builder u := a⁻¹, from D1, 7.2, 7.5
+
+8.  S is a subgroup of G
+    thm:subgroup-from-its-laws, from 1, 5, 6, 7
+
+theorem adding-one-permutes-the-integers
+  let s : ℤ → ℤ                                                       (H1)
+  assume for all m ∈ ℤ, s(m) = m + 1                                  (H2)
+  then s ∈ the permutations of ℤ
+
+1.  For all m, n ∈ ℤ, if s(m) = s(n) then m = n.
+    proof
+    let m ∈ ℤ                                                         (K1)
+    let n ∈ ℤ                                                         (K2)
+    assume s(m) = s(n)                                                (K3)
+
+    1.1.  s(m) = m + 1
+          instantiate m := m in H2
+
+    1.2.  s(n) = n + 1
+          instantiate m := n in H2
+
+    1.3.  m = n
+          algebra, from K3, 1.1, 1.2
+
+2.  s : ℤ → ℤ is one-to-one
+    def:one-to-one, from H1, 1
+
+3.  For all k ∈ ℤ, there is m ∈ ℤ with k = s(m).
+    proof
+    let k ∈ ℤ                                                         (K1)
+
+    3.1.  s(k − 1) = k − 1 + 1
+          instantiate m := k − 1 in H2
+
+    3.2.  k = s(k − 1)
+          algebra, from 3.1
+
+    3.3.  k = s(m) for some m ∈ ℤ
+          exhibit, from 3.2
+
+4.  s : ℤ → ℤ is onto
+    def:onto, from H1, 3
+
+5.  s : ℤ → ℤ is one-to-one and onto
+    def:one-to-one-onto, from 2, 4
+
+6.  s ∈ the permutations of ℤ
+    def:permutation f := s, from 5
+
+theorem a-permutation-read
+  let X be a set                                                      (H1)
+  let σ ∈ the permutations of X                                       (H2)
+  then σ : X → X is one-to-one and onto
+
+1.  σ : X → X is one-to-one and onto
+    def:permutation f := σ, from H2

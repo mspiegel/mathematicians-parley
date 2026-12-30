@@ -54,7 +54,7 @@ theorem derivative_sin_at_zero (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = Real.
   have hG : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (0 - δ) (0 + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - 0) ∧ abs (x - 0) < δ → abs ((f x - f 0) / (x - 0) - 1) < ε)) := by
     intro ε
     intro hA1
-    set k : ℝ → ℝ := fun x : ℝ => Real.cos x with hD1
+    set! k : ℝ → ℝ := fun x : ℝ => Real.cos x with hD1
     -- 1. mun:subset-self
     have s1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
     -- 2. D1
@@ -71,7 +71,7 @@ theorem derivative_sin_at_zero (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = Real.
     have s6 : ∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - 0) < δ → abs (k x - k 0) < ε) := by exact (s5 ε hA1)
     -- 7. obtain p from line 6
     obtain ⟨p, ⟨s7a, s7b⟩⟩ := s6
-    set m : ℝ := min p (Real.pi / 2) with hD2
+    set! m : ℝ := min p (Real.pi / 2) with hD2
     -- 8. real arithmetic
     have s8 : 0 < Real.pi / 2 := by
       have hf1 : 3 < Real.pi := Real.pi_gt_three

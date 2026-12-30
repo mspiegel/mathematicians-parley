@@ -1,0 +1,39 @@
+import mundane theorem    stdlib/groups/subgroup-within
+
+theorem a-subgroup-that-is-all
+  note        What is a subgroup is said of a group that "there is", and used
+              at the group taken.
+  assume there is a group P with operation · and identity e with for all H ⊆ P, if H is a subgroup of P then H = P   (H1)
+  then there is a group Q with operation · and identity i with for all H ⊆ Q, if H is a subgroup of Q then H = Q
+
+1.  K is a group with operation · and identity c. for all H ⊆ K, if H is a subgroup of K then H = K.
+    obtain K, c from H1
+
+2.  there is a group Q with operation · and identity i with for all H ⊆ Q, if H is a subgroup of Q then H = Q
+    exhibit, from 1
+
+theorem a-subgroup-at-one-group
+  let G be a group with operation · and identity e                    (H1)
+  assume for all groups K with operation · and identity i, for all H ⊆ K, if H is a subgroup of K then i ∈ H   (H2)
+  let A ⊆ G                                                           (H3)
+  assume A is a subgroup of G                                         (H4)
+  then e ∈ A
+
+1.  for all H ⊆ G, if H is a subgroup of G then e ∈ H
+    instantiate K := G, i := e in H2, from H1
+
+2.  e ∈ A
+    instantiate H := A in line 1, from H3, H4
+
+theorem a-subgroup-given-as-one
+  note        A is introduced as a subgroup, with no line saying A ⊆ G first.
+  let G be a group with operation · and identity e                    (H1)
+  assume for all H ⊆ G, if H is a subgroup of G then e·e ∈ H          (H2)
+  assume A is a subgroup of G                                         (H3)
+  then e·e ∈ A
+
+1.  A ⊆ G
+    mun:subgroup-within, from H3
+
+2.  e·e ∈ A
+    instantiate H := A in H2, from H3, 1

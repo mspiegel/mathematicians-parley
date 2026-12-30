@@ -24,7 +24,7 @@ namespace Parley.Tests.Elaborator.FunctionsAndRecursionsOfSeveralArguments.AFunc
 
 theorem a_function_of_two_arguments_a_proof_lets (x : ℝ) :
     x * 3 + x = 4 * x := by
-  set U : ℝ → ℝ → ℝ := fun a : ℝ => fun b : ℝ => a * b + a with hD1
+  set! U : ℝ → ℝ → ℝ := fun a : ℝ => fun b : ℝ => a * b + a with hD1
   -- 1. D1
   have s1 : U x 3 = x * 3 + x := by simp (disch := omega) only [hD1]
   -- 2. calculation

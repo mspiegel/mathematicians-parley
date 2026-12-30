@@ -161,7 +161,7 @@ fn each_ranged(
     // A binder over a bound, "for all n ≥ N", has a number where another
     // has a set, and leaves the letter as the page has it.
     if !set.sort().is("number") {
-        match set_system(set) {
+        match set_system(set, letters) {
             Some(system) => inside.insert(letter.text().to_string(), system),
             None => inside.shift_remove(letter.text().as_str()),
         };

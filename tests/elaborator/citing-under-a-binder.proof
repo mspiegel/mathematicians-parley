@@ -1,0 +1,35 @@
+import mundane theorem    stdlib/functions/function-value
+
+theorem constant-plus-values
+  let p ∈ ℤ                                                           (H1)
+  let f : ℤ → ℤ                                                       (H2)
+  then for all n ∈ ℤ, p + f(n) = f(n) + p
+
+1.  For all n ∈ ℤ, p + f(n) = f(n) + p.
+    proof
+    let n ∈ ℤ                                                         (K1)
+
+    1.1.  f(n) ∈ ℤ
+          mun:function-value
+
+    1.2.  p + f(n) = f(n) + p
+          algebra, from 1.1
+
+theorem three-plus-squares
+  then for all n ∈ ℤ, n·n + 3 = 3 + n·n
+
+1.  For all n ∈ ℤ, n·n + 3 = 3 + n·n.
+    thm:constant-plus-values
+
+theorem three-plus-squares-beside-a-number
+  let n ∈ ℤ                                                           (H1)
+  then n < n + 1, and for all n ∈ ℤ, n·n + 3 = 3 + n·n
+
+1.  n < n + 1
+    inequalities
+
+2.  For all n ∈ ℤ, n·n + 3 = 3 + n·n.
+    thm:constant-plus-values
+
+3.  n < n + 1, and for all n ∈ ℤ, n·n + 3 = 3 + n·n.
+    join 1, 2

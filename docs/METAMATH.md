@@ -129,7 +129,14 @@ cannot know, and every theorem gets the same one.
 **A group is a structure the page never writes.** `let G be a finite group
 with operation · and identity e` is a class W with `W e. Grp`. G names
 `( Base ` W )` and e names `( 0g ` W )`, and the notations that need the
-group's operation or inverses are filled from W.
+group's operation, inverses or powers are filled from W, found by the group
+the sort of the elements beside them carries. "For all groups K" and "there
+is a group P" quantify a structure over `Grp` in the same way.
+
+𝔽₂[G] is `( Base ` ( ( Z/nZ ` 2 ) MndRing W ) )`, set.mm's sums of elements
+of a monoid. set.mm does not prove that this is a ring, and
+`group-rings.bridge` does. An element g of G stands in it as its unit vector,
+`( ( ( Z/nZ ` 2 ) unitVec ( Base ` W ) ) ` g )`, though the page writes g.
 
 **A definition from outside the theorem** is written out in the statement and
 is a name in the proof. The set.mm statement then never names it, and a
@@ -304,6 +311,16 @@ function is the constant function on that function's domain, not on all of ℝ.
 a step follows: the multipliers, the combination, the disequality rescaled.
 The elaborator writes that making and looks for no other.
 
+- **`group algebra` takes each side to a word**, a product of powers `( n (
+  .g ` G ) x )` bracketed to the left, a factor at a time, by the lemmas of
+  `group-words.bridge`. Two sides that are one product end at one word. Where
+  the record uses a cited equation, the equation multiplied by the record's
+  multipliers stands between them (`calculators/groups.rs`).
+- **`ring algebra` takes each side to a sum** `( A + ( B + 0 ) )`, its terms in
+  one order and each once, by the lemmas of `ring-words.bridge`. Neighbouring
+  elements of the group in a term are one element, whose word `group algebra`'s
+  lemmas take apart. The moves the record names are made in that word, the
+  leftmost first, as the checker made them (`calculators/rings.rs`).
 - **`algebra` takes one order**: atoms into ℂ, the one structural lemma the
   shape calls for, then the numerals.
 - **`inequalities` adds the cited facts**, each scaled by its recorded

@@ -23,8 +23,8 @@ use crate::corpus::DefineParts;
 use crate::formula::{page, Sort};
 use crate::methods::membership;
 use crate::notations::{
-    CARDINALITY, DISJUNCTION, EMPTY_SET, FOR_ALL, FUNCTION_TYPE, LOGICAL_NOT,
-    MEMBERSHIP, PI, POWER, POWERSET, SQUARE_ROOT,
+    CARDINALITY, DISJUNCTION, EMPTY_SET, FOR_ALL, FUNCTION_TYPE, IS_A_GROUP,
+    LOGICAL_NOT, MEMBERSHIP, PI, POWER, POWERSET, SQUARE_ROOT,
 };
 use crate::rules::WHOLE;
 use crate::{corpus, matching, rules};
@@ -255,6 +255,12 @@ impl<'a> Proof<'a> {
             .collect();
         for s in &sentences {
             if let Some(node) = self.rec.page.get(s) {
+                if let (IS_A_GROUP, [group, identity]) =
+                    (node.notation(), node.children())
+                {
+                    self.writer.introduce_group(group, identity);
+                    continue;
+                }
                 let letter = introduces(node)
                     .map(|(l, _)| l)
                     .or_else(|| super::super::statement::range_letter(node));
@@ -696,6 +702,8 @@ impl<'a> Proof<'a> {
                         | Method::Transitivity
                         | Method::Inequalities
                         | Method::Algebra
+                        | Method::GroupAlgebra
+                        | Method::RingAlgebra
                         | Method::Restate
                         | Method::Instantiate
                 )
@@ -2075,27 +2083,27 @@ impl<'a> Proof<'a> {
         let held = self.held_entry(term, within)?;
         match &held.shown {
             Shown::Stated { line } => {
-                let said = system_said(line)?;
+                let said = system_said(line, &self.writer.page_systems())?;
                 let here = self.said_here(held.stated_at.as_ref()?).built()?;
                 // The line as the check read it, where that is without
                 // identity elements.
                 let here = self.held_line_read(line, &here).unwrap_or(here);
                 Some(NamedLine {
-                    name: said.of_system(here.proof, Some(&here.says))?,
+                    name: said.of_system(self, here.proof, Some(&here.says))?,
                     system: said.system,
                 })
             }
             // The line `shown_beside` makes is of the term as the check
             // reads it.
             Shown::Beside { .. } => facts.iter().find_map(|f| {
-                let said = system_said(&f.node)?;
+                let said = system_said(&f.node, &self.writer.page_systems())?;
                 if !(f.node.children()[0].spelt_alike(&held.term)
                     && said.system.within(within))
                 {
                     return None;
                 }
                 Some(NamedLine {
-                    name: said.of_system(f.proof.clone(), f.says.as_ref())?,
+                    name: said.of_system(self, f.proof.clone(), f.says.as_ref())?,
                     system: said.system,
                 })
             }),

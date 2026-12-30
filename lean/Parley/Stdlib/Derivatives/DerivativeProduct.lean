@@ -63,7 +63,7 @@ theorem derivative_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E :
     have s3 : abs (f c) ≥ 0 := by
       have hI : abs (f c) ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (f c : ℂ))))
       exact hI
-    set B : ℝ := abs (f c) + 1 with hD6
+    set! B : ℝ := abs (f c) + 1 with hD6
     -- 4. inequalities, from D6, 3
     have s4 : B > 0 := by linarith only [s3, hD6]
     -- 5. inequalities, from D6
@@ -111,10 +111,10 @@ theorem derivative_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E :
       have c1 : E = E := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := E) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
       have row1 : (Set.Ioo (c - q) (c + q) : Set ℝ) ⊆ E := by exact s21b
       exact row1
-    set n : ℝ := min p q with hD7
+    set! n : ℝ := min p q with hD7
     -- 24. mun:lt-min z := 0, x := p, y := q, from D7, 20, 21
     have s24 : 0 < n := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := q))).mpr ⟨s20a, s21a⟩
-    set m : ℝ := min n w with hD8
+    set! m : ℝ := min n w with hD8
     -- 25. mun:lt-min z := 0, x := n, y := w, from D8, 15, 24
     have s25 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := n) (y := w))).mpr ⟨s24, s15a⟩
     -- 26. mun:interval-in-both a := c, from D7, H1, H2, 22, 23

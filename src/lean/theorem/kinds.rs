@@ -11,7 +11,9 @@ use super::super::{doc, expr, tactics as t};
 use super::*;
 use crate::citing::bounds::Bound;
 use crate::citing::finite::{FiniteBy, Making};
-use crate::citing::{claimed_member, finite, reason_within, OnceReason, SaidOnceFact};
+use crate::citing::{
+    claimed_member, finite, listed, reason_within, OnceReason, SaidOnceFact,
+};
 use crate::corpus::{Define, DefineParts};
 use crate::formula::node::Sort;
 use crate::formula::page;
@@ -20,7 +22,8 @@ use crate::methods::membership;
 use crate::notations::{
     ADDITIVE, APPLICATION, AT_LEAST, AT_MOST, CARDINALITY, EQUALS, FOR_ALL,
     FUNCTIONS_FROM, GREATER, INTEGER_RANGE, LESS, MEMBERSHIP, MULTIPLICATIVE, NUMERAL,
-    ORDER, PLUS, POWER, POWERSET, SET_BUILDER, THERE_IS, THERE_IS_SOME, TIMES,
+    ORDER, PLUS, POWER, POWERSET, SET_BUILDER, THERE_IS, THERE_IS_GROUP, THERE_IS_SOME,
+    TIMES,
 };
 use crate::rules::WHOLE;
 use crate::{corpus, matching, rules};
@@ -156,7 +159,7 @@ impl<'a> Proof<'a> {
             );
         }
         // A value of integers, k + 1, is the letter as any define's value
-        // is: Lean's `set` of it, which a step citing the define unfolds
+        // is: Lean's `set!` of it, which a step citing the define unfolds
         // (`cited_defines`); its kind said as an order of the value, 0 < k +
         // 1, which the `set` makes an order of the letter.
         let integer = self
@@ -662,7 +665,8 @@ impl<'a> Proof<'a> {
     }
 
     /// Whether a define's value at its argument, an integer, is a thing, a
-    /// member of a set of things: e(i) of `e : {1, …, n} → E`.
+    /// member of a set of things, e(i) of `e : {1, …, n} → E`, or an element
+    /// of a group.
     fn thing_valued(&self, param: &str, body: &Node) -> bool {
         let mut letters = self.writer.letters.clone();
         letters.insert(
@@ -671,12 +675,16 @@ impl<'a> Proof<'a> {
         );
         matches!(
             self.writer.with_letters(letters).member_kind(body),
-            Some(super::super::expr::Members::Things(_))
+            Some(
+                super::super::expr::Members::Things(_)
+                    | super::super::expr::Members::Elements(_)
+                    | super::super::expr::Members::GroupRing(_)
+            )
         )
     }
 
     /// A define of a function of one number in a proof, `let S(m) =
-    /// Σ(j = 1 to m) 3^j, for m ∈ ℕ`: Lean's `set` of a function from the
+    /// Σ(j = 1 to m) 3^j, for m ∈ ℕ`: Lean's `set!` of a function from the
     /// type of the set its argument runs over to the least type holding its
     /// value, whose hypothesis, named by the label, a step citing the define
     /// unfolds it by (`written_out`).
@@ -830,6 +838,7 @@ impl<'a> Proof<'a> {
                 ty: function,
                 value: lambda,
                 with: label.clone(),
+                folds: false,
             },
             line.line,
             Spot::Statement,
@@ -854,7 +863,7 @@ impl<'a> Proof<'a> {
     }
 
     /// A define of a function of several arguments in a proof, `let V(a, b)
-    /// = a·b + 1, for a ∈ ℝ, b ∈ ℝ`: Lean's `set` of a function taking each
+    /// = a·b + 1, for a ∈ ℝ, b ∈ ℝ`: Lean's `set!` of a function taking each
     /// argument's numbers or things in turn into what the value is among,
     /// `set V : ℝ → ℝ → ℝ := fun a b => a * b + 1 with hD1`, each argument's
     /// set and the value as the checker read them (`header_reading`). A
@@ -916,6 +925,7 @@ impl<'a> Proof<'a> {
                 ty: function,
                 value: lambda,
                 with: label.clone(),
+                folds: false,
             },
             line.line,
             Spot::Statement,
@@ -946,7 +956,7 @@ impl<'a> Proof<'a> {
     }
 
     /// A define of a function on a set of members other than numbers, `let
-    /// t(c) = g·c, for c ∈ H` of a subgroup H: Lean's `set` of a map from
+    /// t(c) = g·c, for c ∈ H` of a subgroup H: Lean's `set!` of a map from
     /// the members' type to the value's, `set t : G → G := fun c => g * c`,
     /// as a function the header lets on such a set is (`header_function`).
     /// Its domain is the set, within which the page applies it.
@@ -1045,6 +1055,7 @@ impl<'a> Proof<'a> {
                 ty: function,
                 value: lambda,
                 with: label.clone(),
+                folds: false,
             },
             line.line,
             Spot::Statement,
@@ -1058,7 +1069,7 @@ impl<'a> Proof<'a> {
     }
 
     /// A define of a matrix entry by entry in a proof, `let E(x, y) = …, for
-    /// x ∈ {1, …, n}, y ∈ {1, …, m}` (`Shapes::entrywise`): Lean's `set` of
+    /// x ∈ {1, …, n}, y ∈ {1, …, m}` (`Shapes::entrywise`): Lean's `set!` of
     /// the bridges' `ofEntries` at its `Matrix` type, whose hypothesis,
     /// named by the label, a step citing the define rewrites an entry by
     /// (`entry_ofEntries`).
@@ -1077,6 +1088,7 @@ impl<'a> Proof<'a> {
                 ty,
                 value: matrix,
                 with: label.clone(),
+                folds: false,
             },
             line.line,
             Spot::Statement,
@@ -1087,7 +1099,7 @@ impl<'a> Proof<'a> {
     }
 
     /// A define of the theorem's file, outside the theorem, that its
-    /// statement is read with: Lean's `set`, of the least type holding the
+    /// statement is read with: Lean's `set!`, of the least type holding the
     /// term it names, its equation named by the name.
     pub(super) fn define_outside(&mut self, name: &str, body: &Node) -> Route<()> {
         // A set it names, B = {1, 2} or {1, …, 9}: the set, of the type its
@@ -1110,6 +1122,7 @@ impl<'a> Proof<'a> {
                     ty: ty.lean_type(),
                     value,
                     with: outside_label(name),
+                    folds: false,
                 },
                 self.thm.line,
                 Spot::Statement,
@@ -1134,6 +1147,7 @@ impl<'a> Proof<'a> {
                 ty: self.writer.num_type(ty),
                 value,
                 with: outside_label(name),
+                folds: false,
             },
             line,
             Spot::Statement,
@@ -1201,14 +1215,33 @@ impl<'a> Proof<'a> {
         // The claim as Lean has it, each "there is" given its value in turn:
         // what each fact about the values says there.
         let mut lean_body = self.writer.formula(node).built();
-        while body.notation() == THERE_IS {
+        while matches!(body.notation(), THERE_IS | THERE_IS_GROUP) {
             let [letter, set, inner] = body.children() else {
                 break;
             };
             let Some(value) = binding.get(&letter.text()) else {
+                // A line states the rest, a "there is", whole.
+                if !parts.is_empty() {
+                    break;
+                }
                 return Route::no(format!("no value for {}", letter.text()));
             };
             let membership = shown.next();
+            // There is a group P: a group's type and the group on it, which
+            // are what the record's line says of them.
+            if body.notation() == THERE_IS_GROUP {
+                match self.writer.group_given(value) {
+                    Route::Built(group) => {
+                        for part in group {
+                            lean_body = exists_at(lean_body.as_ref(), &part).body;
+                            parts.push(part);
+                        }
+                    }
+                    Route::Declined(d) => return Route::Declined(d),
+                }
+                body = inner;
+                continue;
+            }
             // A member of a set: the value as the writer writes a member, and
             // its membership by the line that says it. A function is any
             // that takes the one set into the other, as the quantifier binds
@@ -2511,13 +2544,23 @@ impl<'a> Proof<'a> {
     /// `0 < n` of a letter the line in scope that introduces it puts in ℕ,
     /// which Lean states so; or in a range from a numeral at least 1, `k ∈
     /// {1, …, n}`, by the range's lower bound, `lt_of_lt_of_le (by norm_num)
-    /// (Finset.mem_Icc.mp h).1`. None where no line in scope introduces it
-    /// so.
+    /// (Finset.mem_Icc.mp h).1`; or in a listed set of positive integers
+    /// (`listed_bound`), as a "for all" the step claims may too. None where
+    /// no line in scope introduces it so.
     pub(super) fn letter_positive(&self, e: &Node) -> Option<Printed> {
         if !e.is_name() {
             return None;
         }
-        self.trees.values().flatten().find_map(|s| {
+        let listed = |node: &Node, proof: &Printed| {
+            let named = node.children().first().is_some_and(|x| x.spelt_alike(e));
+            named
+                .then(|| self.listed_bound(node, proof.clone(), rules::System::N))
+                .flatten()
+        };
+        let introduced = self.trees.values().flatten().find_map(|s| {
+            if let Some(bound) = listed(&s.node, &s.proof) {
+                return Some(bound);
+            }
             if let Some((letter, system)) = super::super::statement::introduces(&s.node)
             {
                 return (letter.as_str() == &*e.text()
@@ -2538,7 +2581,53 @@ impl<'a> Proof<'a> {
                 set_lemma,
                 s.proof.clone(),
             ))
+        });
+        introduced.or_else(|| {
+            let (node, proof) = self.claim_member()?;
+            listed(&node, &proof)
         })
+    }
+
+    /// `0 < x`, or `0 ≤ x` where `system` is ℕ₀, from `proof` of the page's
+    /// `membership`, x in a listed set, points taken out or not: x is one
+    /// element or another, `Or.elim`, and each has the bound as the page
+    /// says once it is in the system. `x ∈ {a, b}` is `x = a ∨ x = b` in
+    /// Lean. None for any other sentence, or where an element's bound is not
+    /// written.
+    pub(super) fn listed_bound(
+        &self,
+        membership: &Node,
+        proof: Printed,
+        system: rules::System,
+    ) -> Option<Printed> {
+        let ([_, set], MEMBERSHIP) = (membership.children(), membership.notation())
+        else {
+            return None;
+        };
+        let (mut set, mut proof) = (set, proof);
+        while let ([from, _], true) = (set.children(), set.spelling() == WITHOUT) {
+            set = from;
+            proof = fields(proof, &["1"]);
+        }
+        let given = self.writer.said_once_given();
+        let nonzero = |d: &Node| membership::nonzero(d, &given);
+        let bounds: Vec<Printed> = listed(set)?
+            .iter()
+            .map(|e| {
+                let reason =
+                    reason_within(e, system, &given.letters, &nonzero, &|_, _| None)?;
+                match system {
+                    rules::System::N => self.positive_by(e, &reason, &[]),
+                    rules::System::N0 => self.nonneg_by(e, &reason, &[]),
+                    _ => None,
+                }
+            })
+            .collect::<Option<_>>()?;
+        let lemma = match system {
+            rules::System::N => "lt_of_lt_of_eq",
+            _ => "le_of_le_of_eq",
+        };
+        Some(one_of_listed(lemma, &bounds, proof))
     }
 
     /// `0 ≤ t` of a term a line in scope bounds below at 0 or above
@@ -2636,6 +2725,11 @@ impl<'a> Proof<'a> {
                             LeanType::Prop,
                         )
                     })
+                })
+                // A line the step names saying e is in a listed set.
+                .or_else(|| {
+                    let line = self.named_line(&[], e, rules::System::N0)?;
+                    Some(nonneg_of(line.system, line.name))
                 }),
             (OnceReason::Numeral, _) => Some(norm_num_term()),
             (OnceReason::Letter, _) => self.letter_nonneg(e),
@@ -3083,5 +3177,40 @@ impl<'a> Proof<'a> {
                 .map(|have| super::super::tactics::hyp(have)),
             FiniteBy::Bound(_) | FiniteBy::MemberOf(_) => None,
         }
+    }
+}
+
+/// The bound of x from `held`, x one of a list: `lemma b (Eq.symm h)` of the
+/// element x is, b that element's of `bounds`, by `Or.elim` down the list.
+fn one_of_listed(lemma: &str, bounds: &[Printed], held: Printed) -> Printed {
+    let applied = |name: &str, args: Vec<Printed>| {
+        let args = args
+            .into_iter()
+            .map(super::super::tactics::bracket)
+            .collect();
+        Printed::applied(name, doc::Source::Mathlib, args, LeanType::Prop)
+    };
+    let is = |bound: &Printed, h: Printed| {
+        applied(lemma, vec![bound.clone(), applied("Eq.symm", vec![h])])
+    };
+    let under = |body: Printed| Printed {
+        kind: TermKind::Lambda {
+            letters: vec!["h".to_string()],
+            body: Box::new(body),
+        },
+        ty: None,
+    };
+    let h = || super::super::tactics::hyp("h");
+    match bounds {
+        [last] => is(last, held),
+        [first, rest @ ..] => applied(
+            "Or.elim",
+            vec![
+                held,
+                under(is(first, h())),
+                under(one_of_listed(lemma, rest, h())),
+            ],
+        ),
+        [] => held,
     }
 }

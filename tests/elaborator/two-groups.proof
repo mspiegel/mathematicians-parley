@@ -1,0 +1,73 @@
+import axiom              stdlib/groups/group-identity
+
+theorem a-map-that-keeps-products
+  note        g·h is G's product and f(g)·f(h) is K's: an element is of one
+              group, and a product is that group's.
+  let G be a group with operation · and identity e                    (H1)
+  let K be a group with operation · and identity i                    (H2)
+  let f : G → K                                                       (H3)
+  assume for all g ∈ G, for all h ∈ G, f(g·h) = f(g)·f(h)             (H4)
+  let g ∈ G                                                           (H5)
+  then f(g·g) = f(g)·f(g)
+
+1.  f(g·g) = f(g)·f(g)
+    instantiate g := g, h := g in H4, from H5
+
+theorem the-law-at-each-group
+  note        A record's group is each of the two in turn, and its identity
+              the one that group's line names.
+  let G be a group with operation · and identity e                    (H1)
+  let K be a group with operation · and identity i                    (H2)
+  let g ∈ G                                                           (H3)
+  let k ∈ K                                                           (H4)
+  then g·e = g and k·i = k
+
+1.  g·e = g
+    axi:group-identity, from H3
+
+2.  k·i = k
+    axi:group-identity, from H4
+
+3.  g·e = g and k·i = k
+    join 1, 2
+
+theorem a-group-whose-identity-is-i
+  note        The records write a group's identity e, and this page writes
+              it i.
+  let G be a group with operation · and identity i                    (H1)
+  let a ∈ G                                                           (H2)
+  then a·i = a
+
+1.  a·i = a
+    axi:group-identity, from H2
+
+theorem of-one-group
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  then g·e = g
+
+1.  g·e = g
+    axi:group-identity, from H2
+
+theorem a-theorem-cited-at-the-second-group
+  let G be a group with operation · and identity e                    (H1)
+  let K be a group with operation · and identity i                    (H2)
+  let f : G → K                                                       (H3)
+  let g ∈ G                                                           (H4)
+  then f(g)·i = f(g)
+
+1.  f(g)·i = f(g)
+    thm:of-one-group G := K, g := f(g), from H3, H4
+
+theorem one-map-into-the-second-group
+  note        The page's own law of K, at a value of f.
+  let G be a group with operation · and identity e                    (H1)
+  let K be a group with operation · and identity i                    (H2)
+  let f : G → K                                                       (H3)
+  let g ∈ G                                                           (H4)
+  assume f(g)³ = i                                                    (H5)
+  assume g³ = e                                                       (H6)
+  then f(g)³ = i and g³ = e
+
+1.  f(g)³ = i and g³ = e
+    join H5, H6

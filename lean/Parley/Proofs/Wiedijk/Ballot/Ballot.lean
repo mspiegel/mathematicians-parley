@@ -45,10 +45,11 @@ namespace Parley.Proofs.Wiedijk.Ballot.Ballot
 
 theorem ballot (m : ℤ) (hH1 : 0 < m) (n : ℤ) (hH2 : 0 < n) (hH3 : n < m) :
     ({a ∈ {c ∈ 𝒫 (Set.Icc (1 : ℤ) (m + n) : Set ℤ) | (c.ncard : ℤ) = m} | ∀ b : ℤ, b ∈ Finset.Icc 1 (m + n) → (((Set.Icc (1 : ℤ) b : Set ℤ) \ a).ncard : ℤ) < (((Set.Icc (1 : ℤ) b : Set ℤ) ∩ a).ncard : ℤ)}.ncard : ℚ) / ({a ∈ 𝒫 (Set.Icc (1 : ℤ) (m + n) : Set ℤ) | (a.ncard : ℤ) = m}.ncard : ℚ) = ((m : ℚ) - (n : ℚ)) / ((m : ℚ) + (n : ℚ)) := by
-  set O : Set (Set ℤ) := {c ∈ 𝒫 (Set.Icc (1 : ℤ) (m + n) : Set ℤ) | (c.ncard : ℤ) = m} with hD3
+  set! O : Set (Set ℤ) := {c ∈ 𝒫 (Set.Icc (1 : ℤ) (m + n) : Set ℤ) | (c.ncard : ℤ) = m} with hD3
   have hD3_finite : O.Finite := by rw [hD3]; exact ((Set.finite_Icc _ _).powerset).subset (fun _ hyp => hyp.1)
-  set E : Set (Set ℤ) := {c ∈ O | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + n) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)} with hD4
+  set! E : Set (Set ℤ) := {c ∈ O | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + n) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)} with hD4
   have hD4_finite : E.Finite := by rw [hD4]; exact (hD3_finite).subset (fun _ hyp => hyp.1)
+  change (E.ncard : ℚ) / (O.ncard : ℚ) = ((m : ℚ) - (n : ℚ)) / ((m : ℚ) + (n : ℚ))
   -- 1. thm:ballot-count a := m, b := n, from D3, D4
   have r1173_1 : n ≤ m := by linarith only [hH3]
   have s1 : (E.ncard : ℤ) * (m + n) = (m - n) * (LeanBridges.Counting.choose (m + n) m : ℤ) := by exact (Parley.Proofs.Wiedijk.Ballot.BallotCount.ballot_count (a := m) (le_of_lt hH1) (b := n) (le_of_lt hH2) r1173_1)

@@ -44,7 +44,7 @@ namespace Parley.Proofs.Wiedijk.FundamentalCalculus.LengthOfThePieces
 
 lemma length_of_the_pieces (X : Set ℝ) (hH1 : X ⊆ (Set.univ : Set ℝ)) (n : ℤ) (hH2 : 0 < n) (p : ℤ → ℝ) (hH3 : Set.MapsTo p (Set.Icc (0 : ℤ) n : Set ℤ) X) :
     (∑ k ∈ Finset.Icc (1 : ℤ) n, (p k - p (k - 1) : ℝ)) = p n - p 0 := by
-  set q : ℤ → ℝ := fun k : ℤ => p k with hD4
+  set! q : ℤ → ℝ := fun k : ℤ => p k with hD4
   -- 1. proof
   -- what this block shows, Lean's types give
   -- 2. mun:function-into, from 1

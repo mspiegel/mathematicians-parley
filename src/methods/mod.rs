@@ -7,6 +7,7 @@
 
 pub mod algebra;
 pub mod field;
+pub mod group_algebra;
 pub mod inequalities;
 pub mod inspection;
 pub mod linear;
@@ -16,5 +17,6 @@ pub mod membership;
 pub mod numerals;
 pub mod pairs;
 pub mod reals;
+pub mod ring_algebra;
 pub mod surds;
 pub mod terms;

@@ -26,7 +26,7 @@ namespace Parley.Tests.Elaborator.RelationsWrittenTheOtherWay.ARequiresLineReadT
 
 theorem a_requires_line_read_through_a_define_turned (a : ℝ) (hH2 : 0 ≠ a + 1) :
     1 = (a + 1) / (a + 1) := by
-  set e : ℝ := a + 1 with hD1
+  set! e : ℝ := a + 1 with hD1
   -- 1. substitute e = a + 1 (D1) into H2
   have s1 : 0 ≠ e := Eq.subst (motive := (fun t : ℝ => 0 ≠ t)) hD1.symm hH2
   -- 2. algebra

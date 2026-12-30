@@ -39,9 +39,9 @@ use crate::matching::{
 };
 use crate::notations::{
     APPLICATION, BICONDITIONAL, CONDITIONAL, CONGRUENT_MOD, EQUALITY, FOR_ALL,
-    FOR_ALL_SETS, FUNCTION_ON, FUNCTION_TYPE, IMPLICATION, IN, INTEGER_RANGE,
-    LOGICAL_NOT, MAP, MEMBERSHIP, NUMBER_SYSTEMS, NUMERAL, ORDER, PLUS, POWERSET,
-    PROPERTY_OF, SUBSET, THERE_IS, THERE_IS_SOME, WITHOUT,
+    FOR_ALL_GROUPS, FOR_ALL_SETS, FUNCTION_ON, FUNCTION_TYPE, IMPLICATION, IN,
+    INTEGER_RANGE, LOGICAL_NOT, MAP, MEMBERSHIP, NUMBER_SYSTEMS, NUMERAL, ORDER, PLUS,
+    POWERSET, PROPERTY_OF, SUBSET, THERE_IS, THERE_IS_GROUP, THERE_IS_SOME, WITHOUT,
 };
 use crate::outcome::{Built, Declined, Route};
 use crate::rules::{self, System};
@@ -83,6 +83,7 @@ pub use self::substitutes::{
     row_substitutions, rows_met, sentence_substitutions, substitute_cases,
     substitute_values, substitutions,
 };
+pub(in crate::checker) use self::suppliers::searched_with;
 use self::suppliers::*;
 pub use self::suppliers::{
     bound_there, check_conclusion, check_hypotheses, map_domains_unsaid, searched,

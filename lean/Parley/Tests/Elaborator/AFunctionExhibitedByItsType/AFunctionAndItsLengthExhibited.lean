@@ -31,7 +31,7 @@ namespace Parley.Tests.Elaborator.AFunctionExhibitedByItsType.AFunctionAndItsLen
 
 theorem a_function_and_its_length_exhibited (n : ℤ) (hH1 : 0 < n) :
     (∃ k : ℤ, 0 < k ∧ (∃ f : ℤ → ℤ, Set.MapsTo f (Set.Icc (1 : ℤ) k : Set ℤ) {n : ℤ | 0 < n} ∧ (∀ i : ℤ, i ∈ Finset.Icc 1 k → f i = 1))) := by
-  set g : ℤ → ℤ := fun i : ℤ => (1 : ℤ) with hD1
+  set! g : ℤ → ℤ := fun i : ℤ => (1 : ℤ) with hD1
   -- 1. D1
   have s1 : ∀ i : ℤ, i ∈ Finset.Icc 1 n → g i = 1 := by simp (disch := omega) only [hD1, implies_true]
   -- 2. membership, from D1

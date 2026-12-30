@@ -73,7 +73,7 @@ theorem derivative_difference (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
       have c1 : E = E := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := E) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
       have row1 : (Set.Ioo (c - q) (c + q) : Set ℝ) ⊆ E := by exact s7b
       exact row1
-    set m : ℝ := min p q with hD6
+    set! m : ℝ := min p q with hD6
     -- 10. mun:lt-min z := 0, x := p, y := q, from D6, 6, 7
     have s10 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := q))).mpr ⟨s6a, s7a⟩
     -- 11. mun:interval-in-both a := c, from D6, H1, H2, 8, 9

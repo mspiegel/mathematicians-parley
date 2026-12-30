@@ -62,7 +62,7 @@ theorem cauchy_mean_value (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a : 
   have s5 : b ∈ D := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Icc a b : Set ℝ)) (Y := D) (u := b) hH5 s3)
   -- 6. mun:open-within-closed
   have s6 : (Set.Ioo a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) := by exact (Parley.Stdlib.Derivatives.OpenWithinClosed.open_within_closed (a := a) (b := b))
-  set h : ℝ → ℝ := fun x : ℝ => (f b - f a) * g x - (g b - g a) * f x with hD6
+  set! h : ℝ → ℝ := fun x : ℝ => (f b - f a) * g x - (g b - g a) * f x with hD6
   -- 7. membership, from D6
   have s7 : ∀ x ∈ D, True := by intro x h_x; exact by trivial
   -- 8. mun:function-into, from 7

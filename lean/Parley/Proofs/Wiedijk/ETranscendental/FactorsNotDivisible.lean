@@ -78,7 +78,7 @@ lemma factors_not_divisible (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
     -- 5. mun:product-extended a := 1, n := m
     have r1735_1 : 1 ≤ m + 1 := by linarith only [hK]
     have s5 : (∏ i ∈ Finset.Icc (1 : ℤ) (m + 1), ((0 - i) ^ p.toNat : ℤ)) = (∏ i ∈ Finset.Icc (1 : ℤ) m, ((0 - i) ^ p.toNat : ℤ)) * (0 - (m + 1)) ^ p.toNat := by exact (Parley.Items.Stdlib.Sums.mun_product_extended (t := (fun i : ℤ => (0 - i) ^ p.toNat)) (a := (1 : ℤ)) (n := m) r1735_1)
-    set Q : ℤ := ∏ i ∈ Finset.Icc (1 : ℤ) m, ((0 - i) ^ p.toNat : ℤ) with hD3
+    set! Q : ℤ := ∏ i ∈ Finset.Icc (1 : ℤ) m, ((0 - i) ^ p.toNat : ℤ) with hD3
     -- 6. substitute ∏(i = 1 to m) (0 − i)^p = Q (D3) into line 5
     have s6 : (∏ i ∈ Finset.Icc (1 : ℤ) (m + 1), ((0 - i) ^ p.toNat : ℤ)) = Q * (0 - (m + 1)) ^ p.toNat := Eq.subst (motive := (fun t : ℤ => (∏ i ∈ Finset.Icc (1 : ℤ) (m + 1), ((0 - i) ^ p.toNat : ℤ)) = t * (0 - (m + 1)) ^ p.toNat)) hD3.symm s5
     -- 7. membership, from 6

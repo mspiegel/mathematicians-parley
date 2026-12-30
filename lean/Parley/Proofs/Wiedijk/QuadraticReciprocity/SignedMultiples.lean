@@ -58,12 +58,12 @@ namespace Parley.Proofs.Wiedijk.QuadraticReciprocity.SignedMultiples
 
 theorem signed_multiples (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 < h) (hH3 : n = 2 * h + 1) (a : ℤ) (hH5 : (Int.gcd a n : ℤ) = 1) :
     a ^ h.toNat * (∏ b ∈ Finset.Icc (1 : ℤ) h, (b : ℤ)) ≡ (-1) ^ {x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | 2 * (a * x % n) > n}.ncard * (∏ b ∈ Finset.Icc (1 : ℤ) h, (b : ℤ)) [ZMOD n] := by
-  set N : ℤ := ({x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | 2 * (a * x % n) > n}.ncard : ℤ) with hD1
-  set K : Set ℤ := {x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | 2 * (a * x % n) > n} with hD2
+  set! N : ℤ := ({x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | 2 * (a * x % n) > n}.ncard : ℤ) with hD1
+  set! K : Set ℤ := {x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | 2 * (a * x % n) > n} with hD2
   have hD2_finite : K.Finite := by rw [hD2]; exact (Set.finite_Icc _ _).subset (fun _ hyp => hyp.1)
-  set M : Set ℤ := {x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | ¬ 2 * (a * x % n) > n} with hD3
+  set! M : Set ℤ := {x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | ¬ 2 * (a * x % n) > n} with hD3
   have hD3_finite : M.Finite := by rw [hD3]; exact (Set.finite_Icc _ _).subset (fun _ hyp => hyp.1)
-  set g : ℤ → ℤ := fun x : ℤ => @ite _ (2 * (a * x % n) > n) (Classical.propDecidable (2 * (a * x % n) > n)) (n - a * x % n) (a * x % n) with hD4
+  set! g : ℤ → ℤ := fun x : ℤ => @ite _ (2 * (a * x % n) > n) (Classical.propDecidable (2 * (a * x % n) > n)) (n - a * x % n) (a * x % n) with hD4
   -- 1. mun:range-finite
   have s1 : (Set.Icc (1 : ℤ) h : Set ℤ).Finite := by exact (Parley.Items.Stdlib.Sums.mun_range_finite (a := (1 : ℤ)) (b := h))
   -- 2. mun:range-in-integers
@@ -153,7 +153,7 @@ theorem signed_multiples (n : ℤ) (hH1 : 0 < n) (h : ℤ) (hH2 : 0 < h) (hH3 : 
   -- 21. thm:product-congruent-termwise, from 6, 14, 16, 18
   have s21 : (∏ᶠ x ∈ M, (a * x : ℤ)) ≡ (∏ᶠ x ∈ M, (g x : ℤ)) [ZMOD n] := by exact (Parley.Items.Stdlib.Divisibility.thm_product_congruent_termwise (t := (fun x : ℤ => a * x)) (u := g) (X := M) s6 (n := n) hH1 s16)
   -- 22. D1, from D2
-  have s22 : N = (K.ncard : ℤ) := rfl
+  have s22 : N = (K.ncard : ℤ) := by simp (disch := omega) only [hD1, hD2]
   -- 23. mun:card-nat0, from 5
   have s23 : 0 ≤ (K.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := K) s5)
   -- 24. substitute N = |K| (line 22) into line 23

@@ -55,7 +55,7 @@ namespace Parley.Stdlib.Matrices.AdjugateOfACharacteristicMatrix
 
 theorem adjugate_of_a_characteristic_matrix (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) :
     (∃ B : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ, Set.MapsTo B (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ)) ∧ (∀ t : ℝ, Matrix.adjugate (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) - A) = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • B k))) := by
-  set M : ℝ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ := fun t : ℝ => Matrix.adjugate (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) - A) with hD1
+  set! M : ℝ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ := fun t : ℝ => Matrix.adjugate (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) - A) with hD1
   -- 1. membership, from D1
   -- 2. mun:function-into, from 1
   have s2 : Set.MapsTo M (Set.univ : Set ℝ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ)) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := M) (X := (Set.univ : Set ℝ)) (Y := (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ))) (by intro x _; exact Set.mem_univ _))
@@ -87,7 +87,7 @@ theorem adjugate_of_a_characteristic_matrix (n : ℤ) (hH1 : 0 < n) (A : Matrix 
       have s6_5_1 : ∃ g : ℤ → ℝ, Set.MapsTo g (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) (Set.univ : Set ℝ) ∧ (∀ t : ℝ, Matrix.det (t • LeanBridges.Matrices.minor (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) j i - LeanBridges.Matrices.minor A j i) = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), (g k * t ^ k.toNat : ℝ))) := by exact (Parley.Stdlib.Matrices.DeterminantOfALinearMatrix.determinant_of_a_linear_matrix (m := n - 1) s6_4 (P := LeanBridges.Matrices.minor (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) j i) (Q := LeanBridges.Matrices.minor A j i))
       -- 6.5.2. obtain g from line 6.5.1
       obtain ⟨g, _, s6_5_2⟩ := s6_5_1
-      set c : ℤ → ℝ := fun k : ℤ => (-1) ^ (i + j).toNat * g k with hD2
+      set! c : ℤ → ℝ := fun k : ℤ => (-1) ^ (i + j).toNat * g k with hD2
       -- 6.5.3. membership, from D2, 6.5.2
       -- 6.5.4. mun:function-into, from 6.5.3
       -- 6.5.5. proof
@@ -135,7 +135,7 @@ theorem adjugate_of_a_characteristic_matrix (n : ℤ) (hH1 : 0 < n) (A : Matrix 
   · skip
     -- 6.10. algebra, from C2
     have s6_10 : n - 1 = 0 := by linear_combination (-1) * hC2
-    set E : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ := fun k : ℤ => (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) with hD3
+    set! E : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ := fun k : ℤ => (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) with hD3
     -- 6.11. membership, from D3
     -- 6.12. mun:function-into, from 6.11
     have s6_12 : Set.MapsTo E (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ)) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := E) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (Y := (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ))) (by intro x _; exact Set.mem_univ _))

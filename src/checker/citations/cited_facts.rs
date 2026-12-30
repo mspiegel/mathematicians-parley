@@ -7,6 +7,7 @@ use crate::checker::record::{
     requires_label, BodyPart, ChainTerms, MatrixPointwise, MetTrees, Narrowed,
     Pointwise, SubsetLine,
 };
+use crate::citing::over_sets;
 use crate::corpus::proof::{self, reason_as_step};
 use crate::matching::{Definitions, Meeting};
 use crate::methods::membership;
@@ -150,7 +151,8 @@ pub(super) fn requires_parts(
             if let Some(citing::ReadAtMember { member, .. }) =
                 claimed_member(claim, library.env.g)
             {
-                if let Some((letter, system)) = citing::introduction(&member) {
+                if let Some((letter, system)) = citing::introduction(&member, &in_scope)
+                {
                     in_scope.insert(letter, system);
                 }
                 read.push(member);
@@ -2413,9 +2415,7 @@ fn witnesses_in(
     let mut at = binding.clone();
     let mut body = Some(want);
     let mut out = Vec::new();
-    while let Some(node) =
-        body.filter(|n| library.ctx.existences.contains(&n.notation()))
-    {
+    while let Some(node) = body.filter(|n| over_sets(n, library)) {
         let (letter, domain, inner) = match node.children() {
             [letter, domain, inner] => (letter, domain, Some(inner)),
             [letter, domain] => (letter, domain, None),

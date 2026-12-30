@@ -23,7 +23,7 @@ namespace Parley.Tests.Elaborator.ReadingDefines.ADefineReadInAnInequalitiesStep
 
 theorem a_define_read_in_an_inequalities_step (a : ℝ) (hH2 : a + 1 > 0) :
     a + 1 > -1 := by
-  set e : ℝ := a + 1 with hD1
+  set! e : ℝ := a + 1 with hD1
   -- 1. substitute e = a + 1 (D1) into H2
   have s1 : e > 0 := Eq.subst (motive := (fun t : ℝ => t > 0)) hD1.symm hH2
   -- 2. inequalities, from D1, 1

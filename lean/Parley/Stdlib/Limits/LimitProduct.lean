@@ -58,14 +58,14 @@ theorem limit_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E : Set 
     have s1 : abs L ≥ 0 := by
       have hI : abs L ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (L : ℂ))))
       exact hI
-    set s : ℝ := abs L + 1 with hD2
+    set! s : ℝ := abs L + 1 with hD2
     -- 2. inequalities, from D2, 1
     have s2 : s > 0 := by linarith only [s1, hD2]
     -- 3. mun:abs-nonneg x := M
     have s3 : abs M ≥ 0 := by
       have hI : abs M ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (M : ℂ))))
       exact hI
-    set t : ℝ := abs M + 1 with hD3
+    set! t : ℝ := abs M + 1 with hD3
     -- 4. inequalities, from D3, 3
     have s4 : t > 0 := by linarith only [s3, hD3]
     -- 5. inequalities, from D3
@@ -106,10 +106,10 @@ theorem limit_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E : Set 
       have c1 : E = E := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := E) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
       have row1 : (Set.Ioo (a - q) (a + q) : Set ℝ) \ ({a} : Set ℝ) ⊆ E := by exact s17b
       exact row1
-    set n : ℝ := min p q with hD4
+    set! n : ℝ := min p q with hD4
     -- 20. mun:lt-min z := 0, x := p, y := q, from D4, 16, 17
     have s20 : 0 < n := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := q))).mpr ⟨s16a, s17a⟩
-    set m : ℝ := min n r with hD5
+    set! m : ℝ := min n r with hD5
     -- 21. mun:lt-min z := 0, x := n, y := r, from D5, 11, 20
     have s21 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := n) (y := r))).mpr ⟨s20, s11a⟩
     -- 22. mun:punctured-interval-in-both, from D4, H1, H2, 18, 19

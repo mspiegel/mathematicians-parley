@@ -18,7 +18,7 @@ const FILES: [&str; 3] = [
 
 /// The partial operations the library has: each has a value only where a
 /// fact about its inputs holds.
-const PARTIAL: [&str; 20] = [
+const PARTIAL: [&str; 21] = [
     "multiplicative",
     "power",
     "real-power",
@@ -39,6 +39,7 @@ const PARTIAL: [&str; 20] = [
     "complex-matrices",
     "real-vectors",
     "complex-vectors",
+    "group-power",
 ];
 
 fn records() -> Vec<Record> {
@@ -99,6 +100,7 @@ fn every_partial_operation_states_a_condition_that_reads() {
             "_1 ∈ ℕ",
             "_2 ∈ {1, …, @rows1} and _3 ∈ {1, …, @cols1}",
             "_2 ∈ {1, …, @rows1}",
+            "_2 ∈ ℤ",
             "_1 > 0",
         ]
     );
@@ -162,7 +164,9 @@ fn every_partial_operation_states_a_condition_that_reads() {
         if matches!(**row, Ask::Member { hole: 1, .. })
             && matches!(**column, Ask::Member { hole: 2, .. })));
     assert!(matches!(asks[18], Ask::Member { hole: 1, .. }));
-    assert!(matches!(asks[19], Ask::Positive(0)));
+    // A group's element is raised to an integer.
+    assert!(matches!(asks[19], Ask::Integer(1)));
+    assert!(matches!(asks[20], Ask::Positive(0)));
 }
 
 /// The parts an "and" of several asks, in the order they are written.

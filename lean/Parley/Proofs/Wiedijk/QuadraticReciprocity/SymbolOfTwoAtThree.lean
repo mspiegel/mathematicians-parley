@@ -49,7 +49,7 @@ namespace Parley.Proofs.Wiedijk.QuadraticReciprocity.SymbolOfTwoAtThree
 theorem symbol_of_two_at_three (n : ℤ) (hH1 : 0 < n) (j : ℤ) (hH2 : 0 ≤ j) (hH3 : n = 8 * j + 3) :
     jacobiSym (2 : ℤ) n.toNat = -1 := by
   have hD1_kind : 0 < 4 * j + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 4 * j) (mul_nonneg (by norm_num) (hH2)))
-  set m : ℤ := 4 * j + 1 with hD1
+  set! m : ℤ := 4 * j + 1 with hD1
   have hD1_pos := hD1_kind
   -- 1. algebra, from D1
   have s1 : m = 2 * (2 * j) + 1 := by

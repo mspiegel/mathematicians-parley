@@ -2643,7 +2643,12 @@ $d et x $.
 $}
 
 ${
-$( Groups: what is in a coset. $)
+$( Groups: a coset, a subgroup from its laws, and a permutation. $)
+$d G x $.
+$d G y $.
+$d S x $.
+$d S y $.
+$d x y $.
 $d y z A $.
 $d y z S $.
 $d y z X $.
@@ -2654,6 +2659,1408 @@ $d y z G $.
     simp1 elex syl simp3 snssi simp2 3jca eqid lsmelvalx oveq1 eqeq2d rexbidv
     rexsng bitrd )
     DFGZCDHIZJZBUQGZKZEBLZCDMIZNZGZEOPZAPZDQIZNZRZACSZOVASZEBVFVGNZRZACSZUTDTGZVAUQJZURKVDVKUAUTVOVPURUTUPVOUPURUSUBDFUCUDUTUSVPUPURUSUEZBUQUFUDUPURUSUGUHOAUQVGVBVACDTEUQUIVGUIVBUIUJUDUTUSVKVNUAVQVJVNOBUQVEBRZVIVMACVRVHVLEVEBVFVGUKULUMUNUDUO $.
+
+  gsubglaws $p |- ( ( ( G e. Grp /\ S C_ ( Base ` G ) /\ ( 0g ` G ) e. S ) /\ A. x e. S A. y e. S ( x ( +g ` G ) y ) e. S /\ A. x e. S ( ( invg ` G ) ` x ) e. S ) -> S e. ( SubGrp ` G ) ) $=
+    ( cgrp wcel cbs cfv wss c0g w3a cv cplusg co wral cminusg csubg c0 wne wa
+    simp12 simp13 ne0d simp2 simp3 r19.26 sylanbrc 3jca wb simp11 eqid
+    issubg2 syl mpbird )
+    DEFZCDGHZIZDJHZCFZKZALZBLZDMHZNZCFZBCOZACOZVADPHZHZCFZACOZKZCDQHZFZUQCRSZVFVJTZACOZKZVLUQVOVQUOUQUSVGVKUAVLCURUOUQUSVGVKUBUCVLVGVKVQUTVGVKUDUTVGVKUEVFVJACUFUGUHVLUOVNVRUIUOUQUSVGVKUJABUPVCCDVHUPUKVCUKVHUKULUMUN $.
+
+  gelperm $p |- ( A e. _V -> ( F e. ( Base ` ( SymGrp ` A ) ) <-> F : A -1-1-onto-> A ) ) $=
+    ( csymg cfv cbs cvv eqid elsymgbas ) AACDZEDZBIFIGJGH $.
+
+$}
+
+${
+$( Groups there are: a free group, a quotient, and the permutations of a
+   set. $)
+$d A g $.
+$d A h $.
+$d A j $.
+$d A k $.
+$d A m $.
+$d A x $.
+$d G f $.
+$d G g $.
+$d G h $.
+$d G k $.
+$d G m $.
+$d G p $.
+$d G q $.
+$d G r $.
+$d G s $.
+$d G t $.
+$d G w $.
+$d G x $.
+$d G y $.
+$d G z $.
+$d I f $.
+$d I h $.
+$d I j $.
+$d I k $.
+$d I m $.
+$d I p $.
+$d I x $.
+$d I y $.
+$d I z $.
+$d R f $.
+$d R g $.
+$d R h $.
+$d R k $.
+$d R m $.
+$d R p $.
+$d R q $.
+$d R r $.
+$d R s $.
+$d R t $.
+$d R w $.
+$d R x $.
+$d R y $.
+$d R z $.
+$d S m $.
+$d V k $.
+$d V m $.
+$d Y x $.
+$d f g $.
+$d f h $.
+$d f j $.
+$d f k $.
+$d f m $.
+$d f p $.
+$d f q $.
+$d f r $.
+$d f s $.
+$d f t $.
+$d f x $.
+$d f y $.
+$d f z $.
+$d g h $.
+$d g j $.
+$d g k $.
+$d g m $.
+$d g p $.
+$d g ph $.
+$d g q $.
+$d g s $.
+$d g t $.
+$d g x $.
+$d g y $.
+$d g z $.
+$d h j $.
+$d h m $.
+$d h p $.
+$d h ph $.
+$d h q $.
+$d h s $.
+$d h t $.
+$d h x $.
+$d h y $.
+$d h z $.
+$d j k $.
+$d j m $.
+$d j p $.
+$d j x $.
+$d j y $.
+$d j z $.
+$d k m $.
+$d k p $.
+$d k q $.
+$d k x $.
+$d k y $.
+$d k z $.
+$d m p $.
+$d m ph $.
+$d m q $.
+$d m r $.
+$d m x $.
+$d m y $.
+$d m z $.
+$d p q $.
+$d p r $.
+$d p s $.
+$d p t $.
+$d p x $.
+$d p y $.
+$d p z $.
+$d ph y $.
+$d ph z $.
+$d q r $.
+$d q s $.
+$d q t $.
+$d q x $.
+$d q y $.
+$d q z $.
+$d r s $.
+$d r t $.
+$d r x $.
+$d r y $.
+$d r z $.
+$d s t $.
+$d s w $.
+$d t x $.
+$d x y $.
+$d y z $.
+
+  ${
+    gexhom.f $e |- ( ph -> F e. ( G GrpHom H ) ) $.
+  gexhom $p |- ( ph -> ( F e. ( ( Base ` H ) ^m ( Base ` G ) ) /\ A. y e. ( Base ` G ) A. z e. ( Base ` G ) ( F ` ( y ( +g ` G ) z ) ) = ( ( F ` y ) ( +g ` H ) ( F ` z ) ) ) ) $=
+    ( cbs cfv cmap co wcel cv cplusg wceq wral wf cghm eqid ghmf syl cvv fvex
+    a1i elmapd mpbird wa w3a simpl simpr 3jca ghmlin ralrimivva jca )
+    ADFHIZEHIZJKZLZBMZCMZENIZKZDIZUSDIZUTDIZFNIZKZOZCUPPBUPPAURUPUODQZADEFRKZLZVIGEFDUPUOUPSZUOSTUAAUOUPDUBUBUOUBLAFHUCUDUPUBLAEHUCUDUEUFAVHBCUPUPAUSUPLZUTUPLZUGZUGZVKVMVNUHVHVPVKVMVNVPAVKAVOUIGUAVPVOVMAVOUJZVMVNUIUAVPVOVNVQVMVNUJUAUKVAVFEFUSDUTUPVLVASVFSULUAUMUN $.
+  $}
+
+  ${
+    gexfgen.i $e |- ( ph -> I e. V ) $.
+    gexfgen.s $e |- ( ph -> S e. ( SubGrp ` ( freeGrp ` I ) ) ) $.
+    gexfgen.r $e |- ( ph -> ran ( varFGrp ` I ) C_ S ) $.
+  gexfgen $p |- ( ph -> S = ( Base ` ( freeGrp ` I ) ) ) $=
+    ( cfrgp cfv cbs csubg wcel wss eqid subgss syl vm cv cvrgp ccom wceq
+    cress co cghm wreu wrex cgrp wf w3a subggrp wfn crn cefg vrgpf ffnd df-f
+    sylanbrc subgbas feq3d mpbid 3jca frgpup3 reurex wa cid cres rnresi simpr
+    simpl ghmf mpbird vk coeq1 eqeq1d frgpgrp jca resghm2 idghm fcoi2 reu2eqd
+    feq1d frn eqsstrrid rexlimddv eqssd )
+    ABCHIZJIZABWFKIZLZBWGMFWGBWFWGNZOPAQRZCSIZTZWLUAZWGBMQWFWFBUBUCZUDUCZAWNQWPUEZWNQWPUFAWOUGLZCDLZCWOJIZWLUHZUIWQAWRWSXAAWIWRFBWFWOWONZUJPEACBWLUHZXAAWLCUKWLULBMXCACWGWLAWSCWGWLUHZECUMIZWLWFCDWGXENZWLNZWFNZWJUNZPZUOGCBWLUPUQABWTWLCAWIBWTUAZFBWFWOXBURZPZUSUTVAWTWLQWLWFWOCDXHWTNZXGVBPWNQWPVCPAWKWPLZWNVDZVDZWGVEWGVFZULZBWGVGXQWGBXRUHZXSBMXQWGBWKUHZXTXQYAWGWTWKUHZXQXOYBXQXPXOAXPVHZXOWNVIZPZWFWOWKWGWTWJXNVJPXQBWTWKWGXQAXKAXPVIZXMPUSVKXQWGBWKXRXQVLRZWLTZWLUAZWNXRWLTZWLUAZVLWFWFUDUCZWKXRYGWKUAYHWMWLYGWKWLVMVNYGXRUAYHYJWLYGXRWLVMVNXQAYIVLYLUEZYFAWFUGLZWSXDUIYMAYNWSXDAWSYNEWFCDXHVOZPZEXJVAWGWLVLWLWFWFCDXHWJXGVBPPXQXOWIVDWKYLLXQXOWIYEXQAWIYFFPVPWFWFWOWKBXBVQPXQYNXRYLLXQAYNYFYPPWGWFWJVRPXQXPWNYCXOWNVHPXQXDYKXQAXDYFXJPCWGWLVSPVTWAUTWGBXRWBPWCWDWE $.
+  $}
+
+  gexfree1 $p |- ( I e. _V -> A. k e. ~P ( Base ` ( freeGrp ` I ) ) ( ( k e. ( SubGrp ` ( freeGrp ` I ) ) /\ A. x e. I ( ( varFGrp ` I ) ` x ) e. k ) -> k = ( Base ` ( freeGrp ` I ) ) ) ) $=
+    ( cvv wcel cv cfrgp cfv csubg cvrgp wral wa cbs wceq wi cpw simpl syl
+    simpr wfn crn wss wf cefg eqid vrgpf ffnd jca fnfvrnss gexfgen ex
+    ralrimiva )
+    CDEZBFZCGHZIHZEZAFZCJHZHZUNEZACKZLZUNUOMHZNZOBVDPZUMUNVFEZLZVCVEVHVCLZUNCDVIVHUMVHVCQZUMVGQZRZVIVCUQVHVCSZUQVBQRVIUSCTZVBLUSUAUNUBVIVNVBVICVDUSVIUMCVDUSUCVLCUDHZUSUOCDVDVOUEUSUEUOUEVDUEUFRUGVIVCVBVMUQVBSRUHACUNUSUIRUJUKUL $.
+
+  gexfree2 $p |- ( I e. _V -> A. p e. Grp A. f e. ( ( Base ` p ) ^m I ) E. h e. ( ( Base ` p ) ^m ( Base ` ( freeGrp ` I ) ) ) ( A. x e. I ( h ` ( ( varFGrp ` I ) ` x ) ) = ( f ` x ) /\ A. y e. ( Base ` ( freeGrp ` I ) ) A. z e. ( Base ` ( freeGrp ` I ) ) ( h ` ( y ( +g ` ( freeGrp ` I ) ) z ) ) = ( ( h ` y ) ( +g ` p ) ( h ` z ) ) ) ) $=
+    ( cvv wcel cv cvrgp cfv wceq wral cfrgp cplusg co cbs wa cmap wrex cgrp
+    ccom cghm wreu wf w3a simpr simpl syl elmapi 3jca eqid frgpup3 reurex
+    gexhom simpld cefg vrgpf jca fvco3 fveq1d eqtr3d ralrimiva simprd ex
+    reximdv2 mpd ralrimivva )
+    FHIZAJZFKLZLZEJZLZVKDJZLZMZAFNZBJZCJZFOLZPLZQZVNLZVTVNLZWAVNLZGJZPLZQZMZCWBRLZNZBWLNZSZEWHRLZWLTQZUAZGDUBWPFTQZVJWHUBIZVPWSIZSZSZVNVLUCZVPMZEWBWHUDQZUAZWRXCXEEXFUEZXGXCWTVJFWPVPUFZUGXHXCWTVJXIXCXBWTVJXBUHZWTXAUIUJVJXBUIZXCXAXIXCXBXAXJWTXAUHUJVPWPFUKUJULWPVLEVPWBWHFHWBUMZWPUMVLUMZUNUJXEEXFUOUJXCXEWOEXFWQXCVNXFIZXESZVNWQIZWOSXCXOSZXPWOXQXPWNXQBCVNWBWHXQXOXNXCXOUHZXNXEUIZUJZUPZUQXQVSWNXQVRAFXQVKFIZSZVKXDLZVOVQYCFWLVLUFZYBSYDVOMYCYEYBYCXQYEXQYBUIZXQVJYEXQXCVJXCXOUIXKUJFURLZVLWBFHWLYGUMXMXLWLUMUSUJUJXQYBUHUTFWLVKVNVLVAUJYCVKXDVPYCXQXEYFXQXOXEXRXNXEUHUJUJVBVCVDXQXPWNYAVEUTUTVFVGVHVI $.
+
+  gexfree $p |- ( I e. _V -> E. m e. Grp E. j e. ( ( Base ` m ) ^m I ) ( A. k e. ~P ( Base ` m ) ( ( k e. ( SubGrp ` m ) /\ A. x e. I ( j ` x ) e. k ) -> k = ( Base ` m ) ) /\ A. p e. Grp A. f e. ( ( Base ` p ) ^m I ) E. h e. ( ( Base ` p ) ^m ( Base ` m ) ) ( A. x e. I ( h ` ( j ` x ) ) = ( f ` x ) /\ A. y e. ( Base ` m ) A. z e. ( Base ` m ) ( h ` ( y ( +g ` m ) z ) ) = ( ( h ` y ) ( +g ` p ) ( h ` z ) ) ) ) ) $=
+    ( cvv wcel cfrgp cfv cgrp cv csubg wral wa cbs wceq wi cpw cplusg co cmap
+    wrex eqid frgpgrp cvrgp wf cefg vrgpf fvex a1i id elmapd mpbird gexfree1
+    gexfree2 jca fveq1 eleq1d ralbidv anbi2d imbi1d fveq2d eqeq1d anbi1d
+    rexbidv 2ralbidv anbi12d rspcev syl fveq2 oveq1d pweqd eleq2d eqeq2d
+    imbi12d raleqbidv oveq2d oveqd rexeqbidv )
+    IKLZIMNZOLZGPZWFQNZLZAPZFPZNZWHLZAIRZSZWHWFTNZUAZUBZGWQUCZRZWMEPZNZWKDPZNZUAZAIRZBPZCPZWFUDNZUEZXBNZXHXBNZXIXBNZJPZUDNZUEZUAZCWQRZBWQRZSZEXOTNZWQUFUEZUGZDYBIUFUEZRZJORZSZFWQIUFUEZUGZSWHHPZQNZLZWOSZWHYKTNZUAZUBZGYOUCZRZXGXHXIYKUDNZUEZXBNZXQUAZCYORZBYORZSZEYBYOUFUEZUGZDYERZJORZSZFYOIUFUEZUGZHOUGWEWGYJWFIKWFUHZUIWEIUJNZYILZWJWKUUONZWHLZAIRZSZWRUBZGWTRZUUQXBNZXEUAZAIRZXTSZEYCUGZDYERZJORZSZSYJWEUUPUVJWEUUPIWQUUOUKIULNZUUOWFIKWQUVKUHUUOUHUUNWQUHUMWEWQIUUOKKWQKLWEWFTUNUOWEUPUQURWEUVBUVIAGIUSABCDEIJUTVAVAYHUVJFUUOYIWLUUOUAZXAUVBYGUVIUVLWSUVAGWTUVLWPUUTWRUVLWOUUSWJUVLWNUURAIUVLWMUUQWHWKWLUUOVBZVCVDVEVFVDUVLYDUVGJDOYEUVLYAUVFEYCUVLXGUVEXTUVLXFUVDAIUVLXCUVCXEUVLWMUUQXBUVMVGVHVDVIVJVKVLVMVNVAUUMYJHWFOYKWFUAZUUKYHFUULYIUVNYOWQIUFYKWFTVOZVPUVNYSXAUUJYGUVNYQWSGYRWTUVNYOWQUVOVQUVNYNWPYPWRUVNYMWJWOUVNYLWIWHYKWFQVOVRVIUVNYOWQWHUVOVSVTWAUVNUUHYDJDOYEUVNUUFYAEUUGYCUVNYOWQYBUFUVOWBUVNUUEXTXGUVNUUDXSBYOWQUVOUVNUUCXRCYOWQUVOUVNUUBXLXQUVNUUAXKXBUVNYTXJXHXIYKWFUDVOWCVGVHWAWAVEWDVKVLWDVMVN $.
+
+  gexqnsg $p |- ( ( G e. Grp /\ R C_ ( Base ` G ) ) -> ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) e. ( NrmSGrp ` G ) ) $=
+    ( cgrp wcel cbs cfv wss wa cnsg cmre cmrc cacs simpl eqid nsgacs syl
+    acsmre simpr jca mrccl )
+    BCDZABEFZGZHZBIFZUBJFZDZUCHAUEKFZFUEDUDUGUCUDUEUBLFZDZUGUDUAUJUAUCMUBBUBNOPUEUBQPUAUCRSUEAUHUBUHNTP $.
+
+  gexqhom $p |- ( ( G e. Grp /\ R C_ ( Base ` G ) ) -> ( x e. ( Base ` G ) |-> [ x ] ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) e. ( G GrpHom ( G /s ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ) ) $=
+    ( cgrp wcel cbs cfv wss wa cnsg cmrc cv cqg co cec cmpt cqus cghm gexqnsg
+    eqid qusghm syl )
+    CDEBCFGZHIBCJGZKGZGZUDEAUCALZCUFMNZOZPZCCUHQNZRNEBCSAUJCUKUCUFUCTUKTUJTUAUB $.
+
+  gexqval $p |- ( Y e. ( Base ` G ) -> ( ( x e. ( Base ` G ) |-> [ x ] ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ` Y ) = [ Y ] ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) $=
+    ( cbs cfv wcel cv cnsg cmrc cqg co cec cmpt cvv eqid eceq1 id ovex a1i
+    ecexg syl fvmptd3 )
+    DCEFZGZADAHZCBCIFZJFZFZKLZMZDUJMZUDAUDUKNZOUMPUFDUJQUERUEUJOGZULOGUNUECUIKSTDOUJUAUBUC $.
+
+  ${
+    gexqlin.f $e |- ( ph -> F e. ( G GrpHom H ) ) $.
+  gexqlin $p |- ( ph -> A. g e. ( Base ` G ) A. h e. ( Base ` G ) ( F ` ( g ( +g ` G ) h ) ) = ( ( F ` g ) ( +g ` H ) ( F ` h ) ) ) $=
+    ( cv cplusg cfv co wceq cbs wcel wa cghm w3a simpl syl simpr 3jca eqid
+    ghmlin ralrimivva )
+    ABHZCHZEIJZKZDJZUEDJZUFDJZFIJZKZLZBCEMJZUOAUEUONZUFUONZOZOZDEFPKZNZUPUQQUNUSVAUPUQUSAVAAURRGSUSURUPAURTZUPUQRSUSURUQVBUPUQTSUAUGULEFUEDUFUOUOUBUGUBULUBUCSUD $.
+  $}
+
+  gexqonto $p |- ( ( G e. Grp /\ R C_ ( Base ` G ) ) -> A. y e. ( Base ` ( G /s ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ) E. g e. ( Base ` G ) y = ( ( x e. ( Base ` G ) |-> [ x ] ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ` g ) ) $=
+    ( cgrp wcel cbs cfv wss wa cv cnsg cmrc cqg co cec cmpt wceq wrex cqus
+    simpr wb simpl syl jca eqid quselbas mpbid gexqval eqeq2d rexbiia sylibr
+    ralrimiva )
+    EFGZCEHIZJZKZBLZDLZAUPALZECEMIZNIZIZOPZQZRZIZSZDUPTZBEVEUAPZHIZURUSVLGZKZUSUTVEQZSZDUPTZVJVNVMVQURVMUBZVNUOVMKVMVQUCVNUOVMVNURUOURVMUDUOUQUDUEVRUFDUPVEVDVKEFVLUSVEUGVKUGUPUGUHUEUIVIVPDUPUTUPGVHVOUSACEUTUJUKULUMUN $.
+
+  gexqrel $p |- ( ( G e. Grp /\ R C_ ( Base ` G ) ) -> A. r e. R ( ( x e. ( Base ` G ) |-> [ x ] ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ` r ) = ( 0g ` ( G /s ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ) ) $=
+    ( cgrp wcel cbs cfv wss wa cv cnsg cmrc cqg co cec cmpt cqus c0g wceq
+    simplr simpr sseldd gexqval syl cmre cacs simpl eqid nsgacs acsmre jca
+    mrcssid adantr csubg wb gexqnsg nsgsubg eqg0el mpbird eqgid qus0 eqtr3d
+    eqtrd ralrimiva )
+    CEFZBCGHZIZJZDKZAVGAKZCBCLHZMHZHZNOZPZQZHZCVOROZSHZTDBVIVJBFZJZVRVJVOPZVTWBVJVGFVRWCTWBBVGVJVFVHWAUAVIWAUBZUCABCVJUDUEWBWCVNVTWBWCVNTZVJVNFZWBBVNVJVIBVNIZWAVIVLVGUFHZFZVHJWGVIWIVHVIVLVGUGHZFZWIVIVFWKVFVHUHZVGCVGUIZUJUEVLVGUKUEVFVHUBULVLBVMVGVMUIUMUEUNWDUCWBVFVNCUOHZFZJWEWFUPWBVFWOWBVIVFVIWAUHWLUEVIWOWAVIVNVLFZWOBCUQZVNCURZUEZUNZULVOCVNVJVOUIZUSUEUTWBCSHZVOPZVNVTWBWOXCVNTWTVOCVGVNXBWMXAXBUIZVAUEWBWPXCVTTVIWPWAWQUNVNCVSXBVSUIXDVBUEVCVDVDVE $.
+
+  gexquni $p |- ( ( G e. Grp /\ R C_ ( Base ` G ) ) -> A. p e. Grp A. f e. ( ( Base ` p ) ^m ( Base ` G ) ) ( ( A. g e. ( Base ` G ) A. h e. ( Base ` G ) ( f ` ( g ( +g ` G ) h ) ) = ( ( f ` g ) ( +g ` p ) ( f ` h ) ) /\ A. r e. R ( f ` r ) = ( 0g ` p ) ) -> E. k e. ( ( Base ` p ) ^m ( Base ` ( G /s ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ) ) ( A. g e. ( Base ` G ) ( k ` ( ( x e. ( Base ` G ) |-> [ x ] ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ` g ) ) = ( f ` g ) /\ A. y e. ( Base ` ( G /s ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ) A. z e. ( Base ` ( G /s ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ) ( k ` ( y ( +g ` ( G /s ( G ~QG ( ( mrCls ` ( NrmSGrp ` G ) ) ` R ) ) ) ) z ) ) = ( ( k ` y ) ( +g ` p ) ( k ` z ) ) ) ) ) $=
+    ( cgrp wcel cbs cfv wss wa cv cplusg co wceq wral c0g cnsg cmrc cqg cec
+    cmpt cqus cmap wrex wi vq cima cuni ccnv csn vs eqid wf cghm simpl syl
+    simpr jca elmapi isghm sylanbrc imaeq2 unieqd cbvmptv cmre w3a cacs
+    nsgacs acsmre adantr sseldd fveq2 eqeq1d cbvralvw sylib r19.21bi wfn wb
+    ffnd fniniseg mpbird ralrimiva id dfss3 a1i ghmker 3jca mrcsscl gexqnsg
+    ghmqusnsg gexhom simpld vt gexqval fveq2d ghmqusnsglem1 eqtrd eqeq12d
+    simprd fveq1 ralbidv oveq12d 2ralbidv anbi12d rspcev ex ralrimivva )
+    ILMZDINOZPZQZFRZGRZISOZTZERZOZXSYCOZXTYCOZKRZSOZTZUAZGXPUBZFXPUBZJRZYCOZYGUCOZUAZJDUBZQZXSAXPARZIDIUDOZUEOZOZUFTZUGZUHZOZHRZOZYEUAZFXPUBZBRZCRZIUUCUITZSOZTZUUGOZUUKUUGOZUULUUGOZYHTZUAZCUUMNOZUBZBUVAUBZQZHYGNOZUVAUJTZUKZULKELUVEXPUJTZXRYGLMZYCUVHMZQZQZYRUVGUVLYRQZUMUVAYCUMRZUNZUOZUHZUVFMZUUFUVQOZYEUAZFXPUBZUUOUVQOZUUKUVQOZUULUVQOZYHTZUAZCUVAUBZBUVAUBZQZQUVGUVMUVRUWIUVMUVRUWHUVMBCUVQUUMYGUVMUUMYCIYGUVQYCUPZYOUQZUNZUUBYOURYOUSZUVMXOUVIQZXPUVEYCUTZYLQZYCIYGVATZMZUVMXOUVIUVMUVLXOUVLYRVBZUVLXRXOXRUVKVBZXOXQVBZVCZVCZUVMUVLUVIUWSUVLUVKUVIXRUVKVDZUVIUVJVBZVCZVCZVEZUVMUWOYLUVMUVJUWOUVMUVLUVJUWSUVLUVKUVJUXDUVIUVJVDZVCZVCZYCUVEXPVFZVCZUVMYRYLUVLYRVDZYLYQVBZVCZVEZGFYAYHIYGYCXPUVEXPUSZUVEUSZYAUSZYHUSZVGZVHZUWLUSZUUMUSZUMURUVAUVPYCURRZUNZUOZUVNUYFUAZUVOUYGUVNUYFYCVIZVJZVKZUVMYTXPVLOZMZDUWLPZUWLYTMZVMZUUBUWLPZUVMUYNUYOUYPUVMYTXPVNOZMZUYNUVMXOUYTUXCXPIUXRVOZVCZYTXPVPZVCZUVMUYFUWLMZURDUBZUYOUVMVUEURDUVMUYFDMZQZVUEUYFXPMZUYFYCOZYOUAZQZVUHVUIVUKVUHDXPUYFUVMXQVUGUVMUVLXQUWSUVLXRXQUWTXOXQVDZVCZVCZVQZUVMVUGVDZVRZUVMVUKURDUVMYQVUKURDUBZUVMYRYQUXNYLYQVDZVCZYPVUKJURDYMUYFUAZYNVUJYOYMUYFYCVSZVTZWAZWBZWCZVEZVUHYCXPWDZVUEVULWEZUVMVVIVUGUVMXPUVEYCUXMWFZVQZXPYOUYFYCWGZVCZWHZWIZVUFUYOVUFVUFWJZUYOVUFWEZVUFURDUWLWKZWLZWHZVCZUVMUWRUYPUYCIYGYCYOUWMWMZVCZWNZYTDUUAUWLXPUUAUSZWOZVCZUVMXRUUBYTMZUVMXOXQUXCVUOVEZDIWPZVCZWQZWRZWSUVMUWAUWHUVMWTRZUUEOZUVQOZVWOYCOZUAZWTXPUBUWAUVMVWSWTXPUVMVWOXPMZQZVWQVWOUUCUGZUVQOVWRVXAVWPVXBUVQVXAVWTVWPVXBUAUVMVWTVDZADIVWOXAVCXBVXAUUMYCIYGUVQUWLUUBVWOYOURUWMUVMUWRVWTUYCVQUYDUYEUYLUVMUYRVWTVWHVQUVMVWIVWTVWLVQVXCXCXDWIVWSUVTWTFXPVWOXSUAZVWQUVSVWRYEVXDVWPUUFUVQVWOXSUUEVSXBVWOXSYCVSXEWAWBUVMUVRUWHVWNXFVEVEUVDUWIHUVQUVFUUGUVQUAZUUJUWAUVCUWHVXEUUIUVTFXPVXEUUHUVSYEUUFUUGUVQXGVTXHVXEUUTUWFBCUVAUVAVXEUUPUWBUUSUWEUUOUUGUVQXGVXEUUQUWCUURUWDYHUUKUUGUVQXGUULUUGUVQXGXIXEXJXKXLVCXMXN $.
+
+  gexquot $p |- ( ( G e. Grp /\ R C_ ( Base ` G ) ) -> E. m e. Grp E. q e. ( ( Base ` m ) ^m ( Base ` G ) ) ( ( ( A. g e. ( Base ` G ) A. h e. ( Base ` G ) ( q ` ( g ( +g ` G ) h ) ) = ( ( q ` g ) ( +g ` m ) ( q ` h ) ) /\ A. y e. ( Base ` m ) E. g e. ( Base ` G ) y = ( q ` g ) ) /\ A. r e. R ( q ` r ) = ( 0g ` m ) ) /\ A. p e. Grp A. f e. ( ( Base ` p ) ^m ( Base ` G ) ) ( ( A. g e. ( Base ` G ) A. h e. ( Base ` G ) ( f ` ( g ( +g ` G ) h ) ) = ( ( f ` g ) ( +g ` p ) ( f ` h ) ) /\ A. r e. R ( f ` r ) = ( 0g ` p ) ) -> E. k e. ( ( Base ` p ) ^m ( Base ` m ) ) ( A. g e. ( Base ` G ) ( k ` ( q ` g ) ) = ( f ` g ) /\ A. y e. ( Base ` m ) A. z e. ( Base ` m ) ( k ` ( y ( +g ` m ) z ) ) = ( ( k ` y ) ( +g ` p ) ( k ` z ) ) ) ) ) ) $=
+    ( cgrp wcel cbs cfv wss wa cnsg cmrc cqg co cqus cv cplusg wceq wral wrex
+    c0g cmap wi gexqnsg eqid qusgrp syl vx cec cmpt vw vs gexqhom gexhom
+    simpld gexqlin gexqonto jca gexqrel gexquni fveq1 oveq12d eqeq12d
+    2ralbidv eqeq2d rexbidv ralbidv anbi12d eqeq1d fveq2d anbi1d imbi2d
+    rspcev fveq2 oveq1d oveqd raleqdv oveq2d raleqbidv anbi2d rexeqbidv )
+    IMNZCIOPZQZRZIICISPZTPZPZUAUBZUCUBZMNZEUDZFUDZIUEPZUBZKUDZPZWTXDPZXAXDPZWRUEPZUBZUFZFWKUGZEWKUGZAUDZXFUFZEWKUHZAWROPZUGZRZJUDZXDPZWRUIPZUFZJCUGZRZXCDUDZPZWTYEPZXAYEPZLUDZUEPZUBZUFZFWKUGZEWKUGZXSYEPZYIUIPZUFZJCUGZRZXFGUDZPZYGUFZEWKUGZXMBUDZXHUBZYTPZXMYTPZUUDYTPZYJUBZUFZBXPUGZAXPUGZRZGYIOPZXPUJUBZUHZUKZDUUNWKUJUBZUGZLMUGZRZKXPWKUJUBZUHZRXEXFXGHUDZUEPZUBZUFZFWKUGZEWKUGZXOAUVDOPZUGZRZXTUVDUIPZUFZJCUGZRZYSUUCXMUUDUVEUBZYTPZUUIUFZBUVJUGZAUVJUGZRZGUUNUVJUJUBZUHZUKZDUURUGZLMUGZRZKUVJWKUJUBZUHZHMUHWMWSUVCWMWPWNNWSCIULWPIWRWRUMUNUOWMUPWKUPUDZWQUQZURZUVBNZXCUWMPZWTUWMPZXAUWMPZXHUBZUFZFWKUGZEWKUGZXMUWPUFZEWKUHZAXPUGZRZXSUWMPZYAUFZJCUGZRZYSUWPYTPZYGUFZEWKUGZUULRZGUUOUHZUKZDUURUGZLMUGZRZRUVCWMUWNUXRWMUWNUSUDZUTUDZXBUBUWMPUXSUWMPUXTUWMPXHUBUFUTWKUGUSWKUGWMUSUTUWMIWRUPCIVAZVBVCWMUXIUXQWMUXEUXHWMUXAUXDWMEFUWMIWRUYAVDUPACEIVEVFUPCIJVGVFUPABCDEFGIJLVHVFVFUVAUXRKUWMUVBXDUWMUFZYDUXIUUTUXQUYBXRUXEYCUXHUYBXLUXAXQUXDUYBXJUWSEFWKWKUYBXEUWOXIUWRXCXDUWMVIUYBXFUWPXGUWQXHWTXDUWMVIZXAXDUWMVIVJVKVLUYBXOUXCAXPUYBXNUXBEWKUYBXFUWPXMUYCVMVNVOVPUYBYBUXGJCUYBXTUXFYAXSXDUWMVIVQVOVPUYBUUQUXOLDMUURUYBUUPUXNYSUYBUUMUXMGUUOUYBUUCUXLUULUYBUUBUXKEWKUYBUUAUXJYGUYBXFUWPYTUYCVRVQVOVSVNVTVLVPWAUOVFUWJUVCHWRMUVDWRUFZUWHUVAKUWIUVBUYDUVJXPWKUJUVDWROWBZWCUYDUVPYDUWGUUTUYDUVLXRUVOYCUYDUVIXLUVKXQUYDUVGXJEFWKWKUYDUVFXIXEUYDUVEXHXFXGUVDWRUEWBZWDVMVLUYDXOAUVJXPUYEWEVPUYDUVNYBJCUYDUVMYAXTUVDWRUIWBVMVOVPUYDUWEUUQLDMUURUYDUWDUUPYSUYDUWBUUMGUWCUUOUYDUVJXPUUNUJUYEWFUYDUWAUULUUCUYDUVTUUKAUVJXPUYEUYDUVSUUJBUVJXPUYEUYDUVRUUFUUIUYDUVQUUEYTUYDUVEXHXMUUDUYFWDVRVQWGWGWHWIVTVLVPWIWAUO $.
+
+  gexperm $p |- ( A e. _V -> E. m e. Grp E. j e. ( ( Base ` ( SymGrp ` A ) ) ^m ( Base ` m ) ) ( ( A. g e. ( Base ` m ) A. h e. ( Base ` m ) ( j ` ( g ( +g ` m ) h ) ) = ( ( j ` g ) o. ( j ` h ) ) /\ A. g e. ( Base ` m ) A. h e. ( Base ` m ) ( A. x e. A ( ( j ` g ) ` x ) = ( ( j ` h ) ` x ) -> g = h ) ) /\ A. k e. ( Base ` ( SymGrp ` A ) ) E. g e. ( Base ` m ) ( j ` g ) = k ) ) $=
+    ( cvv wcel csymg cfv cgrp cv cplusg co ccom wceq cbs wral wi wa wrex cmap
+    eqid symggrp cid cres wf wf1o f1oi f1of ax-mp a1i fvex elmapd mpbird
+    simpr simpl syl jca symgcl fvresi symgov eqtrd coeq12d eqtr4d ralrimivva
+    fveq1d eqeq12d ralbidv wfn wb symgbasf ffnd eqfnfv syl2anc biimprd sylbid
+    id fveq2 eqeq1d rspcev rgen fveq1 2ralbidv imbi1d anbi12d rexbidv oveq2d
+    oveqd fveq2d raleqbidv raleqdv rexeqdv rexeqbidv )
+    BHIZBJKZLIZCMZDMZWQNKZOZEMZKZWSXCKZWTXCKZPZQZDWQRKZSZCXISZAMZXEKZXLXFKZQZABSZWSWTQZTZDXISZCXISZUAZXEFMZQZCXIUBZFXISZUAZEXIXIUCOZUBZUAWSWTGMZNKZOZXCKZXGQZDYIRKZSZCYNSZXRDYNSZCYNSZUAZYCCYNUBZFXISZUAZEXIYNUCOZUBZGLUBWPWRYHBWQHWQUDZUEWPUFXIUGZYGIZXBUUFKZWSUUFKZWTUUFKZPZQZDXISZCXISZXLUUIKZXLUUJKZQZABSZXQTZDXISZCXISZUAZUUIYBQZCXIUBZFXISZUAZUAYHWPUUGUVFWPUUGXIXIUUFUHZUVGWPXIXIUUFUIUVGXIUJXIXIUUFUKULUMWPXIXIUUFHHXIHIZWPWQRUNZUMZUVJUOUPWPUVBUVEWPUUNUVAWPUULCDXIXIWPWSXIIZWTXIIZUAZUAZUUHWSWTPZUUKUVNUUHXBUVOUVNXBXIIZUUHXBQUVNUVMUVPUVNUVKUVLUVNUVMUVKWPUVMUQZUVKUVLURZUSZUVNUVMUVLUVQUVKUVLUQZUSZUTZBXIXAWQWSWTUUEXIUDZXAUDZVAUSXIXBVBUSUVNUVMXBUVOQUWBBXIXAWQWSWTUUEUWCUWDVCUSVDUVNUUIWSUUJWTUVNUVKUUIWSQZUVSXIWSVBZUSZUVNUVLUUJWTQZUWAXIWTVBZUSZVEVFVGWPUUSCDXIXIUVNUURXLWSKZXLWTKZQZABSZXQUVNUUQUWMABUVNUUOUWKUUPUWLUVNXLUUIWSUWGVHUVNXLUUJWTUWJVHVIVJUVNXQUWNUVNWSBVKZWTBVKZXQUWNVLUVNUVKUWOUVSUVKBBWSBXIWSWQUUEUWCVMVNUSUVNUVLUWPUWAUVLBBWTBXIWTWQUUEUWCVMVNUSABWSWTVOVPVQVRVGUTUVEWPUVDFXIYBXIIZUWQYBUUFKZYBQZUAUVDUWQUWQUWSUWQVSXIYBVBUTUVCUWSCYBXIWSYBQUUIUWRYBWSYBUUFVTWAWBUSWCUMUTUTYFUVFEUUFYGXCUUFQZYAUVBYEUVEUWTXKUUNXTUVAUWTXHUULCDXIXIUWTXDUUHXGUUKXBXCUUFWDUWTXEUUIXFUUJWSXCUUFWDZWTXCUUFWDZVEVIWEUWTXRUUSCDXIXIUWTXPUURXQUWTXOUUQABUWTXMUUOXNUUPUWTXLXEUUIUXAVHUWTXLXFUUJUXBVHVIVJWFWEWGUWTYDUVDFXIUWTYCUVCCXIUWTXEUUIYBUXAWAWHVJWGWBUSUTUUDYHGWQLYIWQQZUUBYFEUUCYGUXCYNXIXIUCYIWQRVTZWIUXCYSYAUUAYEUXCYPXKYRXTUXCYOXJCYNXIUXDUXCYMXHDYNXIUXDUXCYLXDXGUXCYKXBXCUXCYJXAWSWTYIWQNVTWJWKWAWLWLUXCYQXSCYNXIUXDUXCXRDYNXIUXDWMWLWGUXCYTYDFXIUXCYCCYNXIUXDWNVJWGWOWBUS $.
+
+$}
+
+${
+$( Products in a group: words taken to one form. $)
+
+$d A z $.
+$d B z $.
+$d G z $.
+$d N z $.
+
+  ${
+    gwcl.1 $e |- ( ph -> G e. Grp ) $.
+    gwcl.2 $e |- ( ph -> X e. ( Base ` G ) ) $.
+    gwcl.3 $e |- ( ph -> Y e. ( Base ` G ) ) $.
+  gwcl $p |- ( ph -> ( X ( +g ` G ) Y ) e. ( Base ` G ) ) $=
+    ( cbs cfv cplusg eqid grpcld ) ABHIZBJIZBCDMKNKEFGL $.
+  $}
+
+  ${
+    gwmulcl.1 $e |- ( ph -> G e. Grp ) $.
+    gwmulcl.2 $e |- ( ph -> N e. ZZ ) $.
+    gwmulcl.3 $e |- ( ph -> X e. ( Base ` G ) ) $.
+  gwmulcl $p |- ( ph -> ( N ( .g ` G ) X ) e. ( Base ` G ) ) $=
+    ( cbs cfv cmg eqid mulgcld ) ABHIZBJIZBCDMKNKEFGL $.
+  $}
+
+  ${
+    gwone.1 $e |- ( ph -> X e. ( Base ` G ) ) $.
+  gwone $p |- ( ph -> X = ( 1 ( .g ` G ) X ) ) $=
+    ( c1 cmg cfv co cbs wcel wceq eqid mulg1 syl eqcomd )
+    AECBFGZHZCACBIGZJQCKDRPBCRLPLMNO $.
+  $}
+
+  ${
+    gwput.1 $e |- ( ph -> G e. Grp ) $.
+    gwput.2 $e |- ( ph -> X e. ( Base ` G ) ) $.
+    gwput.3 $e |- ( ph -> Y e. ( Base ` G ) ) $.
+    gwput.4 $e |- ( ph -> Z e. ( Base ` G ) ) $.
+    gwput.5 $e |- ( ph -> ( X ( +g ` G ) Y ) = V ) $.
+  gwput $p |- ( ph -> ( X ( +g ` G ) ( Y ( +g ` G ) Z ) ) = ( V ( +g ` G ) Z ) ) $=
+    ( cplusg cfv co cbs eqid grpassd oveq1d eqtr3d )
+    ADEBLMZNZFTNDEFTNTNCFTNABOMZTBDEFUBPTPGHIJQAUACFTKRS $.
+  $}
+
+  ${
+    gwjoin.1 $e |- ( ph -> G e. Grp ) $.
+    gwjoin.2 $e |- ( ph -> M e. ZZ ) $.
+    gwjoin.3 $e |- ( ph -> N e. ZZ ) $.
+    gwjoin.4 $e |- ( ph -> X e. ( Base ` G ) ) $.
+    gwjoin.5 $e |- ( ph -> ( M + N ) = K ) $.
+  gwjoin $p |- ( ph -> ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( K ( .g ` G ) X ) ) $=
+    ( caddc co cmg cfv cplusg cgrp wcel cz cbs wceq eqid mulgdir syl13anc
+    oveq1d eqtr3d )
+    ADELMZFBNOZMZDFUHMZEFUHMZBPOZMZCFUHMABQRDSRESRFBTOZRUIUMUAGHIJUNULUHBDEFUNUBUHUBULUBUCUDAUGCFUHKUEUF $.
+  $}
+
+  ${
+    gwjoin0.1 $e |- ( ph -> G e. Grp ) $.
+    gwjoin0.2 $e |- ( ph -> M e. ZZ ) $.
+    gwjoin0.3 $e |- ( ph -> N e. ZZ ) $.
+    gwjoin0.4 $e |- ( ph -> X e. ( Base ` G ) ) $.
+    gwjoin0.5 $e |- ( ph -> ( M + N ) = 0 ) $.
+  gwjoin0 $p |- ( ph -> ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( 0g ` G ) ) $=
+    ( cmg cfv co cplusg cc0 c0g gwjoin cbs wcel wceq eqid mulg0 syl eqtrd )
+    ACEBKLZMDEUEMBNLMOEUEMZBPLZABOCDEFGHIJQAEBRLZSUFUGTIUHUEBEUGUHUAUGUAUEUAUBUCUD $.
+  $}
+
+  ${
+    gwjoinu.1 $e |- ( ph -> G e. Grp ) $.
+    gwjoinu.2 $e |- ( ph -> U e. ( Base ` G ) ) $.
+    gwjoinu.3 $e |- ( ph -> M e. ZZ ) $.
+    gwjoinu.4 $e |- ( ph -> N e. ZZ ) $.
+    gwjoinu.5 $e |- ( ph -> X e. ( Base ` G ) ) $.
+    gwjoinu.6 $e |- ( ph -> ( M + N ) = K ) $.
+  gwjoinu $p |- ( ph -> ( ( U ( +g ` G ) ( M ( .g ` G ) X ) ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( U ( +g ` G ) ( K ( .g ` G ) X ) ) ) $=
+    ( cmg cfv co cplusg cbs eqid gwmulcl grpassd gwjoin oveq2d eqtrd )
+    ABEGCNOZPZCQOZPFGUEPZUGPBUFUHUGPZUGPBDGUEPZUGPACROZUGCBUFUHUKSUGSHIACEGHJLTACFGHKLTUAAUIUJBUGACDEFGHJKLMUBUCUD $.
+  $}
+
+  ${
+    gwjoinu0.1 $e |- ( ph -> G e. Grp ) $.
+    gwjoinu0.2 $e |- ( ph -> U e. ( Base ` G ) ) $.
+    gwjoinu0.3 $e |- ( ph -> M e. ZZ ) $.
+    gwjoinu0.4 $e |- ( ph -> N e. ZZ ) $.
+    gwjoinu0.5 $e |- ( ph -> X e. ( Base ` G ) ) $.
+    gwjoinu0.6 $e |- ( ph -> ( M + N ) = 0 ) $.
+  gwjoinu0 $p |- ( ph -> ( ( U ( +g ` G ) ( M ( .g ` G ) X ) ) ( +g ` G ) ( N ( .g ` G ) X ) ) = U ) $=
+    ( cmg cfv co cplusg c0g cbs eqid gwmulcl grpassd gwjoin0 oveq2d eqtrd
+    grpridd )
+    ABDFCMNZOZCPNZOZEFUFOZUHOZBCQNZUHOZBAUKBUGUJUHOZUHOUMACRNZUHCBUGUJUOSZUHSZGHACDFGIKTACEFGJKTUAAUNULBUHACDEFGIJKLUBUCUDAUOUHCBULUPUQULSGHUEUD $.
+  $}
+
+  ${
+    gwid1.1 $e |- ( ph -> G e. Grp ) $.
+    gwid1.2 $e |- ( ph -> X e. ( Base ` G ) ) $.
+  gwid1 $p |- ( ph -> ( ( 0g ` G ) ( +g ` G ) X ) = X ) $=
+    ( cbs cfv cplusg c0g eqid grplidd ) ABFGZBHGZBCBIGZLJMJNJDEK $.
+  $}
+
+  ${
+    gwid2.1 $e |- ( ph -> G e. Grp ) $.
+    gwid2.2 $e |- ( ph -> X e. ( Base ` G ) ) $.
+  gwid2 $p |- ( ph -> ( X ( +g ` G ) ( 0g ` G ) ) = X ) $=
+    ( cbs cfv cplusg c0g eqid grpridd ) ABFGZBHGZBCBIGZLJMJNJDEK $.
+  $}
+
+  ${
+    gwinv.1 $e |- ( ph -> G e. Grp ) $.
+    gwinv.2 $e |- ( ph -> X e. ( Base ` G ) ) $.
+    gwinv.3 $e |- ( ph -> Y e. ( Base ` G ) ) $.
+  gwinv $p |- ( ph -> ( ( invg ` G ) ` ( X ( +g ` G ) Y ) ) = ( ( ( invg ` G ) ` Y ) ( +g ` G ) ( ( invg ` G ) ` X ) ) ) $=
+    ( cgrp wcel cbs cfv cplusg co cminusg wceq eqid grpinvadd syl3anc )
+    ABHICBJKZIDSICDBLKZMBNKZKDUAKCUAKTMOEFGSTBUACDSPTPUAPQR $.
+  $}
+
+  ${
+    gwnegp.1 $e |- ( ph -> G e. Grp ) $.
+    gwnegp.2 $e |- ( ph -> M e. ZZ ) $.
+    gwnegp.3 $e |- ( ph -> X e. ( Base ` G ) ) $.
+  gwnegp $p |- ( ph -> ( -u M ( .g ` G ) X ) = ( ( invg ` G ) ` ( M ( .g ` G ) X ) ) ) $=
+    ( cgrp wcel cz cbs cfv cneg cmg co cminusg wceq eqid mulgneg syl3anc )
+    ABHICJIDBKLZICMDBNLZOCDUBOBPLZLQEFGUAUBBUCCDUARUBRUCRST $.
+  $}
+
+  ${
+    gwneg.1 $e |- ( ph -> G e. Grp ) $.
+    gwneg.2 $e |- ( ph -> M e. ZZ ) $.
+    gwneg.3 $e |- ( ph -> X e. ( Base ` G ) ) $.
+    gwneg.4 $e |- ( ph -> -u M = K ) $.
+  gwneg $p |- ( ph -> ( ( invg ` G ) ` ( M ( .g ` G ) X ) ) = ( K ( .g ` G ) X ) ) $=
+    ( cneg cmg cfv co cminusg gwnegp oveq1d eqtr3d )
+    ADJZEBKLZMDESMBNLLCESMABDEFGHOARCESIPQ $.
+  $}
+
+  ${
+    gwinv0.1 $e |- ( ph -> G e. Grp ) $.
+  gwinv0 $p |- ( ph -> ( ( invg ` G ) ` ( 0g ` G ) ) = ( 0g ` G ) ) $=
+    ( cgrp wcel c0g cfv cminusg wceq eqid grpinvid syl )
+    ABDEBFGZBHGZGMICBNMMJNJKL $.
+  $}
+
+  ${
+    gwpow.1 $e |- ( ph -> G e. Grp ) $.
+    gwpow.2 $e |- ( ph -> N e. ZZ ) $.
+    gwpow.3 $e |- ( ph -> M e. ZZ ) $.
+    gwpow.4 $e |- ( ph -> X e. ( Base ` G ) ) $.
+    gwpow.5 $e |- ( ph -> ( N x. M ) = K ) $.
+  gwpow $p |- ( ph -> ( N ( .g ` G ) ( M ( .g ` G ) X ) ) = ( K ( .g ` G ) X ) ) $=
+    ( cmul co cmg cfv cgrp wcel cz cbs wceq eqid mulgass syl13anc oveq1d
+    eqtr3d )
+    AEDLMZFBNOZMZEDFUGMZUGMZCFUGMABPQERQDRQFBSOZQUHUJTGHIJUKUGBEDFUKUAUGUAUBUCAUFCFUGKUDUE $.
+  $}
+
+  ${
+    gwpow0.1 $e |- ( ph -> G e. Grp ) $.
+    gwpow0.2 $e |- ( ph -> N e. ZZ ) $.
+  gwpow0 $p |- ( ph -> ( N ( .g ` G ) ( 0g ` G ) ) = ( 0g ` G ) ) $=
+    ( cgrp wcel cz c0g cfv cmg co wceq cbs eqid mulgz syl2anc )
+    ABFGCHGCBIJZBKJZLRMDEBNJZSBCRTOSOROPQ $.
+  $}
+
+  ${
+    gwsuc.1 $e |- ( ph -> G e. Grp ) $.
+    gwsuc.2 $e |- ( ph -> N e. ZZ ) $.
+    gwsuc.3 $e |- ( ph -> X e. ( Base ` G ) ) $.
+    gwsuc.4 $e |- ( ph -> ( N + 1 ) = K ) $.
+  gwsuc $p |- ( ph -> ( K ( .g ` G ) X ) = ( ( N ( .g ` G ) X ) ( +g ` G ) X ) ) $=
+    ( c1 caddc co cmg cfv cplusg oveq1d cgrp wcel cz cbs wceq eqid mulgp1
+    syl3anc eqtr3d )
+    ADJKLZEBMNZLZCEUGLDEUGLZEBONZLZAUFCEUGIPABQRDSREBTNZRUHUKUAFGHULUJUGBDEULUBUGUBUJUBUCUDUE $.
+  $}
+
+  ${
+    gwzero.1 $e |- ( ph -> X e. ( Base ` G ) ) $.
+  gwzero $p |- ( ph -> ( 0 ( .g ` G ) X ) = ( 0g ` G ) ) $=
+    ( cbs cfv wcel cc0 cmg co c0g wceq eqid mulg0 syl )
+    ACBEFZGHCBIFZJBKFZLDPQBCRPMRMQMNO $.
+  $}
+
+  ${
+    gwmid.g $e |- ( ph -> G e. Grp ) $.
+    gwmid.x $e |- ( ph -> X e. ( Base ` G ) ) $.
+    gwmid.y $e |- ( ph -> Y e. ( Base ` G ) ) $.
+    gwmid.z $e |- ( ph -> Z e. ( Base ` G ) ) $.
+    gwmid.e $e |- ( ph -> ( Y ( +g ` G ) Z ) = W ) $.
+    gwmid.f $e |- ( ph -> ( X ( +g ` G ) W ) = V ) $.
+  gwmid $p |- ( ph -> ( ( X ( +g ` G ) Y ) ( +g ` G ) Z ) = V ) $=
+    ( cplusg cfv co cbs eqid grpassd oveq2d eqtrd )
+    AEFBNOZPGUBPEFGUBPZUBPZCABQOZUBBEFGUERUBRHIJKSAUDEDUBPCAUCDEUBLTMUAUA $.
+  $}
+
+  ${
+    gwpast.g $e |- ( ph -> G e. Grp ) $.
+    gwpast.a $e |- ( ph -> A e. ( Base ` G ) ) $.
+    gwpast.b $e |- ( ph -> B e. ( Base ` G ) ) $.
+    gwpast.k $e |- ( ph -> K e. ( Base ` G ) ) $.
+    gwpast.n $e |- ( ph -> N e. ZZ ) $.
+    gwpast.e $e |- ( ph -> ( A ( +g ` G ) ( 1 ( .g ` G ) B ) ) = ( K ( +g ` G ) A ) ) $.
+  gwpast $p |- ( ph -> ( A ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( N ( .g ` G ) K ) ( +g ` G ) A ) ) $=
+    ( cmg cfv co cplusg csg wceq vz cbs cv cmpt wcel cvv eqid mulgcld ovex
+    a1i oveq2 oveq1d fvmptg syl2anc cghm cz wf1o cgrp wa conjghm simpld
+    ghmmulg syl3anc c1 mulg1 syl oveq2d eqtr3d grppncan eqtrd wb grpcld
+    grpsubadd syl13anc mpbid eqcomd )
+    AFEDMNZOZBDPNZOZBFCVOOZVQOZAVTBDQNZOZVPRZVRVTRZAVSSDTNZBSUAZVQOZBWAOZUBZNZWBVPAVSWEUCWBUDUCZWJWBRAWEVODFCWEUEZVOUEZGKIUFZWKAVTBWAUGUHSVSWHWBWEUDWIWFVSRWGVTBWAWFVSBVQUIUJWIUEZUKULAWJFCWINZVOOZVPAWIDDUMOZUCZFUNUCCWEUCZWJWQRAWSWEWEWIUOZADUPUCZBWEUCZWSXAUQGHSBVQWIDWAWEWLVQUEZWAUEZWOURULUSKIWEVOVOWIDDFCWLWMWMUTVAAWPEFVOAWPBCVQOZBWAOZEAWTXGUDUCZWPXGRIXHAXFBWAUGUHSCWHXGWEUDWIWFCRWGXFBWAWFCBVQUIUJWOUKULAXGEBVQOZBWAOZEAXFXIBWAABVBCVOOZVQOXFXIAXKCBVQAWTXKCRIWEVODCWLWMVCVDVELVFUJAXBEWEUCXCXJERGJHWEVQDWAEBWLXDXEVGVAVHVHVEVHVFAXBVTWEUCXCVPWEUCWCWDVIGAWEVQDBVSWLXDGHWNVJHAWEVODFEWLWMGKJUFWEVQDWAVTBVPWLXDXEVKVLVMVN $.
+  $}
+
+  ${
+    gwcomm.g $e |- ( ph -> G e. Grp ) $.
+    gwcomm.a $e |- ( ph -> A e. ( Base ` G ) ) $.
+    gwcomm.b $e |- ( ph -> B e. ( Base ` G ) ) $.
+    gwcomm.m $e |- ( ph -> M e. ZZ ) $.
+    gwcomm.n $e |- ( ph -> N e. ZZ ) $.
+    gwcomm.e $e |- ( ph -> ( ( 1 ( .g ` G ) A ) ( +g ` G ) ( 1 ( .g ` G ) B ) ) = ( ( 1 ( .g ` G ) B ) ( +g ` G ) ( 1 ( .g ` G ) A ) ) ) $.
+  gwcomm $p |- ( ph -> ( ( M ( .g ` G ) A ) ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( N ( .g ` G ) B ) ( +g ` G ) ( M ( .g ` G ) A ) ) ) $=
+    ( cmg cfv co cbs eqid mulgcld c1 cplusg wcel wceq mulg1 syl oveq2d eqcomd
+    oveq1d eqtrd oveq12d eqidd eqtr3d eqtr4d gwpast )
+    AEBDMNZOZCDCFGADPNZUNDEBUPQZUNQZGJHRIIKAUOSCUNOZDTNZOUOCUTOZCUOUTOZAUSCUOUTACUPUAZUSCUBZIUPUNDCUQURUCZUDZUEAVBVAACBDBEGIHHJACSBUNOZUTOZVGUSUTOZBCUTOZAVHUSVGUTOZVIACUSVGUTAUSCVFUFUGAVIVKLUFUHAVIVJVIAVGBUSCUTABUPUAVGBUBHUPUNDBUQURUCUDVFUIAVIUJUKULUMUFUHUM $.
+  $}
+
+  ${
+    gwflip.g $e |- ( ph -> G e. Grp ) $.
+    gwflip.a $e |- ( ph -> A e. ( Base ` G ) ) $.
+    gwflip.b $e |- ( ph -> B e. ( Base ` G ) ) $.
+    gwflip.n $e |- ( ph -> N e. ZZ ) $.
+    gwflip.e $e |- ( ph -> ( ( 1 ( .g ` G ) A ) ( +g ` G ) ( 1 ( .g ` G ) B ) ) = ( ( -u 1 ( .g ` G ) B ) ( +g ` G ) ( 1 ( .g ` G ) A ) ) ) $.
+  gwflip $p |- ( ph -> ( A ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( -u N ( .g ` G ) B ) ( +g ` G ) A ) ) $=
+    ( cmg cfv co cplusg c1 cneg cbs eqid cz wcel neg1z a1i mulgcld wceq mulg1
+    syl oveq1d oveq2d eqtrd eqtr3d gwpast cmul cgrp w3a wa simpl simpr simp1
+    simp2 simp3 3jca jca mulgass syl13anc eqcomd zcnd cc ax-1cn mulneg2d
+    mulridd negeqd )
+    ABECDKLZMDNLZMEOPZCVLMZVLMZBVMMEPZCVLMZBVMMABCDVOEFGHADQLZVLDVNCVSRZVLRZFVNSTZAUAUBZHUCIAOBVLMZOCVLMZVMMZBWEVMMVOBVMMZAWDBWEVMABVSTZWDBUDZGVSVLDBVTWAUEZUFZUGAWFVOWDVMMWGJAWDBVOVMWKUHUIUJUKAVPVRBVMAVPEVNULMZCVLMZVRAWMVPADUMTZESTZWBCVSTZWMVPUDZFIWCHWNWOWBWPUNZUOZWSWQWSWNWRWNWRUPWSWOWBWPWSWRWOWNWRUQZWOWBWPURUFWSWRWBWTWOWBWPUSUFWSWRWPWTWOWBWPUTUFVAVBVSVLDEVNCVTWAVCUFVDVEAWLVQCVLAWLEOULMZPVQAEOAEIVFZOVGTAVHUBVIAXAEAEXBVJVKUIUGUIUGUI $.
+  $}
+
+  ${
+    gweven.g $e |- ( ph -> G e. Grp ) $.
+    gweven.a $e |- ( ph -> A e. ( Base ` G ) ) $.
+    gweven.b $e |- ( ph -> B e. ( Base ` G ) ) $.
+    gweven.j $e |- ( ph -> J e. ZZ ) $.
+    gweven.n $e |- ( ph -> N e. ZZ ) $.
+    gweven.e $e |- ( ph -> ( ( 1 ( .g ` G ) A ) ( +g ` G ) ( 1 ( .g ` G ) B ) ) = ( ( -u 1 ( .g ` G ) B ) ( +g ` G ) ( 1 ( .g ` G ) A ) ) ) $.
+    gweven.m $e |- ( ph -> ( J x. 2 ) = M ) $.
+  gweven $p |- ( ph -> ( ( M ( .g ` G ) A ) ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( N ( .g ` G ) B ) ( +g ` G ) ( M ( .g ` G ) A ) ) ) $=
+    ( c2 cmg cfv co cplusg cmul cgrp wcel cz cbs wceq 2z a1i w3a wa simpl
+    simpr simp1 syl simp2 simp3 3jca jca eqid mulgass syl13anc oveq1d eqtr3d
+    mulgcld c1 mulg1 oveq2d mulg2 cneg grpassd gwflip eqtrd znegcld zcnd
+    negnegd eqcomd gwpast )
+    AEOBDPQZRZVQRZGCVQRZDSQZRZFBVQRZVTWARVTWCWARZAVSWCVTWAAEOTRZBVQRZVSWCADUAUBZEUCUBZOUCUBZBDUDQZUBZWFVSUEZHKWIAUFUGZIWGWHWIWKUHZUIZWOWLWOWGWNWGWNUJZWOWHWIWKWOWNWHWGWNUKZWHWIWKULZUMZWOWNWIWQWHWIWKUNZUMZWOWNWKWQWHWIWKUOZUMZUPZUQZWJVQDEOBWJURZVQURZUSZUMZUTZAWEFBVQNVAZVBZVAAWBVTVSWARZWDAXMWBAVTVRDVREHAWJVQDGCXFXGHLJVCZAWJVQDOBXFXGHWMIVCZXOKAVTVDVRVQRZWARVTVRWARZVRVTWARZAXPVRVTWAAVRWJUBXPVRUEXOWJVQDVRXFXGVEUMVFAXRXQAXRBBWARZVTWARZXQAVRXSVTWAAWKVRXSUEZIWJWAVQDBXFXGWAURZVGZUMZVAAXTVTXSWARZXQAXTBGVHZCVQRZBWARZWARZYEAXTBBVTWARZWARYIAWJWADBBVTXFYBHIIXNVIAYJYHBWAABCDGHIJLMVJVFVKABYGWARZBWARZYIYEAWJWADBYGBXFYBHIAWJVQDYFCXFXGHAGLVLZJVCIVIAYLVTBWARZBWARYEAYKYNBWAAYKYFVHZCVQRZBWARYNABCDYFHIJYMMVJAYPVTBWAAYOGCVQAGAGLVMVNVAVAVKVAAWJWADVTBBXFYBHXNIIVIVKVBVKAXSVRVTWAAVRXSYDVOVFVKVKVOVKVPVOAVSWCVTWAXLVFVKVB $.
+  $}
+
+  ${
+    gwodd.g $e |- ( ph -> G e. Grp ) $.
+    gwodd.a $e |- ( ph -> A e. ( Base ` G ) ) $.
+    gwodd.b $e |- ( ph -> B e. ( Base ` G ) ) $.
+    gwodd.j $e |- ( ph -> J e. ZZ ) $.
+    gwodd.n $e |- ( ph -> N e. ZZ ) $.
+    gwodd.e $e |- ( ph -> ( ( 1 ( .g ` G ) A ) ( +g ` G ) ( 1 ( .g ` G ) B ) ) = ( ( -u 1 ( .g ` G ) B ) ( +g ` G ) ( 1 ( .g ` G ) A ) ) ) $.
+    gwodd.m $e |- ( ph -> ( ( J x. 2 ) + 1 ) = M ) $.
+    gwodd.l $e |- ( ph -> -u N = L ) $.
+  gwodd $p |- ( ph -> ( ( M ( .g ` G ) A ) ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( L ( .g ` G ) B ) ( +g ` G ) ( M ( .g ` G ) A ) ) ) $=
+    ( cmg cfv co cplusg cneg c2 cmul c1 caddc oveq1d cgrp wcel cz cbs wceq 2z
+    a1i zmulcld 1z eqid mulgdir syl13anc mulg1 syl oveq2d eqtrd eqtr3d
+    mulgcld grpassd gwflip znegcld eqidd gweven eqcomd )
+    AGBDQRZSZHCVKSZDTRZSZHUAZCVKSZVLVNSZFCVKSZVLVNSAVOEUBUCSZBVKSZVQBVNSZVNSZVRAVOWABVNSZVMVNSZWCAVLWDVMVNAVTUDUESZBVKSZVLWDAWFGBVKOUFZAWGWAUDBVKSZVNSZWDADUGUHZVTUIUHZUDUIUHZBDUJRZUHZWGWJUKZIAEUBLUBUIUHZAULUMZUNZWMAUOUMZJWNVNVKDVTUDBWNUPZVKUPZVNUPZUQZURZAWIBWAVNAWOWIBUKZJWNVKDBXAXBUSZUTZVAZVBZVCZUFAWEWABVMVNSZVNSWCAWNVNDWABVMXAXCIAWNVKDVTBXAXBIWSJVDZJAWNVKDHCXAXBIMKVDVEAXLWBWAVNABCDHIJKMNVFVAVBVBAWAVQVNSZBVNSZWCVRAWNVNDWAVQBXAXCIXMAWNVKDVPCXAXBIAHMVGZKVDZJVEAXOVQWAVNSZBVNSZVRAXNXRBVNABCDEVTVPIJKLXPNAVTVHVIUFAXSVQWDVNSVRAWNVNDVQWABXAXCIXQXMJVEAWDVLVQVNAVLWDXKVJVAVBVBVCVBAVQVSVLVNAVPFCVKPUFUFVB $.
+  $}
+
+$}
+
+${
+$( The ring of sums of elements of a group, modulo 2. $)
+
+$d A k $.
+$d A m $.
+$d C f $.
+$d C h $.
+$d C v $.
+$d E k $.
+$d E v $.
+$d F u $.
+$d G a $.
+$d G b $.
+$d G f $.
+$d G h $.
+$d G i $.
+$d G k $.
+$d G m $.
+$d G s $.
+$d G u $.
+$d G v $.
+$d G w $.
+$d G x $.
+$d G y $.
+$d G z $.
+$d M u $.
+$d N u $.
+$d P u $.
+$d Q f $.
+$d Q h $.
+$d Q v $.
+$d R a $.
+$d R b $.
+$d R f $.
+$d R h $.
+$d R i $.
+$d R k $.
+$d R s $.
+$d R u $.
+$d R v $.
+$d R w $.
+$d R x $.
+$d R y $.
+$d R z $.
+$d S u $.
+$d T u $.
+$d U k $.
+$d U m $.
+$d V k $.
+$d V m $.
+$d X a $.
+$d X b $.
+$d X h $.
+$d X i $.
+$d X k $.
+$d X u $.
+$d X w $.
+$d Y a $.
+$d Y b $.
+$d Y h $.
+$d Y i $.
+$d Y k $.
+$d Y u $.
+$d Y w $.
+$d Z h $.
+$d Z u $.
+$d Z w $.
+$d a b $.
+$d a i $.
+$d a ph $.
+$d a u $.
+$d b i $.
+$d b ph $.
+$d b u $.
+$d f u $.
+$d h ph $.
+$d h u $.
+$d h v $.
+$d i ph $.
+$d k m $.
+$d k ph $.
+$d k u $.
+$d ph s $.
+$d ph u $.
+$d ph w $.
+$d ph x $.
+$d ph y $.
+$d ph z $.
+$d s w $.
+$d u v $.
+$d u w $.
+$d x y $.
+$d x z $.
+$d y z $.
+
+  ${
+    mrlmod.r $e |- ( ph -> R e. CRing ) $.
+    mrlmod.g $e |- ( ph -> G e. Mnd ) $.
+  mrlmod $p |- ( ph -> ( R MndRing G ) e. LMod ) $=
+    ( cmnd cmnring co eqid ccrg wcel crg crngring syl mnringlmodd )
+    ABFBCGHZCPIABJKBLKDBMNEO $.
+  $}
+
+  ${
+    mrsc.r $e |- ( ph -> R e. CRing ) $.
+    mrsc.g $e |- ( ph -> G e. Mnd ) $.
+  mrsc $p |- ( ph -> R = ( Scalar ` ( R MndRing G ) ) ) $=
+    ( ccrg cmnring co cmnd eqid mnringscad ) ABFBCGHZCILJDEK $.
+  $}
+
+  ${
+    mrsck.r $e |- ( ph -> R e. CRing ) $.
+    mrsck.g $e |- ( ph -> G e. Mnd ) $.
+    mrsck.x $e |- ( ph -> X e. ( Base ` R ) ) $.
+  mrsck $p |- ( ph -> X e. ( Base ` ( Scalar ` ( R MndRing G ) ) ) ) $=
+    ( cbs cfv cmnring co csca mrsc fveq2d eleqtrd )
+    ADBHIBCJKZLIZHIGABQHABCEFMNO $.
+  $}
+
+  ${
+    mrbv.r $e |- ( ph -> R e. CRing ) $.
+    mrbv.g $e |- ( ph -> G e. Mnd ) $.
+  mrbv $p |- ( ph -> ( Base ` ( R MndRing G ) ) = ( Base ` ( R freeLMod ( Base ` G ) ) ) ) $=
+    ( cbs cfv cmnring co ccrg cfrlm cmnd eqid mnringbaserd )
+    ACFGZBCHIZFGZBJPCBOKIZLPMQMOMRMDEN $.
+  $}
+
+  ${
+    mrf.r $e |- ( ph -> R e. CRing ) $.
+    mrf.g $e |- ( ph -> G e. Mnd ) $.
+    mrf.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+  mrf $p |- ( ph -> X : ( Base ` G ) --> ( Base ` R ) ) $=
+    ( cbs cfv cmnring co ccrg cmnd eqid mnringbasefd )
+    ACHIZBCJKZHIZBHIZBLQCMDQNRNPNSNEFGO $.
+  $}
+
+  ${
+    mrfs.r $e |- ( ph -> R e. CRing ) $.
+    mrfs.g $e |- ( ph -> G e. Mnd ) $.
+    mrfs.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+  mrfs $p |- ( ph -> X finSupp ( 0g ` R ) ) $=
+    ( cmnring co cbs cfv ccrg cmnd c0g eqid mnringbasefsuppd )
+    ABCHIZJKZBLQCMDBNKZQOROSOEFGP $.
+  $}
+
+  ${
+    mruf.r $e |- ( ph -> R e. CRing ) $.
+    mruf.g $e |- ( ph -> G e. Mnd ) $.
+  mruf $p |- ( ph -> ( R unitVec ( Base ` G ) ) : ( Base ` G ) --> ( Base ` ( R MndRing G ) ) ) $=
+    ( cbs cfv cmnring co cuvc wf cfrlm crg wcel cvv ccrg crngring syl fvex
+    a1i eqid uvcff syl2anc mrbv feq3d mpbird )
+    ACFGZBCHIZFGZBUGJIZKUGBUGLIZFGZUJKZABMNZUGONZUMABPNUNDBQRUOACFSTULBUJUGOUKUJUAUKUAULUAUBUCAUIULUJUGABCDEUDUEUF $.
+  $}
+
+  ${
+    mrcl.r $e |- ( ph -> R e. CRing ) $.
+    mrcl.g $e |- ( ph -> G e. Mnd ) $.
+    mrcl.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+    mrcl.y $e |- ( ph -> Y e. ( Base ` ( R MndRing G ) ) ) $.
+  mrcl $p |- ( ph -> ( X ( .r ` ( R MndRing G ) ) Y ) e. ( Base ` ( R MndRing G ) ) ) $=
+    ( cbs cfv cmnring co cmulr cmnd eqid ccrg wcel crg crngring syl
+    mnringmulrcld ) ACJKZBCLMZJKZBUDNKZOUDCDEUDPUEPUCPUFPABQRBSRFBTUAGHIUB $.
+  $}
+
+  ${
+    mrterm.r $e |- ( ph -> R e. CRing ) $.
+    mrterm.g $e |- ( ph -> G e. Mnd ) $.
+    mrterm.x $e |- ( ph -> X e. ( Base ` R ) ) $.
+    mrterm.y $e |- ( ph -> Y e. ( Base ` G ) ) $.
+  mrterm $p |- ( ph -> ( X ( .s ` ( R MndRing G ) ) ( ( R unitVec ( Base ` G ) ) ` Y ) ) = ( i e. ( Base ` G ) |-> if ( i = Y , X , ( 0g ` R ) ) ) ) $=
+    ( cbs cfv cuvc co cmnring cvsca csn cxp cmulr cof cv wceq c0g cif cmpt
+    cfrlm ccrg cmnd eqid mnringvscad eqcomd eqidd oveq123d cvv wcel fvex a1i
+    mruf ffvelcdmd mrbv eleqtrd frlmvscafval eqtrd cur wa simpl syl ifex
+    fconstmpt crg w3a crngring 3jca uvcval offval2 ovif2 jca ringridm ringrz
+    ifeq12d mpteq2dv )
+    AEFBDKLZMNZLZBDONZPLZNZWBEQZRZWDBSLZTZNZCWBCUAZFUBZEBUCLZUDZUEZAWGEWDBWBUFNZPLZNWLAEEWDWDWFWSAWSWFAWBBUGWEDWRUHWEUIWBUIWRUIZGHUJUKAEULAWDULUMAEWRKLZBWSWJWBBKLZUNWDWRWTXAUIXBUIZWBUNUOZADKUPZUQZIAWDWEKLZXAAWBXGFWCABDGHURJUSABDGHUTVAWSUIWJUIZVBVCAWLCWBEWNBVDLZWOUDZWJNZUEWQACWBEXJWJWIWDUNXBUNXFAWMWBUOZVEZAEXBUOZAXLVFIVGXJUNUOXMWNXIWOBVDUPBUCUPVHUQWICWBEUEUBACWBEVIUQABVJUOZXDFWBUOZVKWDCWBXJUEUBAXOXDXPABUGUOZXOGBVLZVGZXFJVMBWCXICWBFVJUNWOWCUIXIUIZWOUIZVNVGVOACWBXKWPAXKWNEXIWJNZEWOWJNZUDZWPXKYDUBAWNEXIWOWJVPUQAWNYBEYCWOAXOXNVEZYBEUBAXOXNXSIVQZXBBWJXIEXCXHXTVRVGAYEYCWOUBYFXBBWJEWOXCXHYAVSVGVTVCWAVCVC $.
+  $}
+
+  ${
+    mrtcl.r $e |- ( ph -> R e. CRing ) $.
+    mrtcl.g $e |- ( ph -> G e. Mnd ) $.
+    mrtcl.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+    mrtcl.y $e |- ( ph -> Y e. ( Base ` ( R MndRing G ) ) ) $.
+  mrtcl $p |- ( ( ph /\ ( a e. ( Base ` G ) /\ b e. ( Base ` G ) ) ) -> ( ( ( X ` a ) ( .r ` R ) ( Y ` b ) ) ( .s ` ( R MndRing G ) ) ( ( R unitVec ( Base ` G ) ) ` ( a ( +g ` G ) b ) ) ) e. ( Base ` ( R MndRing G ) ) ) $=
+    ( cv cbs cfv wcel wa cmnring co clmod cmulr csca cplusg cuvc w3a cvsca
+    ccrg simpl syl cmnd mrlmod crg crngring wf mrf simpr ffvelcdmd 3jca eqid
+    ringcl mrsck mruf mndcl lmodvscl )
+    AFLZCMNZOZGLZVEOZPZPZBCQRZSOZVDDNZVGENZBTNZRZVKUANZMNZOZVDVGCUBNZRZBVEUCRZNZVKMNZOZUDVPWCVKUENZRWDOVJVLVSWEVJBCVJABUFOZAVIUGZHUHZVJACUIOZWHIUHZUJVJBCVPWIWKVJBUKOZVMBMNZOZVNWMOZUDVPWMOVJWLWNWOVJWGWLWIBULUHVJVEWMVDDVJAVEWMDUMWHABCDHIJUNUHVJVIVFAVIUOZVFVHUGZUHZUPVJVEWMVGEVJAVEWMEUMWHABCEHIKUNUHVJVIVHWPVFVHUOZUHZUPUQWMBVOVMVNWMURVOURUSUHUTVJVEWDWAWBVJAVEWDWBUMWHABCHIVAUHVJWJVFVHUDWAVEOVJWJVFVHWKWRWTUQVEVTCVDVGVEURVTURVBUHUPUQVPWFVQVRWDVKWCWDURVQURWFURVRURVCUH $.
+  $}
+
+  ${
+    mrtz.r $e |- ( ph -> R e. CRing ) $.
+    mrtz.g $e |- ( ph -> G e. Mnd ) $.
+    mrtz.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+    mrtz.y $e |- ( ph -> Y e. ( Base ` ( R MndRing G ) ) ) $.
+  mrtz $p |- ( ( ph /\ ( ( a e. ( Base ` G ) /\ b e. ( Base ` G ) ) /\ -. a ( ( X supp ( 0g ` R ) ) X. ( Y supp ( 0g ` R ) ) ) b ) ) -> ( ( ( X ` a ) ( .r ` R ) ( Y ` b ) ) ( .s ` ( R MndRing G ) ) ( ( R unitVec ( Base ` G ) ) ` ( a ( +g ` G ) b ) ) ) = ( 0g ` ( R MndRing G ) ) ) $=
+    ( cv cbs cfv wcel wa c0g csupp co cxp wbr wn cmulr cplusg cuvc cmnring
+    cvsca wceq simpr oveq1d crg simpl syl ccrg crngring wf mrf ffvelcdmd jca
+    eqid ringlz eqtrd csca mrsc fveq2d clmod cmnd mrlmod mruf w3a 3jca mndcl
+    lmod0vs oveq2d ringrz wne wfn cvv wb ffnd fvex a1i elsuppfn mpbird brxp
+    sylibr pm2.21dd pm2.61da2ne )
+    AFLZCMNZOZGLZWJOZPZWIWLDBQNZRSZEWORSZTZUAZUBZPZPZWIDNZWLENZBUCNZSZWIWLCUDNZSZBWJUESZNZBCUFSZUGNZSZXKQNZUHZXCWOXDWOXBXCWOUHZPZXMWOXJXLSZXNXQXFWOXJXLXQXFWOXDXESZWOXQXCWOXDXEXBXPUIUJXQBUKOZXDBMNZOZPXSWOUHXQXTYBXQAXTXQXBAXBXPULZAXAULZUMABUNOZXTHBUOZUMZUMXQXBYBYCXBWJYAWLEXBAWJYAEUPYDABCEHIKUQZUMXBXAWMAXAUIZXAWNWMWNWTULZWKWMUIZUMZUMZURUMUSYABXEXDWOYAUTZXEUTZWOUTZVAUMVBUJXQXBXRXNUHZYCXBXRXKVCNZQNZXJXLSZXNXBWOYSXJXLXBAWOYSUHZYDABYRQABCHIVDZVEZUMZUJZXBXKVFOZXJXKMNZOZPZYTXNUHZXBUUFUUHXBBCXBAYEYDHUMZXBACVGOZYDIUMZVHZXBWJUUGXHXIXBAWJUUGXIUPZYDABCHIVIZUMZXBUULWKWMVJZXHWJOZXBUULWKWMUUMXBXAWKYIXAWNWKYJWKWMULZUMZUMZYMVKZWJXGCWIWLWJUTZXGUTZVLZUMZURZUSZXLYRYSUUGXKXJXNUUGUTZYRUTZXLUTZYSUTZXNUTZVMZUMZVBZUMVBXBXDWOUHZPZXMXRXNUVSXFWOXJXLUVSXFXCWOXESZWOUVSXDWOXCXEXBUVRUIVNUVSXTXCYAOZPUVTWOUHUVSXTUWAUVSAXTUVSXBAXBUVRULZYDUMYGUMUVSXBUWAUWBXBWJYAWIDXBAWJYADUPYDABCDHIJUQZUMUVBURUMUSYABXEXCWOYNYOYPVOUMVBUJUVSXBYQUWBUVQUMVBXBXCWOVPZXDWOVPZPZPZWSXOUWGWIWPOZWLWQOZPWSUWGUWHUWIUWGUWHWKUWDPZUWGWKUWDUWGXBWKXBUWFULZUVBUMUWGUWFUWDXBUWFUIZUWDUWEULUMUSUWGDWJVQZWJVROZWOVROZVJUWHUWJVSUWGUWMUWNUWOUWGAUWMUWGXBAUWKYDUMZAWJYADUWCVTUMUWGAUWNUWPUWNACMWAZWBZUMZUWGAUWOUWPUWOABQWAZWBZUMZVKWIDVRVRWJWOWCUMWDUWGUWIWMUWEPZUWGWMUWEUWGXBWMUWKYMUMUWGUWFUWEUWLUWDUWEUIUMUSUWGEWJVQZUWNUWOVJUWIUXCVSUWGUXDUWNUWOUWGAUXDUWPAWJYAEYHVTUMUWSUXBVKWLEVRVRWJWOWCUMWDUSWIWLWPWQWEWFUWGXBWTUWKXBXAWTYIWNWTUIUMUMWGWH $.
+  $}
+
+  ${
+    mrval.r $e |- ( ph -> R e. CRing ) $.
+    mrval.g $e |- ( ph -> G e. Mnd ) $.
+    mrval.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+    mrval.y $e |- ( ph -> Y e. ( Base ` ( R MndRing G ) ) ) $.
+  mrval $p |- ( ph -> ( X ( .r ` ( R MndRing G ) ) Y ) = ( ( R MndRing G ) gsum ( a e. ( Base ` G ) , b e. ( Base ` G ) |-> ( ( ( X ` a ) ( .r ` R ) ( Y ` b ) ) ( .s ` ( R MndRing G ) ) ( ( R unitVec ( Base ` G ) ) ` ( a ( +g ` G ) b ) ) ) ) ) ) $=
+    ( cmnring co cmulr cfv cbs vi cv cplusg wceq c0g cif cmpt cmpo cgsu cuvc
+    cvsca ccrg cmnd eqid mnringmulrvald wcel w3a wa simp1 simp2 simp3 jca
+    simpl syl crg crngring wf mrf simpr ffvelcdmd 3jca ringcl mndcl mrterm
+    mpoeq3dva oveq2d eqtr4d )
+    ADEBCLMZNOZMVNFGCPOZVPQVPQRZFRZGRZCSOZMZTZVRDOZVSEOZBNOZMZBUAOZUBZUCZUDZUEMVNFGVPVPWFWABVPUFMZOZVNUGOZMZUDZUEMAVPVNPOZVTBWEVOUHQVNCUIDEWGFGVNUJWPUJWEUJZWGUJVPUJZVTUJZVOUJHIJKUKAWOWJVNUEAFGVPVPWNWIAVRVPULZVSVPULZUMZAWTXAUNZUNZWNWITXBAXCAWTXAUOXBWTXAAWTXAUPAWTXAUQURURXDBQCWFWAXDABUHULZAXCUSZHUTZXDACUIULZXFIUTZXDBVAULZWCBPOZULZWDXKULZUMWFXKULXDXJXLXMXDXEXJXGBVBUTXDVPXKVRDXDAVPXKDVCXFABCDHIJVDUTXDXCWTAXCVEZWTXAUSZUTZVFXDVPXKVSEXDAVPXKEVCXFABCEHIKVDUTXDXCXAXNWTXAVEZUTZVFVGXKBWEWCWDXKUJWQVHUTXDXHWTXAUMWAVPULXDXHWTXAXIXPXRVGVPVTCVRVSWRWSVIUTVJUTVKVLVM $.
+  $}
+
+  ${
+    mrfin.r $e |- ( ph -> R e. CRing ) $.
+    mrfin.g $e |- ( ph -> G e. Mnd ) $.
+    mrfin.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+    mrfin.y $e |- ( ph -> Y e. ( Base ` ( R MndRing G ) ) ) $.
+  mrfin $p |- ( ph -> ( ( X supp ( 0g ` R ) ) X. ( Y supp ( 0g ` R ) ) ) e. Fin ) $=
+    ( c0g cfv csupp co cfn wcel wa cxp mrfs fsuppimpd jca xpfi syl )
+    ADBJKZLMZNOZEUCLMZNOZPUDUFQNOAUEUGADUCABCDFGHRSAEUCABCEFGIRSTUDUFUAUB $.
+  $}
+
+  ${
+    mrsf.r $e |- ( ph -> R e. CRing ) $.
+    mrsf.g $e |- ( ph -> G e. Mnd ) $.
+    mrsf.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+    mrsf.z $e |- ( ( ph /\ k e. ( Base ` G ) ) -> Z e. ( Base ` ( R MndRing G ) ) ) $.
+  mrsf $p |- ( ph -> ( k e. ( Base ` G ) |-> ( ( X ` k ) ( .s ` ( R MndRing G ) ) Z ) ) finSupp ( 0g ` ( R MndRing G ) ) ) $=
+    ( cmnring co cbs cfv csca cvsca cvv eqid mrlmod wcel fvex a1i mrf c0g
+    cfsupp mrfs mrsc fveq2d breqtrd mptscmfsuppd )
+    AEBDKLZMNZUKUKONZUKPNZCQDMNZBMNFULRUMRUNRABDGHSUOQTADMUAUBJABDEGHIUCAEBUDNUMUDNUEABDEGHIUFABUMUDABDGHUGUHUIUJ $.
+  $}
+
+  ${
+    mrval1.r $e |- ( ph -> R e. CRing ) $.
+    mrval1.g $e |- ( ph -> G e. Mnd ) $.
+    mrval1.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+    mrval1.y $e |- ( ph -> Y e. ( Base ` ( R MndRing G ) ) ) $.
+  mrval1 $p |- ( ph -> ( X ( .r ` ( R MndRing G ) ) Y ) = ( ( R MndRing G ) gsum ( a e. ( Base ` G ) |-> ( ( X ` a ) ( .s ` ( R MndRing G ) ) ( ( R MndRing G ) gsum ( b e. ( Base ` G ) |-> ( ( Y ` b ) ( .s ` ( R MndRing G ) ) ( ( R unitVec ( Base ` G ) ) ` ( a ( +g ` G ) b ) ) ) ) ) ) ) ) ) $=
+    ( cmnring co cmulr cfv cbs cv cplusg cuvc cvsca cmpo cgsu cmpt mrval c0g
+    csupp cxp cvv eqid clmod wcel ccmn mrlmod lmodcmn syl fvex a1i wa simpl
+    mrtcl mrfin mrtz gsum2d2 csca wceq mrsc fveq2d eqidd oveq123d oveq12d w3a
+    ccrg cmnd wf mrf simpr ffvelcdmd mrsck mruf 3jca mndcl jca lmodvsass
+    eqtrd mpteq2dva oveq2d lmodvscl mrsf gsumvsmul )
+    ADEBCLMZNOMWJFGCPOZWKFQZDOZGQZEOZBNOZMZWLWNCROZMZBWKSMZOZWJTOZMZUAZUBMZWJFWKWMWJGWKWOXAXBMZUCZUBMZXBMZUCZUBMZABCDEFGHIJKUDAXEWJFWKWJGWKXCUCZUBMZUCZUBMXKAWKWJPOZWKDBUEOZUFMEXPUFMUGFGWJUHUHXCWJUEOZXOUIZXQUIZAWJUJUKZWJULUKABCHIUMZWJUNUOWKUHUKZACPUPZUQZAWLWKUKZURZAYBAYEUSZYDUOZABCDEFGHIJKUTABCDEHIJKVAABCDEFGHIJKVBVCAXNXJWJUBAFWKXMXIYFXMWJGWKWMXFXBMZUCZUBMXIYFXLYJWJUBYFGWKXCYIYFWNWKUKZURZXCWMWOWJVDOZNOZMZXAXBMZYIYLWQYOXAXAXBYLWMWMWOWOWPYNYLAWPYNVEYLYFAYFYKUSZYGUOZABYMNABCHIVFVGUOYLWMVHYLWOVHVIYLXAVHVJYLXTWMYMPOZUKZWOYSUKZXAXOUKZVKZURYPYIVEYLXTUUCYLAXTYRYAUOZYLYTUUAUUBYLYFYTYQYFBCWMYFABVLUKZYGHUOZYFACVMUKZYGIUOZYFWKBPOZWLDYFAWKUUIDVNZYGABCDHIJVOZUOZAYEVPZVQZVRZUOYLBCWOYLAUUEYRHUOZYLAUUGYRIUOZYLWKUUIWNEYLAWKUUIEVNZYRABCEHIKVOZUOZYFYKVPZVQZVRZYLWKXOWSWTYLAWKXOWTVNZYRABCHIVSZUOZYLUUGYEYKVKZWSWKUKZYLUUGYEYKUUQYLYFYEYQUUMUOZUVAVTZWKWRCWLWNWKUIZWRUIZWAZUOZVQZVTWBWMWOXBYNYMYSXOWJXAXRYMUIZXBUIZYSUIZYNUIWCUOWDWEWFYFWKXOWJROZWJYMXBGYSUHWMXFXQXRUVPUVRXSUVSUIUVQYFAXTYGYAUOYHUUOYLXTUUAUUBVKXFXOUKYLXTUUAUUBUUDUVCUVOVTWOXBYMYSXOWJXAXRUVPUVQUVRWGUOYFBGCEXAUUFUUHYFAEXOUKYGKUOUVOWHWIWDWEWFWDWD $.
+  $}
+
+  ${
+    mrval2.r $e |- ( ph -> R e. CRing ) $.
+    mrval2.g $e |- ( ph -> G e. Mnd ) $.
+    mrval2.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+    mrval2.y $e |- ( ph -> Y e. ( Base ` ( R MndRing G ) ) ) $.
+  mrval2 $p |- ( ph -> ( X ( .r ` ( R MndRing G ) ) Y ) = ( ( R MndRing G ) gsum ( b e. ( Base ` G ) |-> ( ( Y ` b ) ( .s ` ( R MndRing G ) ) ( ( R MndRing G ) gsum ( a e. ( Base ` G ) |-> ( ( X ` a ) ( .s ` ( R MndRing G ) ) ( ( R unitVec ( Base ` G ) ) ` ( a ( +g ` G ) b ) ) ) ) ) ) ) ) ) $=
+    ( cmnring co cmulr cfv cbs cv cplusg cuvc cvsca cmpo cgsu cmpt mrval c0g
+    csupp cxp cvv eqid clmod wcel ccmn mrlmod lmodcmn syl fvex a1i wa simpl
+    mrtcl mrfin mrtz biidd biancomd gsumcom2 ccnv simpr jca cfn cnvfi wbr wn
+    wceq vex brcnv sylnib gsum2d2 csca ccrg w3a wf mrf ffvelcdmd 3jca crngcom
+    mrsc fveq2d oveqd eqtrd oveq1d cmnd mrsck mruf mndcl lmodvsass mpteq2dva
+    oveq2d lmodvscl mrsf gsumvsmul )
+    ADEBCLMZNOMXAFGCPOZXBFQZDOZGQZEOZBNOZMZXCXECROZMZBXBSMZOZXATOZMZUAZUBMZXAGXBXFXAFXBXDXLXMMZUCZUBMZXMMZUCZUBMZABCDEFGHIJKUDAXPXAGFXBXBXNUAZUBMZYBAXBXAPOZXBXBDBUEOZUFMZEYFUFMZUGZFGXBXAUHUHXNUHXAUEOZYEUIZYJUIZAXAUJUKZXAULUKZABCHIUMZXAUNZUOZXBUHUKZACPUPZUQZAXCXBUKZURAYRAUUAUSYTUOABCDEFGHIJKUTZABCDEHIJKVAZABCDEFGHIJKVBZYTAUUAXEXBUKZURZUUEUUAAUUFVCVDVEAYDXAGXBXAFXBXNUCZUBMZUCZUBMYBAXBYEXBYIVFZGFXAUHUHXNYJYKYLYQYTAUUEURZAYRAUUEUSZYTUOZAUUEUUAURZURZAUUFURXNYEUKUUOAUUFAUUNUSUUOUUNUUFAUUNVGUUNUUAUUEUUEUUAVGZUUEUUAUSZVHZUOVHUUBUOAYIVIUKUUJVIUKUUCYIVJUOAUUNXEXCUUJVKZVLZURZURZAUUFXCXEYIVKZVLZURZURXNYJVMUVBAUVEAUVAUSUVBUUFUVDUVBUVAUUFAUVAVGZUVAUUNUUFUUNUUTUSUURUOUOUVBUUSUVCUVBUVAUUTUVFUUNUUTVGUOXEXCYIGVNFVNVOVPVHVHUUDUOVQAUUIYAXAUBAGXBUUHXTUUKUUHXAFXBXFXQXMMZUCZUBMXTUUKUUGUVHXAUBUUKFXBXNUVGUUKUUAURZXNXFXDXAVROZNOZMZXLXMMZUVGUVIXHUVLXLXMUVIXHXFXDXGMZUVLUVIBVSUKZXDBPOZUKZXFUVPUKZVTXHUVNVMUVIUVOUVQUVRUVIAUVOUVIUUKAUUKUUAUSZUULUOZHUOZUVIXBUVPXCDUVIAXBUVPDWAZUVTABCDHIJWBZUOZUUKUUAVGZWCZUVIXBUVPXEEUVIAXBUVPEWAZUVTABCEHIKWBZUOUVIUUKUUEUVSAUUEVGZUOZWCWDUVPBXGXDXFUVPUIXGUIWEUOUVIXGUVKXFXDUVIAXGUVKVMUVTABUVJNABCHIWFWGUOWHWIWJUVIYMXFUVJPOZUKZXDUWKUKZXLYEUKZVTZURUVMUVGVMUVIYMUWOUVIAYMUVTYOUOZUVIUWLUWMUWNUVIUUKUWLUVSUUKBCXFUUKAUVOUULHUOZUUKACWKUKZUULIUOZUUKXBUVPXEEUUKAUWGUULUWHUOZUWIWCZWLZUOUVIBCXDUWAUVIAUWRUVTIUOZUWFWLZUVIXBYEXJXKUVIAXBYEXKWAZUVTABCHIWMZUOZUVIUWRUUAUUEVTZXJXBUKZUVIUWRUUAUUEUXCUWEUWJWDZXBXICXCXEXBUIZXIUIZWNZUOZWCZWDVHXFXDXMUVKUVJUWKYEXAXLYKUVJUIZXMUIZUWKUIZUVKUIWOUOWIWPWQUUKXBYEXAROZXAUVJXMFUWKUHXFXQYJYKUXPUXRYLUXSUIUXQUUKAYMUULYOUOUUMUXBUVIYMUWMUWNVTXQYEUKUVIYMUWMUWNUWPUXDUXOWDXDXMUVJUWKYEXAXLYKUXPUXQUXRWRUOUUKBFCDXLUWQUWSUUKADYEUKUULJUOUXOWSWTWIWPWQWIWIWI $.
+  $}
+
+  ${
+    mrcmb.r $e |- ( ph -> R e. CRing ) $.
+    mrcmb.g $e |- ( ph -> G e. Mnd ) $.
+    mrcmb.f $e |- ( ph -> F : ( Base ` G ) --> ( Base ` ( R MndRing G ) ) ) $.
+  mrcmb $p |- ( ph -> ( u e. ( Base ` ( R freeLMod ( Base ` G ) ) ) |-> ( ( R MndRing G ) gsum ( u oF ( .s ` ( R MndRing G ) ) F ) ) ) e. ( ( R freeLMod ( Base ` G ) ) LMHom ( R MndRing G ) ) ) $=
+    ( cbs cfv cfrlm co cmnring cvsca cv cof cgsu cmpt cvv eqid mrlmod wcel
+    fvex a1i mrsc frlmup1 )
+    ABDCEIJZKLZIJZCEMLZIJZCUJUJNJZBUIUJBOZDULPZLZQLZRZUHUGSUHTUITUKTULTUQTACEFGUAUGSUBAEIUCUDACEFGUEHUF $.
+  $}
+
+  ${
+    mrcmbu.r $e |- ( ph -> R e. CRing ) $.
+    mrcmbu.g $e |- ( ph -> G e. Mnd ) $.
+    mrcmbu.f $e |- ( ph -> F : ( Base ` G ) --> ( Base ` ( R MndRing G ) ) ) $.
+    mrcmbu.y $e |- ( ph -> Y e. ( Base ` G ) ) $.
+  mrcmbu $p |- ( ph -> ( ( u e. ( Base ` ( R freeLMod ( Base ` G ) ) ) |-> ( ( R MndRing G ) gsum ( u oF ( .s ` ( R MndRing G ) ) F ) ) ) ` ( ( R unitVec ( Base ` G ) ) ` Y ) ) = ( F ` Y ) ) $=
+    ( cbs cfv cfrlm co cmnring cvsca cuvc cv cof cgsu cmpt cvv eqid mrlmod
+    wcel fvex a1i mrsc frlmup2 )
+    ABDCEKLZMNZKLZCEONZKLZCUMUMPLZCUJQNZBULUMBRZDUOSZNZTNZUAZUKUJUBFUKUCULUCUNUCUOUCVAUCACEGHUDUJUBUEAEKUFUGACEGHUHIJUPUCUI $.
+  $}
+
+  ${
+    mrcmbv.r $e |- ( ph -> R e. CRing ) $.
+    mrcmbv.g $e |- ( ph -> G e. Mnd ) $.
+    mrcmbv.z $e |- ( ( ph /\ k e. ( Base ` G ) ) -> Z e. ( Base ` ( R MndRing G ) ) ) $.
+    mrcmbv.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+  mrcmbv $p |- ( ph -> ( ( u e. ( Base ` ( R freeLMod ( Base ` G ) ) ) |-> ( ( R MndRing G ) gsum ( u oF ( .s ` ( R MndRing G ) ) ( k e. ( Base ` G ) |-> Z ) ) ) ) ` X ) = ( ( R MndRing G ) gsum ( k e. ( Base ` G ) |-> ( ( X ` k ) ( .s ` ( R MndRing G ) ) Z ) ) ) ) $=
+    ( cbs cfv cfrlm co cmnring cv cmpt cvsca cof cgsu cvv eqid wceq oveq1
+    oveq2d mrbv eleqtrd wcel ovex a1i fvmptd3 fvex wa mrf feqmptd eqidd
+    offval2 eqtrd )
+    AFBCELMZNOZLMZCEPOZBQZDUTGRZVCSMZTZOZUAOZRZMVCFVEVGOZUAOZVCDUTDQZFMZGVFOZRZUAOABFVIVLVBVJUBVJUCVDFUDVHVKVCUAVDFVEVGUEUFAFVCLMZVBKACEHIUGUHVLUBUIAVCVKUAUJUKULAVKVPVCUAADUTVNGVFFVEUBUBVQUTUBUIAELUMUKVNUBUIAVMUTUIUNVMFUMUKJADUTCLMFACEFHIKUOUPAVEUQURUFUS $.
+  $}
+
+  ${
+    mrcmbm.r $e |- ( ph -> R e. CRing ) $.
+    mrcmbm.g $e |- ( ph -> G e. Mnd ) $.
+    mrcmbm.z $e |- ( ( ph /\ k e. ( Base ` G ) ) -> Z e. ( Base ` ( R MndRing G ) ) ) $.
+  mrcmbm $p |- ( ph -> ( u e. ( Base ` ( R freeLMod ( Base ` G ) ) ) |-> ( ( R MndRing G ) gsum ( k e. ( Base ` G ) |-> ( ( u ` k ) ( .s ` ( R MndRing G ) ) Z ) ) ) ) e. ( ( R freeLMod ( Base ` G ) ) LMHom ( R MndRing G ) ) ) $=
+    ( cbs cfv cfrlm co cmnring cv cmpt cvsca cof cgsu clmhm wcel wa cvv fvex
+    a1i simpl syl simpr syl2anc ccrg cmnd mrbv eleqtrrd mrf feqmptd eqidd
+    offval2 oveq2d mpteq2dva fmpttd mrcmb eqeltrrd )
+    ABCEJKZLMZJKZCENMZBOZDVCFPZVFQKZRZMZSMZPBVEVFDVCDOZVGKZFVIMZPZSMZPVDVFTMABVEVLVQAVGVEUAZUBZVKVPVFSVSDVCVNFVIVGVHUCUCVFJKZVCUCUAVSEJUDUEVNUCUAVSVMVCUAZUBZVMVGUDUEWBAWAFVTUAWBVSAVSWAUFAVRUFZUGVSWAUHIUIVSDVCCJKVGVSCEVGVSACUJUAZWCGUGZVSAEUKUAZWCHUGZVSVGVEVTAVRUHVSCEWEWGULUMUNUOVSVHUPUQURUSABCVHEGHADVCFVTIUTVAVB $.
+  $}
+
+  ${
+    mrcmbc.r $e |- ( ph -> R e. CRing ) $.
+    mrcmbc.g $e |- ( ph -> G e. Mnd ) $.
+    mrcmbc.z $e |- ( ( ph /\ k e. ( Base ` G ) ) -> Z e. ( Base ` ( R MndRing G ) ) ) $.
+    mrcmbc.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+  mrcmbc $p |- ( ph -> ( ( R MndRing G ) gsum ( k e. ( Base ` G ) |-> ( ( X ` k ) ( .s ` ( R MndRing G ) ) Z ) ) ) e. ( Base ` ( R MndRing G ) ) ) $=
+    ( vu cbs cfv cfrlm co cmnring cv cmpt cvsca cof cgsu mrcmbv clmhm wcel wf
+    fmpttd mrcmb eqid lmhmf syl mrbv eleqtrd ffvelcdmd eqeltrrd )
+    AEKBDLMZNOZLMZBDPOZKQZCUOFRZURSMZTZOZUAOZRZMURCUOCQEMFVAORUAOURLMZAKBCDEFGHIJUBAUQVFEVEAVEUPURUCOUDUQVFVEUEAKBUTDGHACUOFVFIUFUGUQVFUPURVEUQUHVFUHUIUJAEVFUQJABDGHUKULUMUN $.
+  $}
+
+  ${
+    mrcmbuu.r $e |- ( ph -> R e. CRing ) $.
+    mrcmbuu.g $e |- ( ph -> G e. Mnd ) $.
+    mrcmbuu.z $e |- ( ( ph /\ k e. ( Base ` G ) ) -> Z e. ( Base ` ( R MndRing G ) ) ) $.
+    mrcmbuu.y $e |- ( ph -> Y e. ( Base ` G ) ) $.
+    mrcmbuu.e $e |- ( k = Y -> Z = E ) $.
+  mrcmbuu $p |- ( ph -> ( ( R MndRing G ) gsum ( k e. ( Base ` G ) |-> ( ( ( ( R unitVec ( Base ` G ) ) ` Y ) ` k ) ( .s ` ( R MndRing G ) ) Z ) ) ) = E ) $=
+    ( cbs cfv cuvc co vu cfrlm cmnring cv cmpt cvsca cof cgsu mruf ffvelcdmd
+    mrcmbv fmpttd mrcmbu eqid wcel wceq eleq1d ralrimiva rspcdva fvmptd3
+    eqtrd eqtr3d )
+    AFBEMNZOPZNZQBUSRPZMNZBESPZQTZCUSGUAZVDUBNZUCZPZUDPZUAZNZVDCUSCTZVANGVGPUAUDPDAQBCEVAGHIJAUSVDMNZFUTABEHIUEKUFUGAVLFVFNDAQBVFEFHIACUSGVNJUHKUIACFGDUSVFVNVFUJLKAGVNUKZDVNUKCUSFVMFULGDVNLUMAVOCUSJUNKUOUPUQUR $.
+  $}
+
+  ${
+    mrlinl.r $e |- ( ph -> R e. CRing ) $.
+    mrlinl.g $e |- ( ph -> G e. Mnd ) $.
+    mrlinl.y $e |- ( ph -> Y e. ( Base ` ( R MndRing G ) ) ) $.
+  mrlinl $p |- ( ph -> ( u e. ( Base ` ( R freeLMod ( Base ` G ) ) ) |-> ( u ( .r ` ( R MndRing G ) ) Y ) ) e. ( ( R freeLMod ( Base ` G ) ) LMHom ( R MndRing G ) ) ) $=
+    ( cbs cfv cfrlm co cv cmnring cmulr cmpt va vb cplusg cuvc cvsca cgsu
+    clmhm wcel wa ccrg simpl syl cmnd simpr mrbv eleqtrrd mrval1 mpteq2dva wf
+    mruf w3a 3jca eqid mndcl ffvelcdmd mrcmbc mrcmbm eqeltrd )
+    ABCDIJZKLZIJZBMZECDNLZOJZLZPBVGVIQVEQMZVHJZVIRVERMZEJZVLVNDSJZLZCVETLZJZVIUAJZLZPZUBLZVTLZPZUBLZPVFVIUCLABVGVKWFAVHVGUDZUEZCDVHEQRWHACUFUDZAWGUGZFUHZWHADUIUDZWJGUHZWHVHVGVIIJZAWGUJWHCDWKWMUKULWHAEWNUDZWJHUHUMUNABCQDWCFGAVLVEUDZUEZCRDEVSWQAWIAWPUGZFUHWQAWLWRGUHWQVNVEUDZUEZVEWNVQVRWTAVEWNVRUOWTWQAWQWSUGZWRUHZACDFGUPUHWTWLWPWSUQVQVEUDWTWLWPWSWTAWLXBGUHWTWQWPXAAWPUJUHWQWSUJURVEVPDVLVNVEUSVPUSUTUHVAWQAWOWRHUHVBVCVD $.
+  $}
+
+  ${
+    mrlinr.r $e |- ( ph -> R e. CRing ) $.
+    mrlinr.g $e |- ( ph -> G e. Mnd ) $.
+    mrlinr.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+  mrlinr $p |- ( ph -> ( u e. ( Base ` ( R freeLMod ( Base ` G ) ) ) |-> ( X ( .r ` ( R MndRing G ) ) u ) ) e. ( ( R freeLMod ( Base ` G ) ) LMHom ( R MndRing G ) ) ) $=
+    ( cbs cfv cfrlm co cv cmnring cmulr cmpt vb va cplusg cuvc cvsca cgsu
+    clmhm wcel wa ccrg simpl syl cmnd simpr mrbv eleqtrrd mrval2 mpteq2dva wf
+    mruf w3a 3jca eqid mndcl ffvelcdmd mrcmbc mrcmbm eqeltrd )
+    ABCDIJZKLZIJZEBMZCDNLZOJZLZPBVGVIQVEQMZVHJZVIRVERMZEJZVNVLDSJZLZCVETLZJZVIUAJZLZPZUBLZVTLZPZUBLZPVFVIUCLABVGVKWFAVHVGUDZUEZCDEVHRQWHACUFUDZAWGUGZFUHZWHADUIUDZWJGUHZWHAEVIIJZUDZWJHUHWHVHVGWNAWGUJWHCDWKWMUKULUMUNABCQDWCFGAVLVEUDZUEZCRDEVSWQAWIAWPUGZFUHWQAWLWRGUHWQVNVEUDZUEZVEWNVQVRWTAVEWNVRUOWTWQAWQWSUGZWRUHZACDFGUPUHWTWLWSWPUQVQVEUDWTWLWSWPWTAWLXBGUHWQWSUJWTWQWPXAAWPUJUHURVEVPDVNVLVEUSVPUSUTUHVAWQAWOWRHUHVBVCVD $.
+  $}
+
+  ${
+    mruu.r $e |- ( ph -> R e. CRing ) $.
+    mruu.g $e |- ( ph -> G e. Mnd ) $.
+    mruu.x $e |- ( ph -> X e. ( Base ` G ) ) $.
+    mruu.y $e |- ( ph -> Y e. ( Base ` G ) ) $.
+  mruu $p |- ( ph -> ( ( ( R unitVec ( Base ` G ) ) ` X ) ( .r ` ( R MndRing G ) ) ( ( R unitVec ( Base ` G ) ) ` Y ) ) = ( ( R unitVec ( Base ` G ) ) ` ( X ( +g ` G ) Y ) ) ) $=
+    ( cbs cfv cuvc co cmnring cmulr va cv cplusg cvsca cmpt cgsu vb mruf
+    ffvelcdmd mrval1 wcel wa ccrg simpl syl cmnd wf w3a simpr 3jca eqid mndcl
+    wceq oveq2 fveq2d mrcmbuu oveq2d mpteq2dva eqtrd oveq1 )
+    ADBCJKZLMZKZEVGKZBCNMZOKZMZVJPVFPQZVHKZVMECRKZMZVGKZVJSKZMZTZUAMZDEVOMZVGKZAVLVJPVFVNVJUBVFUBQZVIKZVMWDVOMZVGKZVRMZTZUAMZVRMZTZUAMWAABCVHVIPUBFGAVFVJJKZDVGABCFGUCZHUDAVFWMEVGWNIUDUEAWLVTVJUAAPVFWKVSAVMVFUFZUGZWJVQVNVRWPBUBVQCEWGWPABUHUFAWOUIZFUJWPACUKUFZWQGUJZWPWDVFUFZUGZVFWMWFVGXAAVFWMVGULZXAWPAWPWTUIZWQUJZWNUJXAWRWOWTUMWFVFUFXAWRWOWTXAAWRXDGUJXAWPWOXCAWOUNZUJWPWTUNUOVFVOCVMWDVFUPZVOUPZUQUJUDWPAEVFUFZWQIUJZWDEURWFVPVGWDEVMVOUSUTVAVBVCVBVDABPWCCDVQFGWPVFWMVPVGWPAXBWQWNUJWPWRWOXHUMVPVFUFWPWRWOXHWSXEXIUOVFVOCVMEXFXGUQUJUDHVMDURVPWBVGVMDEVOVEUTVAVD $.
+  $}
+
+  ${
+    mrext.r $e |- ( ph -> R e. CRing ) $.
+    mrext.g $e |- ( ph -> G e. Mnd ) $.
+    mrext.1 $e |- ( ph -> ( u e. ( Base ` ( R freeLMod ( Base ` G ) ) ) |-> C ) e. ( ( R freeLMod ( Base ` G ) ) LMHom ( R MndRing G ) ) ) $.
+    mrext.2 $e |- ( ph -> ( u e. ( Base ` ( R freeLMod ( Base ` G ) ) ) |-> Q ) e. ( ( R freeLMod ( Base ` G ) ) LMHom ( R MndRing G ) ) ) $.
+    mrext.3 $e |- ( ( ph /\ h e. ( Base ` G ) ) -> ( ( u e. ( Base ` ( R freeLMod ( Base ` G ) ) ) |-> C ) ` ( ( R unitVec ( Base ` G ) ) ` h ) ) = ( ( u e. ( Base ` ( R freeLMod ( Base ` G ) ) ) |-> Q ) ` ( ( R unitVec ( Base ` G ) ) ` h ) ) ) $.
+  mrext $p |- ( ph -> ( u e. ( Base ` ( R freeLMod ( Base ` G ) ) ) |-> C ) = ( u e. ( Base ` ( R freeLMod ( Base ` G ) ) ) |-> Q ) ) $=
+    ( vf cv cbs cfv cuvc co crn cres cfrlm cmpt wceq cmnring clmhm wrmo wcel
+    wa w3a wss clspn wf crg cvv ccrg crngring syl fvex a1i jca eqid uvcff frn
+    clbs frlmlbs lbssp lspextmo vv wral ralrimiva wfn wb ffnd fveq2 eqeq12d
+    ralrn mpbird lmhmf fvreseq eqidd 3jca reseq1 eqeq1d rmoi )
+    AMNZEGOPZQRZSZTZBEWFUARZOPZDUBZWHTZUCZMWJEGUDRZUERZUFZBWKCUBZWPUGZWRWHTZWMUCZUHZWLWPUGZWMWMUCZUHZUIWRWLUCAWQXBXEAWHWKUJZWHWJUKPZPZWKUCZUHWQAXFXIAWFWKWGULZXFAEUMUGZWFUNUGZUHZXJAXKXLAEUOUGZXKHEUPZUQZXLAGOURZUSZUTZWKEWGWFUNWJWGVAZWJVAZWKVAZVBZUQZWFWKWGVCZUQZAWHWJVDPZUGZXIAXMYHXSEWGWJWFYGUNYAXTYGVAZVEUQWHYGXGWKWJYBYIXGVAZVFUQUTWKWJWOMWMXGWHYBYJVGUQAWSXAJAXAVHNZWRPZYKWLPZUCZVHWHVIZAYOFNZWGPZWRPZYQWLPZUCZFWFVIZAYTFWFLVJAWGWFVKYOUUAVLAWFWKWGYDVMYNYTVHFWFWGYKYQUCYLYRYMYSYKYQWRVNYKYQWLVNVOVPUQVQAWRWKVKZWLWKVKZUHZXFUHXAYOVLAUUDXFAUUBUUCAWKWOOPZWRAWSWKUUEWRULJWKUUEWJWOWRYBUUEVAZVRUQVMAWKUUEWLAXCWKUUEWLULKWKUUEWJWOWLYBUUFVRUQVMUTYFUTVHWKWHWRWLVSUQVQUTAXCXDKAWMVTUTWAWNXAXDMWPWRWLWEWRUCWIWTWMWEWRWHWBWCWEWLUCWIWMWMWEWLWHWBWCWDUQ $.
+  $}
+
+  ${
+    mrhom.r $e |- ( ph -> R e. CRing ) $.
+    mrhom.g $e |- ( ph -> G e. Mnd ) $.
+  mrhom $p |- ( ph -> ( ( R freeLMod ( Base ` G ) ) LMHom ( R MndRing G ) ) = ( ( R MndRing G ) LMHom ( R MndRing G ) ) ) $=
+    ( vw vs cmnring co cbs cfv cfrlm mrbv eqidd ccrg wcel cvv wa csca wceq
+    fvex a1i jca eqid frlmsca syl mrsc cv cplusg simpl cmnd mnringaddgd oveqd
+    cvsca mnringvscad lmhmpropd )
+    AFGBCHIZJKZURBJKZUSBBBCJKZLIZUQUQUQABCDEMAURNZVBVBABOPZUTQPZRBVASKTAVCVDDVDACJUAUBUCBVAUTOQVAUDZUEUFABCDEUGZVFVFUSUDZVGAFUHZURPZGUHZURPZRZRZVAUIKZUQUIKZVHVJVMAVNVOTAVLUJAUTBOUQCVAUKUQUDZUTUDZVEDEULUFUMVMVHVJVOINAVHUSPZVKRZRZVAUNKZUQUNKZVHVJVTAWAWBTAVSUJAUTBOUQCVAUKVPVQVEDEUOUFUMVTVHVJWBINUP $.
+  $}
+
+  ${
+    mrll.r $e |- ( ph -> R e. CRing ) $.
+    mrll.g $e |- ( ph -> G e. Mnd ) $.
+    mrll.y $e |- ( ph -> Y e. ( Base ` ( R MndRing G ) ) ) $.
+  mrll $p |- ( ph -> ( u e. ( Base ` ( R MndRing G ) ) |-> ( u ( .r ` ( R MndRing G ) ) Y ) ) e. ( ( R MndRing G ) LMHom ( R MndRing G ) ) ) $=
+    ( cmnring co cbs cfv cv cmulr cmpt cfrlm clmhm mrbv mpteq1d mrlinl mrhom
+    eleqtrd eqeltrd )
+    ABCDIJZKLZBMZEUDNLZJZOBCDKLZPJZKLZUHOZUDUDQJZABUEUKUHACDFGRSAULUJUDQJUMABCDEFGHTACDFGUAUBUC $.
+  $}
+
+  ${
+    mrlr.r $e |- ( ph -> R e. CRing ) $.
+    mrlr.g $e |- ( ph -> G e. Mnd ) $.
+    mrlr.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+  mrlr $p |- ( ph -> ( u e. ( Base ` ( R MndRing G ) ) |-> ( X ( .r ` ( R MndRing G ) ) u ) ) e. ( ( R MndRing G ) LMHom ( R MndRing G ) ) ) $=
+    ( cmnring co cbs cfv cv cmulr cmpt cfrlm clmhm mrbv mpteq1d mrlinr mrhom
+    eleqtrd eqeltrd )
+    ABCDIJZKLZEBMZUDNLZJZOBCDKLZPJZKLZUHOZUDUDQJZABUEUKUHACDFGRSAULUJUDQJUMABCDEFGHTACDFGUAUBUC $.
+  $}
+
+  ${
+    mreq.r $e |- ( ph -> R e. CRing ) $.
+    mreq.g $e |- ( ph -> G e. Mnd ) $.
+    mreq.1 $e |- ( ph -> ( u e. ( Base ` ( R MndRing G ) ) |-> C ) e. ( ( R MndRing G ) LMHom ( R MndRing G ) ) ) $.
+    mreq.2 $e |- ( ph -> ( u e. ( Base ` ( R MndRing G ) ) |-> Q ) e. ( ( R MndRing G ) LMHom ( R MndRing G ) ) ) $.
+    mreq.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+    mreq.h1 $e |- ( u = ( ( R unitVec ( Base ` G ) ) ` h ) -> C = M ) $.
+    mreq.h2 $e |- ( u = ( ( R unitVec ( Base ` G ) ) ` h ) -> Q = N ) $.
+    mreq.3 $e |- ( ( ph /\ h e. ( Base ` G ) ) -> M = N ) $.
+    mreq.mv $e |- ( ( ph /\ h e. ( Base ` G ) ) -> M e. ( Base ` ( R MndRing G ) ) ) $.
+    mreq.x1 $e |- ( u = X -> C = S ) $.
+    mreq.x2 $e |- ( u = X -> Q = T ) $.
+  mreq $p |- ( ph -> S = T ) $=
+    ( wceq cmnring co cbs cfv cv eqeq12d cmpt wral cfrlm mrbv mpteq1d clmhm
+    eqeltrrd mrhom eqcomd eleqtrd wcel wa cuvc eqid ccrg simpl syl cmnd mruf
+    simpr ffvelcdmd fvmptd3 eqtr4d eqtrd mrext wb wf lmhmf fvmptelcdm
+    ralrimiva mpteqb mpbid rspcdva )
+    ACDUDZFGUDBEIUEUFZUGUHZLBUILUDCFDGUBUCUJABWFCUKZBWFDUKZUDZWDBWFULZAWGBEIUGUHZUMUFZUGUHZCUKZWHABWFWMCAEIMNUNZUOZAWNBWMDUKZWHABCDEHIMNAWNWEWEUPUFZWLWEUPUFZAWGWNWRWPOUQAWSWRAEIMNURZUSZUTAWQWRWSAWHWQWRABWFWMDWOUOZPUQXAUTAHUIZWKVAZVBZXCEWKVCUFZUHZWNUHJXGWQUHZXEBXGCJWMWNWFWNVDRXEXGWFWMXEWKWFXCXFXEEIXEAEVEVAZAXDVFZMVGZXEAIVHVAZXJNVGZVIZAXDVJZVKZXEEIXKXMUNZUTZUAVLXEJKXHTXEBXGDKWMWQWFWQVDSXRXEJKWFTUAUQVLVMVNVOXBVMVNACWFVAZBWFULWIWJVPAXSBWFABWFCWFAWGWRVAWFWFWGVQOWFWFWEWEWGWFVDZXTVRVGVSVTBWFCDWFWAVGWBQWC $.
+  $}
+
+  ${
+    mrco.r $e |- ( ph -> R e. CRing ) $.
+    mrco.g $e |- ( ph -> G e. Mnd ) $.
+    mrco.1 $e |- ( ph -> ( u e. ( Base ` ( R MndRing G ) ) |-> C ) e. ( ( R MndRing G ) LMHom ( R MndRing G ) ) ) $.
+    mrco.2 $e |- ( ph -> ( v e. ( Base ` ( R MndRing G ) ) |-> P ) e. ( ( R MndRing G ) LMHom ( R MndRing G ) ) ) $.
+    mrco.3 $e |- ( v = C -> P = E ) $.
+  mrco $p |- ( ph -> ( u e. ( Base ` ( R MndRing G ) ) |-> E ) e. ( ( R MndRing G ) LMHom ( R MndRing G ) ) ) $=
+    ( cmnring co cbs cfv cmpt ccom clmhm wcel wf eqid lmhmf syl fvmptelcdm
+    eqidd fmptco wa jca lmhmco eqeltrrd )
+    ABFHNOZPQZERZCUNDRZSZCUNGRUMUMTOZACBUNUNDEGUPUOACUNDUNAUPURUAZUNUNUPUBKUNUNUMUMUPUNUCZUTUDUEUFAUPUGAUOUGMUHAUOURUAZUSUIUQURUAAVAUSLKUJUOUPUMUMUMUKUEUL $.
+  $}
+
+  ${
+    mras1.r $e |- ( ph -> R e. CRing ) $.
+    mras1.g $e |- ( ph -> G e. Mnd ) $.
+    mras1.x $e |- ( ph -> X e. ( Base ` G ) ) $.
+    mras1.y $e |- ( ph -> Y e. ( Base ` G ) ) $.
+    mras1.z $e |- ( ph -> Z e. ( Base ` ( R MndRing G ) ) ) $.
+  mras1 $p |- ( ph -> ( ( ( ( R unitVec ( Base ` G ) ) ` X ) ( .r ` ( R MndRing G ) ) ( ( R unitVec ( Base ` G ) ) ` Y ) ) ( .r ` ( R MndRing G ) ) Z ) = ( ( ( R unitVec ( Base ` G ) ) ` X ) ( .r ` ( R MndRing G ) ) ( ( ( R unitVec ( Base ` G ) ) ` Y ) ( .r ` ( R MndRing G ) ) Z ) ) ) $=
+    ( vu cbs cfv cuvc co cmnring cmulr cv vh mruf ffvelcdmd mrcl mrlr vw
+    oveq2 mrco wceq oveq2d wcel wa cplusg simpl mruu syl oveq1d ccrg cmnd w3a
+    3jca eqid mndcl simpr eqtrd jca mndass fveq2d eqtr4d wf mreq )
+    ALDBCMNZOPZNZEVLNZBCQPZRNZPZLSZVPPVMVNVRVPPZVPPZBVQFVPPVMVNFVPPZVPPTCVQTSZVLNZVPPZVMVNWCVPPZVPPZFGHALBCVQGHABCVMVNGHAVKVOMNZDVLABCGHUAZIUBZAVKWGEVLWHJUBZUCZUDAUELVSVMUESZVPPBVTCGHALBCVNGHWJUDAUEBCVMGHWIUDWLVSVMVPUFUGKVRWCVQVPUFVRWCUHVSWEVMVPVRWCVNVPUFUIAWBVKUJZUKZWDDECULNZPZWBWOPZVLNZWFWNWDWPVLNZWCVPPWRWNVQWSWCVPWNAVQWSUHAWMUMZABCDEGHIJUNUOUPWNBCWPWBWNABUQUJZWTGUOZWNACURUJZWTHUOZWNAWPVKUJZWTAXCDVKUJZEVKUJZUSXEAXCXFXGHIJUTVKWOCDEVKVAZWOVAZVBUOUOAWMVCZUNVDWNWRDEWBWOPZWOPZVLNZWFWNWQXLVLWNXCXFXGWMUSZUKWQXLUHWNXCXNXDWNXFXGWMWNAXFWTIUOZWNAXGWTJUOZXJUTVEVKWOCDEWBXHXIVFUOVGWNWFVMXKVLNZVPPXMWNWEXQVMVPWNBCEWBXBXDXPXJUNUIWNBCDXKXBXDXOWNXCXGWMUSXKVKUJWNXCXGWMXDXPXJUTVKWOCEWBXHXIVBUOUNVDVHVDWNBCVQWCXBXDWNAVQWGUJWTWKUOWNVKWGWBVLWNAVKWGVLVIWTWHUOXJUBUCVRFVQVPUFVRFUHVSWAVMVPVRFVNVPUFUIVJ $.
+  $}
+
+  ${
+    mras2.r $e |- ( ph -> R e. CRing ) $.
+    mras2.g $e |- ( ph -> G e. Mnd ) $.
+    mras2.x $e |- ( ph -> X e. ( Base ` G ) ) $.
+    mras2.y $e |- ( ph -> Y e. ( Base ` ( R MndRing G ) ) ) $.
+    mras2.z $e |- ( ph -> Z e. ( Base ` ( R MndRing G ) ) ) $.
+  mras2 $p |- ( ph -> ( ( ( ( R unitVec ( Base ` G ) ) ` X ) ( .r ` ( R MndRing G ) ) Y ) ( .r ` ( R MndRing G ) ) Z ) = ( ( ( R unitVec ( Base ` G ) ) ` X ) ( .r ` ( R MndRing G ) ) ( Y ( .r ` ( R MndRing G ) ) Z ) ) ) $=
+    ( vu cbs cfv cuvc co cv cmnring cmulr vh vw mruf ffvelcdmd mrlr mrll
+    oveq1 mrco oveq2 wceq oveq1d oveq2d wcel wa ccrg simpl syl cmnd simpr
+    mras1 wf mrcl mreq )
+    ALDBCMNZOPZNZLQZBCRPZSNZPZFVHPZVEVFFVHPZVHPZBVEEVHPZFVHPVEEFVHPZVHPTCVETQZVDNZVHPZFVHPVEVPFVHPZVHPEGHAUALVIUAQZFVHPBVJCGHALBCVEGHAVCVGMNZDVDABCGHUBZIUCZUDAUABCFGHKUEVSVIFVHUFUGAUALVKVEVSVHPBVLCGHALBCFGHKUEAUABCVEGHWBUDVSVKVEVHUHUGJVFVPUIZVIVQFVHVFVPVEVHUHUJWCVKVRVEVHVFVPFVHUFUKAVOVCULZUMZBCDVOFWEABUNULZAWDUOZGUPZWEACUQULZWGHUPZWEADVCULWGIUPAWDURZWEAFVTULZWGKUPZUSWEBCVQFWHWJWEBCVEVPWHWJWEAVEVTULWGWBUPWEVCVTVOVDWEAVCVTVDUTWGWAUPWKUCVAWMVAVFEUIZVIVMFVHVFEVEVHUHUJWNVKVNVEVHVFEFVHUFUKVB $.
+  $}
+
+  ${
+    mras.r $e |- ( ph -> R e. CRing ) $.
+    mras.g $e |- ( ph -> G e. Mnd ) $.
+    mras.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+    mras.y $e |- ( ph -> Y e. ( Base ` ( R MndRing G ) ) ) $.
+    mras.z $e |- ( ph -> Z e. ( Base ` ( R MndRing G ) ) ) $.
+  mras $p |- ( ph -> ( ( X ( .r ` ( R MndRing G ) ) Y ) ( .r ` ( R MndRing G ) ) Z ) = ( X ( .r ` ( R MndRing G ) ) ( Y ( .r ` ( R MndRing G ) ) Z ) ) ) $=
+    ( vu cv cmnring co cmulr cfv vh cbs cuvc vw mrll oveq1 mrco mrcl wceq
+    oveq1d wcel wa ccrg simpl syl cmnd simpr mras2 wf mruf ffvelcdmd mreq )
+    ALLMZEBCNOZPQZOZFVBOZUTEFVBOZVBOBDEVBOZFVBODVEVBORCRMZBCSQZTOZQZEVBOZFVBOVJVEVBODGHAUALVCUAMZFVBOBVDCGHALBCEGHJUBAUABCFGHKUBVLVCFVBUCUDALBCVEGHABCEFGHJKUEUBIUTVJUFVCVKFVBUTVJEVBUCUGUTVJVEVBUCAVGVHUHZUIZBCVGEFVNABUJUHZAVMUKZGULZVNACUMUHZVPHULZAVMUNZVNAEVASQZUHZVPJULZVNAFWAUHZVPKULZUOVNBCVKFVQVSVNBCVJEVQVSVNVHWAVGVIVNAVHWAVIUPVPABCGHUQULVTURWCUEWEUEUTDUFVCVFFVBUTDEVBUCUGUTDVEVBUCUS $.
+  $}
+
+  ${
+    mrdi.r $e |- ( ph -> R e. CRing ) $.
+    mrdi.g $e |- ( ph -> G e. Mnd ) $.
+    mrdi.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+    mrdi.y $e |- ( ph -> Y e. ( Base ` ( R MndRing G ) ) ) $.
+    mrdi.z $e |- ( ph -> Z e. ( Base ` ( R MndRing G ) ) ) $.
+  mrdi $p |- ( ph -> ( X ( .r ` ( R MndRing G ) ) ( Y ( +g ` ( R MndRing G ) ) Z ) ) = ( ( X ( .r ` ( R MndRing G ) ) Y ) ( +g ` ( R MndRing G ) ) ( X ( .r ` ( R MndRing G ) ) Z ) ) ) $=
+    ( cmnring co cplusg cfv vu cbs cv cmulr cmpt cvv eqid oveq2 cgrp wcel w3a
+    clmod mrlmod lmodgrp syl 3jca grpcl ovex a1i fvmptd3 cghm wceq clmhm mrlr
+    lmghm ghmlin oveq12d eqtrd eqtr3d )
+    AEFBCLMZNOZMZPVEQOZDPRZVESOZMZTZOZDVGVJMZDEVJMZDFVJMZVFMZAPVGVKVNVHVLUAVLUBZVIVGDVJUCAVEUDUEZEVHUEZFVHUEZUFVGVHUEAVSVTWAAVEUGUEVSABCGHUHVEUIUJJKUKVHVFVEEFVHUBZVFUBZULUJVNUAUEADVGVJUMUNUOAVMEVLOZFVLOZVFMZVQAVLVEVEUPMZUEZVTWAUFVMWFUQAWHVTWAAVLVEVEURMUEWHAPBCDGHIUSVEVEVLUTUJJKUKVFVFVEVEEVLFVHWBWCWCVAUJAWDVOWEVPVFAPEVKVOVHVLUAVRVIEDVJUCJVOUAUEADEVJUMUNUOAPFVKVPVHVLUAVRVIFDVJUCKVPUAUEADFVJUMUNUOVBVCVD $.
+  $}
+
+  ${
+    mrdir.r $e |- ( ph -> R e. CRing ) $.
+    mrdir.g $e |- ( ph -> G e. Mnd ) $.
+    mrdir.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+    mrdir.y $e |- ( ph -> Y e. ( Base ` ( R MndRing G ) ) ) $.
+    mrdir.z $e |- ( ph -> Z e. ( Base ` ( R MndRing G ) ) ) $.
+  mrdir $p |- ( ph -> ( ( X ( +g ` ( R MndRing G ) ) Y ) ( .r ` ( R MndRing G ) ) Z ) = ( ( X ( .r ` ( R MndRing G ) ) Z ) ( +g ` ( R MndRing G ) ) ( Y ( .r ` ( R MndRing G ) ) Z ) ) ) $=
+    ( cmnring co cplusg cfv vu cbs cv cmulr cmpt cvv eqid oveq1 cgrp wcel w3a
+    clmod mrlmod lmodgrp syl 3jca grpcl ovex a1i fvmptd3 cghm wceq clmhm mrll
+    lmghm ghmlin oveq12d eqtrd eqtr3d )
+    ADEBCLMZNOZMZPVEQOZPRZFVESOZMZTZOZVGFVJMZDFVJMZEFVJMZVFMZAPVGVKVNVHVLUAVLUBZVIVGFVJUCAVEUDUEZDVHUEZEVHUEZUFVGVHUEAVSVTWAAVEUGUEVSABCGHUHVEUIUJIJUKVHVFVEDEVHUBZVFUBZULUJVNUAUEAVGFVJUMUNUOAVMDVLOZEVLOZVFMZVQAVLVEVEUPMZUEZVTWAUFVMWFUQAWHVTWAAVLVEVEURMUEWHAPBCFGHKUSVEVEVLUTUJIJUKVFVFVEVEDVLEVHWBWCWCVAUJAWDVOWEVPVFAPDVKVOVHVLUAVRVIDFVJUCIVOUAUEADFVJUMUNUOAPEVKVPVHVLUAVRVIEFVJUCJVPUAUEAEFVJUMUNUOVBVCVD $.
+  $}
+
+  ${
+    mridl.r $e |- ( ph -> R e. CRing ) $.
+    mridl.g $e |- ( ph -> G e. Mnd ) $.
+    mridl.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+  mridl $p |- ( ph -> ( ( ( R unitVec ( Base ` G ) ) ` ( 0g ` G ) ) ( .r ` ( R MndRing G ) ) X ) = X ) $=
+    ( vu c0g cfv cbs cuvc co cv cmnring cmulr vh mruf cmnd wcel eqid mndidcl
+    syl ffvelcdmd mrlr cmpt cid cres clmhm mptresid clmod mrlmod idlmhm
+    eqeltrrid oveq2 wceq id wa cplusg ccrg simpl simpr mruu jca mndlid fveq2d
+    eqtrd wf mrcl mreq )
+    AHCIJZBCKJZLMZJZHNZBCOMZPJZMVOBVNDVQMDQCVNQNZVMJZVQMZVSDEFAHBCVNEFAVLVPKJZVKVMABCEFRZACSTZVKVLTZFVLCVKVLUAZVKUAZUBZUCZUDZUEAHWAVOUFUGWAUHZVPVPUIMZHWAUJAVPUKTWJWKTABCEFULWAVPWAUAUMUCUNGVOVSVNVQUOVOVSUPUQAVRVLTZURZVTVKVRCUSJZMZVMJVSWMBCVKVRWMABUTTZAWLVAZEUCZWMAWCWQFUCZWMAWDWQWHUCAWLVBZVCWMWOVRVMWMWCWLURWOVRUPWMWCWLWSWTVDVLWNCVRVKWEWNUAWFVEUCVFVGWMBCVNVSWRWSWMAVNWATWQWIUCWMVLWAVRVMWMAVLWAVMVHWQWBUCWTUDVIVODVNVQUOVODUPUQVJ $.
+  $}
+
+  ${
+    mridr.r $e |- ( ph -> R e. CRing ) $.
+    mridr.g $e |- ( ph -> G e. Mnd ) $.
+    mridr.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+  mridr $p |- ( ph -> ( X ( .r ` ( R MndRing G ) ) ( ( R unitVec ( Base ` G ) ) ` ( 0g ` G ) ) ) = X ) $=
+    ( vu cv c0g cfv cbs cuvc co cmnring cmulr vh mruf cmnd wcel eqid mndidcl
+    syl ffvelcdmd mrll cmpt cid cres clmhm mptresid clmod mrlmod idlmhm
+    eqeltrrid oveq1 wceq id wa cplusg ccrg simpl simpr mruu jca mndrid fveq2d
+    eqtrd wf mrcl mreq )
+    AHHIZCJKZBCLKZMNZKZBCONZPKZNVKBDVOVQNDQCQIZVNKZVOVQNZVSDEFAHBCVOEFAVMVPLKZVLVNABCEFRZACSTZVLVMTZFVMCVLVMUAZVLUAZUBZUCZUDZUEAHWAVKUFUGWAUHZVPVPUINZHWAUJAVPUKTWJWKTABCEFULWAVPWAUAUMUCUNGVKVSVOVQUOVKVSUPUQAVRVMTZURZVTVRVLCUSKZNZVNKVSWMBCVRVLWMABUTTZAWLVAZEUCZWMAWCWQFUCZAWLVBZWMAWDWQWHUCVCWMWOVRVNWMWCWLURWOVRUPWMWCWLWSWTVDVMWNCVRVLWEWNUAWFVEUCVFVGWMBCVSVOWRWSWMVMWAVRVNWMAVMWAVNVHWQWBUCWTUDWMAVOWATWQWIUCVIVKDVOVQUOVKDUPUQVJ $.
+  $}
+
+  ${
+    mrring.r $e |- ( ph -> R e. CRing ) $.
+    mrring.g $e |- ( ph -> G e. Mnd ) $.
+  mrring $p |- ( ph -> ( R MndRing G ) e. Ring ) $=
+    ( vx vy vz cmnring co cbs cfv cplusg cmulr c0g cuvc eqidd clmod wcel cgrp
+    mrlmod lmodgrp syl cv w3a ccrg simp1 cmnd simp2 simp3 mrcl wa simpl simpr
+    mras mrdi mrdir mruf eqid mndidcl ffvelcdmd mridl mridr isringd )
+    AFGHBCIJZKLZVEMLZVEVENLZCOLZBCKLZPJZLAVFQAVGQAVHQAVERSVETSABCDEUAVEUBUCAFUDZVFSZGUDZVFSZUEZBCVLVNVPABUFSZAVMVOUGZDUCVPACUHSZVREUCAVMVOUIAVMVOUJUKAVMVOHUDZVFSZUEZULZBCVLVNVTWCAVQAWBUMZDUCZWCAVSWDEUCZWCWBVMAWBUNZVMVOWAUGZUCZWCWBVOWGVMVOWAUIZUCZWCWBWAWGVMVOWAUJZUCZUOWCBCVLVNVTWEWFWIWKWMUPWCBCVLVNVTWEWFWIWKWMUQAVJVFVIVKABCDEURAVSVIVJSEVJCVIVJUSVIUSUTUCVAAVMULZBCVLWNAVQAVMUMZDUCZWNAVSWOEUCZAVMUNZVBWNBCVLWPWQWRVCVD $.
+  $}
+
+  gr2 $p |- ( Z/nZ ` 2 ) e. CRing $=
+    ( c2 cn0 wcel czn cfv ccrg 2nn0 eqid zncrng ax-mp ) ABCADEZFCGAKKHIJ $.
+
+  grone $p |- ( G e. Grp -> ( 1r ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` ( 0g ` G ) ) ) $=
+    ( cgrp wcel c0g cfv c2 czn cbs cuvc co cmnring cur vx cmulr eqidd ccrg
+    gr2 a1i grpmnd mruf eqid grpidcl ffvelcdmd cv wa cmnd adantr simpr mridl
+    mridr ringurd eqcomd )
+    ABCZADEZFGEZAHEZIJZEZUOAKJZLEUMMUSHEZUSUSNEZURUMUTOUMVAOUMUPUTUNUQUMUOAUOPCZUMQRASZTUPAUNUPUAUNUAUBUCUMMUDZUTCZUEZUOAVDVBVFQRZUMAUFCZVEVCUGZUMVEUHZUIVFUOAVDVGVIVJUJUKUL $.
+
+  grring $p |- ( G e. Grp -> ( ( Z/nZ ` 2 ) MndRing G ) e. Ring ) $=
+    ( cgrp wcel c2 czn cfv ccrg gr2 a1i grpmnd mrring ) ABCZDEFZAMGCLHIAJK $.
+
+  gradd $p |- ( ( G e. Grp /\ U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) /\ V e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) -> ( U ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $=
+    ( cgrp wcel c2 czn cfv cmnring co cbs w3a cplusg eqid simp1 crg grring
+    ringgrp syl simp2 simp3 grpcld )
+    BDEZAFGHZBIJZKHZEZCUFEZLZUFUEMHZUEACUFNUJNUIUCUEDEZUCUGUHOUCUEPEUKBQUERSSUCUGUHTUCUGUHUAUB $.
+
+  grmul $p |- ( ( G e. Grp /\ U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) /\ V e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) -> ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $=
+    ( cgrp wcel c2 czn cfv cmnring co cbs w3a cmulr eqid crg simp1 grring syl
+    simp2 simp3 ringcld )
+    BDEZAFGHZBIJZKHZEZCUEEZLZUEUDUDMHZACUENUINUHUBUDOEUBUFUGPBQRUBUFUGSUBUFUGTUA $.
+
+  grel $p |- ( ( G e. Grp /\ A e. ( Base ` G ) ) -> ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` A ) e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $=
+    ( cgrp wcel cbs cfv c2 czn cmnring co cuvc ccrg gr2 a1i grpmnd mruf
+    ffvelcdmda ) BCDZBEFZGHFZBIJEFATSKJRTBTLDRMNBOPQ $.
+
+  gronecl $p |- ( G e. Grp -> ( 1r ` ( ( Z/nZ ` 2 ) MndRing G ) ) e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $=
+    ( cgrp wcel c2 czn cfv cmnring co crg cur cbs grring eqid ringidcl syl )
+    ABCDEFZAGHZICQJFZQKFZCALSQRSMRMNO $.
+
+  grzero $p |- ( G e. Grp -> ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $=
+    ( cgrp wcel c2 czn cfv cmnring co crg c0g cbs grring eqid ring0cl syl )
+    ABCDEFZAGHZICQJFZQKFZCALSQRSMRMNO $.
+
+  ${
+    grnum.k $e |- ( ph -> K e. ZZ ) $.
+    grnum.c $e |- ( ph -> C = ( ( ZRHom ` ( Z/nZ ` 2 ) ) ` K ) ) $.
+  grnum $p |- ( ph -> 2 || ( if ( C = ( 0g ` ( Z/nZ ` 2 ) ) , 0 , 1 ) - K ) ) $=
+    ( c2 cdvds wbr cc0 c1 cif cmin co czn cfv c0g wceq wa cneg simpr cz wcel
+    wb 2z a1i adantr dvdsnegb syl2anc mpbid iftrued oveq1d df-neg eqtr4di
+    breqtrrd wn oddm1even syl peano2zm iffalsed zcnd cc ax-1cn negsubdi2d
+    eqtr4d pm2.61dan czrh eqeq1d cn0 2nn0 eqid zndvds0 sylancr bitrd ifbid )
+    AFFCGHZIJKZCLMZBFNOZPOZQZIJKZCLMGAVOFVQGHAVORZFCSZVQGWBVOFWCGHZAVOTZWBFUAUBZCUAUBZVOWDUCWFWBUDUEAWGVODUFFCUGUHUIWBVQICLMWCWBVPICLWBVOIJWEUJUKCULUMUNAVOUOZRZFCJLMZSZVQGWIFWJGHZFWKGHZWIWHWLAWHTZWIWGWHWLUCAWGWHDUFZCUPUQUIWIWFWJUAUBZWLWMUCWFWIUDUEWIWGWPWOCURUQFWJUGUHUIWIVQJCLMWKWIVPJCLWIVOIJWNUSUKWICJWICWOUTJVAUBWIVBUEVCVDUNVEAWAVPCLAVTVOIJAVTCVRVFOZOZVSQZVOABWRVSEVGAFVHUBWGWSVOUCVIDCWQFVRVSVRVJWQVJVSVJVKVLVMVNUKUN $.
+  $}
+
+  ${
+    grlif.x $e |- ( ph -> X e. ( Base ` ( Z/nZ ` 2 ) ) ) $.
+  grlif $p |- ( ph -> E. k e. ZZ X = ( ( ZRHom ` ( Z/nZ ` 2 ) ) ` k ) ) $=
+    ( cz c2 czn cfv cbs czrh wfo wcel cv wceq wrex cn0 2nn0 eqid znzrhfo
+    ax-mp foelrn sylancr )
+    AEFGHZIHZUCJHZKZCUDLCBMUEHNBEOFPLUFQUDUEFUCUCRUDRUERSTDBEUDCUEUAUB $.
+  $}
+
+  grval $p |- ( ( G e. Grp /\ A e. ( Base ` G ) /\ U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) -> ( U ` A ) e. ( Base ` ( Z/nZ ` 2 ) ) ) $=
+    ( cgrp wcel cbs cfv c2 czn cmnring co w3a ccrg gr2 a1i cmnd simp1 grpmnd
+    syl simp3 mrf simp2 ffvelcdmd )
+    CDEZACFGZEZBHIGZCJKZFGZEZLZUEUGFGABUKUGCBUGMEUKNOUKUDCPEUDUFUJQCRSUDUFUJTUAUDUFUJUBUC $.
+
+  grvadd $p |- ( ( G e. Grp /\ A e. ( Base ` G ) /\ ( U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) /\ V e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) ) -> ( ( U ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) ` A ) = ( ( U ` A ) ( +g ` ( Z/nZ ` 2 ) ) ( V ` A ) ) ) $=
+    ( cgrp wcel cbs cfv c2 czn cmnring co wa w3a cplusg cof cfrlm ccrg cmnd
+    eqid gr2 a1i simp1 grpmnd syl mnringaddgd oveqd cvv fvex simp3l mrbv
+    eleqtrd simp3r frlmplusgval eqtr3d fveq1d wceq simp2 mrf ffnd inidm eqidd
+    ofval mpdan eqtrd )
+    CEFZACGHZFZBIJHZCKLZGHZFZDVKFZMZNZABDVJOHZLZHABDVIOHZPZLZHZABHZADHZVRLZVOAVQVTVOBDVIVGQLZOHZLVQVTVOWFVPBDVOVGVIRVJCWESVJTVGTWETZVIRFZVOUAUBZVOVFCSFZVFVHVNUCZCUDZUEZUFUGVOWEGHZVRWFVIBDVGRUHWEWGWNTWIVGUHFZVOCGUIZUBZVOBVKWNVFVHVLVMUJZVOVICWIWMUKZULVODVKWNVFVHVLVMUMZWSULVRTWFTUNUOUPVOVHWAWDUQVFVHVNURVOVGVGWBWCVRVGBDUHUHAVOVGVIGHZBVOVICBWIWMWRUSUTVOVGXADVOVICDWIWMWTUSUTWQWQVGVAVOVHMZWBVBXBWCVBVCVDVE $.
+
+  grcof $p |- ( ( G e. Grp /\ A e. ( Base ` G ) /\ U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) -> if ( ( U ` A ) = ( 0g ` ( Z/nZ ` 2 ) ) , 0 , 1 ) e. { 0 , 1 } ) $=
+    ( cfv c2 czn c0g wceq cc0 c1 cif cpr wcel cgrp cbs cmnring co w3a c0ex
+    prid1 1ex prid2 ifcli a1i )
+    ABDZEFDZGDZHZIJKIJLZMCNMACODMBUFCPQODMRUHIJUIIJSTIJUAUBUCUD $.
+
+  grcz $p |- if ( ps , 0 , 1 ) e. ZZ $=
+    ( cc0 c1 cz 0z 1z ifcli ) ABCDEFG $.
+
+  ${
+    grsumk.k $e |- ( ph -> K e. ZZ ) $.
+    grsumk.m $e |- ( ph -> M e. ZZ ) $.
+    grsumk.c $e |- ( ph -> C = ( ( ZRHom ` ( Z/nZ ` 2 ) ) ` K ) ) $.
+    grsumk.d $e |- ( ph -> D = ( ( ZRHom ` ( Z/nZ ` 2 ) ) ` M ) ) $.
+  grsumk $p |- ( ph -> 2 || ( if ( ( C ( +g ` ( Z/nZ ` 2 ) ) D ) = ( 0g ` ( Z/nZ ` 2 ) ) , 0 , 1 ) - ( if ( C = ( 0g ` ( Z/nZ ` 2 ) ) , 0 , 1 ) + if ( D = ( 0g ` ( Z/nZ ` 2 ) ) , 0 , 1 ) ) ) ) $=
+    ( c2 czn cfv cplusg co c0g wceq cc0 c1 cif caddc cmin cdvds wbr zaddcld
+    czrh oveq12d czring cghm wcel cz crh crg ccrg gr2 crngring ax-mp eqid
+    zrhrhm rhmghm a1i zringbas zringplusg ghmlin syl3anc eqtr4d grnum wa wi
+    2z grcz zsubcld dvds2add mp2and zcnd addsub4d eqcomd breqtrd dvds2sub
+    nnncan2d )
+    AJBCJKLZMLZNZVTOLZPZQRSZDETNZUANZBWCPZQRSZCWCPZQRSZTNZWFUANZUANZWEWLUANUBAJWGUBUCZJWMUBUCZJWNUBUCZAWBWFADEFGUDZAWBDVTUELZLZEWSLZWANZWFWSLZABWTCXAWAHIUFAWSUGVTUHNZUIZDUJUIEUJUIXCXBPXEAWSUGVTUKNZUIZXEVTULUIZXGVTUMUIXHUNVTUOUPVTWSWSUQURUPUGVTWSUSUPUTFGTWAUGVTDWSEUJVAVBWAUQVCVDVEVFAJWIDUANZWKEUANZTNZWMUBAJXIUBUCZJXJUBUCZJXKUBUCZABDFHVFACEGIVFAJUJUIZXIUJUIXJUJUIXLXMVGXNVHXOAVIUTZAWIDWIUJUIZAWHVJZUTZFVKAWKEWKUJUIZAWJVJZUTZGVKJXIXJVLVDVMAWMXKAWIWKDEAWIXSVNAWKYBVNADFVNAEGVNVOVPVQAXOWGUJUIWMUJUIWOWPVGWQVHXPAWEWFWEUJUIZAWDVJZUTZWRVKAWLWFAWIWKXSYBUDZWRVKJWGWMVRVDVMAWEWLWFAWEYEVNAWLYFVNAWFWRVNVSVQ $.
+  $}
+
+  grcofadd $p |- ( ( G e. Grp /\ A e. ( Base ` G ) /\ ( U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) /\ V e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) ) -> 2 || ( if ( ( ( U ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) ` A ) = ( 0g ` ( Z/nZ ` 2 ) ) , 0 , 1 ) - ( if ( ( U ` A ) = ( 0g ` ( Z/nZ ` 2 ) ) , 0 , 1 ) + if ( ( V ` A ) = ( 0g ` ( Z/nZ ` 2 ) ) , 0 , 1 ) ) ) ) $=
+    ( cgrp wcel cbs cfv c2 czn cmnring co wa w3a cplusg c0g wceq cc0 c1 cif
+    caddc cmin cdvds vk cv czrh vm cz wrex wbr simp1 simp2 simp3l grval
+    syl3anc grlif simp3r reeanv sylanbrc simplrl simplrr simprl simprr grsumk
+    ex rexlimdvva mpd grvadd eqeq1d ifbid oveq1d breqtrrd )
+    CEFZACGHZFZBIJHZCKLZGHZFZDVRFZMZNZIABHZADHZVPOHZLZVPPHZQZRSTZWCWGQZRSTZWDWGQZRSTZUALZUBLZABDVQOHZLZHZWGQZRSTZWNUBLUCWBWCUDUEZVPUFHZHZQZWDUGUEZXBHZQZMZUGUHUIZUDUHUIZIWOUCUJZWBXDUDUHUIXGUGUHUIXJWBUDWCWBVMVOVSWCVPGHZFVMVOWAUKZVMVOWAULZVMVOVSVTUMABCUNUOUPWBUGWDWBVMVOVTWDXLFXMXNVMVOVSVTUQADCUNUOUPXDXGUDUGUHUHURUSWBXHXKUDUGUHUHWBXAUHFZXEUHFZMZMZXHXKXRXHMWCWDXAXEWBXOXPXHUTWBXOXPXHVAXRXDXGVBXRXDXGVCVDVEVFVGWBWTWIWNUBWBWSWHRSWBWRWFWGABCDVHVIVJVKVL $.
+
+  gr1n0 $p |- ( 1r ` ( Z/nZ ` 2 ) ) =/= ( 0g ` ( Z/nZ ` 2 ) ) $=
+    ( c2 czn cfv cnzr wcel cur c0g wne cdr cfield cprime 2prm eqid znfld
+    ax-mp ccrg isfld simplbi drngnzr nzrnz )
+    ABCZDEZUAFCZUAGCZHUAIEZUBUAJEZUEAKEUFLAUAUAMNOUFUEUAPEUAQROUASOUAUCUDUCMUDMTO $.
+
+  grcofself $p |- ( ( G e. Grp /\ A e. ( Base ` G ) ) -> if ( ( ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` A ) ` A ) = ( 0g ` ( Z/nZ ` 2 ) ) , 0 , 1 ) = 1 ) $=
+    ( cgrp wcel cbs cfv wa c2 czn cuvc co c0g wceq cc0 c1 cur ccrg cvv eqid
+    gr2 a1i fvex simpr uvcvv1 wne gr1n0 eqnetrd neneqd iffalsed )
+    BCDZABEFZDZGZAAHIFZUKJKZFZFZUNLFZMNOUMUQURUMUQUNPFZURUMUNUOUSUKAQRUOSUNQDUMTUAUKRDUMBEUBUAUJULUCUSSUDUSURUEUMUFUAUGUHUI $.
+
+  grcofother $p |- ( ( G e. Grp /\ ( A e. ( Base ` G ) /\ D e. ( Base ` G ) ) /\ A =/= D ) -> if ( ( ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` D ) ` A ) = ( 0g ` ( Z/nZ ` 2 ) ) , 0 , 1 ) = 0 ) $=
+    ( cgrp wcel cbs cfv wa wne w3a c2 czn cuvc co c0g wceq cc0 c1 ccrg cvv
+    eqid gr2 a1i fvex simp2r simp2l simp3 necomd uvcvv0 iftrued )
+    CDEZACFGZEZBULEZHZABIZJZABKLGZULMNZGGUROGZPQRUQURUSULBASTUTUSUAURSEUQUBUCULTEUQCFUDUCUKUMUNUPUEUKUMUNUPUFUQABUKUOUPUGUHUTUAUIUJ $.
+
+  grcofzero $p |- ( ( G e. Grp /\ A e. ( Base ` G ) ) -> if ( ( ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ` A ) = ( 0g ` ( Z/nZ ` 2 ) ) , 0 , 1 ) = 0 ) $=
+    ( cgrp wcel cbs cfv wa c2 czn cmnring co c0g wceq cc0 c1 csn cxp cfrlm
+    crg cvv ccrg gr2 a1i crngring syl fvex eqid frlm0 syl2anc cmnd simpl
+    grpmnd mnring0gd eqtrd fveq1d simpr fvconst2 eqtr3d iftrued )
+    BCDZABEFZDZGZAHIFZBJKZLFZFZVDLFZMNOVCAVAVHPZQZFZVGVHVCAVJVFVCVJVDVARKZLFZVFVCVDSDZVATDZVJVMMVCVDUADZVNVPVCUBUCZVDUDUEVOVCBEUFUCVDVLVATVHVLUGZVHUGUHUIVCVAVDUAVEBVLUJVEUGVAUGVRVQVCUTBUJDUTVBUKBULUEUMUNUOVCVBVKVHMUTVBUPVAVHAVDLUFUQUEURUS $.
+
+$}
+
+${
+$( Sums in the ring of a group: taken to one form. $)
+
+  ${
+    mrtwo.r $e |- ( ph -> R = ( Z/nZ ` 2 ) ) $.
+    mrtwo.c $e |- ( ph -> R e. CRing ) $.
+    mrtwo.g $e |- ( ph -> G e. Mnd ) $.
+    mrtwo.x $e |- ( ph -> X e. ( Base ` ( R MndRing G ) ) ) $.
+  mrtwo $p |- ( ph -> ( X ( +g ` ( R MndRing G ) ) X ) = ( 0g ` ( R MndRing G ) ) ) $=
+    ( cmnring co csca cfv cur cvsca cplusg c0g clmod wcel cbs wa wceq mrlmod
+    jca eqid lmodvs1 syl oveq12d w3a lmod1cl 3jca lmodvsdir mrsc fveq2d
+    oveq123d c2 cmg crg ccrg crngring ringidcl mulg2 cchr cdvds wbr czn cn0
+    2nn0 znchr ax-mp a1i eqtrd cz 2z iddvds eqbrtrd dvdschrmulg eqtr3d oveq1d
+    lmod0vs )
+    ABCIJZKLZMLZDVTNLZJZWDVTOLZJZDDWEJVTPLZAWDDWDDWEAVTQRZDVTSLZRZTZWDDUAZAWHWJABCFGUBZHUCZWCWBWAWIVTDWIUDZWAUDZWCUDZWBUDZUEZUFZWTUGAWBWBWAOLZJZDWCJZWFWGAWHWBWASLZRZXEWJUHZTXCWFUAAWHXFWMAXEXEWJAWHXEWMWBWAXDVTWPXDUDZWRUIZUFZXIHUJUCWEXAWBWBWCWAXDWIVTDWOWEUDWPWQXGXAUDUKUFAXCWAPLZDWCJZWGAXBXJDWCABMLZXLBOLZJZXBXJAXLWBXLWBXMXAABWAOABCFGULZUMABWAMXOUMZXPUNAXNBPLZXJAUOXLBUPLZJZXNXQAXLBSLZRZXSXNUAABUQRZYAABURRZYBFBUSZUFZXTBXLXTUDZXLUDZUTZUFZXTXMXRBXLYFXRUDZXMUDVAUFAYBBVBLZUOVCVDZYAUHXSXQUAAYBYLYAYEAYKUOUOVCAYKUOVELZVBLZUOABYMVBEUMYNUOUAZAUOVFRYOVGUOYMYMUDVHVIVJVKUOUOVCVDZAUOVLRYPVMUOVNVIVJVOYIUJXLXTYKBXRUOXQYKUDYFYJXQUDVPUFVQABWAPXOUMVKVQVRAWKXKWGUAWNWCWAXJWIVTDWGWOWPWQXJUDWGUDVSUFVKVQVQ $.
+  $}
+
+  ${
+    rwring.g $e |- ( ph -> G e. Grp ) $.
+  rwring $p |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. Ring ) $=
+    ( cgrp wcel c2 czn cfv cmnring co crg grring syl ) ABDEFGHBIJKECBLM $.
+  $}
+
+  ${
+    rwel.g $e |- ( ph -> G e. Grp ) $.
+    rwel.a $e |- ( ph -> A e. ( Base ` G ) ) $.
+  rwel $p |- ( ph -> ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` A ) e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $=
+    ( cgrp wcel cbs cfv c2 czn cuvc co cmnring grel syl2anc )
+    ACFGBCHIZGBJKIZQLMIRCNMHIGDEBCOP $.
+  $}
+
+  ${
+    rwadd.g $e |- ( ph -> G e. Grp ) $.
+    rwadd.u $e |- ( ph -> U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwadd.v $e |- ( ph -> V e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+  rwadd $p |- ( ph -> ( U ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $=
+    ( cgrp wcel c2 czn cfv cmnring co cbs cplusg gradd syl3anc )
+    ACHIBJKLZCMNZOLZIDUAIBDTPLNUAIEFGBCDQR $.
+  $}
+
+  ${
+    rwmul.g $e |- ( ph -> G e. Grp ) $.
+    rwmul.u $e |- ( ph -> U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwmul.v $e |- ( ph -> V e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+  rwmul $p |- ( ph -> ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $=
+    ( cgrp wcel c2 czn cfv cmnring co cbs cmulr grmul syl3anc )
+    ACHIBJKLZCMNZOLZIDUAIBDTPLNUAIEFGBCDQR $.
+  $}
+
+  ${
+    rwzero.g $e |- ( ph -> G e. Grp ) $.
+  rwzero $p |- ( ph -> ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $=
+    ( cgrp wcel c2 czn cfv cmnring co c0g cbs grzero syl )
+    ABDEFGHZBIJZKHPLHECBMN $.
+  $}
+
+  ${
+    rwone.g $e |- ( ph -> G e. Grp ) $.
+  rwone $p |- ( ph -> ( 1r ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` ( 0g ` G ) ) ) $=
+    ( cgrp wcel c2 czn cfv cmnring co cur c0g cbs cuvc wceq grone syl )
+    ABDEFGHZBIJKHBLHRBMHNJHOCBPQ $.
+  $}
+
+  ${
+    rwprod.g $e |- ( ph -> G e. Grp ) $.
+    rwprod.a $e |- ( ph -> A e. ( Base ` G ) ) $.
+    rwprod.b $e |- ( ph -> B e. ( Base ` G ) ) $.
+    rwprod.c $e |- ( ph -> ( A ( +g ` G ) B ) = C ) $.
+  rwprod $p |- ( ph -> ( ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` A ) ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` B ) ) = ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` C ) ) $=
+    ( c2 czn cfv cbs cuvc co cmnring cmulr cplusg ccrg wcel gr2 a1i cgrp cmnd
+    grpmnd syl mruu fveq2d eqtrd )
+    ABJKLZEMLZNOZLCULLUJEPOQLOBCERLZOZULLDULLAUJEBCUJSTAUAUBAEUCTEUDTFEUEUFGHUGAUNDULIUHUI $.
+  $}
+
+  ${
+    rwput.g $e |- ( ph -> G e. Grp ) $.
+    rwput.x $e |- ( ph -> X e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwput.y $e |- ( ph -> Y e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwput.z $e |- ( ph -> Z e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwput.v $e |- ( ph -> ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) Y ) = V ) $.
+  rwput $p |- ( ph -> ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( Y ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) Z ) ) = ( V ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) Z ) ) $=
+    ( c2 czn cfv cmnring co cmulr cbs eqid rwring ringassd oveq1d eqtr3d )
+    ADELMNZBOPZQNZPZFUFPDEFUFPUFPCFUFPAUERNZUEUFDEFUHSUFSABGTHIJUAAUGCFUFKUBUC $.
+  $}
+
+  ${
+    rwjoin.g $e |- ( ph -> G e. Grp ) $.
+    rwjoin.x $e |- ( ph -> X e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwjoin.y $e |- ( ph -> Y e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwjoin.z $e |- ( ph -> Z e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwjoin.v $e |- ( ph -> ( Y ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) Z ) = V ) $.
+  rwjoin $p |- ( ph -> ( ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) Y ) ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) Z ) = ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) ) $=
+    ( c2 czn cfv cmnring co cmulr cbs eqid rwring ringassd oveq2d eqtrd )
+    ADELMNZBOPZQNZPFUFPDEFUFPZUFPDCUFPAUERNZUEUFDEFUHSUFSABGTHIJUAAUGCDUFKUBUC $.
+  $}
+
+  ${
+    rwid1.g $e |- ( ph -> G e. Grp ) $.
+    rwid1.x $e |- ( ph -> X e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+  rwid1 $p |- ( ph -> ( ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` ( 0g ` G ) ) ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) X ) = X ) $=
+    ( c2 czn cfv cmnring co cur cmulr c0g cbs cuvc rwone oveq1d eqid rwring
+    ringlidmd eqtr3d )
+    AFGHZBIJZKHZCUCLHZJBMHZUBBNHZOJZHZCUEJCAUDUICUEABDPQAUCNHZUCUEUDCUJRUERUDRABDSETUA $.
+  $}
+
+  ${
+    rwid2.g $e |- ( ph -> G e. Grp ) $.
+    rwid2.x $e |- ( ph -> X e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+  rwid2 $p |- ( ph -> ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` ( 0g ` G ) ) ) = X ) $=
+    ( c2 czn cfv cmnring co cur cmulr c0g cbs cuvc rwone oveq2d eqid rwring
+    ringridmd eqtr3d )
+    ACFGHZBIJZKHZUCLHZJCBMHZUBBNHZOJZHZUEJCAUDUICUEABDPQAUCNHZUCUEUDCUJRUERUDRABDSETUA $.
+  $}
+
+  ${
+    rwsum.g $e |- ( ph -> G e. Grp ) $.
+    rwsum.x $e |- ( ph -> X e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+  rwsum $p |- ( ph -> X = ( X ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) ) $=
+    ( c2 czn cfv cmnring co c0g cplusg cbs eqid rwring ringgrpd grpridd
+    eqcomd ) ACFGHZBIJZKHZTLHZJCATMHZUBTCUAUCNUBNUANATABDOPEQR $.
+  $}
+
+  ${
+    rwsum0.g $e |- ( ph -> G e. Grp ) $.
+    rwsum0.x $e |- ( ph -> X e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+  rwsum0 $p |- ( ph -> ( ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) X ) = X ) $=
+    ( c2 czn cfv cmnring co cbs cplusg c0g eqid rwring ringgrpd grplidd )
+    AFGHZBIJZKHZSLHZSCSMHZTNUANUBNASABDOPEQ $.
+  $}
+
+  ${
+    rwtwo.g $e |- ( ph -> G e. Grp ) $.
+    rwtwo.x $e |- ( ph -> X e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+  rwtwo $p |- ( ph -> ( X ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) X ) = ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $=
+    ( c2 czn cfv eqidd ccrg wcel gr2 a1i cgrp cmnd grpmnd syl mrtwo )
+    AFGHZBCASISJKALMABNKBOKDBPQER $.
+  $}
+
+  ${
+    rwless.g $e |- ( ph -> G e. Grp ) $.
+    rwless.a $e |- ( ph -> A e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwless.s $e |- ( ph -> S e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwless.u $e |- ( ph -> U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwless.e $e |- ( ph -> ( S ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) = V ) $.
+  rwless $p |- ( ph -> ( ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) S ) ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) = ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) ) $=
+    ( c2 czn cfv cmnring co cplusg cbs eqid rwring ringgrpd grpassd oveq2d
+    eqtrd )
+    ABCLMNZEOPZQNZPDUGPBCDUGPZUGPBFUGPAUFRNZUGUFBCDUISUGSAUFAEGTUAHIJUBAUHFBUGKUCUD $.
+  $}
+
+  ${
+    rwmore.g $e |- ( ph -> G e. Grp ) $.
+    rwmore.s $e |- ( ph -> S e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwmore.c $e |- ( ph -> C e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwmore.u $e |- ( ph -> U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwmore.e $e |- ( ph -> ( S ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) = V ) $.
+  rwmore $p |- ( ph -> ( S ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( C ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) ) = ( C ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) ) $=
+    ( c2 czn cfv cmnring co cplusg ccmn wcel cbs wceq rwring ringcmnd eqid
+    cmn12 syl13anc oveq2d eqtrd )
+    ACBDLMNZEOPZQNZPZUKPZBCDUKPZUKPZBFUKPAUJRSCUJTNZSBUPSDUPSUMUOUAAUJAEGUBUCHIJUPUKUJCBDUPUDUKUDUEUFAUNFBUKKUGUH $.
+  $}
+
+  ${
+    rwsame.g $e |- ( ph -> G e. Grp ) $.
+    rwsame.a $e |- ( ph -> A e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwsame.s $e |- ( ph -> S e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwsame.u $e |- ( ph -> U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwsame.e $e |- ( ph -> ( S ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) = V ) $.
+  rwsame $p |- ( ph -> ( ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) S ) ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) ) = V ) $=
+    ( c2 czn cfv cmnring co cplusg ccmn wcel cbs wceq rwring ringcmnd eqid
+    cmn4 syl122anc c0g rwtwo oveq12d rwadd eqeltrrd rwsum0 eqtrd )
+    ABCLMNZEOPZQNZPZBDUPPZUPPZBBUPPZCDUPPZUPPZFAUORSBUOTNZSZCVCSVDDVCSUSVBUAAUOAEGUBUCHIHJVCUPUODBCBVCUDUPUDUEUFAVBUOUGNZFUPPFAUTVEVAFUPAEBGHUHKUIAEFGAVAFVCKACEDGIJUJUKULUMUM $.
+  $}
+
+  ${
+    rwleft.g $e |- ( ph -> G e. Grp ) $.
+    rwleft.a $e |- ( ph -> A e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwleft.s $e |- ( ph -> S e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwleft.u $e |- ( ph -> U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwleft.e $e |- ( ph -> ( A ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) = B ) $.
+    rwleft.f $e |- ( ph -> ( S ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) = V ) $.
+    rwleft.h $e |- ( ph -> ( B ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) = W ) $.
+  rwleft $p |- ( ph -> ( ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) S ) ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) = W ) $=
+    ( c2 czn cfv cmnring co cplusg cmulr cbs eqid rwring ringdird oveq12d
+    eqtrd )
+    ABDPQRZFSTZUARZTEUJUBRZTBEULTZDEULTZUKTZHAUJUCRZUKUJULBDEUPUDUKUDULUDAFIUEJKLUFAUOCGUKTHAUMCUNGUKMNUGOUHUH $.
+  $}
+
+  ${
+    rwright.g $e |- ( ph -> G e. Grp ) $.
+    rwright.a $e |- ( ph -> A e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwright.s $e |- ( ph -> S e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwright.u $e |- ( ph -> U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwright.e $e |- ( ph -> ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) A ) = B ) $.
+    rwright.f $e |- ( ph -> ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) S ) = V ) $.
+    rwright.h $e |- ( ph -> ( ( B ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) = W ) $.
+  rwright $p |- ( ph -> ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) S ) ) = W ) $=
+    ( c2 czn cfv cmnring co cplusg cmulr cbs eqid rwring ringdid c0g rwmul
+    eqeltrrd rwsum eqtrd oveq12d )
+    AEBDPQRZFSTZUARZTUNUBRZTEBUPTZEDUPTZUOTZHAUNUCRZUOUNUPEBDUTUDUOUDUPUDAFIUELJKUFAUSCUNUGRZUOTZGUOTHAUQVBURGUOAUQCVBMAFCIAUQCUTMAEFBILJUHUIUJUKNULOUKUK $.
+  $}
+
+  ${
+    rwnone1.g $e |- ( ph -> G e. Grp ) $.
+    rwnone1.x $e |- ( ph -> X e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+  rwnone1 $p |- ( ph -> ( ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) X ) = ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $=
+    ( c2 czn cfv cmnring co cbs cmulr c0g eqid rwring ringlzd )
+    AFGHZBIJZKHZRRLHZCRMHZSNTNUANABDOEP $.
+  $}
+
+  ${
+    rwnone2.g $e |- ( ph -> G e. Grp ) $.
+    rwnone2.x $e |- ( ph -> X e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+  rwnone2 $p |- ( ph -> ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) = ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $=
+    ( c2 czn cfv cmnring co cbs cmulr c0g eqid rwring ringrzd )
+    AFGHZBIJZKHZRRLHZCRMHZSNTNUANABDOEP $.
+  $}
+
+  ${
+    rwonce.g $e |- ( ph -> G e. Grp ) $.
+    rwonce.x $e |- ( ph -> X e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwonce.u $e |- ( ph -> U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) $.
+    rwonce.e $e |- ( ph -> U = V ) $.
+    rwonce.f $e |- ( ph -> ( X ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( U ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) ) = Y ) $.
+  rwonce $p |- ( ph -> X = Y ) $=
+    ( c2 czn cfv cmnring co c0g cplusg rwsum oveq2d rwtwo eqtr3d eqtrd )
+    AEELMNZCOPZQNZUERNZPZFACEGHSAEBDUGPZUGPUHFAUIUFEUGABBUGPUIUFABDBUGJTACBGIUAUBTKUBUC $.
+  $}
 
 $}
 

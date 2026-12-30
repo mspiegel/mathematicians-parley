@@ -1,0 +1,231 @@
+import mundane theorem    stdlib/functions/function-value
+import theorem            stdlib/groups/group-cancel
+
+theorem brackets-and-inverses
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  let c ∈ G                                                           (H4)
+  then ((a·b)·c)·(c⁻¹·(e·b⁻¹)) = a
+
+1.  ((a·b)·c)·(c⁻¹·(e·b⁻¹)) = a
+    group algebra
+
+theorem powers-put-together
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  let m ∈ ℤ                                                           (H4)
+  let n ∈ ℤ                                                           (H5)
+  then a^(m + 1)·b·b⁻¹·a^n·a = (a²)⁻¹·a^(n + m + 4)
+
+1.  a^(m + 1)·b·b⁻¹·a^n·a = (a²)⁻¹·a^(n + m + 4)
+    group algebra
+
+theorem powers-of-powers
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let m ∈ ℤ                                                           (H3)
+  let n ∈ ℤ                                                           (H4)
+  then (a^m)^n·(a^(m·n))⁻¹ = e
+
+1.  (a^m)^n·(a^(m·n))⁻¹ = e
+    group algebra
+
+theorem a-power-of-a-power-of-a-product
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  let k ∈ ℤ                                                           (H4)
+  then ((a·b)²)ᵏ·((a·b)⁻²)ᵏ⁺¹ = (b⁻¹·a⁻¹)²
+
+1.  ((a·b)²)ᵏ·((a·b)⁻²)ᵏ⁺¹ = (b⁻¹·a⁻¹)²
+    group algebra
+
+theorem a-product-to-a-numeral
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  then (a·b)⁻³ = b⁻¹·(a⁻¹·b⁻¹)²·a⁻¹
+
+1.  (a·b)⁻³ = b⁻¹·(a⁻¹·b⁻¹)²·a⁻¹
+    group algebra
+
+theorem a-product-to-a-letter
+  note        (a·b)^n is not written out, and is a power of the one element
+              a·b.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  let n ∈ ℤ                                                           (H4)
+  then (a·b)ⁿ·(a·b)ⁿ·a = (a·b)²ⁿ·a
+
+1.  (a·b)ⁿ·(a·b)ⁿ·a = (a·b)²ⁿ·a
+    group algebra
+
+theorem exponents-that-come-to-a-numeral
+  note        a·b⁻¹ to the powers m + 1 and −m is one element until the two
+              are put together, and is then written out. The brackets of
+              (a·b)·a are no part of what a power of it is.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  let m ∈ ℤ                                                           (H4)
+  then b·(a·b⁻¹)^(m + 1)·(a·b⁻¹)^(−m)·((a·b)·a)ᵐ = b·a·b⁻¹·(a·(b·a))ᵐ
+
+1.  b·(a·b⁻¹)^(m + 1)·(a·b⁻¹)^(−m)·((a·b)·a)ᵐ = b·a·b⁻¹·(a·(b·a))ᵐ
+    group algebra
+
+theorem by-an-equation
+  note        Each row uses at most one cited equation, once. The first uses
+              A1 multiplied by b on the left; the last but one, that a and c
+              commute.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  let c ∈ G                                                           (H4)
+  assume b⁻¹·a²·b = a⁻²                                               (A1)
+  assume a·c = c·a                                                    (A2)
+  then a²·b·a²·a⁻¹·c·a = b·c
+
+1.  a²·b = b·a⁻²
+    group algebra, from A1
+
+2.  a²·b·a²·a⁻¹·c·a = b·c
+    calculation
+    a²·b·a²·a⁻¹·c·a = b·a⁻²·a²·a⁻¹·c·a   group algebra, from 1
+                    = b·a⁻¹·c·a           group algebra
+                    = b·c                 group algebra, from A2
+
+theorem elements-of-two-groups
+  note        f(g) is an element of K that the reading does not take apart,
+              and the products are K's.
+  let G be a group with operation · and identity e                    (H1)
+  let K be a group with operation · and identity i                    (H2)
+  let f : G → K                                                       (H3)
+  let g ∈ G                                                           (H4)
+  let k ∈ K                                                           (H5)
+  then f(g)·k·(f(g)·k)⁻¹·i = i
+
+1.  f(g) ∈ K
+    mun:function-value, from H4
+
+2.  f(g)·k·(f(g)·k)⁻¹·i = i
+    group algebra, from 1
+
+theorem a-define-and-a-function
+  note        h and the values of p are read as what they are let be.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let m ∈ ℤ                                                           (H3)
+  let h = a·a                                                         (D1)
+         reads the square of a
+  let p(n) = aⁿ, for n ∈ ℤ                                            (D2)
+         reads the powers of a
+  then p(m)·h = p(m + 2)
+
+1.  p(m)·h = p(m + 2)
+    group algebra, from D1, D2
+
+theorem a-function-in-a-cited-equation
+  note        The cited equation writes p(m) and h, and the claim a's own
+              powers.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  let m ∈ ℤ                                                           (H4)
+  let h = a·a                                                         (D1)
+         reads the square of a
+  let p(n) = aⁿ, for n ∈ ℤ                                            (D2)
+         reads the powers of a
+  assume p(m)·b = b·h                                                 (A1)
+  then a·aᵐ·b = a·b·a²
+
+1.  a·aᵐ·b = a·b·a²
+    group algebra, from A1, D1, D2
+
+theorem an-obtained-exponent
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  assume there is n ∈ ℤ with aⁿ = e                                   (A1)
+  then there is n ∈ ℤ with aⁿ⁺¹ = a
+
+1.  n ∈ ℤ. aⁿ = e.
+    obtain n from A1
+
+2.  aⁿ⁺¹ = a
+    group algebra, from 1
+
+3.  There is n ∈ ℤ with aⁿ⁺¹ = a.
+    exhibit, from 2
+
+theorem an-exponent-that-divides
+  note        n/2 is a whole number by the line cited, and the power is
+              read as one element.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let n ∈ ℤ                                                           (H3)
+  assume n/2 ∈ ℤ                                                      (A1)
+  then a^(n/2)·a·(a^(n/2)·a)⁻¹ = e
+
+1.  a^(n/2)·a·(a^(n/2)·a)⁻¹ = e
+    group algebra, from A1
+
+theorem in-a-requires-line
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  assume b·(a·b)·b⁻¹ ∈ G                                              (A1)
+  assume b·a ∈ G                                                      (A2)
+  then b·(a·b)·b⁻¹ = b·a
+
+1.  b·(a·b)·b⁻¹ = b·a
+    thm:group-cancel g := a, a := b·(a·b)·b⁻¹, b := b·a, from A1, A2, H2
+    requires a·(b·(a·b)·b⁻¹) = a·(b·a): group algebra
+
+theorem in-a-row-of-a-substitution
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  let c ∈ G                                                           (H4)
+  assume c = a·b·b⁻¹                                                  (A1)
+  then c = a
+
+1.  c = a
+    substitute
+    c = a·b·b⁻¹    A1
+    c = a          group algebra
+
+theorem exponents-with-ones-and-zeros
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  let n ∈ ℤ                                                           (H4)
+  then a·a^1·b^n = a^(2·1)·b^(2·0)·a^0·b^n
+
+1.  a·a^1·b^n = a^(2·1)·b^(2·0)·a^0·b^n
+    group algebra
+
+theorem every-power-by-induction
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  let u ∈ G                                                           (H3)
+  let v ∈ G                                                           (H4)
+  assume g·u = v·g                                                    (H5)
+  then for all k ∈ ℕ₀, g·u^k = v^k·g
+
+1.  for all k ∈ ℕ₀, g·u^k = v^k·g
+    induction on k starting at 0
+
+    base
+    1.1.  g·u^0 = v^0·g
+          group algebra
+
+    step
+    let k ∈ ℕ₀                                                        (K)
+    assume step 1 is true for k, the induction hypothesis             (IH)
+
+    1.2.  g·u^(k + 1) = v^(k + 1)·g
+          calculation
+          g·u^(k + 1) = v^k·g·u         group algebra, from IH
+                      = v^(k + 1)·g     group algebra, from H5

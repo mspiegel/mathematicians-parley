@@ -190,6 +190,24 @@ pub(super) fn cases() -> Vec<Case> {
         // `there exists` (`SYNTAX.md`, "A long meaning may be followed by
         // sentences").
         case(
+            "a sentence of a define's meaning that does not read",
+            vec![edit(
+                "tests/elaborator/a-meaning-of-several-sentences.proof",
+                Some("S ⊆ ℝ. c ∈ S.".to_string()),
+                "S ⊆ ℝ. c ∈ ∈ S.".to_string(),
+            )],
+            "define D1: its meaning does not read",
+        ),
+        case(
+            "a later sentence of a define's meaning writing a letter its phrase does not",
+            vec![edit(
+                "tests/elaborator/a-meaning-of-several-sentences.proof",
+                Some("For all s ∈ S, s ≤ c. ".to_string()),
+                "For all s ∈ S, s ≤ d. ".to_string(),
+            )],
+            "define D1: its meaning writes d, which is no letter of its phrase and nothing in it binds",
+        ),
+        case(
             "a define's sentence ranging a letter its meaning does not write",
             vec![edit(
                 LIMIT_DEFINE,
@@ -1301,6 +1319,30 @@ pub(super) fn cases() -> Vec<Case> {
                 edit("corpus/stdlib/calculus.proof", Some("(x < ξ and ξ < c),\n       where ξ, c and x are numbers ".to_string()), "(x < ξ and ξ < c) ".to_string()),
             ],
             "define D4: its phrase is written `_ is between _ and _` as notation between is, and its `where` part does not say what ξ, c and x are",
+        ),
+        // A phrase about a group is said of a group a `let` line introduces,
+        // and at the identity its meaning names.
+        case(
+            "say a phrase about a group of a subgroup",
+            vec![
+                edit("tests/elaborator/a-phrase-about-a-group.proof", Some("  assume for all g ∈ G, for all n ∈ ℕ, if gⁿ = e then g = e                (H2)\n  then G is torsion-free\n\n1.  G is torsion-free\n".to_string()), "  assume H is a subgroup of G                                         (H3)\n  assume for all g ∈ H, for all n ∈ ℕ, if gⁿ = e then g = e          (H2)\n  then H is torsion-free\n\n1.  H is torsion-free\n".to_string()),
+            ],
+            "H is torsion-free is said of a group with identity e, and no `let` line of the theorem introduces H as one",
+        ),
+        case(
+            "say a phrase about a group whose identity has another letter",
+            vec![
+                edit("proofs/annals/unit-conjecture.proof", Some("where P is a group with operation · and identity e".to_string()), "where P is a group with operation · and identity c".to_string()),
+                edit("proofs/annals/unit-conjecture.proof", Some("for all g ∈ P, for all n ∈ ℕ, if gⁿ = e then g = e".to_string()), "for all g ∈ P, for all n ∈ ℕ, if gⁿ = c then g = c".to_string()),
+            ],
+            "P is torsion-free is said of a group with identity c, and no `let` line of the theorem introduces P as one",
+        ),
+        case(
+            "leave out the `where` part saying a phrase is about a group, so that it is about numbers",
+            vec![
+                edit("proofs/annals/unit-conjecture.proof", Some(",\n       where P is a group with operation · and identity e              (T1)".to_string()), "              (T1)".to_string()),
+            ],
+            "P: a set of group elements of P where a set of numbers is wanted",
         ),
         // A phrase's `where` part says a slot is a set or a function, a kind
         // and no fact, for a slot its meaning leaves open.

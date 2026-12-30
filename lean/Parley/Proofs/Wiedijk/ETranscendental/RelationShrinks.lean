@@ -107,9 +107,9 @@ lemma relation_shrinks (n : ℤ) (hH1 : 0 ≤ n) (a : ℤ → ℤ) (p : ℤ) (hH
     have s7 : ∃ N : ℤ, abs ((p : ℝ) * (N : ℝ) - Real.exp ((m : ℝ) + 1) * (A : ℝ)) ≤ E := by (have hyp := (hH7 (m + 1) s6); push_cast at hyp ⊢; exact hyp)
     -- 8. obtain N from line 7
     obtain ⟨N, s8⟩ := s7
-    set S : ℝ := ∑ k ∈ Finset.Icc (0 : ℤ) m, ((a k : ℝ) * Real.exp (k : ℝ) : ℝ) with hD3
-    set W : ℝ := ∑ k ∈ Finset.Icc (0 : ℤ) m, (abs (a k : ℝ) : ℝ) with hD4
-    set b : ℤ := a (m + 1) with hD5
+    set! S : ℝ := ∑ k ∈ Finset.Icc (0 : ℤ) m, ((a k : ℝ) * Real.exp (k : ℝ) : ℝ) with hD3
+    set! W : ℝ := ∑ k ∈ Finset.Icc (0 : ℤ) m, (abs (a k : ℝ) : ℝ) with hD4
+    set! b : ℤ := a (m + 1) with hD5
     -- 9. calculation
     have s9 : (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) = S + (b : ℝ) * Real.exp ((m : ℝ) + 1) := by
       calc (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) + (a (m + 1) : ℝ) * Real.exp ((m : ℝ) + 1) := by
@@ -121,8 +121,8 @@ lemma relation_shrinks (n : ℤ) (hH1 : 0 ≤ n) (a : ℤ → ℤ) (p : ℤ) (hH
       calc (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), (abs (a k : ℝ) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (abs (a k : ℝ) : ℝ)) + abs (a (m + 1) : ℝ) := by exact (Parley.Items.Stdlib.Sums.mun_sum_last (t := (fun k : ℤ => abs (a k : ℝ))) (n := m) hK)
         _ = W + abs (a (m + 1) : ℝ) := by simp (disch := omega) only [hD4]
         _ = W + abs (b : ℝ) := by simp (disch := omega) only [hD5]
-    set u : ℝ := (a 0 : ℝ) * (A : ℝ) + (p : ℝ) * (Z : ℝ) - S * (A : ℝ) with hD6
-    set v : ℝ := (p : ℝ) * (N : ℝ) - Real.exp ((m : ℝ) + 1) * (A : ℝ) with hD7
+    set! u : ℝ := (a 0 : ℝ) * (A : ℝ) + (p : ℝ) * (Z : ℝ) - S * (A : ℝ) with hD6
+    set! v : ℝ := (p : ℝ) * (N : ℝ) - Real.exp ((m : ℝ) + 1) * (A : ℝ) with hD7
     -- 11. restate D3, D4, D6, 5
     have s11 : abs u ≤ W * E := by exact s5
     -- 12. restate D7, 8

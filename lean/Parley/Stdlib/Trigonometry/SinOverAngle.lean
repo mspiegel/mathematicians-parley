@@ -47,7 +47,7 @@ theorem sin_over_angle (x : ℝ) (hH2 : 0 < abs x ∧ abs x < Real.pi / 2) :
   have s1 : x ≠ 0 := by
     have hI : x ≠ 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (x : ℂ)))).mpr (by exact_mod_cast gt_iff_lt.mpr hH2.1))
     exact hI
-  set a : ℝ := abs x with hD1
+  set! a : ℝ := abs x with hD1
   -- 2. substitute a = |x| (D1) into H2
   have s2 : 0 < a ∧ a < Real.pi / 2 := Eq.subst (motive := (fun t : ℝ => 0 < t ∧ t < Real.pi / 2)) hD1.symm hH2
   -- 3. def:open-interval a := 0, b := π/2, x := a, from 2

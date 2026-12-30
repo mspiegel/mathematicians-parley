@@ -59,7 +59,7 @@ namespace Parley.Proofs.Wiedijk.Taylor.TaylorPolynomialAtCentre
 
 theorem taylor_polynomial_at_centre (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ) (hH2 : Set.MapsTo f D (Set.univ : Set ℝ)) (n : ℤ) (hH3 : 0 ≤ n) (c : ℝ) (hH5 : c ∈ (Parley.Items.Stdlib.Derivatives.nthDerivative f D n).2) (P : ℝ → ℝ) (hH7 : P = (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ))) :
     P c = f c := by
-  set a : ℤ → ℝ := fun k : ℤ => @ite _ (k ≤ n) (Classical.propDecidable (k ≤ n)) ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ)) 0 with hD1
+  set! a : ℤ → ℝ := fun k : ℤ => @ite _ (k ≤ n) (Classical.propDecidable (k ≤ n)) ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ)) 0 with hD1
   -- 1. thm:taylor-polynomial-real, from H1, H5
   -- 2. proof
   have s2 : ∀ k : ℤ, k ∈ Finset.Icc 0 n → a k = (Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) := by

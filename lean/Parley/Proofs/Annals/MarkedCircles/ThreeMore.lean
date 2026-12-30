@@ -31,7 +31,7 @@ lemma three_more (n : ℤ) (hH1 : 0 < n) (hH2 : (8 : ℤ) ∣ -n - 5) :
     (∃ j : ℤ, 0 ≤ j ∧ n = 8 * j + 3) := by
   -- 1. obtain i: def:divides, from H2
   obtain ⟨i, s1⟩ := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (8 : ℤ)) (n := -n - 5))).mp hH2
-  set j : ℤ := -i - 1 with hD2
+  set! j : ℤ := -i - 1 with hD2
   -- 2. calculation
   have s2 : n = 8 * j + 3 := by
     calc n = 8 * (-i - 1) + 3 := by linear_combination (-1) * s1

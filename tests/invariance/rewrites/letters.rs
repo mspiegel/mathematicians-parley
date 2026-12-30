@@ -163,7 +163,7 @@ pub(super) fn subjects_named(
         };
         let bound = step_line.and_then(|l| ctx.facts.bound.get(&(thm.path.clone(), l)));
         let written = match bound {
-            Some(letters) => letters.get(&subject) == Some(&subject),
+            Some(letters) => letters.get(&subject) == Some(&Some(subject.clone())),
             None => ctx.tokens(&claim).is_some_and(|t| {
                 t.first()
                     .is_some_and(|t| t.kind == TokenKind::Name && t.text == subject)

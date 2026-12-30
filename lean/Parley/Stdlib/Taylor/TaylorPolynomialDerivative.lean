@@ -69,7 +69,7 @@ namespace Parley.Stdlib.Taylor.TaylorPolynomialDerivative
 
 theorem taylor_polynomial_derivative (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ) (hH2 : Set.MapsTo f D (Set.univ : Set ℝ)) (n : ℤ) (hH3 : 0 ≤ n) (c : ℝ) (hH5 : c ∈ (Parley.Items.Stdlib.Derivatives.nthDerivative f D (n + 1)).2) (P : ℝ → ℝ) (hH7 : P = (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ))) (Q : ℝ → ℝ) (hH9 : Q = (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))} k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ))) :
     (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((P a - P x) / (a - x) - Q x) < ε))) := by
-  set a : ℤ → ℝ := fun k : ℤ => @ite _ (k ≤ n + 1) (Classical.propDecidable (k ≤ n + 1)) ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ)) 0 with hD2
+  set! a : ℤ → ℝ := fun k : ℤ => @ite _ (k ≤ n + 1) (Classical.propDecidable (k ≤ n + 1)) ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ)) 0 with hD2
   -- 1. mun:nth-derivatives-defined k := n + 1, from H1, H5
   have s1 : ∀ j : ℤ, j ∈ Finset.Icc 0 (n + 1) → c ∈ (Parley.Items.Stdlib.Derivatives.nthDerivative f D j).2 := by exact (Parley.Stdlib.Derivatives.NthDerivativesDefined.nth_derivatives_defined (D := D) hH1 (f := f) (Set.mapsTo_univ _ _) (k := n + 1) (add_nonneg (hH3) (by norm_num)) (c := c) hH5)
   -- 2. proof
@@ -83,7 +83,7 @@ theorem taylor_polynomial_derivative (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set 
   -- 3. proof
   -- what this block shows, Lean's types give
   -- 4. mun:function-into, from 3
-  set g : ℝ → ℝ := fun t : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), (a k * t ^ k.toNat : ℝ) with hD3
+  set! g : ℝ → ℝ := fun t : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), (a k * t ^ k.toNat : ℝ) with hD3
   -- 5. D3
   have s5 : ∀ t : ℝ, g t = (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), (a k * t ^ k.toNat : ℝ)) := by simp (disch := omega) only [hD3, implies_true]
   -- 6. proof

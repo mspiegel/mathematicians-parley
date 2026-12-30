@@ -37,6 +37,8 @@ fn reads_bare(method: Option<Method>) -> bool {
         method,
         Some(
             Method::Algebra
+                | Method::GroupAlgebra
+                | Method::RingAlgebra
                 | Method::Inequalities
                 | Method::Membership
                 | Method::Inspection
@@ -1041,6 +1043,7 @@ fn chain_read(thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
 /// The number system each letter an `obtain` step obtains is put in by a
 /// membership sentence of its claim: ℤ for q of `q ∈ ℤ. q·N = A.`
 fn obtained_systems(step: &Step, known: &Known) -> citing::Introduced {
+    let mut letters = super::super::library::introduced(known, step);
     let mut out = citing::Introduced::new();
     for sentence in step.claim.sentences() {
         let Some(said) = known.read_as_written(&sentence) else {
@@ -1056,7 +1059,8 @@ fn obtained_systems(step: &Step, known: &Known) -> citing::Introduced {
         if !step.just.obtained.contains(&name) {
             continue;
         }
-        if let Some(system) = citing::set_system(set) {
+        if let Some(system) = citing::set_system(set, &letters) {
+            letters.insert(name.clone(), system);
             out.insert(name, system);
         }
     }
@@ -1285,6 +1289,7 @@ impl IdentitiesRead {
                     &formula,
                     &d.left,
                     known.ctx,
+                    &given.letters,
                     given.facts,
                 );
                 shown_drops.push(IdentityDropped {

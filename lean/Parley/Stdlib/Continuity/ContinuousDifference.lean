@@ -76,7 +76,7 @@ theorem continuous_difference (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
     obtain ⟨p, ⟨s9_5a, s9_5b⟩⟩ := s9_3
     -- 9.6. obtain q from line 9.4
     obtain ⟨q, ⟨s9_6a, s9_6b⟩⟩ := s9_4
-    set m : ℝ := min p q with hD3
+    set! m : ℝ := min p q with hD3
     -- 9.7. mun:lt-min z := 0, x := p, y := q, from D3, 9.5, 9.6
     have s9_7 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := q))).mpr ⟨s9_5a, s9_6a⟩
     -- 9.8. proof

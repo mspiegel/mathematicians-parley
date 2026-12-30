@@ -52,7 +52,7 @@ theorem bernoulli_inequality (A : ℝ) (hH2 : 0 ≤ A) (n : ℤ) (hH3 : 0 ≤ n)
       have s3 : A ^ (k + 1).toNat = A ^ k.toNat * A := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := A) (m := k) hK)
       -- 4. inequalities
       have s4 : 0 ≤ A ^ k.toNat - ((A - 1) * (k : ℝ) + 1) := by linarith only [hIH]
-      set X : ℝ := A ^ k.toNat - ((A - 1) * (k : ℝ) + 1) with hD1
+      set! X : ℝ := A ^ k.toNat - ((A - 1) * (k : ℝ) + 1) with hD1
       -- 5. lem:nonnegative-product x := A, y := X, from D1, H2, 4
       have s5 : 0 ≤ A * X := by exact (Parley.Proofs.Setmm.BernoulliInequality.NonnegativeProduct.nonnegative_product (x := A) (y := X) hH2 s4)
       -- 6. mun:square-nonneg x := A − 1

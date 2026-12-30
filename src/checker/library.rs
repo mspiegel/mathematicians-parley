@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::{iter, slice};
 
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 
 use crate::methods::membership::UsedBare;
 use crate::methods::terms::Targets;
@@ -17,7 +17,7 @@ use super::shapes::{ShapeReading, Shapes};
 use super::structure::{labels_in_scope, Declared};
 use crate::citing::{
     self, at_a_member, conjuncts_in, finished, implied_by, introduction, said_once,
-    subset_members, Implication, Introduced, Library, Parts, Taken,
+    subset_members, GroupLine, Implication, Introduced, Library, Parts, Taken,
 };
 use crate::corpus::proof::RowsMet;
 use crate::corpus::{
@@ -27,13 +27,15 @@ use crate::formula::page::{
     chain_pairs_placed, conjoined, filled, ChainPair, Sentence, Written,
 };
 use crate::formula::symbol::Symbol;
-use crate::formula::{Node, Sorts};
+use crate::formula::{Node, Sort, Sorts, Whole};
 use crate::matching::{
-    alike_how, expand, standard, substitute_apart, substituted_in, Binding, Context,
-    Defined, Definitions, Meeting, Reading, Unfolds,
+    alike_how, expand, free_names, standard, substitute_apart, substituted_in, Binding,
+    Context, Defined, Definitions, Meeting, Reading, Unfolds,
 };
 use crate::memo::Memo;
-use crate::notations::{FOR_ALL, MEMBERSHIP, NUMBER_SYSTEMS, PLANE, POWERSET, SUM};
+use crate::notations::{
+    FOR_ALL, IS_A_GROUP, MEMBERSHIP, NUMBER_SYSTEMS, PLANE, POWERSET, SUM,
+};
 use crate::outcome::Route;
 use crate::rules::System;
 use crate::sorts::introduction::{Form, Introduction};
@@ -284,11 +286,11 @@ pub struct Known<'a> {
     /// The definitions from outside the theorem a citation may write out.
     outside: OutsideDefines,
     cited: Memo<Vec<String>, Arc<Definitions>>,
-    scopes: Memo<(StepPlace, usize), Arc<Statements>>,
+    scopes: Memo<ScopeKey, Arc<Statements>>,
     /// What is in scope at each place a step stands, read once for the
     /// place: a step's copies with a line taken away stand there too
     /// (`Known::in_scope`).
-    in_scope: Memo<(StepPlace, usize), Arc<InScope>>,
+    in_scope: Memo<ScopeKey, Arc<InScope>>,
     parts: Memo<PartsKey, Arc<Parts>>,
     /// Each search a check has asked of a step's citation, which several
     /// checks ask alike: the parts and the groups are kept for the run
@@ -321,6 +323,10 @@ pub struct Known<'a> {
     /// What a row reads before then: the one term where it parts.
     rows_unmet: RowsMet,
 }
+
+/// Where a step stands and the letter its claim says "for all" of
+/// (`Known::member_letter`), on which what is in scope there depends.
+type ScopeKey = (StepPlace, usize, Option<Symbol>);
 
 /// A reason a membership is asked for: the line its justification is on,
 /// and the requires lines of the step it is read as, so that a step with a
@@ -842,6 +848,47 @@ impl<'a> Known<'a> {
         citing::claimed_member(&whole, self.env.g).map(|at| at.member)
     }
 
+    /// The letter of `step_member`, x of a claim "for all x ∈ X, …" that no
+    /// block proves. What a line in scope says of an x it introduces is not
+    /// said of this one (`InScope::says`).
+    pub fn member_letter(&self, step: &Step) -> Option<Symbol> {
+        if !step.openers.is_empty() {
+            return None;
+        }
+        let member = self.step_member(step)?;
+        let letter = member.children().first()?;
+        letter.is_name().then(|| letter.text())
+    }
+
+    /// Whether `step` is read at the member its claim's "for all" gives
+    /// (`citing::at_a_member`).
+    pub fn said_of_member(&self, step: &Step, library: &Library) -> bool {
+        let sentences = step.claim.sentences();
+        let claims: Option<Vec<Node>> =
+            sentences.iter().map(|s| self.read_as_written(s)).collect();
+        claims.is_some_and(|claims| at_a_member(step, &claims, library).is_some())
+    }
+
+    /// Whether `letter` is free in `node`.
+    pub fn speaks_of(&self, node: &Node, letter: Symbol) -> bool {
+        free_names(node, &self.ctx.binders).contains(letter.as_str())
+    }
+
+    /// Whether the line `step` cites as `key` speaks of `letter`: a sentence
+    /// it writes, or what a define names.
+    pub fn line_speaks_of(&self, key: &str, letter: Symbol, step: &Step) -> bool {
+        let written = self.scope(step).get(key).is_some_and(|stated| {
+            let said = self.said_parts(stated);
+            said.iter().flatten().any(|n| self.speaks_of(n, letter))
+        });
+        let defined = self.citing(slice::from_ref(&key.to_string()));
+        let binders = &self.ctx.binders;
+        written
+            || defined
+                .values()
+                .any(|d| d.free_names(binders).contains(letter.as_str()))
+    }
+
     /// What a citation's values `v := t` say each letter stands for, all
     /// read together, each as its place in the cited item wants it
     /// (`letters`, its sorts), as written, in the standard order; nothing
@@ -1206,6 +1253,43 @@ impl<'a> Known<'a> {
         }
     }
 
+    /// The groups the lines `step` may reach introduce: a `let` line, or an
+    /// obtain, which says `F is a group with operation · and identity i` of
+    /// the group it names.
+    pub fn groups_in_reach(&self, step: &Step) -> Vec<GroupLine> {
+        let mut out: Vec<GroupLine> = Vec::new();
+        for (label, stated) in self.scope(step).iter() {
+            if !self.in_reach(label, step) {
+                continue;
+            }
+            let found = match stated {
+                Stated::Introduced(i) => GroupLine::of(i).into_iter().collect(),
+                _ => self.groups_said(stated),
+            };
+            for line in found {
+                if !out.iter().any(|l| l.group == line.group) {
+                    out.push(line);
+                }
+            }
+        }
+        out
+    }
+
+    /// The groups a line's sentences name, each with its identity.
+    fn groups_said(&self, stated: &Stated) -> Vec<GroupLine> {
+        self.said_parts(stated)
+            .into_iter()
+            .flatten()
+            .filter_map(|said| match (said.notation(), said.children()) {
+                (IS_A_GROUP, [group, identity]) => Some(GroupLine {
+                    group: group.text().to_string(),
+                    identity: identity.text().to_string(),
+                }),
+                _ => None,
+            })
+            .collect()
+    }
+
     /// What the lines in scope above a step say, sentence by sentence, as
     /// read: those it may cite (`scope`) that stand above it, a step only
     /// where it is in reach (`in_reach`), and not the lines of the blocks
@@ -1316,9 +1400,16 @@ impl<'a> Known<'a> {
     /// Every line a step's citation may name, by the reference that names
     /// it.
     pub fn scope(&self, step: &Step) -> Arc<Statements> {
-        let key = (step.number.clone(), step.line);
+        let member = self.member_letter(step);
+        let key = (step.number.clone(), step.line, member);
         self.scopes.get_or_make(&key, || {
-            Arc::new(statements_in_scope(self.thm, self.shape(), step, self.env))
+            Arc::new(statements_in_scope(
+                self.thm,
+                self.shape(),
+                step,
+                self.env,
+                member,
+            ))
         })
     }
 
@@ -1326,10 +1417,12 @@ impl<'a> Known<'a> {
     /// what is read off them as it is first asked for. Which lines a step
     /// names does not change what is in scope at its place.
     pub fn in_scope(&self, step: &Step) -> Arc<InScope> {
-        let key = (step.number.clone(), step.line);
+        let member = self.member_letter(step);
+        let key = (step.number.clone(), step.line, member);
         self.in_scope.get_or_make(&key, || {
             Arc::new(InScope {
                 introducing: introducing(self, step),
+                member,
                 introduced: OnceCell::new(),
                 places: OnceCell::new(),
                 points: OnceCell::new(),
@@ -1370,6 +1463,7 @@ pub fn statements_in_scope(
     shape: &CheckedTheorem,
     step: &Step,
     env: Env,
+    member: Option<Symbol>,
 ) -> Statements {
     // A `let` line says what its introduction asserts, and an `assume` or
     // `suppose` line its formula.
@@ -1386,8 +1480,15 @@ pub fn statements_in_scope(
     // A number written twice is `check_numbering`'s to report; a citation
     // of it reads the one written nearest above the citing step.
     let visible = labels_in_scope(thm, shape, step, env.scopes);
-    let lets = block_lets(thm, &visible);
-    let header = header_lets(thm);
+    // A line "for all a ∈ X, P(a)" is read at the letters of the lets, not
+    // at the x of a claim "for all x ∈ S, …" that a `let` has another x by.
+    let of_member = |l: &BlockLet| {
+        member.is_some_and(|m| l.introduction.names().iter().any(|n| m == *n))
+    };
+    let mut lets = block_lets(thm, &visible);
+    lets.retain(|(_, l)| !of_member(l));
+    let mut header = header_lets(thm);
+    header.retain(|l| !of_member(l));
     let mut out: Statements = Statements::new();
     // A step is cited by its number, or the theorem's own step by the label
     // of the goal a `suffices` line names (`Step::reference`).
@@ -1538,12 +1639,130 @@ pub fn listed_seed(
     }
 }
 
+/// The seeds a citation may be read with (`group_seeds`).
+struct GroupSeeds {
+    /// One for each way to put the page's groups for those of the item the
+    /// citation leaves open, the citation read with the first it holds with.
+    ways: Vec<Binding>,
+    /// The one it is read with where it holds with none of those: each
+    /// identity nothing decides is left as the item writes it.
+    as_written: Binding,
+}
+
+impl GroupSeeds {
+    /// The one seed of a citation that leaves no group open.
+    fn one(seed: Binding) -> Self {
+        GroupSeeds {
+            ways: Vec::new(),
+            as_written: seed,
+        }
+    }
+}
+
+/// The seeds a citation may be read with, `seed` with the identity of each
+/// group the cited item lets standing for the identity of the page's group
+/// put for it: the one the citation names, `G := K`; or the only one in
+/// reach; or, of several, where the item lets one group, the one whose
+/// elements the claim and the values given are. The identity is no letter a
+/// match chooses: `x·y = e` would be met by any line, or by none, with e put
+/// for x·y.
+///
+/// An item that lets several groups may claim something of one alone, and
+/// the claim then says nothing of which group stands for another. The seeds
+/// are then one for each way to put the groups in reach for those the
+/// citation does not name, the letter the item and the page share first
+/// (`GroupSeeds::ways`).
+fn group_seeds(
+    seed: Binding,
+    item: &str,
+    claims: &[Node],
+    step: &Step,
+    known: &Known,
+    library: &Library,
+) -> GroupSeeds {
+    let asked = library.group_lines(item);
+    if asked.is_empty() {
+        return GroupSeeds::one(seed);
+    }
+    let lets = known.groups_in_reach(step);
+    let written: IndexSet<Symbol> = claims
+        .iter()
+        .chain(seed.values())
+        .flat_map(|n| n.walk())
+        .filter_map(|n| match n.sort().full()? {
+            Whole::GroupElement(Some(group)) | Whole::RingElement(Some(group)) => {
+                Some(*group)
+            }
+            _ => None,
+        })
+        .collect();
+    let mut decided = seed;
+    let mut open: Vec<&GroupLine> = Vec::new();
+    for line in &asked {
+        let here = match decided.get(line.group.as_str()) {
+            Some(group) => lets
+                .iter()
+                .find(|l| group.is_name() && group.text() == l.group.as_str()),
+            None if lets.len() < 2 => lets.first(),
+            None if asked.len() > 1 => {
+                open.push(line);
+                continue;
+            }
+            None => lets
+                .iter()
+                .find(|l| written.len() == 1 && written.contains(l.group.as_str())),
+        };
+        stand_for_identity(&mut decided, line, here.unwrap_or(line));
+    }
+    if open.is_empty() {
+        return GroupSeeds::one(decided);
+    }
+    let mut ways = vec![decided.clone()];
+    for &line in &open {
+        let (alike, others): (Vec<&GroupLine>, Vec<&GroupLine>) =
+            lets.iter().partition(|l| l.group == line.group);
+        let mut next = Vec::new();
+        for way in &ways {
+            for &group in alike.iter().chain(&others) {
+                let mut put = way.clone();
+                put.insert(Symbol::of(&line.group), named_group(&group.group));
+                stand_for_identity(&mut put, line, group);
+                next.push(put);
+            }
+        }
+        ways = next;
+    }
+    for line in open {
+        stand_for_identity(&mut decided, line, line);
+    }
+    GroupSeeds {
+        ways,
+        as_written: decided,
+    }
+}
+
+/// The identity of the group the item's `line` lets as that of `group`,
+/// where the citation gives it no value.
+fn stand_for_identity(seed: &mut Binding, line: &GroupLine, group: &GroupLine) {
+    let element = Arc::new(Whole::GroupElement(Some(Symbol::of(&group.group))));
+    let sort = Sort::of_whole(element).unwrap_or_default();
+    seed.entry(Symbol::of(&line.identity))
+        .or_insert_with(|| Node::name(sort, &group.identity));
+}
+
+/// The name of a group's set of elements, as a citation's `G := K` reads K.
+fn named_group(group: &str) -> Node {
+    let element = Arc::new(Whole::GroupElement(Some(Symbol::of(group))));
+    let sort = Sort::of_whole(Arc::new(Whole::Set(element))).unwrap_or_default();
+    Node::name(sort, group)
+}
+
 /// What a citation supplies, what it claims, and what it says its variables
 /// stand for, as the page writes them, with the defines the step cites
-/// carried beside them (`Parts::unfolds`).
+/// carried beside them (`Parts::unfolds`). Of the ways to put the page's
+/// groups for the item's (`group_seeds`), the first the citation holds with.
 fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
     let scope = known.scope(step);
-    let cited = known.citing_step(step);
     let read = |s: &Sentence| known.read_as_written(s);
     let mut facts: Vec<Node> = Vec::new();
     for r in &step.just.refs {
@@ -1555,37 +1774,58 @@ fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
         facts.extend(r.fact.sentences().iter().filter_map(read));
     }
     let claims: Vec<Node> = step.claim.sentences().iter().filter_map(read).collect();
-    let letters = step
-        .just
-        .cited_item()
-        .and_then(|item| library.item_sorts(&step.just.item(&item)));
+    let item = step.just.cited_item().map(|item| step.just.item(&item));
+    let letters = item.as_ref().and_then(|item| library.item_sorts(item));
     let mut seed = known.seed(&step.just.values, letters);
-    if let Some(item) = step.just.cited_item() {
-        listed_seed(
-            &mut seed,
-            &step.just.item(&item),
-            step.just.line,
-            known,
-            library,
-        );
+    let seeds = match &item {
+        Some(item) => {
+            listed_seed(&mut seed, item, step.just.line, known, library);
+            group_seeds(seed, item, &claims, step, known, library)
+        }
+        None => GroupSeeds::one(seed),
+    };
+    let with = |seed| parts_with(seed, &facts, &claims, step, library, known);
+    let groups = item.as_ref().and_then(|item| library.groups(item));
+    let held = groups.and_then(|groups| {
+        seeds
+            .ways
+            .into_iter()
+            .map(with)
+            .find(|parts| citations::searched_with(step, &groups, parts, library))
+    });
+    let parts = held.unwrap_or_else(|| with(seeds.as_written));
+    for walked in &parts.said_once {
+        known.used_bare(step, &walked.used);
     }
+    parts
+}
+
+/// `citation_parts` with one seed.
+fn parts_with(
+    seed: Binding,
+    facts: &[Node],
+    claims: &[Node],
+    step: &Step,
+    library: &Library,
+    known: &Known,
+) -> Parts {
     let mut letters = introduced(known, step);
-    let mut parts = match at_a_member(step, &claims, library) {
+    let mut parts = match at_a_member(step, claims, library) {
         Some(citing::ReadAtMember { member, body }) => {
             // A step said of every member introduces the member as the same
             // step's block would by its `let`: j of "for all j ∈ {1, …, m}"
             // is in ℕ, the system the range is in (`SYNTAX.md`).
-            if let Some((letter, system)) = citing::introduction(&member) {
+            if let Some((letter, system)) = citing::introduction(&member, &letters) {
                 letters.insert(letter, system);
             }
-            let mut facts = facts;
+            let mut facts = facts.to_vec();
             facts.push(member);
             finished(facts, vec![body], seed, library, &known.sorts)
         }
-        None => finished(facts, claims, seed, library, &known.sorts),
+        None => finished(facts.to_vec(), claims.to_vec(), seed, library, &known.sorts),
     };
     parts.unfolds = Some(Arc::new(Unfolds {
-        defines: (*cited).clone(),
+        defines: (*known.citing_step(step)).clone(),
     }));
     // A size the item's matrices have is a letter of it the said-once walk
     // then reads at what it stands for.
@@ -1608,9 +1848,6 @@ fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
         library,
         &known.sorts,
     );
-    for walked in &parts.said_once {
-        known.used_bare(step, &walked.used);
-    }
     if let Some(item) = step.just.cited_item() {
         typed_seed(&mut parts, &step.just.item(&item), step, known, library);
     }
@@ -1625,7 +1862,13 @@ fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
 pub fn introduced(known: &Known, step: &Step) -> Introduced {
     let here = known.in_scope(step);
     here.introduced
-        .get_or_init(|| introduced_by(known, &here.introducing))
+        .get_or_init(|| {
+            // A letter may be introduced by way of the member's, y of `let y
+            // ∈ {1, …, x}`, so the member's is taken out last.
+            let mut out = introduced_by(known, &here.introducing);
+            out.retain(|letter, _| Some(Symbol::of(letter)) != here.member);
+            out
+        })
         .clone()
 }
 
@@ -1634,7 +1877,7 @@ fn introduced_by(known: &Known, introducing: &[IntroducingLine]) -> Introduced {
     let mut out = Introduced::new();
     for line in introducing {
         for node in known.said_parts(&line.stated).into_iter().flatten() {
-            if let Some((letter, system)) = introduction(&node) {
+            if let Some((letter, system)) = introduction(&node, &out) {
                 out.insert(letter, system);
             }
         }
@@ -1650,7 +1893,11 @@ fn introduced_by(known: &Known, introducing: &[IntroducingLine]) -> Introduced {
 pub fn introduced_places(known: &Known, step: &Step) -> IndexMap<String, FirstAt> {
     let here = known.in_scope(step);
     here.places
-        .get_or_init(|| places_by(known, &here.introducing))
+        .get_or_init(|| {
+            let mut out = places_by(known, &here.introducing);
+            out.retain(|letter, _| Some(Symbol::of(letter)) != here.member);
+            out
+        })
         .clone()
 }
 
@@ -1660,13 +1907,15 @@ fn places_by(
     introducing: &[IntroducingLine],
 ) -> IndexMap<String, FirstAt> {
     let mut out = IndexMap::new();
+    let mut letters = Introduced::new();
     for line in introducing {
         let says = known.says(&line.stated);
         let own = known.sentence_count(&line.stated);
         for node in known.said_parts(&line.stated).into_iter().flatten() {
-            let Some((letter, _)) = introduction(&node) else {
+            let Some((letter, system)) = introduction(&node, &letters) else {
                 continue;
             };
+            letters.insert(letter.clone(), system);
             match said_place(known, line, &node, &says, own) {
                 Some(at) => {
                     out.insert(letter, at);
@@ -1744,7 +1993,7 @@ fn introducing_places(
     for line in &here.introducing {
         let says = known.says(&line.stated);
         let own = known.sentence_count(&line.stated);
-        for node in known.said_parts(&line.stated).into_iter().flatten() {
+        for node in here.says(line, known) {
             if keep(&node) {
                 out.extend(said_place(known, line, &node, &says, own));
             }
@@ -1776,7 +2025,11 @@ fn point_said(node: &Node) -> Option<&Node> {
 pub fn points_introduced(known: &Known, step: &Step) -> BTreeSet<String> {
     let here = known.in_scope(step);
     here.points
-        .get_or_init(|| points_by(known, &here.introducing))
+        .get_or_init(|| {
+            let mut out = points_by(known, &here.introducing);
+            out.retain(|letter| Some(Symbol::of(letter)) != here.member);
+            out
+        })
         .clone()
 }
 
@@ -1941,7 +2194,10 @@ pub fn opener_assertions(known: &Known) -> IndexMap<usize, Vec<Node>> {
 pub fn typed_in_scope(known: &Known, step: &Step) -> Vec<Node> {
     let here = known.in_scope(step);
     here.typed
-        .get_or_init(|| typed_by(known, &here.introducing))
+        .get_or_init(|| {
+            let said = here.introducing.iter().flat_map(|l| here.says(l, known));
+            function_types(said)
+        })
         .clone()
 }
 
@@ -1959,7 +2215,7 @@ pub fn said_in_scope(known: &Known, step: &Step) -> Vec<Node> {
     let here = known.in_scope(step);
     here.introducing
         .iter()
-        .flat_map(|line| known.said_parts(&line.stated).into_iter().flatten())
+        .flat_map(|line| here.says(line, known))
         .collect()
 }
 
@@ -1969,7 +2225,7 @@ pub fn parts_in_scope(known: &Known, step: &Step) -> Vec<SetPart> {
     let here = known.in_scope(step);
     here.introducing
         .iter()
-        .flat_map(|line| known.said_parts(&line.stated).into_iter().flatten())
+        .flat_map(|line| here.says(line, known))
         .filter_map(|n| part_pair(&n, known.ctx))
         .collect()
 }
@@ -1993,10 +2249,15 @@ pub(super) fn part_pair(said: &Node, ctx: &Context) -> Option<SetPart> {
 
 /// `typed_in_scope`, from the introducing lines in scope.
 fn typed_by(known: &Known, introducing: &[IntroducingLine]) -> Vec<Node> {
-    introducing
+    let said = introducing
         .iter()
-        .flat_map(|line| known.said_parts(&line.stated).into_iter().flatten())
-        .filter(|n| TYPING.contains(&n.notation()))
+        .flat_map(|line| known.said_parts(&line.stated).into_iter().flatten());
+    function_types(said)
+}
+
+/// Of `said`, what gives a letter its type as a function.
+fn function_types(said: impl Iterator<Item = Node>) -> Vec<Node> {
+    said.filter(|n| TYPING.contains(&n.notation()))
         .filter(|n| n.children().len() == 3 && n.children()[0].is_name())
         .collect()
 }
@@ -2019,10 +2280,30 @@ pub fn typed_seed(
 /// `typed_in_scope` read off them, each read when first asked for.
 pub struct InScope {
     introducing: Vec<IntroducingLine>,
+    /// The letter the step's own claim says "for all" of
+    /// (`Known::member_letter`).
+    member: Option<Symbol>,
     introduced: OnceCell<Introduced>,
     places: OnceCell<IndexMap<String, FirstAt>>,
     points: OnceCell<BTreeSet<String>>,
     typed: OnceCell<Vec<Node>>,
+}
+
+impl InScope {
+    /// Each thing an introducing line says, without what it says of a letter
+    /// the step's own "for all" takes for its member: `let x ∈ ℝ` says
+    /// nothing of the x of "for all x ∈ S, …".
+    fn says(&self, line: &IntroducingLine, known: &Known) -> Vec<Node> {
+        let mut said: Vec<Node> = known
+            .said_parts(&line.stated)
+            .into_iter()
+            .flatten()
+            .collect();
+        if let Some(member) = self.member {
+            said.retain(|n| !known.speaks_of(n, member));
+        }
+        said
+    }
 }
 
 /// A line introducing what is in scope, and the reference that names it:

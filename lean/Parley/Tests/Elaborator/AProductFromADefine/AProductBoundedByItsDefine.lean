@@ -34,7 +34,7 @@ namespace Parley.Tests.Elaborator.AProductFromADefine.AProductBoundedByItsDefine
 
 theorem a_product_bounded_by_its_define (n : ℤ) (hH1 : 0 < n) (ξ : ℝ) (c : ℝ) (hH4 : abs (∏ i ∈ Finset.Icc (1 : ℤ) n, (ξ - (i : ℝ) : ℝ)) ≤ c) :
     abs (∏ i ∈ Finset.Icc (1 : ℤ) n, (ξ + 0 - (i : ℝ) : ℝ)) ≤ c := by
-  set h : ℝ → ℝ := fun x : ℝ => ∏ i ∈ Finset.Icc (1 : ℤ) n, (x + 0 - (i : ℝ) : ℝ) with hD1
+  set! h : ℝ → ℝ := fun x : ℝ => ∏ i ∈ Finset.Icc (1 : ℤ) n, (x + 0 - (i : ℝ) : ℝ) with hD1
   -- 1. restate D1, H4
   have s1 : abs (h ξ) ≤ c := by (have hyp := hH4; simp only [hD1] at hyp ⊢; push_cast at hyp ⊢; simp only [add_zero] at hyp ⊢; exact hyp)
   -- 2. restate D1, 1

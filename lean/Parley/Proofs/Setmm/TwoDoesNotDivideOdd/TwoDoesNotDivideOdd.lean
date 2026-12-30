@@ -27,7 +27,8 @@ namespace Parley.Proofs.Setmm.TwoDoesNotDivideOdd.TwoDoesNotDivideOdd
 
 theorem two_does_not_divide_odd (A : ℤ) :
     ¬ (2 : ℤ) ∣ 2 * A + 1 := by
-  set B : ℤ := 2 * A + 1 with hD1
+  set! B : ℤ := 2 * A + 1 with hD1
+  change ¬ (2 : ℤ) ∣ B
   -- the theorem. contradiction
   intro hS
   -- 1. obtain k: def:divides d := 2, n := B, from S

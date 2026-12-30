@@ -25,7 +25,7 @@ namespace Parley.Tests.Elaborator.ADefinePutIntoALine.ADefinePutIntoALine
 
 theorem a_define_put_into_a_line {α : Type*} [Nonempty α] (A : Set α) (B : Set α) :
     A ∩ B ⊆ A := by
-  set C : Set α := A ∩ B with hD1
+  set! C : Set α := A ∩ B with hD1
   -- 1. mun:intersection-subset Y := A, Z := B, from D1
   have s1 : C ⊆ A := by exact (Parley.Items.Stdlib.Sets.mun_intersection_subset (Y := A) (Z := B))
   -- 2. substitute C = A ∩ B (D1) into line 1

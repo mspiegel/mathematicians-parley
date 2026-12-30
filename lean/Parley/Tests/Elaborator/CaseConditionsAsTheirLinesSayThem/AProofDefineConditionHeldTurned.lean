@@ -26,7 +26,7 @@ namespace Parley.Tests.Elaborator.CaseConditionsAsTheirLinesSayThem.AProofDefine
 
 theorem a_proof_define_condition_held_turned (x : ℝ) (hH2 : 0 = x) :
     (1 + 1 : ℤ) = 2 := by
-  set f : ℝ → ℝ := fun t : ℝ => @ite _ (t = 0) (Classical.propDecidable (t = 0)) 1 t with hD1
+  set! f : ℝ → ℝ := fun t : ℝ => @ite _ (t = 0) (Classical.propDecidable (t = 0)) 1 t with hD1
   -- 1. D1, from H2
   have s1 : f x = 1 := by simp (disch := omega) only [hD1, ↓ite_eq_left hH2.symm]
   -- 2. algebra, from 1

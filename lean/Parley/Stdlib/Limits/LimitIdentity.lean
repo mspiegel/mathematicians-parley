@@ -41,7 +41,7 @@ theorem limit_identity (A : Set ℝ) (hH1 : A ⊆ (Set.univ : Set ℝ)) (f : ℝ
   have hG : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (a - δ) (a + δ) : Set ℝ) \ ({a} : Set ℝ) ⊆ A) ∧ (∀ x : ℝ, 0 < abs (x - a) ∧ abs (x - a) < δ → abs (f x - a) < ε)) := by
     intro ε
     intro hA1
-    set m : ℝ := min r ε with hD2
+    set! m : ℝ := min r ε with hD2
     -- 1. mun:lt-min z := 0, x := r, y := ε, from A1, D2, H5
     have s1 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := r) (y := ε))).mpr ⟨hH5, hA1⟩
     -- 2. mun:punctured-interval-shrinks D := A, p := r, q := ε, from D2, H1, H6

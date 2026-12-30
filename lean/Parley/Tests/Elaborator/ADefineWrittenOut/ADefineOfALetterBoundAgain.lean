@@ -23,7 +23,8 @@ namespace Parley.Tests.Elaborator.ADefineWrittenOut.ADefineOfALetterBoundAgain
 
 theorem a_define_of_a_letter_bound_again (k : ℤ) :
     (∃ a : ℤ, a = k + 1) := by
-  set M : ℤ := k + 1 with hD1
+  set! M : ℤ := k + 1 with hD1
+  change (∃ k : ℤ, k = M)
   -- 1. D1
   have s1 : k + 1 = M := by simp (disch := omega) only [hD1]
   -- 2. exhibit, from 1

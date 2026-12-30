@@ -37,6 +37,25 @@ struct AgreeAt {
     members: bool,
 }
 
+/// The equation of a putting, as what it is put into may take it
+/// (`Proof::equation_put`).
+struct EquationPut {
+    proof: Printed,
+    /// Whether it is of two functions on their domains, `SameFunction f g A
+    /// B`, where Lean's equation of the page's two is of members of a set of
+    /// functions.
+    on_domains: bool,
+}
+
+/// Whether the function put for at `place` stands there applied, the f of
+/// f(x).
+fn applied_at(rec: &Substituted, place: &[usize]) -> bool {
+    place.split_last().is_some_and(|(hole, above)| {
+        *hole == 0
+            && at_path(&rec.start, above).is_some_and(|n| n.notation() == APPLICATION)
+    })
+}
+
 impl<'a> Proof<'a> {
     /// `substitute`: the claim is a line, or the left side of a calculation's
     /// link, with a term put for another by an equation, which a line says
@@ -1716,15 +1735,50 @@ impl<'a> Proof<'a> {
             return false;
         }
         let domain = |side: &Node| self.writer.the_domain(side).built();
-        let applied_at = |place: &Vec<usize>| {
-            place.split_last().is_some_and(|(hole, above)| {
-                *hole == 0
-                    && at_path(&rec.start, above)
-                        .is_some_and(|n| n.notation() == APPLICATION)
-            })
-        };
         !written_alike(domain(was), domain(now))
-            && !rec.put.places.iter().all(applied_at)
+            && !rec.put.places.iter().all(|place| applied_at(rec, place))
+    }
+
+    /// The proof `equation` of `was = now`, as what is put where `was`
+    /// stands may take it. Of a member of a set of functions and a function
+    /// that is none, j(s) = σ, Lean's equation holds the second to its
+    /// domain, `j s = heldTo σ X` (`Writer::function_member`). That is what
+    /// is wanted where j(s) stands as a member. Where it is applied, at
+    /// j(s)(x), the page puts σ(x), and the two are said to agree on X,
+    /// `SameFunction (j s) σ X X`. Any other equation is as it was.
+    fn equation_put(
+        &self,
+        rec: &Substituted,
+        was: &Node,
+        now: &Node,
+        equation: Printed,
+    ) -> Route<EquationPut> {
+        let as_stated = |proof| EquationPut {
+            proof,
+            on_domains: false,
+        };
+        let lemma = match (
+            self.writer.is_member_map(was),
+            self.writer.is_member_map(now),
+        ) {
+            (true, false) => "LeanBridges.Functions.SameFunction.of_eq_heldTo",
+            (false, true) => "LeanBridges.Functions.SameFunction.of_heldTo_eq",
+            _ => return Route::Built(as_stated(equation)),
+        };
+        let applied = |place: &Vec<usize>| applied_at(rec, place);
+        if !rec.put.places.iter().any(applied) {
+            return Route::Built(as_stated(equation));
+        }
+        if !rec.put.places.iter().all(applied) {
+            return Route::no(
+                "a function put both where it is applied and as a member",
+            );
+        }
+        let lemma = t::bridge_lemma(lemma, doc::bridges::BridgeModule::Functions);
+        Route::Built(EquationPut {
+            proof: applied_to(lemma, t::bracket(equation)),
+            on_domains: true,
+        })
     }
 
     /// The proof `equation` of the recorded equation `was = now`, facing
@@ -1740,9 +1794,12 @@ impl<'a> Proof<'a> {
         recorded: &Node,
         was: &Node,
         now: &Node,
-        equation: Printed,
+        put: &EquationPut,
     ) -> Route<Printed> {
-        if self.writer.function_equality(recorded).is_none() {
+        let equation = put.proof.clone();
+        let member = |side: &Node| self.writer.is_member_map(side);
+        let of_members = !put.on_domains && (member(was) || member(now));
+        if of_members || self.writer.function_equality(recorded).is_none() {
             return Route::Built(equation);
         }
         let univ = |side: &Node| match self.writer.the_domain(side) {
@@ -1775,8 +1832,8 @@ impl<'a> Proof<'a> {
         };
         let in_univ = applied("Set.mem_univ", vec![Arg::Explicit(point)]);
         let in_domain = match (was_whole, now_whole) {
-            (true, true) => return Route::Built(equation),
-            (true, false) => in_univ,
+            (true, true) if !put.on_domains => return Route::Built(equation),
+            (true, _) => in_univ,
             (false, true) => {
                 let within = Printed {
                     kind: TermKind::Field {
@@ -1836,16 +1893,29 @@ impl<'a> Proof<'a> {
         &self,
         rec: &Substituted,
         was: &Node,
-        equation: Printed,
+        put: EquationPut,
         row: Option<&GivenEquation>,
         line: usize,
     ) -> Route<doc::Proof> {
+        let equation = put.proof;
         let stated = match self.writer.function_equality(&rec.equation) {
             Some(Route::Built(s)) => s,
             Some(Route::Declined(d)) => return Route::Declined(d),
             None => return Route::no("an equation of no functions put in a function"),
         };
-        let plain = matches!(stated.kind, TermKind::Infix { .. });
+        // A side of the claim that is the function itself: the claim is the
+        // equation, as f = g is what a row putting g for f in f(c) says of
+        // the two.
+        if let SubstitutedInto::ClaimSide(side) = rec.into {
+            if rec.start.spelt_alike(was) {
+                let proof = match side {
+                    0 => equation,
+                    _ => t::symm(t::bracket(equation)),
+                };
+                return Route::Built(doc::Proof::By(Tactic::Exact(proof)));
+            }
+        }
+        let plain = !put.on_domains && matches!(stated.kind, TermKind::Infix { .. });
         if plain && matches!(rec.into, SubstitutedInto::ClaimSide(_)) {
             let rules = TacticArg::Rules(vec![t::forwards(equation)]);
             return Route::Built(doc::Proof::By(t::call("rw", vec![rules])));
@@ -2150,6 +2220,10 @@ impl<'a> Proof<'a> {
         if m.drops_identity() {
             return Route::no(otherwise);
         }
+        let equation = match self.equation_put(rec, was, now, equation) {
+            Route::Built(e) => e,
+            Route::Declined(d) => return Route::Declined(d),
+        };
         // A side that is a function, f′ of the claim f′ = g′, is no set or
         // number a motive gives, and an equation of functions on sets may be
         // taken by no motive: either is put by the phrases' lemmas.
@@ -2159,7 +2233,7 @@ impl<'a> Proof<'a> {
             return self.function_put(rec, was, equation, row, line);
         }
         let everywhere =
-            self.functions_equal_everywhere(&rec.equation, was, now, equation.clone());
+            self.functions_equal_everywhere(&rec.equation, was, now, &equation);
         let equation = match everywhere {
             Route::Built(e) => e,
             Route::Declined(_) => {

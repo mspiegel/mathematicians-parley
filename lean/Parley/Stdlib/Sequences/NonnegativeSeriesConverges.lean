@@ -54,7 +54,7 @@ theorem nonnegative_series_converges (t : ℤ → ℝ) (hH2 : ∀ k : ℤ, 0 < k
     have s2_3 : (∑ k ∈ Finset.Icc (1 : ℤ) n, (t k : ℝ)) ≤ (∑ k ∈ Finset.Icc (1 : ℤ) n, (t k : ℝ)) + t (n + 1) := by linarith only [s2_2]
     -- 2.4. substitute Σ(k = 1 to n + 1) t(k) = Σ(k = 1 to n) t(k) + t(n + 1) (line 2.1) into line 2.3
     exact Eq.subst (motive := (fun u : ℝ => (∑ k ∈ Finset.Icc (1 : ℤ) n, (t k : ℝ)) ≤ u)) s2_1.symm s2_3
-  -- 3. thm:monotone-limit x := (n ∈ ℕ ↦ Σ(k = 1 to n) t(k)), B := B, from H4, 2
+  -- 3. thm:monotone-limit x := (n ∈ ℕ ↦ Σ(k = 1 to n) t(k)), from H4, 2
   exact (Parley.Stdlib.Sequences.MonotoneLimit.monotone_limit (x := (fun n : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) n, (t k : ℝ))) s2 (B := B) hH4)
 
 end Parley.Stdlib.Sequences.NonnegativeSeriesConverges

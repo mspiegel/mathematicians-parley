@@ -63,7 +63,7 @@ theorem continuous_at_from_on (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
     have s9_1 : ∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ U, abs (x - c) < δ → abs (f x - f c) < ε) := by exact ((s4 c hH6) ε hK2)
     -- 9.2. obtain p from line 9.1
     obtain ⟨p, ⟨s9_2a, s9_2b⟩⟩ := s9_1
-    set m : ℝ := min p s with hD3
+    set! m : ℝ := min p s with hD3
     -- 9.3. mun:lt-min z := 0, x := p, y := s, from D3, 3, 9.2
     have s9_3 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := s))).mpr ⟨s9_2a, s3a⟩
     -- 9.4. proof

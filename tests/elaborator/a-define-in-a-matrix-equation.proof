@@ -1,0 +1,22 @@
+theorem a-name-in-an-assumption
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  let h = x·x                                                         (D1)
+         reads the square of x
+  assume y = h + 1                                                    (A1)
+  then 2·y = 2·x² + 2
+
+1.  2·y = 2·x² + 2
+    algebra, from A1, D1
+
+theorem a-name-in-an-assumption-about-matrices
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  let B be an n × n matrix over ℝ                                     (H3)
+  let C = A·A                                                         (D1)
+         reads the square of A
+  assume B·A = C                                                      (A1)
+  then B·A·A = A·A·A
+
+1.  B·A·A = A·A·A
+    algebra, from A1, D1

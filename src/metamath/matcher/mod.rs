@@ -149,6 +149,9 @@ pub struct ItemHypotheses {
     /// there: a letter's sethood (`sethoods`), and the equation of a term it
     /// names (`item_widened`).
     pub at_citation: Facts,
+    /// That each group the citation gives the item is one, which says of
+    /// several in scope the one a lemma is read of (`groups_cited`).
+    pub groups: Facts,
 }
 
 impl ItemHypotheses {

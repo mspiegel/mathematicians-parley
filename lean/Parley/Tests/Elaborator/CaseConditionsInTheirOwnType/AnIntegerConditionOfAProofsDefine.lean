@@ -27,7 +27,7 @@ namespace Parley.Tests.Elaborator.CaseConditionsInTheirOwnType.AnIntegerConditio
 
 theorem an_integer_condition_of_a_proofs_define (n : ℤ) (hH2 : n = 0) :
     (1 / 2 + 1 / 2 : ℚ) = 1 := by
-  set f : ℤ → ℚ := fun k : ℤ => (@ite _ (k = 0) (Classical.propDecidable (k = 0)) (1 / 2) (1 / 3) : ℚ) with hD1
+  set! f : ℤ → ℚ := fun k : ℤ => (@ite _ (k = 0) (Classical.propDecidable (k = 0)) (1 / 2) (1 / 3) : ℚ) with hD1
   -- 1. D1, from H2
   have s1 : f n = 1 / 2 := by simp (disch := omega) only [hD1, ↓ite_eq_left hH2]
   -- 2. algebra, from 1

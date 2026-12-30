@@ -292,6 +292,9 @@ pub struct Phrase {
     /// or a number. A `for` part's `f a function from reals to reals` is
     /// one too.
     pub kinds: Vec<SlotKind>,
+    /// Each sentence after the meaning that is a statement, as written: the
+    /// phrase says it too, joined to the meaning by "and".
+    pub statements: Vec<String>,
     /// Each piece of the `where` part, and each sentence after the meaning,
     /// saying what letters range over, `ε, δ range over ℝ`. For a letter
     /// the meaning's quantifiers bind it is a theorem's range line, so the
@@ -386,6 +389,9 @@ pub enum KindSaid {
     /// `c is a number`, or one of `ξ, c and x are numbers`: a number of no
     /// system the phrase says.
     Number,
+    /// `P is a group with operation · and identity e`: a group, as a `let`
+    /// line says one, with the letter the meaning writes its identity by.
+    Group { identity: String },
 }
 
 /// What a function a `where` part names takes or gives.
@@ -640,7 +646,12 @@ impl Phrase {
                 with: Written::new(&c.with, path, line),
             })
             .collect();
+        let said: Vec<Written> = iter::once(&self.meaning)
+            .chain(&self.statements)
+            .map(|s| Written::new(s, path, line))
+            .collect();
         let sentences: Vec<String> = iter::once(self.meaning.clone())
+            .chain(self.statements.iter().cloned())
             .chain(self.ranges.iter().map(|r| r.text.clone()))
             .chain(
                 self.chosen
@@ -650,7 +661,7 @@ impl Phrase {
             .collect();
         Written::meaning(
             sentences.join(". "),
-            Written::new(&self.meaning, path, line),
+            Written::all_said(said),
             ranges,
             chosen,
         )
@@ -834,6 +845,18 @@ impl Phrase {
         let mut slots = self.slots();
         slots.retain(|slot| !self.kinds.iter().any(|k| k.slot == *slot));
         slots
+    }
+
+    /// The letters its `where` part names the identity of a group by, which
+    /// its meaning writes and its phrase does not.
+    pub fn group_identities(&self) -> Vec<&str> {
+        self.kinds
+            .iter()
+            .filter_map(|k| match &k.kind {
+                KindSaid::Group { identity } => Some(identity.as_str()),
+                _ => None,
+            })
+            .collect()
     }
 
     /// Whether it is a symbol, `f′`, `f⁽ᵏ⁾`, `Σ(k = m to ∞) t(k)` or `∫(a to
@@ -1833,6 +1856,7 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
         pieces,
         meaning,
         kinds: Vec::new(),
+        statements: Vec::new(),
         ranges: Vec::new(),
         chosen: Vec::new(),
         names: PhraseNames::Statement,
@@ -1849,10 +1873,12 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
         pieces.extend(range_pieces(&text));
     }
     let mut chosen: Vec<ChosenWith> = Vec::new();
+    let mut statements: Vec<String> = Vec::new();
     for sentence in following {
         match chosen_with(&sentence) {
             Some(with) => chosen.push(with),
-            None => pieces.push(sentence),
+            None if is_where_piece(&sentence) => pieces.push(sentence),
+            None => statements.push(sentence),
         }
     }
     let said = match slot_kinds(name, &pieces, &slots) {
@@ -1860,6 +1886,7 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
         Declined(d) => return Declined(d),
     };
     made.chosen = chosen;
+    made.statements = statements;
     made.kinds = said.kinds;
     made.ranges = said.ranges;
     Built(DefineParts::Phrase(made))
@@ -2220,6 +2247,7 @@ fn value_parts(name: &str, pieces: Vec<Piece>, after: &[&str]) -> Route<DefinePa
         pieces,
         meaning: value,
         kinds: Vec::new(),
+        statements: Vec::new(),
         ranges: Vec::new(),
         chosen: Vec::new(),
         names: PhraseNames::Value,
@@ -2331,6 +2359,7 @@ fn symbol_recursion_parts(name: &str, words: &[&str]) -> Route<DefineParts> {
         }],
         meaning: rules.last().map(|r| r.value.clone()).unwrap_or_default(),
         kinds: Vec::new(),
+        statements: Vec::new(),
         ranges: Vec::new(),
         chosen: Vec::new(),
         names: PhraseNames::Value,
@@ -2571,6 +2600,38 @@ fn where_at(words: &[&str]) -> Option<usize> {
     None
 }
 
+/// What a piece of a `where` part says its one slot is, a list of slots
+/// apart (`listed_slots`); None for a piece that says no such thing.
+fn slot_kind_said(piece: &str) -> Option<KindSaid> {
+    let words: Vec<&str> = piece.split_whitespace().collect();
+    match words.as_slice() {
+        [_, "is", "a", "set"] => Some(KindSaid::Set),
+        [_, "is", "a", "group", "with", "operation", _, "and", "identity", identity]
+            if is_one_name(identity) =>
+        {
+            Some(KindSaid::Group {
+                identity: identity.to_string(),
+            })
+        }
+        [_, "is", "a", "function", "from", from, "to", to] => {
+            match (Thing::read(from), Thing::read(to)) {
+                (Some(from), Some(to)) => Some(KindSaid::Function { from, to }),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+/// Whether a sentence after a phrase define's meaning is one a `where` part
+/// could hold, saying what a slot is or what letters range over, and so no
+/// statement.
+fn is_where_piece(sentence: &str) -> bool {
+    listed_slots(sentence).is_some()
+        || range_said(sentence).is_some()
+        || slot_kind_said(sentence).is_some()
+}
+
 /// What a phrase define's `where` part says: the kind of each slot it
 /// names, and each range of letters its meaning's quantifiers bind.
 struct WherePart {
@@ -2620,21 +2681,14 @@ fn slot_kinds(name: &str, pieces: &[String], slots: &[&str]) -> Route<WherePart>
             ranges.push(range);
             continue;
         }
-        let piece = piece.as_str();
-        let words: Vec<&str> = piece.split_whitespace().collect();
-        let kind = match words.as_slice() {
-            [_, "is", "a", "set"] => Some(KindSaid::Set),
-            [_, "is", "a", "function", "from", from, "to", to] => {
-                match (Thing::read(from), Thing::read(to)) {
-                    (Some(from), Some(to)) => Some(KindSaid::Function { from, to }),
-                    _ => None,
-                }
-            }
-            _ => None,
-        };
-        let (Some(kind), Some(slot)) = (kind, words.first()) else {
+        let slot = piece.split_whitespace().next();
+        let kind = slot_kind_said(piece).filter(|kind| match kind {
+            KindSaid::Group { identity } => !slots.contains(&identity.as_str()),
+            _ => true,
+        });
+        let (Some(kind), Some(slot)) = (kind, slot) else {
             return Route::no(format!(
-                "define {name}: {} after `where` is neither `<slot> is a set`, `<slots> are points`, `<slots> are numbers`, `<slot> is a function from <numbers or points> to <numbers or points>` nor `<letters> range over <set>`",
+                "define {name}: {} after `where` is neither `<slot> is a set`, `<slots> are points`, `<slots> are numbers`, `<slot> is a group with operation · and identity <name>`, `<slot> is a function from <numbers or points> to <numbers or points>` nor `<letters> range over <set>`",
                 repr(piece)
             ));
         };

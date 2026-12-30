@@ -32,11 +32,13 @@ mod defines;
 mod functions;
 mod geometry;
 mod imports;
+mod letters;
 mod library;
 mod matrices;
 mod methods;
 mod numbers;
 mod reading;
+mod rings;
 mod structure;
 
 /// The threads the cases are shared among: the slots nextest gives this
@@ -745,6 +747,16 @@ const READ_REASONS: &[(&str, &str, &str)] = &[
     ),
     ("algebra", "proofs/setmm/minus-one-mod.proof", "    algebra"),
     (
+        "group algebra",
+        "tests/elaborator/group-algebra.proof",
+        "    group algebra, from D1, D2",
+    ),
+    (
+        "ring algebra",
+        "tests/elaborator/ring-algebra.proof",
+        "    ring algebra, from D1",
+    ),
+    (
         "arithmetic",
         "proofs/setmm/halves-series.proof",
         "          arithmetic",
@@ -1164,6 +1176,8 @@ fn cases() -> Vec<Case> {
     all.extend(imports::cases());
     all.extend(library::cases());
     all.extend(reading::cases());
+    all.extend(letters::cases());
+    all.extend(rings::cases());
     all.extend(citations::cases());
     all.extend(defines::cases());
     all.extend(calculations::cases());

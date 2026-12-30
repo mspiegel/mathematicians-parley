@@ -19,7 +19,7 @@ use super::Lemma;
 
 /// The groups, in the order they are written: a later group may take a
 /// label an earlier one proved. Each is `corpus/metamath-bridges/<name>.bridge`.
-pub const NAMES: [&str; 27] = [
+pub const NAMES: [&str; 31] = [
     "geometry",
     "parallels",
     "triangles",
@@ -32,6 +32,10 @@ pub const NAMES: [&str; 27] = [
     "reasoning",
     "induction",
     "groups",
+    "group-existence",
+    "group-words",
+    "group-rings",
+    "ring-words",
     "numbers",
     "divisors",
     "parity",

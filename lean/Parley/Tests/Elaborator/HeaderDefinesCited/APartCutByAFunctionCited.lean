@@ -31,8 +31,8 @@ namespace Parley.Tests.Elaborator.HeaderDefinesCited.APartCutByAFunctionCited
 
 theorem a_part_cut_by_a_function_cited (Y : Set ℤ) (hH1 : Y ⊆ (Set.univ : Set ℤ)) :
     (∃ M ∈ 𝒫 Y, M.encard ≤ Y.encard) := by
-  set w : ℤ → ℤ := fun y : ℤ => 5 * y with hD1
-  set M : Set ℤ := {z ∈ Y | w z < 0} with hD2
+  set! w : ℤ → ℤ := fun y : ℤ => 5 * y with hD1
+  set! M : Set ℤ := {z ∈ Y | w z < 0} with hD2
   -- 1. mun:set-builder-subset, from D2
   have s1 : M ⊆ Y := by exact (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun z : ℤ => w z < 0)) (X := Y))
   -- 2. thm:a-part-cut-by-a-function, from D1, D2, H1

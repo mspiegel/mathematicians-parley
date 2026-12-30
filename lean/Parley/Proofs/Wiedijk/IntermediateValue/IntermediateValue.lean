@@ -41,7 +41,7 @@ namespace Parley.Proofs.Wiedijk.IntermediateValue.IntermediateValue
 
 theorem intermediate_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (hH4 : Set.MapsTo f (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ)) (hH5 : (Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c) < δ → abs (f x - f c) < ε)))) (hH6 : f a < 0) (hH7 : 0 < f b) :
     (∃ c ∈ (Set.Icc a b : Set ℝ), f c = 0) := by
-  set S : Set ℝ := {x ∈ (Set.Icc a b : Set ℝ) | f x < 0} with hD1
+  set! S : Set ℝ := {x ∈ (Set.Icc a b : Set ℝ) | f x < 0} with hD1
   -- 1. def:interval x := a
   have r37_1 : a ≤ a := by linarith
   have r37_2 : a ≤ b := by linarith only [hH3]
@@ -106,7 +106,7 @@ theorem intermediate_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (
       have s16_4 : ∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c) < δ → abs (f x - f c) < -f c) := by exact (s15 c s13 (-f c) s16_3)
       -- 16.5. obtain δ from line 16.4
       obtain ⟨δ, ⟨s16_5a, s16_5b⟩⟩ := s16_4
-      set x₁ : ℝ := min b (c + δ / 2) with hD2
+      set! x₁ : ℝ := min b (c + δ / 2) with hD2
       -- 16.6. inequalities
       have s16_6 : δ / 2 > 0 := by linarith only [s16_5a]
       -- 16.7. inequalities

@@ -40,7 +40,7 @@ namespace Parley.Tests.Elaborator.AHeaderDefineTheStatementLeavesOut.AHeaderDefi
 
 theorem a_header_define_the_statement_leaves_out (n : ℤ) (hH1 : 0 < n) :
     (∀ k : ℤ, k ∈ Finset.Icc 1 n → k ^ (n - 1).toNat % n ∈ Finset.Icc (0 : ℤ) (n - 1)) := by
-  set f : ℤ → ℤ := fun k : ℤ => k ^ (n - 1).toNat % n with hD1
+  set! f : ℤ → ℤ := fun k : ℤ => k ^ (n - 1).toNat % n with hD1
   -- 1. mun:nat-minus-one
   have s1 : 0 ≤ n - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := n) hH1)
   -- 2. proof

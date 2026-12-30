@@ -33,7 +33,8 @@ namespace Parley.Tests.Elaborator.HeaderDefinesCited.APartOnPairsCitedFromAHeade
 
 theorem a_part_on_pairs_cited_from_a_header (Q : Set (ℤ × ℤ)) (hH1 : Q ⊆ (Set.univ : Set ℤ) ×ˢ (Set.univ : Set ℤ)) (w : ℤ × ℤ → ℤ) (hD1 : ∀ y : ℤ, ∀ x : ℤ, w (y, x) = 5 * y - 3 * x) :
     {z ∈ Q | w z < 0}.encard ≤ Q.encard := by
-  set M : Set (ℤ × ℤ) := {z ∈ Q | w z < 0} with hD2
+  set! M : Set (ℤ × ℤ) := {z ∈ Q | w z < 0} with hD2
+  change M.encard ≤ Q.encard
   -- 1. thm:a-part-cut-by-a-function-on-pairs, from D1, D2, H1
   exact (Parley.Tests.Elaborator.HeaderDefinesCited.APartCutByAFunctionOnPairs.a_part_cut_by_a_function_on_pairs (P := Q) hH1 (v := w) hD1)
 

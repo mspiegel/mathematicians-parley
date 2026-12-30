@@ -61,7 +61,7 @@ theorem entrywise_polynomial_complex (n : ℤ) (hH1 : 0 < n) (d : ℤ) (hH2 : 0 
     induction m, h_m using LeanBridges.Functions.le_induction with
     | base =>
       intro hC1
-      set Z : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => (0 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) with hD1
+      set! Z : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => (0 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) with hD1
       -- 1.1. membership, from D1
       -- 1.2. mun:function-into, from 1.1
       have s1_2 : Set.MapsTo Z (Set.Icc (0 : ℤ) d : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := Z) (X := (Set.Icc (0 : ℤ) d : Set ℤ)) (Y := (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ))) (by intro x _; exact Set.mem_univ _))
@@ -140,11 +140,11 @@ theorem entrywise_polynomial_complex (n : ℤ) (hH1 : 0 < n) (d : ℤ) (hH2 : 0 
           have s1_9_7 : ∃ c : ℤ → ℂ, Set.MapsTo c (Set.Icc (0 : ℤ) d : Set ℤ) (Set.univ : Set ℂ) ∧ (∀ t : ℂ, LeanBridges.Matrices.entry (M t) (m + 1) (l + 1) = (∑ k ∈ Finset.Icc (0 : ℤ) d, (c k * t ^ k.toNat : ℂ))) := by exact (hH4 (m + 1) s1_8 (l + 1) s1_9_6)
           -- 1.9.8. obtain c from line 1.9.7
           obtain ⟨c, _, s1_9_8⟩ := s1_9_7
-          set E : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ := LeanBridges.Matrices.ofEntries (fun i : ℤ => fun j : ℤ => @ite _ (i = m + 1 ∧ j = l + 1) (Classical.propDecidable (i = m + 1 ∧ j = l + 1)) 1 0) with hD2
+          set! E : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ := LeanBridges.Matrices.ofEntries (fun i : ℤ => fun j : ℤ => @ite _ (i = m + 1 ∧ j = l + 1) (Classical.propDecidable (i = m + 1 ∧ j = l + 1)) 1 0) with hD2
           have r1048_1 : m + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_8
           have r1048_2 : l + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_9_6
-          set w : ℤ → ℂ := fun k : ℤ => c k - LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) with hD3
-          set F : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => C k + w k • LeanBridges.Matrices.complexOf E with hD4
+          set! w : ℤ → ℂ := fun k : ℤ => c k - LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) with hD3
+          set! F : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => C k + w k • LeanBridges.Matrices.complexOf E with hD4
           -- 1.9.9. membership, from D2
           -- 1.9.10. membership, from D3, 1.9.8
           -- 1.9.11. mun:function-into, from 1.9.10

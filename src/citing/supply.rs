@@ -20,12 +20,12 @@ use crate::methods::terms::{term_of_node, Targets};
 use crate::notations::{
     DEGREES, DISJUNCTION, EULER, FOR_ALL, FUNCTIONS_FROM, FUNCTION_TYPE,
     IMAGINARY_UNIT, INTEGER_RANGE, LOGICAL_NOT, NAME, NUMBER_SYSTEMS, NUMERAL, PI,
-    PROPERTY_OF, REAL_POWER, ROOT, SQUARE_ROOT,
+    PROPERTY_OF, REAL_POWER, ROOT, SQUARE_ROOT, THERE_IS_GROUP,
 };
 use crate::outcome::Built;
 use crate::rules;
 
-use super::library::{either_way, Cite};
+use super::library::{either_way, Cite, Library};
 
 /// The places in a pattern where a binder applies a property or a function to
 /// what it binds, which decide what the property or function stands for
@@ -292,7 +292,8 @@ fn searched(
 /// is, and the formula may be a "there is" an instance gives. A "for all"
 /// is read over a smaller domain once its letters are fixed (`narrowed`).
 /// A "there is" whose body is an equation is met by no line once one side
-/// is closed (`self_evident`). A hypothesis with none of these, or with
+/// is closed (`self_evident`), unless one side is closed already
+/// (`read_off_already`). A hypothesis with none of these, or with
 /// every letter fixed, is matched as it is written.
 fn settled(
     pattern: &Node,
@@ -308,7 +309,31 @@ fn settled(
         && pattern.children()[0].is_name();
     !(applied
         || pattern.notation() == FOR_ALL
-        || library.ctx.existences.contains(&pattern.notation()))
+        || (library.ctx.existences.contains(&pattern.notation())
+            && !read_off_already(pattern, binding, variables, library)))
+}
+
+/// Whether a "there is" whose body is an equation has one side naming no
+/// letter still open, the c of `there is m ∈ {0, 1} with c = a^i·b^m`, and
+/// runs over sets naming none. The values it takes with no line are read off
+/// the other side against that one (`self_evident`), i open or not, so where
+/// that gives none now, none is given once i is fixed.
+fn read_off_already(
+    exists: &Node,
+    binding: &Binding,
+    variables: &BTreeSet<String>,
+    library: &Cite,
+) -> bool {
+    let sets = existential_levels(exists, library).letters;
+    if !over_sets(exists, library)
+        || !sets.iter().all(|l| all_bound(l.domain, variables, binding))
+    {
+        return false;
+    }
+    let BodyReading { body, inside, seen } =
+        body_reading(exists, binding, variables, library);
+    library.ctx.equations.contains(&body.notation())
+        && body.children().iter().any(|s| all_bound(s, &seen, &inside))
 }
 
 /// One way a fact supplies a hypothesis: the binding it is supplied under,
@@ -420,9 +445,7 @@ fn fits(
         // write the same letter elsewhere: set-image's s in {E(s) : s ∈ Y}
         // is bound by the claim, and its "there is s ∈ Y" binds it anew.
         let mut inside = binding.clone();
-        if library.ctx.existences.contains(&first.notation())
-            && first.children().len() > 2
-        {
+        if over_sets(first, library) && first.children().len() > 2 {
             let read = body_reading(first, binding, open_names.as_ref(), library);
             inside = read.inside;
             body_form = Some((read.body.clone(), read.seen));
@@ -845,9 +868,7 @@ fn narrowed(
 fn existential_levels<'n>(exists: &'n Node, library: &Cite) -> ExistsLevels<'n> {
     let mut letters = Vec::new();
     let mut body = exists;
-    while library.ctx.existences.contains(&body.notation())
-        && body.children().len() == 3
-    {
+    while over_sets(body, library) && body.children().len() == 3 {
         letters.push(ExistsLetter {
             name: &body.children()[0],
             domain: &body.children()[1],
@@ -855,6 +876,13 @@ fn existential_levels<'n>(exists: &'n Node, library: &Cite) -> ExistsLevels<'n> 
         body = &body.children()[2];
     }
     ExistsLevels { letters, body }
+}
+
+/// Whether `node` says there is a member of some set. "There is a group" is
+/// not read at a group a fact names: a line states it, or an exhibit.
+pub fn over_sets(node: &Node, library: &Library) -> bool {
+    library.ctx.existences.contains(&node.notation())
+        && node.notation() != THERE_IS_GROUP
 }
 
 /// What a "there is" binds, outermost first, and the body it says of them

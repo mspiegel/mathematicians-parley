@@ -5,7 +5,7 @@ use indexmap::IndexMap;
 use crate::checker::record::{Besides, StatedAt};
 use crate::checker::shapes::{Shape, Shapes};
 use crate::corpus::{Head, Method, ReadAs, Step};
-use crate::formula::grammar::Grammar;
+use crate::formula::grammar::{sort_in_full, Grammar};
 use crate::formula::notation_id::NotationId;
 use crate::formula::symbol::Symbol;
 use crate::formula::{page, Binds, Node, Sort, Sorts, Whole};
@@ -15,8 +15,9 @@ use std::sync::Arc;
 use crate::matching::{substitute_apart_by, substitute_apart_from, Binding, Unfolds};
 use crate::methods::membership::{Shown, UsedBare};
 use crate::notations::{
-    FOR_ALL, FUNCTION_TYPE, IN, INTEGER_RANGE, MEMBERSHIP, NUMBER_SYSTEMS, POWERSET,
-    PROPERTY_OF, REAL_MATRICES, REAL_VECTORS,
+    FOR_ALL, FOR_ALL_GROUPS, FUNCTION_TYPE, IN, INTEGER_RANGE, IS_A_GROUP, MEMBERSHIP,
+    NUMBER_SYSTEMS, POWERSET, PROPERTY_OF, REAL_MATRICES, REAL_VECTORS, THERE_IS,
+    THERE_IS_GROUP, THERE_IS_SOME,
 };
 use crate::outcome::Built;
 use crate::rules;
@@ -237,7 +238,6 @@ fn concluded_for(parts: &Parts, name: &str, library: &Library) -> Binding {
             wants: Vec::new(),
             gives: g.gives.clone(),
             functions: g.functions.clone(),
-            identities: g.identities.clone(),
             defines: g.defines,
         })
         .collect();
@@ -430,6 +430,55 @@ pub fn bound_in(letter: &Node, domain: &Node, g: &Grammar) -> Node {
     page::made(g, IN, vec![letter.clone(), domain.clone()])
 }
 
+/// What a quantifier binds at once: one letter over a set, `x ∈ S`, or a
+/// group and its identity, over no set.
+#[derive(Clone, Copy)]
+pub struct BoundLevel<'n> {
+    /// The letters, in the order written: one, or a group and its identity.
+    pub names: &'n [Node],
+    /// The set the one letter is over; None for a group.
+    pub domain: Option<&'n Node>,
+}
+
+impl<'n> BoundLevel<'n> {
+    /// What a quantifier binds first, and what it says of that; None for a
+    /// node that is no quantifier over a set or over groups. "There is s ∈
+    /// S" says nothing more.
+    pub fn of(node: &'n Node) -> Option<(BoundLevel<'n>, Option<&'n Node>)> {
+        let kids = node.children();
+        let (names, domain, inner) = match (node.notation(), kids) {
+            (THERE_IS | FOR_ALL, [_, domain, inner]) => {
+                (&kids[..1], Some(domain), Some(inner))
+            }
+            (THERE_IS_SOME, [_, domain]) => (&kids[..1], Some(domain), None),
+            (THERE_IS_GROUP | FOR_ALL_GROUPS, [_, _, inner]) => {
+                (&kids[..2], None, Some(inner))
+            }
+            _ => return None,
+        };
+        Some((BoundLevel { names, domain }, inner))
+    }
+
+    /// What it says of its letters: `x ∈ S`, or `G is a group with operation
+    /// · and identity e`.
+    pub fn said(&self, g: &Grammar) -> Node {
+        match self.domain {
+            Some(domain) => bound_in(&self.names[0], domain, g),
+            None => page::made_by_name(g, IS_A_GROUP, self.names.to_vec()),
+        }
+    }
+}
+
+/// Whether `said` says only what a letter ranges over, one of `letters`:
+/// `x ∈ S`, or `G is a group with operation · and identity e`.
+pub fn says_range(said: &Node, letters: &BTreeSet<String>) -> bool {
+    matches!(said.notation(), MEMBERSHIP | IS_A_GROUP)
+        && said
+            .children()
+            .first()
+            .is_some_and(|t| letters.contains(t.text().as_str()))
+}
+
 fn template(said: &'static str, env: Env, sorts: &Sorts) -> Node {
     page::template(said, env.g, sorts).unwrap_or_else(|p| {
         panic!("the notation database no longer reads {said:?}, which a membership implies: {p}")
@@ -488,9 +537,12 @@ pub fn subset_members(
         return None;
     };
     let mut local = sorts.without_names();
+    // Where A does not say what it holds, x is read as a number; where it
+    // does, x is that, so both sets have their sorts in full: B may be a set
+    // of functions too.
     local.insert("x".into(), Sort::of("number"));
-    local.insert("A".into(), part.sort().clone());
-    local.insert("B".into(), whole.sort().clone());
+    local.insert("A".into(), sort_in_full(env.g, part));
+    local.insert("B".into(), sort_in_full(env.g, whole));
     let put = Binding::from([
         (Symbol::of("A"), part.clone()),
         (Symbol::of("B"), whole.clone()),

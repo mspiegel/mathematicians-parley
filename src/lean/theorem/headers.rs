@@ -16,7 +16,7 @@ use crate::formula::page;
 use crate::formula::ByShape;
 use crate::formula::Sort;
 use crate::matching::Defined;
-use crate::notations::{IN, INTEGER_RANGE, MEMBERSHIP, NUMBER_SYSTEMS};
+use crate::notations::{IN, INTEGER_RANGE, IS_A_GROUP, MEMBERSHIP, NUMBER_SYSTEMS};
 use crate::sorts::introduction::Entries;
 
 /// A statement with the numbers a step names as an integer's `toNat` put
@@ -549,6 +549,16 @@ pub(super) fn part_suffix(k: usize) -> String {
     }
 }
 
+/// What the checker reads the hypothesis `i` to assert, apart from what
+/// Lean's type of a letter gives: that a group is one.
+pub(super) fn asserted_in_lean(rec: &CheckedTheorem, i: usize) -> Vec<Node> {
+    let asserted = rec.asserted.get(i).into_iter().flatten();
+    asserted
+        .filter(|n| n.notation() != IS_A_GROUP)
+        .cloned()
+        .collect()
+}
+
 /// Each `let` and `assume` line of a theorem, by its label, with each of
 /// its sentences and the Lean name of the hypothesis it is: the label, or
 /// `H3a`, `H3b` for a line of several sentences.
@@ -569,14 +579,7 @@ pub(super) fn hypothesis_sentences(
         // A `let` the page does not read as a formula, `f : A → B be
         // one-to-one`, says what the checker reads it to assert.
         if nodes.is_empty() {
-            nodes = rec
-                .asserted
-                .get(i)
-                .cloned()
-                .unwrap_or_default()
-                .into_iter()
-                .enumerate()
-                .collect();
+            nodes = asserted_in_lean(rec, i).into_iter().enumerate().collect();
         }
         let base = line_name(&label);
         let n = nodes.len();
@@ -911,9 +914,12 @@ fn value_at_letters(
             None => Route::no("a function a define lets whose value has no Lean type"),
         };
     }
-    // A point, (y, x), is a member of a set of pairs whatever the arguments.
-    let point = matches!(inside.member_kind(body), Some(Members::Pairs { .. }));
-    match numbers.filter(|_| !point) {
+    // A value that is no number, a point (y, x) or an element of a group, is
+    // a member of its set whatever the arguments.
+    let thing = inside
+        .member_kind(body)
+        .is_some_and(|kind| !matches!(kind, Members::Numbers(_)));
+    match numbers.filter(|_| !thing) {
         Some(nums) => match inside.carrier(body) {
             Route::Built(to) => {
                 let to = nums

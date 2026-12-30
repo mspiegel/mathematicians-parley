@@ -9,9 +9,10 @@ use crate::formula::{page, Sort};
 use crate::matching;
 use crate::notations::{
     BICONDITIONAL, BIJECTION, COMMA_CONJUNCTION, CONDITIONAL, DISJUNCTION, EQUAL_CHAIN,
-    EXISTS, FOR_ALL_SETS, FUNCTIONS_FROM, FUNCTION_ON, FUNCTION_TYPE, HOLDS_OF,
-    IMPLICATION, INCIDENT, JOINS, LISTED_FOUR, LISTED_THREE, LISTED_TWO, MAP, PAIR,
-    PERMUTATIONS, POWER, POWERSET, PROPERTY_OF, SINGLETON, SUBSET, THERE_IS_SOME,
+    EXISTS, FOR_ALL_GROUPS, FOR_ALL_SETS, FUNCTIONS_FROM, FUNCTION_ON, FUNCTION_TYPE,
+    HOLDS_OF, IMPLICATION, INCIDENT, IS_A_GROUP, JOINS, LISTED_FOUR, LISTED_THREE,
+    LISTED_TWO, MAP, PAIR, PERMUTATIONS, POWER, POWERSET, PROPERTY_OF, SINGLETON,
+    SUBSET, THERE_IS_GROUP, THERE_IS_SOME,
 };
 
 impl Writer<'_> {
@@ -325,6 +326,49 @@ impl Writer<'_> {
                 }
             }
             THERE_IS | FOR_ALL => self.quantified(node),
+            THERE_IS_GROUP | FOR_ALL_GROUPS => match node.children() {
+                [group, identity, body] => {
+                    let name = group.text().to_string();
+                    let mut inner = self.with_letters(self.letters.clone());
+                    inner.introduce_group(group, identity);
+                    let body = match inner.formula(body) {
+                        Route::Built(p) => p,
+                        Route::Declined(d) => return Route::Declined(d),
+                    };
+                    let quant = if node.notation() == THERE_IS_GROUP {
+                        super::super::doc::Quant::Exists
+                    } else {
+                        super::super::doc::Quant::ForAll
+                    };
+                    let bind = |letter: String, letter_ty, body| {
+                        Printed::of(
+                            super::super::doc::TermKind::Quantified {
+                                quant,
+                                letter,
+                                letter_ty,
+                                guard: None,
+                                body: Box::new(body),
+                                bounded: false,
+                            },
+                            LeanType::Prop,
+                        )
+                    };
+                    let on = bind(
+                        "_".to_string(),
+                        LeanType::GroupOn(super::super::names::letter(&name)),
+                        body,
+                    );
+                    Route::Built(bind(
+                        super::super::names::letter(&name),
+                        LeanType::Carrier(self.level),
+                        on,
+                    ))
+                }
+                _ => Route::no("a group's binder of other than three parts"),
+            },
+            // G is a group with operation · and identity e: Lean's type for
+            // G gives it.
+            IS_A_GROUP => Route::Built(Printed::truth()),
             FOR_ALL_SETS => match node.children() {
                 [letter, body] => self.quantified_over_sets(letter, body),
                 _ => Route::no("for all sets of other than a letter and a body"),
@@ -1148,21 +1192,17 @@ impl Writer<'_> {
         Route::Built(maps_to(letter, sets.from, sets.to))
     }
 
-    /// `σ ∈ the permutations of X` of a letter that is a member of a set of
-    /// functions (`Members::Maps`): `σ ∈ permutations X`.
+    /// `σ ∈ the permutations of X`: of a letter that is a member of a set of
+    /// functions (`Members::Maps`), `σ ∈ permutations X`; of any other
+    /// function f, that f held to X is one, the one Lean function the set
+    /// has for it (`Writer::member_on`).
     fn in_permutations(&self, x: &Node, set: &Node) -> Route<Printed> {
-        let Some(ty @ LetterType::Member(Members::Maps { .. })) =
-            self.letters.get(x.text().as_str()).filter(|_| x.is_name())
-        else {
-            return Route::no(
-                "a membership of the permutations of other than their letter",
-            );
+        let [on] = set.children() else {
+            return Route::no("the permutations of other than one set");
         };
-        let letter =
-            Printed::letter(super::super::names::letter(&x.text()), ty.lean_type());
-        match self.set_term(set) {
-            Route::Built(s) => relation_of("∈", letter, s),
-            Route::Declined(d) => Route::Declined(d),
+        match (self.member_on(x, on), self.set_term(set)) {
+            (Route::Built(member), Route::Built(s)) => relation_of("∈", member, s),
+            (Route::Declined(d), _) | (_, Route::Declined(d)) => Route::Declined(d),
         }
     }
 

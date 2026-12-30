@@ -26,7 +26,7 @@ namespace Parley.Tests.Elaborator.LettersThePageChose.ADefineReadOutUnderAnother
 
 theorem a_define_read_out_under_another_letter :
     (∀ i : ℤ, 0 ≤ i → i + 1 ≥ 0) := by
-  set r : ℤ → ℤ := fun k : ℤ => k + 1 with hD1
+  set! r : ℤ → ℤ := fun k : ℤ => k + 1 with hD1
   -- 1. proof
   have s1 : ∀ n : ℤ, 0 ≤ n → r n = n + 1 := by
     intro n hK1

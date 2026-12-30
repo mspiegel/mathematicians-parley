@@ -46,7 +46,7 @@ theorem quadratic_limit (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = 4 * x ^ 2 + 
   have hG : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (1 - δ) (1 + δ) : Set ℝ) \ ({(1 : ℝ)} : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - 1) ∧ abs (x - 1) < δ → abs (f x - 5) < ε)) := by
     intro ε
     intro hA1
-    set m : ℝ := min 1 (ε / 12) with hD1
+    set! m : ℝ := min 1 (ε / 12) with hD1
     -- 1. inequalities
     have s1 : 0 < ε / 12 := by linarith only [hA1]
     -- 2. mun:lt-min z := 0, x := 1, y := ε/12

@@ -91,6 +91,44 @@ method algebra
               is an atom. Anything about what an atom means is a cited theorem
               in a step of its own.
 
+method group-algebra
+  form        group algebra, from L
+  block       none
+  checks      an equation between two elements of a group: the two sides are
+              one product once brackets are dropped, the identity is left
+              out, g·g⁻¹ and g⁻¹·g are cancelled and neighbouring powers of
+              one element are put together; or they become so by one equation
+              of L, multiplied on the left and on the right.
+  decides     equality of products in a group, with every element that is not
+              built by ·, ⁻¹ and powers taken as one it knows nothing about,
+              and at most one cited equation used once
+  hypotheses  every such element is in the group, by its `let` line, a cited
+              line or a requires line
+  specified-in METHODS.md
+  metamath-proof grpassd, grplidd, grpridd, grplinvd, grprinvd, mulgdir,
+              mulgass, grpinvadd
+  note        Nothing commutes. Two elements that do are said to by a cited
+              line, x·y = y·x, which is used once as any other equation is.
+
+method ring-algebra
+  form        ring algebra, from L
+  block       none
+  checks      an equation between two elements of 𝔽₂[G]: once products are
+              multiplied out, the identity is left out and g·g⁻¹ and g⁻¹·g are
+              cancelled, a product that comes up twice is gone, and the two
+              sides are one sum. A line g·h = k·g of L moves g past h, which
+              leaves k, as often as it is needed; one other equation of L is
+              used once, multiplied on the left and on the right.
+  decides     equality of sums of products over 𝔽₂, with every element that is
+              not built by +, ·, ⁻¹ and powers taken as one it knows nothing
+              about, but for how the cited lines move it past others
+  hypotheses  every such element is in the group or in its ring, by its `let`
+              line, a cited line or a requires line
+  specified-in METHODS.md
+  metamath-proof ringdi, ringdir, ringass, ringlidm, ringridm
+  note        Nothing commutes. Two elements that do are said to by a cited
+              line, x·y = y·x, which moves x past y and leaves y.
+
 method arithmetic
   form        arithmetic
   block       none
@@ -128,10 +166,11 @@ method real-arithmetic
 method membership
   form        membership, from L
   block       none
-  checks      that the term is in the number system because its parts are,
-              starting from L.
-  decides     closure of a number system under the operations at the head of
-              the term, down to atoms whose membership L says
+  checks      that the term is in the set because its parts are, starting
+              from L.
+  decides     closure of a number system, a set of matrices, a group or its
+              ring under the operations at the head of the term, down to
+              atoms whose membership L says
   hypotheses  a divisor is not zero, by a cited line, a requires line, or
               being a digit other than zero or a product of such
   specified-in METHODS.md

@@ -15,6 +15,22 @@ use crate::outcome::Checked;
 use super::{GraphLine, GraphListing, Joined};
 use crate::outcome::Problem;
 
+/// `G is a group with operation · and identity e`, what a group's `let` line
+/// says of the two.
+fn is_a_group(
+    g: &Grammar,
+    sorts: &Sorts,
+    group: &Node,
+    identity: &Node,
+) -> Checked<Node> {
+    filled(
+        "G is a group with operation · and identity e",
+        g,
+        sorts,
+        &[("G", group), ("e", identity)],
+    )
+}
+
 /// What `text` writes after its first `n` words, from the next word on.
 fn after_words(text: &str, n: usize) -> &str {
     let mut rest = text.trim_start();
@@ -553,11 +569,16 @@ impl Introduction {
             }
             Form::Group {
                 group,
-                finite: true,
-                ..
+                identity,
+                finite,
             } => {
                 let set = read(group)?;
-                vec![filled("G is finite", g, sorts, &[("G", &set)])?]
+                let mut said = Vec::new();
+                if *finite {
+                    said.push(filled("G is finite", g, sorts, &[("G", &set)])?);
+                }
+                said.push(is_a_group(g, sorts, &set, &read(identity)?)?);
+                said
             }
             Form::GraphListed(line) => {
                 let Some(listing) = &line.listed else {
@@ -583,8 +604,7 @@ impl Introduction {
                 }
                 said
             }
-            Form::Group { finite: false, .. }
-            | Form::Graph(_)
+            Form::Graph(_)
             | Form::Set(_)
             | Form::Point(_)
             | Form::Element(_)

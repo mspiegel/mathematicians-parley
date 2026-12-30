@@ -19,7 +19,7 @@ use crate::formula::page;
 use crate::formula::symbol::Symbol;
 use crate::matching::Binding;
 use crate::methods::membership::Shown;
-use crate::notations::{EMPTY_SET, FOR_ALL, MEMBERSHIP, POWER, PROPERTY_OF};
+use crate::notations::{EMPTY_SET, FOR_ALL, MEMBERSHIP, POWER, PROPERTY_OF, SUBGROUP};
 use crate::outcome::Decline;
 use crate::{matching, rules};
 
@@ -145,6 +145,9 @@ impl<'a> Proof<'a> {
                 Route::Built(n) => terms.push(n),
                 Route::Declined(d) => return Route::Declined(d),
             }
+        }
+        if let Some(read) = self.rec.calculation_terms.get(&just.line) {
+            terms.clone_from(read);
         }
         // A chain that counts ∅ beside a set, |S| = |∅|: ∅ is a set of what
         // S holds (`expr::counted_beside_empty`).
@@ -695,17 +698,6 @@ impl<'a> Proof<'a> {
         // and closes the `x = x` left, whatever `toNat` or names
         // the row writes.
         let values = self.define_values();
-        // Its equation says otherwise than the page's define where a define
-        // below it is named in it: the two sides are then one by computing.
-        if define.is_some_and(|h| self.folded_since(h))
-            && forms::one_term_once_set(
-                &printed[k],
-                &printed[k + 1],
-                &self.set_values(),
-            )
-        {
-            return Some(super::super::doc::Proof::Term(t::hyp("rfl")));
-        }
         let define = define
             .and_then(|h| self.row_define_rules(h, row).built())
             .map(|rules| -> Vec<super::super::doc::Rule> {
@@ -1347,9 +1339,20 @@ impl<'a> Proof<'a> {
                         Route::Declined(d) => return Route::Declined(d),
                     };
                     given.insert(name.clone(), p.clone());
+                    // A set the page shows to be a subgroup, given for a
+                    // letter Lean types `Subgroup G`: the subgroup it is.
+                    let value = match (ty, binding.get(&Symbol::of(page))) {
+                        (LetterType::Subgroup(_), Some(value)) => {
+                            match self.subgroup_of_set(page, value, binding, cited) {
+                                Route::Built(shown) => shown.unwrap_or(p),
+                                Route::Declined(d) => return Route::Declined(d),
+                            }
+                        }
+                        _ => p,
+                    };
                     args.push(super::super::doc::Arg::Named {
                         name: name.clone(),
-                        value: p,
+                        value,
                     });
                 }
                 // A hypothesis the checker found a line or a requires line
@@ -1366,7 +1369,8 @@ impl<'a> Proof<'a> {
                         None => says.clone(),
                     };
                     let wanted =
-                        super::super::doc::forms::substituted_all(says, &given);
+                        super::super::doc::forms::substituted_all(says, &given)
+                            .at_level(self.writer.level);
                     let wanted = match general {
                         Some(at) => {
                             wanted.with_general(super::super::doc::LeanType::Num(at))
@@ -1493,10 +1497,20 @@ impl<'a> Proof<'a> {
                 }
             }
         }
-        let decl = super::super::expr::Printed::head(
+        let mut decl = super::super::expr::Printed::head(
             &sentence.decl,
             super::super::doc::Source::Item(module_of_decl(&sentence.decl)),
         );
+        // An item that says something of all groups, or of some, is cited
+        // at the universe of the groups here.
+        let binds_group = sentence.prop.binds_group()
+            || sentence.binders.iter().any(|b| match b {
+                Binder::Fact { says, .. } => says.binds_group(),
+                Binder::Letter { .. } => false,
+            });
+        if let (true, TermKind::Const(c)) = (binds_group, &mut decl.kind) {
+            c.level = Some(self.writer.level);
+        }
         let head = if args.is_empty() {
             decl
         } else {
@@ -1519,7 +1533,7 @@ impl<'a> Proof<'a> {
             Some(g) => sentence.prop.with_group(&g.theirs, &g.ours),
             None => sentence.prop.clone(),
         };
-        let statement = prop.substituted(&given);
+        let statement = prop.substituted(&given).at_level(self.writer.level);
         let statement = match general {
             Some(at) => statement.with_general(super::super::doc::LeanType::Num(at)),
             None => statement,
@@ -1529,6 +1543,36 @@ impl<'a> Proof<'a> {
             statement,
             headers: by_name.into_values().collect(),
         })
+    }
+
+    /// The `Subgroup G` a set `value` is, given for an item's letter `page`
+    /// that its header says is a subgroup: the bridges' `IsSubgroup.subgroup`
+    /// of the line that supplies "H is a subgroup of G" (`Cited::supplied`).
+    /// None where the value is a letter Lean types `Subgroup G` already.
+    fn subgroup_of_set(
+        &self,
+        page: &str,
+        value: &Node,
+        binding: &Binding,
+        cited: &Cited,
+    ) -> Route<Option<Printed>> {
+        let typed = self.writer.letters.get(value.text().as_str());
+        if matches!(typed, Some(LetterType::Subgroup(_))) {
+            return Route::Built(None);
+        }
+        let supplied = cited.supplied.iter().find(|s| {
+            s.want.notation() == SUBGROUP && s.want.children()[0].text() == page
+        });
+        let Some(supplied) = supplied else {
+            return Route::no("a set given for a subgroup no line says it is");
+        };
+        let asked = self.at_values(&supplied.want, binding);
+        let wanted = match self.writer.formula(&asked) {
+            Route::Built(wanted) => wanted,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        self.supplied_hypothesis(supplied, &wanted, binding)
+            .map(|shown| Some(fields(shown, &["subgroup"])))
     }
 
     /// The function the citing header lets that is the one an item's header
@@ -2299,17 +2343,28 @@ impl<'a> Proof<'a> {
             (LetterType::Set(_) | LetterType::Map { .. }, _) => {
                 self.writer.set_term(value)
             }
-            // A group given for a group, or a subgroup for a
-            // subgroup: its Lean name, the type or the
-            // `Subgroup G` itself, not the set it stands for.
-            // A graph given for a graph: its function from edges to ends,
-            // by its Lean name.
-            (
-                LetterType::Group | LetterType::Subgroup(_) | LetterType::Graph { .. },
-                _,
-            ) => Route::Built(super::super::tactics::hyp(
-                &super::super::names::letter(&value.text()),
+            // A group given for a group: its Lean name, as the type it is, so
+            // that the item's types name it too, `(1 : K)` made `(1 : P)`.
+            (LetterType::Group, _) => Route::Built(Printed::letter(
+                super::super::names::letter(&value.text()),
+                super::super::doc::LeanType::Universe,
             )),
+            // A subgroup given for a subgroup: the `Subgroup G` itself, not
+            // the set it stands for; a set shown to be one, the set
+            // (`subgroup_of_set`).
+            (LetterType::Subgroup(_), _)
+                if !matches!(
+                    self.writer.letters.get(value.text().as_str()),
+                    Some(LetterType::Subgroup(_))
+                ) =>
+            {
+                self.writer.set_term(value)
+            }
+            // A graph given for a graph: its function
+            // from edges to ends, by its Lean name.
+            (LetterType::Subgroup(_) | LetterType::Graph { .. }, _) => Route::Built(
+                super::super::tactics::hyp(&super::super::names::letter(&value.text())),
+            ),
             // The identity is no binder: `1` of the group.
             (LetterType::Identity(_), _) => {
                 Route::no("an identity given as a letter of an item")

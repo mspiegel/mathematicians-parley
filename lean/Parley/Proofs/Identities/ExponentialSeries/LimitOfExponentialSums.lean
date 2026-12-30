@@ -57,7 +57,7 @@ namespace Parley.Proofs.Identities.ExponentialSeries.LimitOfExponentialSums
 
 theorem limit_of_exponential_sums (x : ℝ) :
     (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs ((∑ k ∈ Finset.Icc (0 : ℤ) a, (x ^ k.toNat / (LeanBridges.Counting.factorial k : ℝ) : ℝ)) - Real.exp x) < ε))) := by
-  set B : ℝ := Real.exp (abs x + 1) with hD1
+  set! B : ℝ := Real.exp (abs x + 1) with hD1
   -- 1. proof
   -- what this block shows, Lean's types give
   -- 2. proof

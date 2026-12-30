@@ -184,6 +184,40 @@ pub fn is_digit(c: char) -> bool {
     c.general_category() == GeneralCategory::DecimalNumber
 }
 
+/// Whether a run of raised characters is made of the symbols patterns
+/// write, one after another. A digit goes on with the numeral before it, so
+/// `⁻¹⁰` is an exponent and not the symbol `⁻¹` with a 0 after it.
+fn all_symbols(run: &str, raised_symbols: &IndexSet<String>) -> bool {
+    if run.is_empty() {
+        return true;
+    }
+    let opens_with_digit = |rest: &str| {
+        rest.chars()
+            .next()
+            .is_some_and(|c| raised_digit(c).is_some())
+    };
+    raised_symbols.iter().any(|symbol| {
+        run.strip_prefix(symbol.as_str()).is_some_and(|rest| {
+            !opens_with_digit(rest) && all_symbols(rest, raised_symbols)
+        })
+    })
+}
+
+/// What a line is cut into tokens by, read from the records before any proof.
+#[derive(Clone, Debug)]
+pub struct Vocabulary {
+    /// The words the notations' patterns write.
+    pub words: IndexSet<String>,
+    /// The library functions' names of two letters or more, each read as one
+    /// name where it would otherwise be read one letter at a time.
+    pub long_names: IndexSet<String>,
+    /// The patterns' symbols, longest first.
+    pub symbols: Vec<String>,
+    /// Each run of raised characters a pattern writes, `⁻¹` of `_⁻¹`: a run
+    /// on the page that is not made of these is an exponent.
+    pub raised_symbols: IndexSet<String>,
+}
+
 /// A run of letters is a declared word if one matches by longest match, a
 /// library function's name of several letters if one of those matches
 /// further, and otherwise a single name. A numeral is a maximal run of
@@ -203,13 +237,17 @@ pub fn is_digit(c: char) -> bool {
 /// would let the name `s` match the declared word `S`.
 pub fn tokenise(
     text: &str,
-    words: &IndexSet<String>,
-    long_names: &IndexSet<String>,
-    symbols: &[String],
+    vocabulary: &Vocabulary,
     lexing: Lexing,
     path: &str,
     line: usize,
 ) -> Checked<Vec<Token>> {
+    let Vocabulary {
+        words,
+        long_names,
+        symbols,
+        raised_symbols,
+    } = vocabulary;
     let chars: Vec<char> = text.chars().collect();
     // Where each character starts in `text`, and its end: a token's text is
     // the slice between two of them, interned without a copy.
@@ -303,15 +341,15 @@ pub fn tokenise(
         // it, and `f⁽ⁿ⁾` is `f^(n)`, which the stem's sort reads as a power
         // or an n-th derivative. A notation's symbol that opens with a
         // raised character is that symbol, `a⁻¹` an inverse and `Aᵀ` a
-        // transpose, and never an exponent. A pattern's symbols are its
-        // characters one by one, so the run is that symbol where each of its
-        // characters is declared: `a⁻ᵐ` is a to the −m.
+        // transpose, and never an exponent: the run is one such symbol or
+        // several, `Aᵀ⁻¹` the inverse of a transpose, and `a⁻ᵐ` and `a⁻²`
+        // are a to the −m and to the −2.
         let declared = || {
-            raised_other(c).is_some()
-                && chars[i..]
-                    .iter()
-                    .take_while(|&&r| is_raised(r))
-                    .all(|r| symbols.contains(&r.to_string()))
+            raised_other(c).is_some() && {
+                let run: String =
+                    chars[i..].iter().take_while(|&&r| is_raised(r)).collect();
+                all_symbols(&run, raised_symbols)
+            }
         };
         if is_raised(c) && !declared() {
             let end = (i..chars.len())
@@ -326,8 +364,7 @@ pub fn tokenise(
                 .iter()
                 .map(|&r| raised_digit(r).or_else(|| raised_other(r)).unwrap_or(r))
                 .collect();
-            let inner =
-                tokenise(&plain, words, long_names, symbols, lexing, path, line)?;
+            let inner = tokenise(&plain, vocabulary, lexing, path, line)?;
             let bracketed = run.first() == Some(&'⁽') && closes_at_end(run);
             let at = |kind, text: &str| Token {
                 kind,

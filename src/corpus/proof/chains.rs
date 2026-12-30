@@ -197,7 +197,7 @@ pub(super) fn chain_citation(path: &str, line: &Line) -> Checked<Vec<String>> {
         return Err(Problem::new(
             path,
             line.no,
-            "chain line gives no reason; each line ends on a numbered step or a label it cites, or on its own reason: `algebra`, `arithmetic`, `real arithmetic`, `substitute line L`, `instantiate`, or a theorem or definition cited as a step cites it",
+            "chain line gives no reason; each line ends on a numbered step or a label it cites, or on its own reason: `algebra`, `group algebra`, `ring algebra`, `arithmetic`, `real arithmetic`, `substitute line L`, `instantiate`, or a theorem or definition cited as a step cites it",
         ));
     };
     if skeleton::is_ref(reason) {

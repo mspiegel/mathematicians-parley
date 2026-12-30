@@ -431,13 +431,7 @@ pub(super) fn read_at_member(step: &Step, known: &Known, library: &Library) -> b
     if step.just.head.is(Method::Instantiate) {
         return true;
     }
-    let claims: Option<Vec<Node>> = step
-        .claim
-        .sentences()
-        .iter()
-        .map(|s| known.read_as_written(s))
-        .collect();
-    claims.is_some_and(|claims| citing::at_a_member(step, &claims, library).is_some())
+    known.said_of_member(step, library)
 }
 
 /// How `fact` meets the P(t) that `carrier`, a "for all x ∈ A, P(x)", says at
@@ -696,26 +690,48 @@ pub fn searched(
         how,
     );
     let made = known.searches.get_or_make(&key, || {
-        Arc::new(match how {
-            Search::Takes => taken(
-                &groups,
-                &parts.claims,
-                &parts.facts,
-                &parts.seed,
-                &parts.cite(library),
-            ),
-            Search::Obtains => obtained(
-                &groups,
-                &parts.facts,
-                &parts.claims,
-                &step.just.obtained,
-                &parts.seed,
-                &parts.cite(library),
-            ),
-            Search::Alone => concluded_alone(&groups, &parts, library),
-        })
+        Arc::new(search(step, how, &groups, &parts, library))
     });
     Some(made)
+}
+
+/// The search `how` over the groups and the parts given.
+fn search(
+    step: &Step,
+    how: Search,
+    groups: &[Group],
+    parts: &Parts,
+    library: &Library,
+) -> Route<Taken> {
+    match how {
+        Search::Takes => taken(
+            groups,
+            &parts.claims,
+            &parts.facts,
+            &parts.seed,
+            &parts.cite(library),
+        ),
+        Search::Obtains => obtained(
+            groups,
+            &parts.facts,
+            &parts.claims,
+            &step.just.obtained,
+            &parts.seed,
+            &parts.cite(library),
+        ),
+        Search::Alone => concluded_alone(groups, parts, library),
+    }
+}
+
+/// Whether the step's citation holds with `parts`, which may yet be one of
+/// several ways to read it (`library::citation_parts`).
+pub(in crate::checker) fn searched_with(
+    step: &Step,
+    groups: &[Group],
+    parts: &Parts,
+    library: &Library,
+) -> bool {
+    !search(step, search_of(step), groups, parts, library).is_declined()
 }
 
 /// `searched` for what the step's method reads: an obtain obtains, and
@@ -742,7 +758,6 @@ pub(super) fn concluded_alone(
             wants: Vec::new(),
             gives: g.gives.clone(),
             functions: g.functions.clone(),
-            identities: g.identities.clone(),
             defines: g.defines,
         })
         .collect();

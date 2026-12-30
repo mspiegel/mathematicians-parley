@@ -43,8 +43,8 @@ namespace Parley.Tests.Elaborator.AnEntrywiseMatrix.AMatrixUnit
 
 theorem a_matrix_unit (n : ℤ) (hH1 : 0 < n) (d : ℤ) (hH2 : 0 ≤ d) (r : ℤ) (hH3 : r ∈ Finset.Icc (1 : ℤ) n) (s : ℤ) (hH4 : s ∈ Finset.Icc (1 : ℤ) n) (x : ℤ) (hH5 : x ∈ Finset.Icc (1 : ℤ) n) (y : ℤ) (hH6 : y ∈ Finset.Icc (1 : ℤ) n) (hH7 : x ≠ r) (B : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (hH8 : Set.MapsTo B (Set.Icc (0 : ℤ) d : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ))) (w : ℤ → ℂ) :
     (∃ C : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ, Set.MapsTo C (Set.Icc (0 : ℤ) d : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)) ∧ (∀ k : ℤ, k ∈ Finset.Icc 0 d → LeanBridges.Matrices.entry (C k) x y = LeanBridges.Matrices.entry (B k) x y)) := by
-  set E : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ := LeanBridges.Matrices.ofEntries (fun i : ℤ => fun j : ℤ => @ite _ (i = r ∧ j = s) (Classical.propDecidable (i = r ∧ j = s)) 1 0) with hD1
-  set C : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => B k + w k • LeanBridges.Matrices.complexOf E with hD2
+  set! E : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ := LeanBridges.Matrices.ofEntries (fun i : ℤ => fun j : ℤ => @ite _ (i = r ∧ j = s) (Classical.propDecidable (i = r ∧ j = s)) 1 0) with hD1
+  set! C : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => B k + w k • LeanBridges.Matrices.complexOf E with hD2
   -- 1. membership, from D1
   -- 2. proof
   -- what this block shows, Lean's types give

@@ -27,7 +27,7 @@ namespace Parley.Tests.Elaborator.AProductReindexedThroughADefine.AValueThroughA
 
 theorem a_value_through_a_define (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (f : ℤ → ℤ) (hH2 : Set.MapsTo f X X) (L : Set ℤ) (hH3 : L ⊆ X) (U : Set ℤ) (hH4 : U ⊆ X) (hH5 : ∀ x ∈ L, f x ∈ U) :
     (∀ x ∈ L, True) := by
-  set g : ℤ → ℤ := fun x : ℤ => f x with hD1
+  set! g : ℤ → ℤ := fun x : ℤ => f x with hD1
   -- 1. mun:function-into, from D1, H5
   have s1 : Set.MapsTo g L U := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := g) (X := L) (Y := U) hH5)
   -- 2. mun:subset-transitive, from H1, H4

@@ -78,7 +78,7 @@ lemma derivative_of_the_rise (a : ℝ) (b : ℝ) (f : ℝ → ℝ) (hH3 : Set.Ma
     have s6_6 : ∃ δ : ℝ, δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.Ioo a b : Set ℝ) := by exact (s6_5.2 x hH7)
     -- 6.7. obtain q from line 6.6
     obtain ⟨q, ⟨s6_7a, s6_7b⟩⟩ := s6_6
-    set m : ℝ := min q p with hD4
+    set! m : ℝ := min q p with hD4
     -- 6.8. mun:lt-min z := 0, x := q, y := p, from D4, 6.3, 6.7
     have s6_8 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := q) (y := p))).mpr ⟨s6_7a, s6_3a⟩
     -- 6.9. mun:interval-shrinks a := x, p := q, q := p, from D4, 6.5, 6.7

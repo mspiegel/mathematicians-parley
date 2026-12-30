@@ -80,7 +80,7 @@ theorem euler_criterion_not_square (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.to
     exact hI
   -- 5. mun:nat-minus-one n := p
   have s5 : 0 ≤ p - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := p) hH1)
-  set f : ℤ → ℤ := fun x : ℤ => a * x ^ (p - 2).toNat % p with hD1
+  set! f : ℤ → ℤ := fun x : ℤ => a * x ^ (p - 2).toNat % p with hD1
   -- 6. mun:range-inside
   have r265_1 : p - 1 ≤ p - 1 := by linarith
   have s6 : (Set.Icc (1 : ℤ) (p - 1) : Set ℤ) ⊆ (Set.Icc (0 : ℤ) (p - 1) : Set ℤ) := by exact (Parley.Items.Stdlib.Sums.mun_range_inside (a := (1 : ℤ)) (b := p - 1) (c := (0 : ℤ)) (d := p - 1) (by norm_num) r265_1)

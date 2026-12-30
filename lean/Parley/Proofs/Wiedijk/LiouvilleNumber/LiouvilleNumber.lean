@@ -120,7 +120,7 @@ theorem liouville_number :
     -- 9.1. obtain F: thm:algebraic-root α := L, from S
     obtain ⟨F, _, ⟨⟨s9_1c, s9_1a⟩, s9_1b⟩⟩ := (Parley.Items.Stdlib.Polynomials.thm_algebraic_root (α := (L : ℂ)) hS)
     have hD1_kind : 0 < (LeanBridges.Polynomials.degree F : ℤ) := by exact s9_1a
-    set N : ℤ := (LeanBridges.Polynomials.degree F : ℤ) with hD1
+    set! N : ℤ := (LeanBridges.Polynomials.degree F : ℤ) with hD1
     have hD1_pos := hD1_kind
     -- 9.2. obtain c: thm:liouville α := L, from D1, 9.1
     obtain ⟨c, ⟨s9_2a, s9_2b⟩⟩ := (Parley.Proofs.Wiedijk.Liouville.Liouville.liouville (F := F) s9_1c (N := N) hD1_pos (by rw [hD1]) (α := L) s9_1b)
@@ -128,12 +128,12 @@ theorem liouville_number :
     have r461_1 : c ≠ 0 := ne_of_gt (by linarith only [s9_2a])
     obtain ⟨m, s9_3a, s9_3b⟩ := (Parley.Items.Stdlib.Numbers.thm_archimedean_natural (x := 2 / c))
     have hD2_kind : 0 < m + N := by exact (Parley.Items.Stdlib.Numbers.mun_nat_closure_1 (a := m) s9_3a (b := N) hD1_pos)
-    set r : ℤ := m + N with hD2
+    set! r : ℤ := m + N with hD2
     have hD2_pos := hD2_kind
     -- 9.4. mun:factorial-nat n := r
     have s9_4 : 0 < (LeanBridges.Counting.factorial r : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_factorial_nat (n := r) (le_of_lt hD2_pos))
     have hD3_kind : (0 : ℤ) < 2 ^ LeanBridges.Counting.factorial r := by exact (Parley.Items.Stdlib.Numbers.mun_power_nat (a := (2 : ℤ)) (by norm_num) (m := (LeanBridges.Counting.factorial r : ℤ)) (Nat.cast_nonneg _))
-    set d : ℤ := (2 ^ LeanBridges.Counting.factorial r : ℤ) with hD3
+    set! d : ℤ := (2 ^ LeanBridges.Counting.factorial r : ℤ) with hD3
     have hD3_pos := hD3_kind
     -- 9.5. lem:scaled-sum-integer
     have s9_5 : ∀ n : ℤ, 0 < n → (∃ m : ℤ, (m : ℚ) = 2 ^ LeanBridges.Counting.factorial n * (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) := by exact Parley.Proofs.Wiedijk.LiouvilleNumber.ScaledSumInteger.scaled_sum_integer
@@ -157,7 +157,7 @@ theorem liouville_number :
     -- 9.11. lem:partial-sum-step n := r
     have s9_11 : (∑ k ∈ Finset.Icc (1 : ℤ) (r + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 / 2 ^ LeanBridges.Counting.factorial (r + 1) := by exact (Parley.Proofs.Wiedijk.LiouvilleNumber.PartialSumStep.partial_sum_step (n := r) hD2_pos)
     have hD4_kind : (0 : ℤ) < 2 ^ LeanBridges.Counting.factorial (r + 1) := by exact (Parley.Items.Stdlib.Numbers.mun_power_nat (a := (2 : ℤ)) (by norm_num) (m := (LeanBridges.Counting.factorial (r + 1) : ℤ)) (Nat.cast_nonneg _))
-    set e : ℤ := (2 ^ LeanBridges.Counting.factorial (r + 1) : ℤ) with hD4
+    set! e : ℤ := (2 ^ LeanBridges.Counting.factorial (r + 1) : ℤ) with hD4
     have hD4_pos := hD4_kind
     -- 9.12. substitute 2^((r + 1)!) = e (D4) into line 9.11
     have s9_12 : (∑ k ∈ Finset.Icc (1 : ℤ) (r + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 / (e : ℚ) := by
@@ -197,10 +197,10 @@ theorem liouville_number :
       calc c / (d : ℝ) ^ N.toNat < abs (L - (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ))) := by exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism_left (P := L = (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ))) (Q := c / (d : ℝ) ^ N.toNat < abs (L - (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)))) s9_9 s9_16)
         _ ≤ 2 / (e : ℝ) := ((Parley.Items.Stdlib.Numbers.mun_abs_difference_le (x := L) (c := ∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) (δ := 2 / (e : ℝ)))).mpr ⟨s9_23, s9_19⟩
     have hD5_kind : (0 : ℤ) < 2 ^ ((LeanBridges.Counting.factorial r : ℤ) * N).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_nat (a := (2 : ℤ)) (by norm_num) (m := (LeanBridges.Counting.factorial r : ℤ) * N) (mul_nonneg (Nat.cast_nonneg _) (le_of_lt hD1_pos)))
-    set Q : ℤ := (2 ^ ((LeanBridges.Counting.factorial r : ℤ) * N).toNat : ℤ) with hD5
+    set! Q : ℤ := (2 ^ ((LeanBridges.Counting.factorial r : ℤ) * N).toNat : ℤ) with hD5
     have hD5_pos := hD5_kind
     have hD6_kind : (0 : ℤ) < 2 ^ ((LeanBridges.Counting.factorial r : ℤ) * (m + 1)).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_nat (a := (2 : ℤ)) (by norm_num) (m := (LeanBridges.Counting.factorial r : ℤ) * (m + 1)) (mul_nonneg (Nat.cast_nonneg _) (add_nonneg (le_of_lt s9_3a) (by norm_num))))
-    set R : ℤ := (2 ^ ((LeanBridges.Counting.factorial r : ℤ) * (m + 1)).toNat : ℤ) with hD6
+    set! R : ℤ := (2 ^ ((LeanBridges.Counting.factorial r : ℤ) * (m + 1)).toNat : ℤ) with hD6
     have hD6_pos := hD6_kind
     -- 9.25. mun:power-of-power a := 2, m := r!, n := N
     have s9_25 : (2 ^ ((LeanBridges.Counting.factorial r : ℤ) * N).toNat : ℤ) = (2 ^ LeanBridges.Counting.factorial r) ^ N.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_of_power (a := (2 : ℤ)) (m := (LeanBridges.Counting.factorial r : ℤ)) (Nat.cast_nonneg _) (n := N) (le_of_lt hD1_pos))

@@ -43,7 +43,7 @@ namespace Parley.Proofs.Hammack.SumOfBinomialsDownAColumn.SumOfBinomialsDownACol
 
 theorem sum_of_binomials_down_a_column (n : ℤ) (hH1 : 0 < n) (r : ℤ) (hH2 : 0 < r) (hH3 : r ≤ n) :
     (∑ k ∈ Finset.Icc (0 : ℤ) n, ((LeanBridges.Counting.choose k r : ℤ) : ℤ)) = (LeanBridges.Counting.choose (n + 1) (r + 1) : ℤ) := by
-  set S : ℤ → ℤ := fun m : ℤ => ∑ j ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose j r : ℤ) : ℤ) with hD1
+  set! S : ℤ → ℤ := fun m : ℤ => ∑ j ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose j r : ℤ) : ℤ) with hD1
   -- 1. induction on m starting at 0
   have s1 : ∀ m : ℤ, 0 ≤ m → S m = (LeanBridges.Counting.choose (m + 1) (r + 1) : ℤ) := by
     intro m h_m

@@ -59,7 +59,7 @@ namespace Parley.Stdlib.Divisibility.CountOfMultiples
 
 theorem count_of_multiples (x : ℤ) (hH1 : 0 ≤ x) (d : ℤ) (hH2 : 0 < d) :
     ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | d ∣ m}.ncard : ℤ) = ⌊(x : ℝ) / (d : ℝ)⌋ := by
-  set q : ℤ := ⌊(x : ℝ) / (d : ℝ)⌋ with hD3
+  set! q : ℤ := ⌊(x : ℝ) / (d : ℝ)⌋ with hD3
   -- 1. mun:quotient-nonneg, from H1, H2
   have s1 : (x : ℝ) / (d : ℝ) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := (x : ℝ)) (y := (d : ℝ)) (by exact_mod_cast hH1) (by exact_mod_cast hH2))
   -- 2. mun:floor-above x := x/d, from D3
@@ -74,7 +74,7 @@ theorem count_of_multiples (x : ℤ) (hH1 : 0 ≤ x) (d : ℤ) (hH2 : 0 < d) :
   have s6 : 0 ≤ q := by
     have hI : 0 ≤ q := by (have hyp := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := q))).mpr ⟨⟨_, rfl⟩, s5⟩); simp only [Int.cast_id, exists_eq_right] at hyp; exact hyp)
     exact hI
-  set g : ℤ → ℤ := fun j : ℤ => d * j with hD4
+  set! g : ℤ → ℤ := fun j : ℤ => d * j with hD4
   -- 7. proof
   have s7 : ∀ j : ℤ, j ∈ Finset.Icc 1 q → g j ∈ {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | d ∣ m} := by
     intro j hK1

@@ -30,9 +30,9 @@ namespace Parley.Proofs.Wiedijk.SchroederBernstein.FixedPart
 
 lemma fixed_part {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B : Set β) (f : α → β) (hH3 : Set.MapsTo f A B) (g : β → α) (hH4 : Set.MapsTo g B A) :
     (∃ C ∈ 𝒫 A, g '' (B ∩ (B \ f '' (A ∩ C))) = A \ C) := by
-  set M : Set α → Set α := fun X : Set α => g '' (B ∩ (B \ f '' (A ∩ X))) with hD1
-  set D : Set (Set α) := {X ∈ 𝒫 A | M X ∩ X = ∅} with hD2
-  set C : Set α := ⋃ X ∈ D, X with hD3
+  set! M : Set α → Set α := fun X : Set α => g '' (B ∩ (B \ f '' (A ∩ X))) with hD1
+  set! D : Set (Set α) := {X ∈ 𝒫 A | M X ∩ X = ∅} with hD2
+  set! C : Set α := ⋃ X ∈ D, X with hD3
   -- 1. mun:image-within f := g, from D1
   have s1 : ∀ X ∈ 𝒫 A, M X ⊆ A := by intro X h_X; (exact (Parley.Items.Stdlib.Functions.mun_image_within (X := B) (W := A) (Y := B \ f '' (A ∩ X)) (f := g) hH4))
   -- 2. proof

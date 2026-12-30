@@ -1,0 +1,36 @@
+theorem a-number-and-then-an-element
+  note        A bound letter is what its own binder says, whatever a later
+              line calls by the same name: x·x is a product of numbers in
+              H2 and of elements of G below it.
+  let G be a group with operation · and identity e                    (H1)
+  assume for all x ∈ ℝ, x·x ≥ 0                                       (H2)
+  let x ∈ G                                                           (H3)
+  assume x·x = e                                                      (H4)
+  then x·x = e
+
+1.  x·x = e
+    restate H4
+
+theorem an-element-of-every-group
+  note        x·x in H2 is K's, though x is an element of G below it.
+  let G be a group with operation · and identity e                    (H1)
+  assume for all groups K with operation · and identity i, for all x ∈ K, x·x = i   (H2)
+  let x ∈ G                                                           (H3)
+  then x·x = e
+
+1.  x·x = e
+    instantiate K := G, i := e, x := x in H2, from H1, H3
+
+theorem a-function-to-numbers-and-one-to-a-group
+  note        f(y)·f(y) is a product of numbers in H3 and of elements of G
+              below it.
+  let G be a group with operation · and identity e                    (H1)
+  let X ⊆ ℝ                                                           (H2)
+  assume for all f : X → ℝ, for all y ∈ X, f(y)·f(y) ≥ 0              (H3)
+  let f : X → G                                                       (H4)
+  assume for all y ∈ X, f(y)·f(y) = e                                 (H5)
+  let y ∈ X                                                           (H6)
+  then f(y)·f(y) = e
+
+1.  f(y)·f(y) = e
+    instantiate y := y in H5, from H6

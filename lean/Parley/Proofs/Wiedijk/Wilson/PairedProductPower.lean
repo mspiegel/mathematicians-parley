@@ -46,9 +46,9 @@ namespace Parley.Proofs.Wiedijk.Wilson.PairedProductPower
 
 theorem paired_product_power (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (hH2 : X.Finite) (n : ℤ) (hH3 : 0 < n) (a : ℤ) (f : ℤ → ℤ) (hH5 : Set.MapsTo f X X) (hH6 : ∀ x ∈ X, f (f x) = x) (hH7 : ∀ x ∈ X, f x ≠ x) (hH8 : ∀ x ∈ X, x * f x ≡ a [ZMOD n]) :
     (∃ m : ℤ, 0 ≤ m ∧ ((X.ncard : ℤ) = 2 * m ∧ (∏ᶠ x ∈ X, (x : ℤ)) ≡ a ^ m.toNat [ZMOD n])) := by
-  set L : Set ℤ := {x ∈ X | x < f x} with hD1
+  set! L : Set ℤ := {x ∈ X | x < f x} with hD1
   have hD1_finite : L.Finite := by rw [hD1]; exact (hH2).subset (fun _ hyp => hyp.1)
-  set U : Set ℤ := {x ∈ X | ¬ x < f x} with hD2
+  set! U : Set ℤ := {x ∈ X | ¬ x < f x} with hD2
   have hD2_finite : U.Finite := by rw [hD2]; exact (hH2).subset (fun _ hyp => hyp.1)
   -- 1. mun:set-builder-split, from D1, D2
   have s1 : X = L ∪ U := by exact (Parley.Items.Stdlib.Sets.mun_set_builder_split (P := (fun x : ℤ => x < f x)) (X := X))
@@ -87,7 +87,7 @@ theorem paired_product_power (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (h
     have s8_8 : ¬ f x < f (f x) := by linarith only [s8_7]
     -- 8.9. def:set-builder u := f(x), from D2, H5, 8.1, 8.8
     exact ((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun x : ℤ => ¬ x < f x)) (X := X) (u := f x))).mpr ⟨hH5 s8_1a, s8_8⟩
-  set g : ℤ → ℤ := fun x : ℤ => f x with hD3
+  set! g : ℤ → ℤ := fun x : ℤ => f x with hD3
   -- 9. mun:function-into, from D3, 8
   have s9 : Set.MapsTo g L U := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := g) (X := L) (Y := U) s8)
   -- 10. proof

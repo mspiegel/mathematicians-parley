@@ -79,7 +79,7 @@ theorem derivative_as_slope (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f 
     · skip
       -- 7.4.5. algebra, from C2, 1, 7.1
       have s7_4_5 : y - d ≠ 0 := by intro hyp; exact hC2 (by linear_combination hyp)
-      set s : ℝ := (f y - f d) / (y - d) with hD6
+      set! s : ℝ := (f y - f d) / (y - d) with hD6
       -- 7.4.6. mun:abs-positive x := y − d, from 1, 7.1, 7.4.5
       have s7_4_6 : 0 < abs (y - d) := by
         have hI : abs (y - d) > 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (y : ℂ) - (d : ℂ)))).mp (by exact_mod_cast s7_4_5))

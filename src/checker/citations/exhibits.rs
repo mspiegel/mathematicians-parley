@@ -4,7 +4,7 @@ use std::{iter, slice};
 
 use super::*;
 use crate::checker::record::{AtClaim, MetTrees};
-use crate::citing::ExistsLetter;
+use crate::citing::{says_range, BoundLevel};
 use crate::matching::Meeting;
 
 /// An exhibit's lines say every part of its body at one value.
@@ -45,39 +45,35 @@ pub(in crate::checker) fn shows_value(
     let parts = known.parts(step, library);
     let cite = parts.cite(library);
     parts.claims.iter().any(|claim| {
-        let Some(Exhibited { wants, letters }) = exhibited(claim, library) else {
+        let facts = exhibit_facts(&parts.facts, library);
+        let read = shown(claim, &facts, &cite, known)
+            .map(|at| at.exhibited)
+            .or_else(|| exhibited(claim, library));
+        let Some(Exhibited { wants, letters }) = read else {
             return false;
         };
         let mut sites = Sites::new();
         for t in &wants {
             binding_sites(t, &library.ctx, &[], &mut sites);
         }
-        wants
-            .iter()
-            .filter(|w| {
-                !(w.notation() == MEMBERSHIP
-                    && w.children()
-                        .first()
-                        .is_some_and(|t| letters.contains(t.text().as_str())))
+        wants.iter().filter(|w| !says_range(w, &letters)).any(|w| {
+            // The line itself says the part at the value, and not only
+            // an equation true of itself there, n = n of q = n.
+            supply(
+                slice::from_ref(w),
+                &said,
+                &Binding::new(),
+                &letters,
+                &cite,
+                &sites,
+                true,
+            )
+            .is_some_and(|at| {
+                let there = substitute_apart(w, &at, &library.ctx);
+                said.iter()
+                    .any(|s| known.alike_through(s, &there, cite.unfolds).is_some())
             })
-            .any(|w| {
-                // The line itself says the part at the value, and not only
-                // an equation true of itself there, n = n of q = n.
-                supply(
-                    slice::from_ref(w),
-                    &said,
-                    &Binding::new(),
-                    &letters,
-                    &cite,
-                    &sites,
-                    true,
-                )
-                .is_some_and(|at| {
-                    let there = substitute_apart(w, &at, &library.ctx);
-                    said.iter()
-                        .any(|s| known.alike_through(s, &there, cite.unfolds).is_some())
-                })
-            })
+        })
     })
 }
 
@@ -117,7 +113,7 @@ pub(super) fn check_exhibit(
                 );
             continue;
         };
-        if shown_value(&ex, &facts, &cite, known).is_some() {
+        if shown(claim, &facts, &cite, known).is_some() {
             continue;
         }
         let Some(at) = most_said_value(&ex, &facts, &cite, known) else {
@@ -268,12 +264,7 @@ pub(super) fn most_said_value(
     // a numeral's membership is said once (`said_once`), so the value
     // it suggests is no reading of the claim: what the body says is
     // asked first, and wins where as many parts are said of each.
-    let bare = |w: &Node| {
-        w.notation() == MEMBERSHIP
-            && w.children()
-                .first()
-                .is_some_and(|t| letters.contains(t.text().as_str()))
-    };
+    let bare = |w: &Node| says_range(w, letters);
     let mut best: Option<(usize, Binding)> = None;
     for w in wants
         .iter()
@@ -343,8 +334,10 @@ pub fn exhibit_values(
                 .claims
                 .iter()
                 .map(|claim| {
-                    let ex = exhibited(claim, library)?;
-                    let values = shown_value(&ex, &facts, &cite, known)?;
+                    let ShownAt {
+                        exhibited: ex,
+                        values,
+                    } = shown(claim, &facts, &cite, known)?;
                     let asked =
                         ex.wants.iter().cloned().map(Supplying::sought).collect();
                     let shown = supplied_at(
@@ -375,37 +368,73 @@ pub(super) struct Exhibited {
     pub(super) letters: BTreeSet<String>,
 }
 
+/// What an exhibit asks, and the values that show it.
+struct ShownAt {
+    exhibited: Exhibited,
+    values: Binding,
+}
+
+/// What the facts show of a claim's "there is", as `check_exhibit` accepts
+/// it: a value for each letter of the nest where they state its innermost
+/// body, and otherwise for as many of the outer letters as leave a "there
+/// is" the facts state whole. "There is g ∈ S with j(g) = σ" states the body
+/// of "there is f : S → T with there is g ∈ S with f(g) = σ" at f := j, and
+/// no g need be named (`SYNTAX.md`, `exhibit`).
+fn shown(claim: &Node, facts: &[Node], cite: &Cite, known: &Known) -> Option<ShownAt> {
+    let nested = there_is_nest(claim).count();
+    (1..=nested).rev().find_map(|levels| {
+        let exhibited = exhibited_to(claim, levels, cite.library)?;
+        let values = shown_value(&exhibited, facts, cite, known)?;
+        Some(ShownAt { exhibited, values })
+    })
+}
+
+/// Each "there is" of the claim's nest, from the outermost in: the claim,
+/// its body where that is one again, and so on.
+fn there_is_nest(claim: &Node) -> impl Iterator<Item = &Node> {
+    let is_one =
+        |n: &&Node| matches!(n.notation(), THERE_IS | THERE_IS_SOME | THERE_IS_GROUP);
+    iter::successors(Some(claim).filter(is_one), move |at| {
+        BoundLevel::of(at)
+            .and_then(|(_, inner)| inner)
+            .filter(is_one)
+    })
+}
+
+/// What the claim's "there is" asks, all of its nest opened.
 pub(super) fn exhibited(claim: &Node, library: &Library) -> Option<Exhibited> {
+    exhibited_to(claim, there_is_nest(claim).count(), library)
+}
+
+/// What the claim's "there is" asks, the outer `levels` of its nest opened:
+/// the rest of it is its body.
+fn exhibited_to(claim: &Node, levels: usize, library: &Library) -> Option<Exhibited> {
     // The letters and their domains, then the body: a "there is" whose body
     // is a "there is" again, as "there are k, m, n ∈ ℕ with …" builds, binds
     // each letter in turn. "There is s ∈ S" binds its letter over nothing,
     // and asks only that the value is in S.
-    let mut bound: Vec<ExistsLetter> = Vec::new();
+    let mut bound: Vec<BoundLevel> = Vec::new();
     let mut body = Some(claim);
-    while let Some(at) = body {
-        match (at.notation(), at.children()) {
-            (THERE_IS, [name, domain, inner]) => {
-                bound.push(ExistsLetter { name, domain });
-                body = Some(inner);
-            }
-            (THERE_IS_SOME, [name, domain]) => {
-                bound.push(ExistsLetter { name, domain });
-                body = None;
-            }
-            _ => break,
-        }
+    for at in there_is_nest(claim).take(levels) {
+        let (level, inner) = BoundLevel::of(at)?;
+        bound.push(level);
+        body = inner;
     }
     if bound.is_empty() {
         return None;
     }
     let mut wants: Vec<Node> = bound
         .iter()
-        .map(|ExistsLetter { name, domain }| bound_in(name, domain, library.env.g))
+        .map(|level| level.said(library.env.g))
         .collect();
     if let Some(body) = body {
         wants.extend(conjuncts(body, library));
     }
-    let letters = bound.iter().map(|l| l.name.text().to_string()).collect();
+    let letters = bound
+        .iter()
+        .flat_map(|l| l.names)
+        .map(|name| name.text().to_string())
+        .collect();
     Some(Exhibited { wants, letters })
 }
 
@@ -474,7 +503,7 @@ pub fn check_instantiated(
             let binders = binders_of(&read);
             if !binders
                 .iter()
-                .any(|b| parts.seed.contains_key(&b.letter.text()))
+                .any(|b| parts.seed.contains_key(&b.names[0].text()))
             {
                 continue;
             }
@@ -580,21 +609,39 @@ pub(super) fn value_memberships(
     let mut outer_written = Binding::new();
     let mut out = Vec::new();
     for b in binders_of(read) {
-        let Some(value) = seed.get(&b.letter.text()) else {
+        let letter = b.names[0].text();
+        let Some(value) = seed.get(&letter) else {
             continue;
         };
-        let domain = substitute_apart(&b.domain, &outer, &library.ctx);
-        outer.insert(b.letter.text(), value.clone());
         let value_written = written
-            .get(b.letter.text().as_str())
+            .get(letter.as_str())
             .cloned()
             .unwrap_or_else(|| value.clone());
-        let domain_written = substitute_apart(&b.domain, &outer_written, &library.ctx);
-        outer_written.insert(b.letter.text(), value_written.clone());
+        // The domain is read before its own letter has a value: the x of "for
+        // all x ∈ A(x)" is no letter of A(x).
+        let domain = b.domain.as_ref();
+        let domain_read = domain.map(|d| substitute_apart(d, &outer, &library.ctx));
+        let domain_written =
+            domain.map(|d| substitute_apart(d, &outer_written, &library.ctx));
+        for name in &b.names {
+            let Some(value) = seed.get(&name.text()) else {
+                continue;
+            };
+            let as_written = written.get(name.text().as_str()).unwrap_or(value);
+            outer.insert(name.text(), value.clone());
+            outer_written.insert(name.text(), as_written.clone());
+        }
+        let said = |values: &Binding, domain: &Option<Node>| match domain {
+            Some(domain) => bound_in(&values[&letter], domain, library.env.g),
+            None => {
+                let group = b.level().said(library.env.g);
+                substitute_apart(&group, values, &library.ctx)
+            }
+        };
         out.push(ValueMembership {
-            letter: b.letter.text().to_string(),
-            read: bound_in(value, &domain, library.env.g),
-            written: bound_in(&value_written, &domain_written, library.env.g),
+            letter: letter.to_string(),
+            read: said(&outer, &domain_read),
+            written: said(&outer_written, &domain_written),
             value: value_written,
         });
     }
@@ -639,14 +686,14 @@ pub(super) fn open_at_claim(
     let (place, b) = binders_of(read)
         .into_iter()
         .enumerate()
-        .find(|(_, b)| !seed.contains_key(&b.letter.text()))?;
-    let domain = substitute_apart(&b.domain, seed, &library.ctx);
+        .find(|(_, b)| !seed.contains_key(&b.names[0].text()))?;
+    let domain = substitute_apart(b.domain.as_ref()?, seed, &library.ctx);
     let unfolds = known.unfolds_step(step);
     known
         .alike_through(&domain, set, Some(&unfolds))
         .map(|_| OpenAtClaim {
             place,
-            letter: b.letter.text(),
+            letter: b.names[0].text(),
             claim: letter.clone(),
         })
 }
@@ -674,7 +721,7 @@ pub(super) fn at_claim_written(
     let open = open_at_claim(&said.written, seed, step, known, library)?;
     let written = binders_of(&said.written).into_iter().nth(open.place)?;
     Some(AtClaim {
-        letter: written.letter.text().to_string(),
+        letter: written.names[0].text().to_string(),
         claim: open.claim,
     })
 }
@@ -773,11 +820,20 @@ pub(super) fn sides_alike(
     }
 }
 
-/// One binder of a "for all": the letter, the domain, and how a value is
-/// said to be in it, `x ∈ S`, or `x ⊆ S` for a part.
+/// One binder of a "for all", as `BoundLevel` reads it: a letter and the set
+/// it is over, or a group and its identity.
 pub(super) struct Binder {
-    pub(super) letter: Node,
-    pub(super) domain: Node,
+    pub(super) names: Vec<Node>,
+    pub(super) domain: Option<Node>,
+}
+
+impl Binder {
+    fn level(&self) -> BoundLevel<'_> {
+        BoundLevel {
+            names: &self.names,
+            domain: self.domain.as_ref(),
+        }
+    }
 }
 
 /// An instantiation claims what its line says at the values it writes
@@ -978,17 +1034,12 @@ pub(super) fn fit_of(said: &Node, seed: &Binding) -> Fit {
     let mut body = said;
     let mut taken = 0;
     let mut skipped = false;
-    loop {
-        let (letter, inner) = match (body.notation(), body.children()) {
-            (FOR_ALL, [letter, _, inner]) => (letter, inner),
-            (FOR_ALL_SETS, [letter, inner]) => (letter, inner),
-            _ => break,
-        };
-        if seed.contains_key(&letter.text()) {
+    while let Some(Universal { letters, inner }) = Universal::of(body) {
+        if letters.iter().all(|l| seed.contains_key(&l.text())) {
             if skipped {
                 return Fit::Skips;
             }
-            taken += 1;
+            taken += letters.len();
         } else if taken > 0 {
             break;
         } else {
@@ -1003,6 +1054,33 @@ pub(super) fn fit_of(said: &Node, seed: &Binding) -> Fit {
     }
 }
 
+/// A "for all" with no value put in it yet: "for all x ∈ S, B" and "for all
+/// X ⊆ A, B" bind x over a set; "for all sets X, B" binds X over every set,
+/// and "for all groups" a group and its identity.
+struct Universal<'n> {
+    letters: &'n [Node],
+    inner: &'n Node,
+}
+
+impl<'n> Universal<'n> {
+    fn of(node: &'n Node) -> Option<Universal<'n>> {
+        let kids = node.children();
+        match (node.notation(), kids) {
+            (FOR_ALL, [_, _, inner]) | (FOR_ALL_SETS, [_, inner]) => Some(Universal {
+                letters: &kids[..1],
+                inner,
+            }),
+            (FOR_ALL_GROUPS, [_, _, inner]) => Some(Universal {
+                letters: &kids[..2],
+                inner,
+            }),
+            _ => None,
+        }
+    }
+}
+
+/// `said` at the values `seed` gives the letters it binds first; None where
+/// it gives none of them one.
 pub(super) fn instance_at(
     said: &Node,
     seed: &Binding,
@@ -1010,18 +1088,15 @@ pub(super) fn instance_at(
 ) -> Option<Node> {
     let mut body = said.clone();
     let mut put = Binding::new();
-    loop {
-        // "for all x ∈ S, B" and "for all X ⊆ A, B" bind x over a set;
-        // "for all sets X, B" binds X over every set.
-        let (letter, inner) = match (body.notation(), body.children()) {
-            (FOR_ALL, [letter, _, inner]) => (letter, inner),
-            (FOR_ALL_SETS, [letter, inner]) => (letter, inner),
-            _ => break,
-        };
-        let Some(value) = seed.get(&letter.text()) else {
+    while let Some(Universal { letters, inner }) = Universal::of(&body) {
+        let values: Vec<&Node> =
+            letters.iter().filter_map(|l| seed.get(&l.text())).collect();
+        if values.len() < letters.len() {
             break;
-        };
-        put.insert(letter.text(), value.clone());
+        }
+        for (letter, value) in letters.iter().zip(values) {
+            put.insert(letter.text(), value.clone());
+        }
         body = inner.clone();
     }
     (!put.is_empty()).then(|| substitute_apart(&body, &put, &library.ctx))
@@ -1071,12 +1146,15 @@ pub(super) fn concludes_claim(
 pub(super) fn binders_of(node: &Node) -> Vec<Binder> {
     let mut out = Vec::new();
     let mut node = node.clone();
-    while node.notation() == FOR_ALL && node.children().len() == 3 {
+    while matches!(node.notation(), FOR_ALL | FOR_ALL_GROUPS) {
+        let Some((level, Some(inner))) = BoundLevel::of(&node) else {
+            break;
+        };
         out.push(Binder {
-            letter: node.children()[0].clone(),
-            domain: node.children()[1].clone(),
+            names: level.names.to_vec(),
+            domain: level.domain.cloned(),
         });
-        node = node.children()[2].clone();
+        node = inner.clone();
     }
     out
 }

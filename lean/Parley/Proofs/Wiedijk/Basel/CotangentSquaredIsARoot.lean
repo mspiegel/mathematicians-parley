@@ -54,8 +54,8 @@ namespace Parley.Proofs.Wiedijk.Basel.CotangentSquaredIsARoot
 
 lemma cotangent_squared_is_a_root (x : ℝ) (m : ℤ) (hH2 : 0 ≤ m) (hH3 : Real.sin x ≠ 0) (hH4 : Real.sin ((2 * (m : ℝ) + 1) * x) = 0) :
     (∑ j ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (-1) ^ j.toNat * ((Real.cos x / Real.sin x) ^ 2) ^ (m - j) : ℝ)) = 0 := by
-  set p : ℝ := Real.sin x ^ 2 with hD1
-  set t : ℝ := (Real.cos x / Real.sin x) ^ 2 with hD2
+  set! p : ℝ := Real.sin x ^ 2 with hD1
+  set! t : ℝ := (Real.cos x / Real.sin x) ^ 2 with hD2
   -- 1. mun:power-nonzero a := sin(x), m := 2, from H3
   have s1 : Real.sin x ^ 2 ≠ 0 := by
     have hI : Real.sin x ^ 2 ≠ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_power_nonzero (a := Real.sin x) hH3 (m := (2 : ℤ))))
@@ -107,7 +107,7 @@ lemma cotangent_squared_is_a_root (x : ℝ) (m : ℤ) (hH2 : 0 ≤ m) (hH3 : Rea
           simp only [parley_zpow_toNat (n := m - j) (h := r1045_1)]
           ring_nf
       _ = p ^ m.toNat * ((LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (-1) ^ j.toNat * t ^ (m - j)) := congrArg (fun u : ℝ => u * ((LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (-1) ^ j.toNat * t ^ (m - j))) s5_6.symm
-  set S : ℝ := ∑ j ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (-1) ^ j.toNat * t ^ (m - j) : ℝ) with hD3
+  set! S : ℝ := ∑ j ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (-1) ^ j.toNat * t ^ (m - j) : ℝ) with hD3
   -- 6. calculation
   have s6 : (∑ j ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (Real.cos x ^ 2) ^ (m - j) * (-(Real.sin x ^ 2)) ^ j.toNat : ℝ)) = p ^ m.toNat * S := by
     calc (∑ j ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (Real.cos x ^ 2) ^ (m - j) * (-(Real.sin x ^ 2)) ^ j.toNat : ℝ)) = (∑ j ∈ Finset.Icc (0 : ℤ) m, (p ^ m.toNat * ((LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (-1) ^ j.toNat * t ^ (m - j)) : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun j : ℤ => (LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (Real.cos x ^ 2) ^ (m - j) * (-(Real.sin x ^ 2)) ^ j.toNat)) (u := (fun j : ℤ => p ^ m.toNat * ((LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (-1) ^ j.toNat * t ^ (m - j)))) (a := (0 : ℤ)) (b := m) s5)

@@ -95,8 +95,8 @@ theorem end_not_square (a : ℤ) (b : ℤ) (c : ℤ) (d : ℤ) (hH5 : ((((((8 : 
     exact row1
   -- 10. obtain k: lem:odd-neighbour, from H5, 7, 9
   obtain ⟨k, s10⟩ := (Parley.Proofs.Annals.CirclePacking.OddNeighbour.odd_neighbour (a := a) (b := b) (c := c) (d := d) hH5 (q := q) s7a s7b s9)
-  set g : ℤ := (a + c) * (2 * k) ^ 2 - (a + c + b - d) * (2 * k) + b with hD1
-  set y : ℤ := (a + c) * (2 * k - 1) ^ 2 - (a + c + b - d) * (2 * k - 1) + b with hD2
+  set! g : ℤ := (a + c) * (2 * k) ^ 2 - (a + c + b - d) * (2 * k) + b with hD1
+  set! y : ℤ := (a + c) * (2 * k - 1) ^ 2 - (a + c + b - d) * (2 * k - 1) + b with hD2
   -- 11. substitute g = (a + c)·(2·k)² − (a + c + b − d)·(2·k) + b (D1) into line 10
   have s11 : (Int.gcd g q : ℤ) = 1 := Eq.subst (motive := (fun t : ℤ => (Int.gcd t q : ℤ) = 1)) hD1.symm s10
   -- 12. thm:further-neighbour, from D1, D2, H5

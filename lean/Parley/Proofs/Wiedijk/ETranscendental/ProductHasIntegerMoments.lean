@@ -73,7 +73,7 @@ lemma product_has_integer_moments (t : ℤ) (p : ℤ) (hH2 : 0 ≤ p) :
   | succ m hK hIH =>
     intro h hK3
     intro hA2
-    set G : ℝ → ℝ := fun x : ℝ => ∏ i ∈ Finset.Icc (1 : ℤ) m, ((x + (t : ℝ) - (i : ℝ)) ^ p.toNat : ℝ) with hD3
+    set! G : ℝ → ℝ := fun x : ℝ => ∏ i ∈ Finset.Icc (1 : ℤ) m, ((x + (t : ℝ) - (i : ℝ)) ^ p.toNat : ℝ) with hD3
     -- 2. proof
     -- what this block shows, Lean's types give
     -- 3. mun:function-into, from 2

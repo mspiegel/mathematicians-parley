@@ -36,7 +36,7 @@ theorem a_quotient_off_its_point_is_real (D : Set ℝ) (hH1 : D ⊆ (Set.univ : 
     intro x h_x
     have hI : x ≠ c := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := D) (a := c) (u := x))).mp h_x).2)
     exact hI
-  set q : ℝ → ℝ := fun x : ℝ => (f x - f c) / (x - c) with hD1
+  set! q : ℝ → ℝ := fun x : ℝ => (f x - f c) / (x - c) with hD1
   -- 2. proof
   intro x hK1
   intro hA1

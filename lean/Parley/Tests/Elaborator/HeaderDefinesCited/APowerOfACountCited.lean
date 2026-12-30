@@ -36,7 +36,7 @@ namespace Parley.Tests.Elaborator.HeaderDefinesCited.APowerOfACountCited
 
 theorem a_power_of_a_count_cited (Y : Set ℤ) (hH1 : Y ⊆ (Set.univ : Set ℤ)) (hH2 : Y.Finite) :
     ((-1) ^ Y.ncard + (-1) ^ Y.ncard : ℤ) = 2 * (-1) ^ Y.ncard := by
-  set M : ℤ := (Y.ncard : ℤ) with hD1
+  set! M : ℤ := (Y.ncard : ℤ) with hD1
   -- 1. thm:a-power-of-a-count, from D1, H1, H2
   have s1 : ((-1) ^ M + (-1) ^ M : ℚ) = 2 * (-1) ^ M := by
     simp only [hD1] at ⊢

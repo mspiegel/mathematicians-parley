@@ -72,51 +72,49 @@ theorem angle_at_centre (A : ℂ) (B : ℂ) (C : ℂ) (O : ℂ) (hH5 : A ≠ C) 
   -- 18. mun:signed-angle-real P := C, Q := O, R := B, from 2, 4
   -- 19. mun:signed-angle-real P := C, Q := O, R := A, from 1, 2
   -- 20. mun:signed-angle-real P := A, Q := C, R := O, from H5, 2
-  -- 21. mun:signed-angle-real P := O, Q := A, R := C, from H5, 1
-  -- 22. mun:signed-angle-real P := B, Q := O, R := C, from 2, 4
-  -- 23. mun:signed-angle-real P := C, Q := B, R := O, from H6, 4
-  -- 24. mun:signed-angle-real P := O, Q := C, R := B, from H6, 2
-  -- 25. obtain q: mun:half-turn x := ∡COA + ∡ACO + ∡OAC, from 7
-  obtain ⟨q, s25⟩ := (Parley.Stdlib.Geometry.HalfTurn.half_turn (x := Complex.arg ((A - O) / (C - O)) + Complex.arg ((O - C) / (A - C)) + Complex.arg ((C - A) / (O - A))) s7)
-  -- 26. obtain r: mun:half-turn x := ∡BOC + ∡CBO + ∡OCB, from 8
-  obtain ⟨r, s26⟩ := (Parley.Stdlib.Geometry.HalfTurn.half_turn (x := Complex.arg ((C - O) / (B - O)) + Complex.arg ((O - B) / (C - B)) + Complex.arg ((B - C) / (O - C))) s8)
-  -- 27. substitute ∡OAC = ∡ACO (line 5) into line 25
-  have s27 : Complex.arg ((A - O) / (C - O)) + Complex.arg ((O - C) / (A - C)) + Complex.arg ((O - C) / (A - C)) = (2 * (q : ℝ) + 1) * Real.pi := Eq.subst (motive := (fun t : ℝ => Complex.arg ((A - O) / (C - O)) + Complex.arg ((O - C) / (A - C)) + t = (2 * (q : ℝ) + 1) * Real.pi)) s5 s25
-  -- 28. substitute ∡CBO = ∡OCB (line 6) into line 26
-  have s28 : Complex.arg ((C - O) / (B - O)) + Complex.arg ((B - C) / (O - C)) + Complex.arg ((B - C) / (O - C)) = (2 * (r : ℝ) + 1) * Real.pi := Eq.subst (motive := (fun t : ℝ => Complex.arg ((C - O) / (B - O)) + t + Complex.arg ((B - C) / (O - C)) = (2 * (r : ℝ) + 1) * Real.pi)) s6.symm s26
-  -- 29. substitute ∡AOA = 0 (line 13) into line 11
-  have s29 : Complex.arg ((C - O) / (A - O)) + Complex.arg ((A - O) / (C - O)) = 2 * (m : ℝ) * Real.pi := by (have hyp := Eq.subst (motive := (fun t : ℝ => Complex.arg ((C - O) / (A - O)) + Complex.arg ((A - O) / (C - O)) = t + 2 * (m : ℝ) * Real.pi)) s13 s11; push_cast [zero_add] at hyp ⊢; exact_mod_cast hyp)
-  -- 30. substitute ∡COC = 0 (line 14) into line 12
-  have s30 : Complex.arg ((B - O) / (C - O)) + Complex.arg ((C - O) / (B - O)) = 2 * (p : ℝ) * Real.pi := by (have hyp := Eq.subst (motive := (fun t : ℝ => Complex.arg ((B - O) / (C - O)) + Complex.arg ((C - O) / (B - O)) = t + 2 * (p : ℝ) * Real.pi)) s14 s12; push_cast [zero_add] at hyp ⊢; exact_mod_cast hyp)
-  -- 31. algebra, from 9
-  have s31 : Complex.arg ((B - O) / (A - O)) = Complex.arg ((C - O) / (A - O)) + Complex.arg ((B - O) / (C - O)) - 2 * (i : ℝ) * Real.pi := by linear_combination (-1) * s9
+  -- 21. mun:signed-angle-real P := B, Q := O, R := C, from 2, 4
+  -- 22. mun:signed-angle-real P := O, Q := C, R := B, from H6, 2
+  -- 23. obtain q: mun:half-turn x := ∡COA + ∡ACO + ∡OAC, from 7
+  obtain ⟨q, s23⟩ := (Parley.Stdlib.Geometry.HalfTurn.half_turn (x := Complex.arg ((A - O) / (C - O)) + Complex.arg ((O - C) / (A - C)) + Complex.arg ((C - A) / (O - A))) s7)
+  -- 24. obtain r: mun:half-turn x := ∡BOC + ∡CBO + ∡OCB, from 8
+  obtain ⟨r, s24⟩ := (Parley.Stdlib.Geometry.HalfTurn.half_turn (x := Complex.arg ((C - O) / (B - O)) + Complex.arg ((O - B) / (C - B)) + Complex.arg ((B - C) / (O - C))) s8)
+  -- 25. substitute ∡OAC = ∡ACO (line 5) into line 23
+  have s25 : Complex.arg ((A - O) / (C - O)) + Complex.arg ((O - C) / (A - C)) + Complex.arg ((O - C) / (A - C)) = (2 * (q : ℝ) + 1) * Real.pi := Eq.subst (motive := (fun t : ℝ => Complex.arg ((A - O) / (C - O)) + Complex.arg ((O - C) / (A - C)) + t = (2 * (q : ℝ) + 1) * Real.pi)) s5 s23
+  -- 26. substitute ∡CBO = ∡OCB (line 6) into line 24
+  have s26 : Complex.arg ((C - O) / (B - O)) + Complex.arg ((B - C) / (O - C)) + Complex.arg ((B - C) / (O - C)) = (2 * (r : ℝ) + 1) * Real.pi := Eq.subst (motive := (fun t : ℝ => Complex.arg ((C - O) / (B - O)) + t + Complex.arg ((B - C) / (O - C)) = (2 * (r : ℝ) + 1) * Real.pi)) s6.symm s24
+  -- 27. substitute ∡AOA = 0 (line 13) into line 11
+  have s27 : Complex.arg ((C - O) / (A - O)) + Complex.arg ((A - O) / (C - O)) = 2 * (m : ℝ) * Real.pi := by (have hyp := Eq.subst (motive := (fun t : ℝ => Complex.arg ((C - O) / (A - O)) + Complex.arg ((A - O) / (C - O)) = t + 2 * (m : ℝ) * Real.pi)) s13 s11; push_cast [zero_add] at hyp ⊢; exact_mod_cast hyp)
+  -- 28. substitute ∡COC = 0 (line 14) into line 12
+  have s28 : Complex.arg ((B - O) / (C - O)) + Complex.arg ((C - O) / (B - O)) = 2 * (p : ℝ) * Real.pi := by (have hyp := Eq.subst (motive := (fun t : ℝ => Complex.arg ((B - O) / (C - O)) + Complex.arg ((C - O) / (B - O)) = t + 2 * (p : ℝ) * Real.pi)) s14 s12; push_cast [zero_add] at hyp ⊢; exact_mod_cast hyp)
+  -- 29. algebra, from 9
+  have s29 : Complex.arg ((B - O) / (A - O)) = Complex.arg ((C - O) / (A - O)) + Complex.arg ((B - O) / (C - O)) - 2 * (i : ℝ) * Real.pi := by linear_combination (-1) * s9
+  -- 30. substitute
+  have s30 : Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - Complex.arg ((A - O) / (C - O)) + Complex.arg ((B - O) / (C - O)) - 2 * (i : ℝ) * Real.pi := by
+    have c1 : Complex.arg ((C - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - Complex.arg ((A - O) / (C - O)) := by linear_combination s27
+    have row1 : Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - Complex.arg ((A - O) / (C - O)) + Complex.arg ((B - O) / (C - O)) - 2 * (i : ℝ) * Real.pi := Eq.subst (motive := (fun t : ℝ => Complex.arg ((B - O) / (A - O)) = t + Complex.arg ((B - O) / (C - O)) - 2 * (i : ℝ) * Real.pi)) c1 s29
+    exact row1
+  -- 31. substitute
+  have s31 : Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - Complex.arg ((A - O) / (C - O)) + (2 * (p : ℝ) * Real.pi - Complex.arg ((C - O) / (B - O))) - 2 * (i : ℝ) * Real.pi := by
+    have c1 : Complex.arg ((B - O) / (C - O)) = 2 * (p : ℝ) * Real.pi - Complex.arg ((C - O) / (B - O)) := by linear_combination s28
+    have row1 : Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - Complex.arg ((A - O) / (C - O)) + (2 * (p : ℝ) * Real.pi - Complex.arg ((C - O) / (B - O))) - 2 * (i : ℝ) * Real.pi := Eq.subst (motive := (fun t : ℝ => Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - Complex.arg ((A - O) / (C - O)) + t - 2 * (i : ℝ) * Real.pi)) c1 s30
+    exact row1
   -- 32. substitute
-  have s32 : Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - Complex.arg ((A - O) / (C - O)) + Complex.arg ((B - O) / (C - O)) - 2 * (i : ℝ) * Real.pi := by
-    have c1 : Complex.arg ((C - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - Complex.arg ((A - O) / (C - O)) := by linear_combination s29
-    have row1 : Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - Complex.arg ((A - O) / (C - O)) + Complex.arg ((B - O) / (C - O)) - 2 * (i : ℝ) * Real.pi := Eq.subst (motive := (fun t : ℝ => Complex.arg ((B - O) / (A - O)) = t + Complex.arg ((B - O) / (C - O)) - 2 * (i : ℝ) * Real.pi)) c1 s31
+  have s32 : Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - ((2 * (q : ℝ) + 1) * Real.pi - 2 * Complex.arg ((O - C) / (A - C))) + (2 * (p : ℝ) * Real.pi - Complex.arg ((C - O) / (B - O))) - 2 * (i : ℝ) * Real.pi := by
+    have c1 : Complex.arg ((A - O) / (C - O)) = (2 * (q : ℝ) + 1) * Real.pi - 2 * Complex.arg ((O - C) / (A - C)) := by linear_combination s25
+    have row1 : Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - ((2 * (q : ℝ) + 1) * Real.pi - 2 * Complex.arg ((O - C) / (A - C))) + (2 * (p : ℝ) * Real.pi - Complex.arg ((C - O) / (B - O))) - 2 * (i : ℝ) * Real.pi := Eq.subst (motive := (fun t : ℝ => Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - t + (2 * (p : ℝ) * Real.pi - Complex.arg ((C - O) / (B - O))) - 2 * (i : ℝ) * Real.pi)) c1 s31
     exact row1
   -- 33. substitute
-  have s33 : Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - Complex.arg ((A - O) / (C - O)) + (2 * (p : ℝ) * Real.pi - Complex.arg ((C - O) / (B - O))) - 2 * (i : ℝ) * Real.pi := by
-    have c1 : Complex.arg ((B - O) / (C - O)) = 2 * (p : ℝ) * Real.pi - Complex.arg ((C - O) / (B - O)) := by linear_combination s30
-    have row1 : Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - Complex.arg ((A - O) / (C - O)) + (2 * (p : ℝ) * Real.pi - Complex.arg ((C - O) / (B - O))) - 2 * (i : ℝ) * Real.pi := Eq.subst (motive := (fun t : ℝ => Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - Complex.arg ((A - O) / (C - O)) + t - 2 * (i : ℝ) * Real.pi)) c1 s32
+  have s33 : Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - ((2 * (q : ℝ) + 1) * Real.pi - 2 * Complex.arg ((O - C) / (A - C))) + (2 * (p : ℝ) * Real.pi - ((2 * (r : ℝ) + 1) * Real.pi - 2 * Complex.arg ((B - C) / (O - C)))) - 2 * (i : ℝ) * Real.pi := by
+    have c1 : Complex.arg ((C - O) / (B - O)) = (2 * (r : ℝ) + 1) * Real.pi - 2 * Complex.arg ((B - C) / (O - C)) := by linear_combination s26
+    have row1 : Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - ((2 * (q : ℝ) + 1) * Real.pi - 2 * Complex.arg ((O - C) / (A - C))) + (2 * (p : ℝ) * Real.pi - ((2 * (r : ℝ) + 1) * Real.pi - 2 * Complex.arg ((B - C) / (O - C)))) - 2 * (i : ℝ) * Real.pi := Eq.subst (motive := (fun t : ℝ => Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - ((2 * (q : ℝ) + 1) * Real.pi - 2 * Complex.arg ((O - C) / (A - C))) + (2 * (p : ℝ) * Real.pi - t) - 2 * (i : ℝ) * Real.pi)) c1 s32
     exact row1
-  -- 34. substitute
-  have s34 : Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - ((2 * (q : ℝ) + 1) * Real.pi - 2 * Complex.arg ((O - C) / (A - C))) + (2 * (p : ℝ) * Real.pi - Complex.arg ((C - O) / (B - O))) - 2 * (i : ℝ) * Real.pi := by
-    have c1 : Complex.arg ((A - O) / (C - O)) = (2 * (q : ℝ) + 1) * Real.pi - 2 * Complex.arg ((O - C) / (A - C)) := by linear_combination s27
-    have row1 : Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - ((2 * (q : ℝ) + 1) * Real.pi - 2 * Complex.arg ((O - C) / (A - C))) + (2 * (p : ℝ) * Real.pi - Complex.arg ((C - O) / (B - O))) - 2 * (i : ℝ) * Real.pi := Eq.subst (motive := (fun t : ℝ => Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - t + (2 * (p : ℝ) * Real.pi - Complex.arg ((C - O) / (B - O))) - 2 * (i : ℝ) * Real.pi)) c1 s33
-    exact row1
-  -- 35. substitute
-  have s35 : Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - ((2 * (q : ℝ) + 1) * Real.pi - 2 * Complex.arg ((O - C) / (A - C))) + (2 * (p : ℝ) * Real.pi - ((2 * (r : ℝ) + 1) * Real.pi - 2 * Complex.arg ((B - C) / (O - C)))) - 2 * (i : ℝ) * Real.pi := by
-    have c1 : Complex.arg ((C - O) / (B - O)) = (2 * (r : ℝ) + 1) * Real.pi - 2 * Complex.arg ((B - C) / (O - C)) := by linear_combination s28
-    have row1 : Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - ((2 * (q : ℝ) + 1) * Real.pi - 2 * Complex.arg ((O - C) / (A - C))) + (2 * (p : ℝ) * Real.pi - ((2 * (r : ℝ) + 1) * Real.pi - 2 * Complex.arg ((B - C) / (O - C)))) - 2 * (i : ℝ) * Real.pi := Eq.subst (motive := (fun t : ℝ => Complex.arg ((B - O) / (A - O)) = 2 * (m : ℝ) * Real.pi - ((2 * (q : ℝ) + 1) * Real.pi - 2 * Complex.arg ((O - C) / (A - C))) + (2 * (p : ℝ) * Real.pi - t) - 2 * (i : ℝ) * Real.pi)) c1 s34
-    exact row1
+  -- 34. algebra, from 33
+  have s34 : Complex.arg ((B - O) / (A - O)) = 2 * (Complex.arg ((O - C) / (A - C)) + Complex.arg ((B - C) / (O - C))) + 2 * ((m : ℝ) + (p : ℝ) - (i : ℝ) - (q : ℝ) - (r : ℝ) - 1) * Real.pi := by linear_combination s33
+  -- 35. substitute ∡ACO + ∡OCB = ∡ACB + 2·j·π (line 10) into line 34
+  have s35 : Complex.arg ((B - O) / (A - O)) = 2 * (Complex.arg ((B - C) / (A - C)) + 2 * (j : ℝ) * Real.pi) + 2 * ((m : ℝ) + (p : ℝ) - (i : ℝ) - (q : ℝ) - (r : ℝ) - 1) * Real.pi := Eq.subst (motive := (fun t : ℝ => Complex.arg ((B - O) / (A - O)) = 2 * t + 2 * ((m : ℝ) + (p : ℝ) - (i : ℝ) - (q : ℝ) - (r : ℝ) - 1) * Real.pi)) s10 s34
   -- 36. algebra, from 35
-  have s36 : Complex.arg ((B - O) / (A - O)) = 2 * (Complex.arg ((O - C) / (A - C)) + Complex.arg ((B - C) / (O - C))) + 2 * ((m : ℝ) + (p : ℝ) - (i : ℝ) - (q : ℝ) - (r : ℝ) - 1) * Real.pi := by linear_combination s35
-  -- 37. substitute ∡ACO + ∡OCB = ∡ACB + 2·j·π (line 10) into line 36
-  have s37 : Complex.arg ((B - O) / (A - O)) = 2 * (Complex.arg ((B - C) / (A - C)) + 2 * (j : ℝ) * Real.pi) + 2 * ((m : ℝ) + (p : ℝ) - (i : ℝ) - (q : ℝ) - (r : ℝ) - 1) * Real.pi := Eq.subst (motive := (fun t : ℝ => Complex.arg ((B - O) / (A - O)) = 2 * t + 2 * ((m : ℝ) + (p : ℝ) - (i : ℝ) - (q : ℝ) - (r : ℝ) - 1) * Real.pi)) s10 s36
-  -- 38. algebra, from 37
-  have s38 : Complex.arg ((B - O) / (A - O)) = 2 * Complex.arg ((B - C) / (A - C)) + 2 * (2 * (j : ℝ) + (m : ℝ) + (p : ℝ) - (i : ℝ) - (q : ℝ) - (r : ℝ) - 1) * Real.pi := by linear_combination s37
-  -- 39. exhibit, from 38
-  exact ⟨2 * j + m + p - i - q - r - 1, by exact_mod_cast s38⟩
+  have s36 : Complex.arg ((B - O) / (A - O)) = 2 * Complex.arg ((B - C) / (A - C)) + 2 * (2 * (j : ℝ) + (m : ℝ) + (p : ℝ) - (i : ℝ) - (q : ℝ) - (r : ℝ) - 1) * Real.pi := by linear_combination s35
+  -- 37. exhibit, from 36
+  exact ⟨2 * j + m + p - i - q - r - 1, by exact_mod_cast s36⟩
 
 end Parley.Stdlib.Geometry.AngleAtCentre

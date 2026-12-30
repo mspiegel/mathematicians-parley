@@ -25,7 +25,7 @@ namespace Parley.Tests.Elaborator.IdentityElements.ValueInACalculation.Control
 
 theorem control (a : ℝ) (b : ℝ) (x : ℝ) (hH3 : x ∈ (Set.Icc a b : Set ℝ)) :
     1 + 2 * x = 1 + 2 * x := by
-  set h : ℝ → ℝ := (fun y : ℝ => 2 * y) with hD1
+  set! h : ℝ → ℝ := (fun y : ℝ => 2 * y) with hD1
   -- 1. calculation
   have r22_1 : x ∈ (Set.Icc a b : Set ℝ) := by exact hH3
   have s1 : 1 + h x = 1 + 2 * x := by simp (disch := omega) only [hD1]

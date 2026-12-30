@@ -53,7 +53,7 @@ theorem derivative_scaled (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : 
     have s1 : abs k ≥ 0 := by
       have hI : abs k ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (k : ℂ))))
       exact hI
-    set d : ℝ := abs k + 1 with hD6
+    set! d : ℝ := abs k + 1 with hD6
     -- 2. inequalities, from D6, 1
     have s2 : d > 0 := by linarith only [s1, hD6]
     -- 3. inequalities, from D6

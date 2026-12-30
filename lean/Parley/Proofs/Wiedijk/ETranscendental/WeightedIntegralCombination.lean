@@ -52,7 +52,7 @@ lemma weighted_integral_combination (f : ℝ → ℝ) (g : ℝ → ℝ) (h : ℝ
   have s3 : True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = M ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(g x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))) := ⟨by trivial, hH10.2⟩
   -- 4. obtain v from line 3
   obtain ⟨v, _, ⟨⟨s4a, s4b⟩, s4c⟩⟩ := s3.2
-  set w : ℝ → ℝ := fun x : ℝ => p * u x - q * v x with hD3
+  set! w : ℝ → ℝ := fun x : ℝ => p * u x - q * v x with hD3
   -- 5. membership, from D3, 2, 4
   -- 6. mun:function-into, from 5
   -- 7. mun:subset-self X := ℝ
@@ -62,8 +62,8 @@ lemma weighted_integral_combination (f : ℝ → ℝ) (g : ℝ → ℝ) (h : ℝ
   -- 9. proof
   have s9 : ∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((w a - w x) / (a - x) - -(h x * Real.exp (-x))) < ε)) := by
     intro x
-    set A : ℝ := -(f x * Real.exp (-x)) with hD4
-    set B : ℝ := -(g x * Real.exp (-x)) with hD5
+    set! A : ℝ := -(f x * Real.exp (-x)) with hD4
+    set! B : ℝ := -(g x * Real.exp (-x)) with hD5
     -- 9.1. instantiate x := x in line 2, from D4
     have s9_1 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - A) < ε)) := by exact (s2b x)
     -- 9.2. instantiate x := x in line 4, from D5

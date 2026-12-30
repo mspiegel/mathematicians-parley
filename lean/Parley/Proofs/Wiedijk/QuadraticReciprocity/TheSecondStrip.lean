@@ -43,17 +43,18 @@ namespace Parley.Proofs.Wiedijk.QuadraticReciprocity.TheSecondStrip
 
 theorem the_second_strip (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (h : ℤ) (hH3 : 0 < h) (k : ℤ) (hH4 : 0 < k) (hH5 : p = 2 * h + 1) (hH6 : (Int.gcd q p : ℤ) = 1) (v : ℤ × ℤ → ℤ) (hD1 : ∀ x : ℤ, x ∈ Finset.Icc (1 : ℤ) h → (∀ y : ℤ, y ∈ Finset.Icc (1 : ℤ) k → v (x, y) = q * x - p * y)) (w : ℤ × ℤ → ℤ) (hD5 : ∀ y : ℤ, y ∈ Finset.Icc (1 : ℤ) k → (∀ x : ℤ, x ∈ Finset.Icc (1 : ℤ) h → w (y, x) = p * y - q * x)) :
     ({a ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) \ {z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) | v z < 0} | 2 * v a < q}.ncard : ℤ) = ({a ∈ {a ∈ (Set.Icc (1 : ℤ) k : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) h : Set ℤ) | w a < 0} | -q < 2 * w a}.ncard : ℤ) := by
-  set L : Set (ℤ × ℤ) := {z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) | v z < 0} with hD2
+  set! L : Set (ℤ × ℤ) := {z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) | v z < 0} with hD2
   have hD2_finite : L.Finite := by rw [hD2]; exact ((Set.finite_Icc _ _).prod (Set.finite_Icc _ _)).subset (fun _ hyp => hyp.1)
-  set U : Set (ℤ × ℤ) := (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) \ L with hD3
+  set! U : Set (ℤ × ℤ) := (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) \ L with hD3
   have hD3_finite : U.Finite := by rw [hD3]; exact ((Set.finite_Icc _ _).prod (Set.finite_Icc _ _)).subset (fun _ hyp => hyp.1)
-  set B : Set (ℤ × ℤ) := {z ∈ U | 2 * v z < q} with hD4
+  set! B : Set (ℤ × ℤ) := {z ∈ U | 2 * v z < q} with hD4
   have hD4_finite : B.Finite := by rw [hD4]; exact (hD3_finite).subset (fun _ hyp => hyp.1)
-  set M : Set (ℤ × ℤ) := {z ∈ (Set.Icc (1 : ℤ) k : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) h : Set ℤ) | w z < 0} with hD6
+  set! M : Set (ℤ × ℤ) := {z ∈ (Set.Icc (1 : ℤ) k : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) h : Set ℤ) | w z < 0} with hD6
   have hD6_finite : M.Finite := by rw [hD6]; exact ((Set.finite_Icc _ _).prod (Set.finite_Icc _ _)).subset (fun _ hyp => hyp.1)
-  set C : Set (ℤ × ℤ) := {z ∈ M | -q < 2 * w z} with hD7
+  set! C : Set (ℤ × ℤ) := {z ∈ M | -q < 2 * w z} with hD7
   have hD7_finite : C.Finite := by rw [hD7]; exact (hD6_finite).subset (fun _ hyp => hyp.1)
-  set s : ℤ × ℤ → ℤ × ℤ := fun z : ℤ × ℤ => (z.2, z.1) with hD8
+  change (B.ncard : ℤ) = (C.ncard : ℤ)
+  set! s : ℤ × ℤ → ℤ × ℤ := fun z : ℤ × ℤ => (z.2, z.1) with hD8
   -- 1. proof
   have s1 : ∀ z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ), s z ∈ (Set.Icc (1 : ℤ) k : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) h : Set ℤ) := by
     intro z hK1

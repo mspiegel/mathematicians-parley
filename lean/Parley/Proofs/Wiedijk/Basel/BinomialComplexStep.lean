@@ -54,9 +54,9 @@ namespace Parley.Proofs.Wiedijk.Basel.BinomialComplexStep
 
 lemma binomial_complex_step (x : ℂ) (y : ℂ) (m : ℤ) (hH3 : 0 ≤ m) :
     (∑ k ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose m k : ℂ) * x ^ (m - k) * y ^ k.toNat : ℂ)) * (x + y) = (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), ((LeanBridges.Counting.choose (m + 1) k : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) := by
-  set t : ℤ → ℂ := fun k : ℤ => (LeanBridges.Counting.choose m k : ℂ) * x ^ (m - k) * y ^ k.toNat with hD1
-  set p : ℤ → ℂ := fun k : ℤ => (LeanBridges.Counting.choose m k : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat with hD2
-  set q : ℤ → ℂ := fun k : ℤ => (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat with hD3
+  set! t : ℤ → ℂ := fun k : ℤ => (LeanBridges.Counting.choose m k : ℂ) * x ^ (m - k) * y ^ k.toNat with hD1
+  set! p : ℤ → ℂ := fun k : ℤ => (LeanBridges.Counting.choose m k : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat with hD2
+  set! q : ℤ → ℂ := fun k : ℤ => (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat with hD3
   -- 1. proof
   -- what this block shows, Lean's types give
   -- 2. mun:function-into, from 1

@@ -70,11 +70,11 @@ theorem combinations {α : Type*} [Nonempty α] (A : Set α) (n : ℤ) (hH1 : 0 
       have s3 : ((X \ ({a} : Set α)).ncard : ℤ) = m := by exact (Parley.Items.Stdlib.Counting.mun_card_remove (X := X) (a := a) s2 (k := m) hK3 (by rw [Set.ncard_def, hC2, ENat.toNat_coe, Int.toNat_of_nonneg (add_nonneg (hK3) (by norm_num))]))
       -- 4. mun:card-finite m := m + 1, from C2
       have s4 : X.Finite := by exact (Parley.Items.Stdlib.Counting.mun_card_finite (X := X) (m := m + 1) (add_nonneg (hK3) (by norm_num)) hC2)
-      set U : Set (Set α) := {S ∈ 𝒫 (X \ ({a} : Set α)) | (S.ncard : ℤ) = j} with hD1
+      set! U : Set (Set α) := {S ∈ 𝒫 (X \ ({a} : Set α)) | (S.ncard : ℤ) = j} with hD1
       have hD1_finite : U.Finite := by rw [hD1]; exact (((s4).subset (fun _ hyp => hyp.1)).powerset).subset (fun _ hyp => hyp.1)
-      set V : Set (Set α) := {S ∈ 𝒫 (X \ ({a} : Set α)) | (S.ncard : ℤ) = j - 1} with hD2
+      set! V : Set (Set α) := {S ∈ 𝒫 (X \ ({a} : Set α)) | (S.ncard : ℤ) = j - 1} with hD2
       have hD2_finite : V.Finite := by rw [hD2]; exact (((s4).subset (fun _ hyp => hyp.1)).powerset).subset (fun _ hyp => hyp.1)
-      set W : Set (Set α) := (fun T : Set α => T ∪ ({a} : Set α)) '' V with hD3
+      set! W : Set (Set α) := (fun T : Set α => T ∪ ({a} : Set α)) '' V with hD3
       have hD3_finite : W.Finite := by rw [hD3]; exact (hD2_finite).image _
       -- 5. instantiate X := X ∖ {a}, j := j in IH, from D1, 3
       have s5 : (U.ncard : ℤ) = (LeanBridges.Counting.choose m j : ℤ) := by exact (hIH (X \ ({a} : Set α)) j (by (have hyp := congrArg Int.toNat (s3); rw [Int.toNat_natCast] at hyp; rw [← Set.Finite.cast_ncard_eq (((s4).subset (fun _ hyp => hyp.1) : (X \ ({a} : Set α) : Set α).Finite)), hyp])))

@@ -1,0 +1,12 @@
+import mundane theorem    stdlib/sets/set-builder-subset
+
+theorem a-set-over-the-letter-of-the-item
+  note        The library writes its set over t too. Its t is spelt with
+              another letter while the page's t is put in, and that letter
+              is still an element of P, whose inverse is taken.
+  let P be a group with operation · and identity e                    (H1)
+  let N ⊆ P                                                           (H2)
+  then {t ∈ P : for all h ∈ N, t·h ∈ N and t⁻¹·h ∈ N} ⊆ P
+
+1.  {t ∈ P : for all h ∈ N, t·h ∈ N and t⁻¹·h ∈ N} ⊆ P
+    mun:set-builder-subset

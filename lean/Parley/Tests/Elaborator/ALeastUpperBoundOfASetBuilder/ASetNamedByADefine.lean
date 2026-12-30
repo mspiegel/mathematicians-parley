@@ -27,7 +27,7 @@ namespace Parley.Tests.Elaborator.ALeastUpperBoundOfASetBuilder.ASetNamedByADefi
 
 theorem a_set_named_by_a_define (g : ℝ → ℝ) (x : ℝ) (c : ℝ) (hH4 : (∀ s ∈ {y : ℝ | y + 1 = g x}, s ≤ c) ∧ (∀ u : ℝ, (∀ s ∈ {y : ℝ | y + 1 = g x}, s ≤ u) → c ≤ u)) :
     (∀ u : ℝ, (∀ s ∈ {y : ℝ | y + 1 = g x}, s ≤ u) → c ≤ u) := by
-  set P : Set ℝ := {y : ℝ | y + 1 = g x} with hD3
+  set! P : Set ℝ := {y : ℝ | y + 1 = g x} with hD3
   -- 1. def:least-upper-bound S := P, from D3, H4
   have s1a : ∀ s ∈ P, s ≤ c := hH4.1
   have s1b : ∀ u : ℝ, (∀ s ∈ P, s ≤ u) → c ≤ u := hH4.2

@@ -10,12 +10,13 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
+use std::iter;
 use std::rc::Rc;
 
 use indexmap::{IndexMap, IndexSet};
 
 use super::doc::bridges::BridgeModule;
-use super::doc::{ListReason, Tactic, TacticArg};
+use super::doc::{Level, ListReason, Tactic, TacticArg};
 use super::expr::{AndSides, LetterType, MemberForm, Printed, Writer};
 use super::items::{Item, Sentence};
 use super::names::{line_name, snake};
@@ -49,7 +50,7 @@ use super::doc::{Op, TermKind};
 use super::expr::System;
 use super::templates::Num;
 use crate::checker::record::HeldByLines;
-use crate::citing::{range_system, HypothesisAt};
+use crate::citing::{listed_system, range_system, HypothesisAt, Introduced};
 use crate::corpus::{DefineParts, Recursion};
 use crate::notations::{INTEGER_RANGE, MEMBERSHIP, NUMBER_SYSTEMS, WITHOUT};
 use crate::sorts::introduction::{Form, Introduction};
@@ -148,7 +149,7 @@ fn statement(
                     general: false,
                     ty,
                 });
-                if rec.asserted.get(i).is_none_or(Vec::is_empty) {
+                if asserted_in_lean(rec, i).is_empty() {
                     read += body.sentences().len();
                 }
                 continue;
@@ -169,7 +170,7 @@ fn statement(
                     general: false,
                     ty: LetterType::Group,
                 });
-                if rec.asserted.get(i).is_none_or(Vec::is_empty) {
+                if asserted_in_lean(rec, i).is_empty() {
                     read += body.sentences().len();
                 }
                 continue;
@@ -231,7 +232,7 @@ fn statement(
                         ty,
                     });
                 }
-                if rec.asserted.get(i).is_none_or(Vec::is_empty) {
+                if asserted_in_lean(rec, i).is_empty() {
                     read += body.sentences().len();
                 }
                 continue;
@@ -268,7 +269,7 @@ fn statement(
         });
         // A line that asserts something of its letter, F is a function on
         // A, is read among `said` already.
-        if rec.asserted.get(i).is_none_or(Vec::is_empty) {
+        if asserted_in_lean(rec, i).is_empty() {
             read += body.sentences().len();
         }
     }
@@ -287,7 +288,7 @@ fn statement(
     }
     // A define the statement is read with is written out in it: Lean's
     // statement says what the name stands for, and the proof names it again
-    // (`theorem`, `set`).
+    // (`theorem`, `set!`).
     // The hypotheses above a recursion or function the header lets are
     // read before it, as its rules may use their letters, F(0) = M; those
     // below after it, as they may use its functions.
@@ -390,6 +391,21 @@ fn statement(
         binders,
         conclusion,
     })
+}
+
+/// The universe of the groups a proof binds: that of the statement's, where
+/// it lets a group or has a type variable or says something of all groups.
+fn level_of(binders: &[Binder], conclusion: &[Concluded]) -> Level {
+    let lets = binders.iter().any(|b| match b {
+        Binder::Letter { ty, .. } => {
+            *ty == LetterType::Group || !ty.things_vars().is_empty()
+        }
+        Binder::Fact { says, .. } => says.binds_group(),
+    });
+    match lets || conclusion.iter().any(|c| c.prop.binds_group()) {
+        true => Level::Any,
+        false => Level::Zero,
+    }
 }
 
 /// The name of the hypothesis that the letter `page` is at least 0
@@ -637,6 +653,9 @@ enum SaidFrom {
     /// A range {a, …, b} from a numeral, which lies inside the system
     /// (`rules::RANGE_WITHIN`), by the row's Lean lemma from a's own bound.
     Range { lemma: &'static str },
+    /// A listed set, {2, 5}, whose elements the page says once are each in
+    /// the system (`citing::listed_system`), with points taken out or not.
+    Listed { membership: Node },
 }
 
 impl SystemSaid {
@@ -647,9 +666,18 @@ impl SystemSaid {
     /// (Finset.mem_Icc.mp h).1` (`range_bound`). None of a range line Lean
     /// states as a witness, `∃ m : ℤ, ↑m = f a ∧ m ∈ Finset.Icc 0 (p − 1)`
     /// of a term it does not compute as a whole number: the bound is of the
-    /// witness, not of the line.
-    fn of_system(&self, line: Printed, says: Option<&Printed>) -> Option<Printed> {
+    /// witness, not of the line. A member of a listed set is in the system
+    /// as each element is (`Proof::listed_bound`).
+    fn of_system(
+        &self,
+        proof: &Proof,
+        line: Printed,
+        says: Option<&Printed>,
+    ) -> Option<Printed> {
         match self.from {
+            SaidFrom::Listed { ref membership } => {
+                proof.listed_bound(membership, line, self.system)
+            }
             SaidFrom::TakenOut(n) => Some(fields(line, &vec!["1"; n])),
             SaidFrom::Range { lemma } => {
                 if says.is_some_and(|s| {
@@ -735,8 +763,9 @@ fn integer_read_without(
 /// a line stating it (`membership::shown`, `stated_system`): S a number
 /// system, one with points taken out, ℕ of `x ∈ ℕ ∖ {1}`, or a range lying
 /// inside one, ℕ of `x ∈ {1, …, n}` (`citing::range_system`), where Lean
-/// states that system's membership as a bound; None of another fact.
-fn system_said(fact: &Node) -> Option<SystemSaid> {
+/// states that system's membership as a bound; or a listed set of members of
+/// one, by `letters`, those in scope. None of another fact.
+fn system_said(fact: &Node, letters: &Introduced) -> Option<SystemSaid> {
     let [_, set] = fact.children() else {
         return None;
     };
@@ -756,6 +785,14 @@ fn system_said(fact: &Node) -> Option<SystemSaid> {
     while let ([from, _], true) = (set.children(), set.spelling() == WITHOUT) {
         set = from;
         taken_out += 1;
+    }
+    if let Some(system) = listed_system(set, letters) {
+        return Some(SystemSaid {
+            system,
+            from: SaidFrom::Listed {
+                membership: fact.clone(),
+            },
+        });
     }
     if set.notation() != NUMBER_SYSTEMS {
         return None;
@@ -1151,6 +1188,7 @@ fn written(
         Route::Built(s) => s,
         Route::Declined(d) => return Route::Declined(d),
     };
+    proof.writer.level = level_of(&binders, &conclusion);
     // A hypothesis Lean's types give, M ∈ ℕ₀ of a natural M, has no binder
     // and is no line in Lean: a step that uses it has the type.
     // Each says what its binder states, which a later reading reads: a
@@ -1261,6 +1299,9 @@ fn written(
             return Route::Declined(d);
         }
     }
+    if let Route::Declined(d) = proof.header_as_the_page_writes(&stated, &says) {
+        return Route::Declined(d);
+    }
     if let Route::Declined(d) = proof.assumed_requires(1) {
         return Route::Declined(d);
     }
@@ -1341,6 +1382,100 @@ fn written(
         },
         rested: proof.rested,
     })
+}
+
+impl Proof<'_> {
+    /// Each line of the header, and the goal, said as the page writes it,
+    /// `change p * u = v at hH4`, where the statement writes out a name a
+    /// define of it gives. The names stand in the proof from here on
+    /// (`Tactic::Set`), and a step reads the line with them. `stated` is
+    /// what each hypothesis says in the statement, by its name, and `goal`
+    /// what the theorem concludes there.
+    ///
+    /// Only where the line with each value put for its name is the
+    /// statement's own: of `let M = 2N + 1` in a line of fractions the
+    /// statement writes 2·(N : ℚ) + 1 and the page's line (M : ℚ), which are
+    /// one by moving a cast and not by computing, and the steps move it.
+    fn header_as_the_page_writes(
+        &mut self,
+        stated: &BTreeMap<&str, &Printed>,
+        goal: &Printed,
+    ) -> Route<()> {
+        let values = self.set_values();
+        let named_in = |page: &Printed, written: &Printed| {
+            let put = super::doc::forms::with_values(page, &values, values.len());
+            page.text() != written.text()
+                && substitution::written_alike(Some(put), Some(written.clone()))
+        };
+        let mut changed: Vec<(String, Printed)> = Vec::new();
+        for (_, said) in hypothesis_sentences(self.thm, self.rec) {
+            for s in said {
+                let written = s.name.as_deref().and_then(|name| stated.get(name));
+                let (Some(name), Some(written)) = (s.name, written) else {
+                    continue;
+                };
+                let page = match self.writer.formula(&s.node) {
+                    Route::Built(page) => page,
+                    Route::Declined(d) => return Route::Declined(d),
+                };
+                if named_in(&page, written) {
+                    changed.push((name, page));
+                }
+            }
+        }
+        // A function the header lets, p(t) = det(t·I − A).
+        let by_name = CheckedTheorem {
+            statement_written: IndexMap::new(),
+            ..self.rec.clone()
+        };
+        let functions = match header_recursions(&mut self.writer, self.thm, &by_name) {
+            Route::Built(b) => b,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        for b in functions {
+            let Binder::Fact { name, says, .. } = b else {
+                continue;
+            };
+            let written = stated.get(name.as_str());
+            if written.is_some_and(|written| named_in(&says, written)) {
+                self.header_equations.insert(name.clone(), says.clone());
+                changed.push((name, says));
+            }
+        }
+        let mut concluded = Vec::new();
+        for s in self.thm.stated().sentences() {
+            let Some(node) = self.rec.page.get(&s) else {
+                return Route::no(format!(
+                    "{}, which the checker did not read",
+                    s.text()
+                ));
+            };
+            match self.writer.formula(node) {
+                Route::Built(says) => concluded.push(says),
+                Route::Declined(d) => return Route::Declined(d),
+            }
+        }
+        let concluded = all_of(&concluded.iter().collect::<Vec<_>>());
+        let goal = named_in(&concluded, goal).then_some((None, concluded));
+        for (name, says) in &changed {
+            for said in self.trees.values_mut().flatten() {
+                if said.name.as_ref() == Some(name) {
+                    said.says = Some(says.clone());
+                }
+            }
+        }
+        let line = self.thm.conclusion_line;
+        let lines = changed.into_iter().map(|(name, says)| (Some(name), says));
+        for (at, says) in lines.chain(goal) {
+            let at = at.map(|name| {
+                TacticArg::At(vec![super::doc::Location::Hypothesis(name)])
+            });
+            let args = iter::once(TacticArg::Term(says)).chain(at).collect();
+            let change = super::tactics::call("change", args);
+            self.push_at(1, change, line, Spot::Statement);
+        }
+        Route::Built(())
+    }
 }
 
 /// The sentences of a statement as one, joined by `∧`, each bracketed

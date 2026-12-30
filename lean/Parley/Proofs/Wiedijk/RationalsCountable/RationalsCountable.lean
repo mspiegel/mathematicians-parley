@@ -52,9 +52,9 @@ namespace Parley.Proofs.Wiedijk.RationalsCountable.RationalsCountable
 
 theorem rationals_countable :
     (∃ g : ℤ → ℚ, Set.BijOn g {n : ℤ | 0 < n} (Set.univ : Set ℚ)) := by
-  set f : ℤ → ℚ := fun n : ℤ => (n : ℚ) with hD1
-  set s : ℚ → ℤ := fun x : ℚ => (@ite _ (Rat.num x ≥ 0) (Classical.propDecidable (Rat.num x ≥ 0)) 0 1 : ℤ) with hD2
-  set g : ℚ → ℚ := fun x : ℚ => (2 ^ abs (Rat.num x) * 3 ^ Rat.den x * 5 ^ s x : ℚ) with hD3
+  set! f : ℤ → ℚ := fun n : ℤ => (n : ℚ) with hD1
+  set! s : ℚ → ℤ := fun x : ℚ => (@ite _ (Rat.num x ≥ 0) (Classical.propDecidable (Rat.num x ≥ 0)) 0 1 : ℤ) with hD2
+  set! g : ℚ → ℚ := fun x : ℚ => (2 ^ abs (Rat.num x) * 3 ^ Rat.den x * 5 ^ s x : ℚ) with hD3
   -- 1. mun:function-into
   -- 2. proof
   have s2 : ∀ m : ℤ, 0 < m → (∀ n : ℤ, 0 < n → f m = f n → m = n) := by

@@ -6,7 +6,10 @@ use indexmap::IndexMap;
 
 use crate::formula::symbol::Symbol;
 use crate::formula::Node;
-use crate::matching::{fresh_letters, substitute_apart, Binding, Context};
+use crate::matching::{
+    fresh_letters, groups_put, letter_sort, renamed_letter, substitute_apart, Binding,
+    Context, Respelt,
+};
 use crate::notations::PROPERTY_OF;
 use crate::outcome::{Built, Declined, Route};
 
@@ -74,8 +77,25 @@ pub fn asks_of(
 }
 
 /// `node` with each name `bound` fixes replaced by what it stands for, and a
-/// letter bound to a rule applied where the node applies it.
+/// letter bound to a rule applied where the node applies it. Where a group is
+/// put for a group its elements are the other's (`matching::groups_put`).
 pub fn filled(node: &Node, bound: &Binding, ctx: &Context) -> Node {
+    put_in(&node.with_groups(&groups_put(bound)), bound, ctx)
+}
+
+/// `given`, what a rule is applied at, of the sort its body `body` has the
+/// rule's `letter` in where its own is not known. The t of {t ∈ X : P(t)} is
+/// an element of any set X, and only the rule put for P, x ↦ x⁻¹ ∈ N, says
+/// that it is an element of a group, and of which.
+fn sorted_as(given: Node, body: &Node, letter: Symbol) -> Node {
+    if !given.is_name() || !given.sort().is_unknown() {
+        return given;
+    }
+    Node::name(letter_sort(body, letter), &given.text())
+}
+
+/// `filled`, with the elements' groups as the tree has them.
+fn put_in(node: &Node, bound: &Binding, ctx: &Context) -> Node {
     if node.is_name() {
         return match bound.get(&node.text()) {
             Some(stands) if stands.notation() != PROPERTY_OF => stands.clone(),
@@ -89,8 +109,10 @@ pub fn filled(node: &Node, bound: &Binding, ctx: &Context) -> Node {
         if let Some(rule) = bound.get(&node.children()[0].text()) {
             if rule.notation() == PROPERTY_OF {
                 let mut at = Binding::new();
-                at.insert(rule.text(), filled(&node.children()[1], bound, ctx));
-                return substitute_apart(&rule.children()[0], &at, ctx);
+                let body = &rule.children()[0];
+                let given = put_in(&node.children()[1], bound, ctx);
+                at.insert(rule.text(), sorted_as(given, body, rule.text()));
+                return substitute_apart(body, &at, ctx);
             }
         }
     }
@@ -106,7 +128,7 @@ pub fn filled(node: &Node, bound: &Binding, ctx: &Context) -> Node {
     if !held.is_empty() && held.iter().all(|&at| node.children()[at].is_name()) {
         let own: BTreeSet<Symbol> =
             held.iter().map(|&at| node.children()[at].text()).collect();
-        let mut inner: Binding = bound
+        let inner: Binding = bound
             .iter()
             .filter(|(k, _)| !own.contains(*k))
             .map(|(k, v)| (*k, v.clone()))
@@ -125,23 +147,23 @@ pub fn filled(node: &Node, bound: &Binding, ctx: &Context) -> Node {
                     .into_iter()
                     .find(|c| !used.contains(c))
                     .unwrap_or_default();
-                let fresh = Node::name(var.sort().clone(), &letter);
+                spelt.insert(at, renamed_letter(var, &letter));
                 used.insert(letter);
-                spelt.insert(at, fresh.clone());
-                inner.insert(var.text(), fresh);
             }
         }
+        let respelt = Respelt::of(node, &spelt);
+        let inner = respelt.values(inner);
         let children = node
             .children()
             .iter()
             .enumerate()
             .map(|(i, c)| {
                 if held.contains(&i) {
-                    spelt.get(&i).cloned().unwrap_or_else(|| c.clone())
+                    respelt.binder(spelt.get(&i).unwrap_or(c))
                 } else if body.contains(&i) {
-                    filled(c, &inner, ctx)
+                    put_in(&respelt.in_body(c, &ctx.binders), &inner, ctx)
                 } else {
-                    filled(c, bound, ctx)
+                    put_in(c, bound, ctx)
                 }
             })
             .collect();
@@ -150,7 +172,7 @@ pub fn filled(node: &Node, bound: &Binding, ctx: &Context) -> Node {
     node.with_children(
         node.children()
             .iter()
-            .map(|c| filled(c, bound, ctx))
+            .map(|c| put_in(c, bound, ctx))
             .collect(),
     )
 }

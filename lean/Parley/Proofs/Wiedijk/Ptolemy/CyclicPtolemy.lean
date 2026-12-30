@@ -72,7 +72,7 @@ theorem cyclic_ptolemy (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (O : ℂ) (P : �
   have s7 : EuclideanGeometry.angle C P D = EuclideanGeometry.angle A P B := by linear_combination ((-180) / ((180))) * s4 + ((180) / ((180))) * s5
   -- 8. mun:cos-supplement x := ∠APB
   have s8 : Real.cos ((180 : ℝ) * Real.pi / 180 - EuclideanGeometry.angle A P B) = -Real.cos (EuclideanGeometry.angle A P B) := by exact (Parley.Items.Stdlib.Trigonometry.mun_cos_supplement (x := EuclideanGeometry.angle A P B))
-  set c : ℝ := Real.cos (EuclideanGeometry.angle A P B) with hD1
+  set! c : ℝ := Real.cos (EuclideanGeometry.angle A P B) with hD1
   -- 9. thm:law-of-cosines P := A, Q := P, R := B, from H12, 1, 2
   have s9 : dist B A ^ 2 = dist A P ^ 2 + dist P B ^ 2 - 2 * (dist A P * dist P B * Real.cos (EuclideanGeometry.angle A P B)) := by exact (Parley.Items.Stdlib.Geometry.thm_law_of_cosines (P := A) (Q := P) (R := B) s1a s2a hH12)
   -- 10. thm:law-of-cosines P := B, Q := P, R := C, from H13, 1, 2

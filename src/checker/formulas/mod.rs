@@ -43,9 +43,10 @@ use crate::methods::{
 };
 use crate::notations::{
     APPLICATION, APPLICATION_TO_SEVERAL, AT_LEAST, AT_MOST, BICONDITIONAL, BY_CASES,
-    CONDITIONAL, EQUALITY, EQUALS, EQUAL_CHAIN, FOR_ALL, FOR_ALL_SETS, GREATER,
-    IMPLICATION, INTEGER_RANGE, LESS, LOGICAL_NOT, MEMBERSHIP, NUMBER_SYSTEMS, NUMERAL,
-    ORDER, PLUS, PRODUCT, PRODUCT_OVER, REAL_POWER, SINGLETON, SUM, TIMES, UNION,
+    CONDITIONAL, EQUALITY, EQUALS, EQUAL_CHAIN, FOR_ALL, FOR_ALL_GROUPS, FOR_ALL_SETS,
+    GREATER, IMPLICATION, INTEGER_RANGE, IS_A_GROUP, LESS, LOGICAL_NOT, MEMBERSHIP,
+    NUMBER_SYSTEMS, NUMERAL, ORDER, PLUS, PRODUCT, PRODUCT_OVER, REAL_POWER, SINGLETON,
+    SUM, THERE_IS_GROUP, TIMES, UNION,
 };
 use crate::outcome::{Built, Checked, Declined, Problem};
 use crate::rules::System;
@@ -57,8 +58,8 @@ use crate::term::{FloatLabels, Term};
 
 pub use self::clashes::{
     check_clashes, check_decided_words, check_formulas, check_item_clashes,
-    check_real_decided_words, defined_words, operations, read_with_citations,
-    real_functions, real_operations, DefinedWord,
+    check_real_decided_words, check_statement_alone, defined_words, operations,
+    read_with_citations, real_functions, real_operations, DefinedWord,
 };
 pub(super) use self::clashes::{claim_parts, one_formula_parts, FormulaPart};
 use self::closures::*;
@@ -81,6 +82,8 @@ pub use self::ends::{
     check_ends_numbered, check_place_systems, ended_meetings, ended_written_out,
     ends_unnumbered, places_at, proof_end_read, Link,
 };
+pub use self::group_words::check_group_algebra_holds;
+use self::group_words::{decided_by_elements, decided_elsewhere};
 pub(in crate::checker) use self::identities::met_by;
 pub use self::identities::{
     check_identities_numbered, cleared_with_drops, identities_read, restate_refused,
@@ -95,15 +98,17 @@ pub use self::letters::{
 };
 pub use self::partial::{check_conditions, check_file_define, conditions};
 pub(in crate::checker) use self::partial::{
-    numerals_decide, numerals_place, says_again,
+    numerals_decide, numerals_place, permuted_domain, says_again, HeldAt,
 };
 pub(super) use self::relations::define_equation;
 use self::relations::*;
 pub use self::relations::{
-    antisymmetries, calculation_meetings, check_calculation_claims, check_define_names,
-    check_substitute_rows, check_transitivity, cleared, combinations, finite_under,
-    order_steps, rows_commuted, substitute_row_ends, transitivity_links,
+    antisymmetries, calculation_meetings, calculation_terms, check_calculation_claims,
+    check_define_names, check_substitute_rows, check_transitivity, cleared,
+    combinations, finite_under, order_steps, rows_commuted, substitute_row_ends,
+    transitivity_links,
 };
+pub use self::ring_words::check_ring_algebra_holds;
 use self::rows::*;
 pub use self::rows::{
     check_antisymmetry, check_inequalities_holds, check_inequality_rows,
@@ -115,8 +120,10 @@ pub use self::rows::{
 mod clashes;
 mod closures;
 mod ends;
+mod group_words;
 mod identities;
 mod letters;
 mod partial;
 mod relations;
+mod ring_words;
 mod rows;

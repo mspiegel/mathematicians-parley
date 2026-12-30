@@ -1,0 +1,11 @@
+$( tests/elaborator/a-letter-from-a-listed-set/a-value-in-a-listed-set, elaborated from tests/elaborator/a-letter-from-a-listed-set.proof by parley build.
+   Nothing here is assumed.
+   Checked against a set.mm of 52,144 assertions, sha256
+   72774acaf9f7fcbb79696a50f36c2f695f747e0ccc4d5dd4785e8d3f20bd6b21. $)
+
+$[ stdlib/definitions.mm $]
+
+${
+  tests.elaborator.a-letter-from-a-listed-set.a-value-in-a-listed-set $p |- ( ( ( ( A e. _V /\ B : A --> { 0 , 1 } ) /\ C e. A ) /\ ( B ` C ) e. { 0 , 1 } ) -> ( ( 2 x. ( B ` C ) ) + ( B ` C ) ) = ( 3 x. ( B ` C ) ) ) $=
+    ( cvv wcel cc0 c1 cpr wf wa cfv c2 cmul co caddc c3 cexp wceq 2cn mulridi a1i eqcomd cc cn0 0nn0 1nn0 prssd simpr sseldd nn0cn syl exp1 expcld mullid eqtrd oveq12d ax-1cn jca mul4 eqidd adddir syl3anc 2p1e3 oveq1d 3cn eqtr4d ) ADEZAFGHZBIZJZCAEZJZCBKZVHEZJZLVMMNZVMONZPVMGQNZMNZPVMMNZVOVQLVRMNZGVRMNZONZVSVOVPWAVMWBOVOVPLGMNZWBMNZWAVOLWDVMWBMVOWDLWDLRZVOLSTZUAZUBVOVMVRWBVOVRVMVOVMUCEZVRVMRZVOVMUDEZWIVOVHUDVMVOFGUDFUDEZVOUEUAZGUDEZVOUFUAZUGZVLVNUHZUIZVMUJZUKZVMULZUKZUBZVOWBVRVOVRUCEZWBVRRZVOVMGWTWOUMZVRUNZUKZUBZUOZUPVOWEWEWAVOLUCEZGUCEZJZXLXDJZJWEWERVOXMXNVOXKXLXKVOSUAZXLVOUQUAZURVOXLXDXPXFURZURLGGVRUSUKVOWDLWBVRMWHXHUPUOUOXJUPVOWCWCVSVOWCUTVOWCLGONZVRMNZVSVOXSWCVOXKXLXDXSWCRXOXPXFLGVRVAVBUBVOXRPVRMXRPRVOVCUAVDUOUOUOVOVTPGMNZWBMNZVSVOPXTVMWBMVOXTPXTPRZVOPVETZUAZUBXJUPVOYAYAVSVOPUCEZXLJZXNJYAYARVOYFXNVOYEXLYEVOVEUAXPURXQURPGGVRUSUKVOXTPWBVRMYDXHUPUOUOVF $.
+$}

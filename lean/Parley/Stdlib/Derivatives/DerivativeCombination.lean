@@ -97,7 +97,7 @@ theorem derivative_combination (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) 
     have s11_12 : ∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - M) < t) := by exact (s5 t s11_5a)
     -- 11.13. obtain e from line 11.12
     obtain ⟨e, ⟨⟨s11_13a, s11_13b⟩, s11_13c⟩⟩ := s11_12
-    set s : ℝ := min d e with hD6
+    set! s : ℝ := min d e with hD6
     -- 11.14. mun:lt-min z := 0, x := d, y := e, from D6, 11.11, 11.13
     have s11_14 : 0 < s := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := d) (y := e))).mpr ⟨s11_11a, s11_13a⟩
     -- 11.15. proof

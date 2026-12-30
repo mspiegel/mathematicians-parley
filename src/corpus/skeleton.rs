@@ -14,7 +14,7 @@ use std::{fmt, iter};
 use super::proof::{Head, ItemKind, Manipulation, Method, StepNo, METHODS};
 use super::values::Given;
 use crate::formula::page::Written;
-use crate::matching::split_commas;
+use crate::matching::{has_stray_comma, split_commas};
 use crate::outcome::{Checked, Problem};
 use crate::text::{prefix, repr};
 
@@ -249,6 +249,13 @@ impl Slots {
         }
         out.extend(self.joined.iter().cloned());
         out
+    }
+
+    /// A comma parts two things of the line, so each has one on both sides.
+    fn refuse_stray_comma(&mut self, text: &str) {
+        if has_stray_comma(text) {
+            self.unproduced(Some("a comma has nothing on one side of it".to_string()));
+        }
     }
 
     /// The line does not match its head's production, with what is wrong,
@@ -634,7 +641,8 @@ const CHAIN_REASONS: [&str; 4] = ["algebra", "arithmetic", "substitute", "instan
 /// A calculation line's reason, as written after its term (`GRAMMAR.md`,
 /// calculation chains). It starts at the line's first word, after the
 /// first, that opens a reason a chain line gives: `algebra`, `arithmetic`,
-/// `real arithmetic`, `substitute`, `instantiate`, or an item's citation,
+/// `real arithmetic`, `group algebra`, `ring algebra`, `substitute`, `instantiate`, or an
+/// item's citation,
 /// `mun:x`, or a label with `from` after it, `D4, from 4`, which a chain
 /// line may not give (`define_with_lines`) and is cut whole so that it is
 /// told so. A line writing none of these gives a line or a label, its last
@@ -652,6 +660,7 @@ pub fn chain_reason(text: &str) -> Option<&str> {
             is_label(word) && written.ends_with(',') && next == Some("from");
         let opens = CHAIN_REASONS.contains(&word)
             || (word == "real" && next == Some("arithmetic"))
+            || (["group", "ring"].contains(&word) && next == Some("algebra"))
             || item_kind(word).is_some()
             || with_lines;
         if opens {
@@ -779,6 +788,7 @@ pub fn cut(given: &str, path: &str, line: usize, labels: &Labels) -> Checked<Slo
         slots.contradicting = Some(r.to_string());
         slots.cite(r);
     }
+    slots.refuse_stray_comma(text);
     Ok(slots.placed_in(given))
 }
 
@@ -796,12 +806,14 @@ pub fn cut_reason(given: &str, path: &str, line: usize) -> Checked<Slots> {
         if slots.from.len() != 1 {
             slots.unproduced(None);
         }
+        slots.refuse_stray_comma(text);
         return Ok(slots.placed_in(given));
     }
     if after_word(text, "from").is_some() {
         let pieces: Vec<&str> = split_commas(text).into_iter().map(str::trim).collect();
         let mut slots = Slots::new(Head::Lines, text);
         from_slot(&pieces, &mut slots);
+        slots.refuse_stray_comma(text);
         return Ok(slots.placed_in(given));
     }
     cut(given, path, line, &Labels::default())
@@ -1106,6 +1118,8 @@ fn method_slots(
         | Method::Transitivity
         | Method::Antisymmetry
         | Method::Algebra
+        | Method::GroupAlgebra
+        | Method::RingAlgebra
         | Method::Inequalities
         | Method::Membership
         | Method::Inspection => {

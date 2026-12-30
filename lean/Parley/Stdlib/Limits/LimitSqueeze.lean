@@ -63,10 +63,10 @@ theorem limit_squeeze (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ 
     have s8 : ∀ x : ℝ, 0 < abs (x - a) ∧ abs (x - a) < p → abs (g x - L) < ε := by exact s5c
     -- 9. restate 6
     have s9 : ∀ x : ℝ, 0 < abs (x - a) ∧ abs (x - a) < q → abs (h x - L) < ε := by exact s6c
-    set n : ℝ := min q r with hD2
+    set! n : ℝ := min q r with hD2
     -- 10. mun:lt-min z := 0, x := q, y := r, from D2, H8, 6
     have s10 : 0 < n := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := q) (y := r))).mpr ⟨s6a, hH8⟩
-    set m : ℝ := min p n with hD3
+    set! m : ℝ := min p n with hD3
     -- 11. mun:lt-min z := 0, x := p, y := n, from D3, 5, 10
     have s11 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := n))).mpr ⟨s5a, s10⟩
     -- 12. mun:punctured-interval-shrinks q := n, from D3, H1, 7

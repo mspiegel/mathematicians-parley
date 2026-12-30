@@ -38,7 +38,7 @@ theorem extreme_value_minimum (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → �
     (∃ c ∈ (Set.Icc a b : Set ℝ), ∀ x ∈ (Set.Icc a b : Set ℝ), f c ≤ f x) := by
   -- 1. mun:interval-real
   have s1 : (Set.Icc a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := a) (b := b))
-  set g : ℝ → ℝ := fun x : ℝ => -f x with hD3
+  set! g : ℝ → ℝ := fun x : ℝ => -f x with hD3
   -- 2. proof
   have s2 : ∀ x ∈ (Set.Icc a b : Set ℝ), g x = 0 - f x := by
     intro x hK1

@@ -39,7 +39,11 @@ namespace Parley.Tests.Stdlib.Geometry.IntersectingChords
 
 theorem intersecting_chords (O : ℂ) (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (P : ℂ) (r : ℝ) (hH8 : A ∈ {X ∈ (Set.univ : Set ℂ) | dist X O = r}) (hH9 : B ∈ {X ∈ (Set.univ : Set ℂ) | dist X O = r}) (hH10 : C ∈ {X ∈ (Set.univ : Set ℂ) | dist X O = r}) (hH11 : D ∈ {X ∈ (Set.univ : Set ℂ) | dist X O = r}) (hH12 : Sbtw ℝ A P B) (hH13 : Sbtw ℝ C P D) :
     dist P A * dist P B = dist P C * dist P D := by
-  set ω : Set ℂ := {X ∈ (Set.univ : Set ℂ) | dist X O = r} with hD1
+  set! ω : Set ℂ := {X ∈ (Set.univ : Set ℂ) | dist X O = r} with hD1
+  change A ∈ ω at hH8
+  change B ∈ ω at hH9
+  change C ∈ ω at hH10
+  change D ∈ ω at hH11
   -- 1. def:set-builder u := A, from D1, H8
   have s1 : dist A O = r := by
     have hI : dist A O = r := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun X : ℂ => dist X O = r)) (X := (Set.univ : Set ℂ)) (u := A))).mp hH8).2)

@@ -51,7 +51,7 @@ theorem derivative_zero_where_constant (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Se
     have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
     have row1 : (Set.Ioo (c - r) (c + r) : Set ℝ) ⊆ D := by exact hH6
     exact row1
-  set L : ℤ := (0 : ℤ) with hD6
+  set! L : ℤ := (0 : ℤ) with hD6
   -- 3. proof
   have s3 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - (L : ℝ)) < ε)) := by
     intro ε

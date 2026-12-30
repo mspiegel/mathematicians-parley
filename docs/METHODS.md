@@ -21,8 +21,9 @@ The lemmas and tactics that prove what a method decides are each backend's:
 `src/metamath/` and `src/lean/`, with an overview in `METAMATH.md` and
 `LEAN.md`.
 
-Ten methods are specified below: the five closure methods (`inequalities`,
-`algebra`, `arithmetic`, `real arithmetic`, `membership`), `transitivity`,
+Eleven methods are specified below: the five closure methods (`inequalities`,
+`algebra`, `arithmetic`, `real arithmetic`, `membership`), `group algebra`,
+`transitivity`,
 `antisymmetry`, `inspection`, `join`, and `contradiction`. So are the reasons
 a chain line or a substitute row gives (below, "A reason on a chain line, and
 substitute rows"). The rest are not yet: the citation form, the block methods
@@ -364,14 +365,9 @@ The rule: a disequality whose argument runs through `<` or `≤` is
 
 `inequalities` takes a disequality only from a line it cites, and takes it
 both ways, below and above: Bezout's 3.1 cites the supposition `r ≠ 0` and
-`0 ≤ r`, and the case below contradicts the second. From a requires line
-above the one being proved it takes orders and equations, and not two terms
-differing: a disequality written above is there for a divisor, which
-`membership` and `algebra` ask. Nor does it take one a membership only
-implies: `k ∈ ℕ` says k ≠ 0 for a divisor, and the order it says, k ≥ 1, is
-what `inequalities` takes from it. The checker and the elaborator read which
-lines are above from one place (`Step::requires_above`), and neither counts
-a disequality above as asked for by an `inequalities` line below it.
+`0 ≤ r`, and the case below contradicts the second. It does not take one a
+membership only implies: `k ∈ ℕ` says k ≠ 0 for a divisor, and the order it
+says, k ≥ 1, is what `inequalities` takes from it.
 
 ### Why it ends
 
@@ -676,6 +672,175 @@ the other cited equations of numbers, as any `algebra` step does: (xᵀ·y)·(x�
 nonzero, as above. A matrix atom's entries are in the system its `let`
 lines give, said once. A matrix over a number, A/c, asks c ≠ 0 of a line
 the step cites or requires, as a quotient of numbers does.
+
+---
+
+## group algebra
+
+`group algebra` decides **an equation between two elements of a group**: one
+that holds in every group, or that follows from one equation the step cites.
+
+    1.  a^(m + 1)·b·b⁻¹·aⁿ = a^(m + n + 1)
+        group algebra
+
+    2.  a²·b = b·a⁻²
+        group algebra, from A1
+
+where A1 says b⁻¹·a²·b = a⁻². Line 2 is A1 with b multiplied on the left.
+
+### Atoms
+
+An atom is a term of the group that `·`, `⁻¹` and powers do not build, and
+that is not the group's identity: a letter, or f(g).
+
+A product raised to an exponent that writes no numeral, (a·b)ⁿ, is taken as a
+power of one element, that product, whose own brackets do not matter, and
+((a·b)²)ⁿ is (a·b)²ⁿ. Where
+such powers side by side come to a numeral, (a·b)ⁿ⁺¹·(a·b)⁻ⁿ, the product is
+written out.
+
+An exponent is read as `algebra` reads a number, as a polynomial with whole
+coefficients. A power whose exponent is none, a^(n/2), is an atom.
+
+### Facts in
+
+The equations between elements of the claim's group that the cited lines say.
+A define the step cites is read out in the claim and in those lines.
+
+### The procedure
+
+1. Read each side as a word, a row of powers of atoms: brackets are dropped,
+   e is left out, an inverse turns its row round, powers of one atom that
+   stand side by side are one power with the exponents added, and a power
+   whose exponent is 0 is dropped. A product to a numeral is written out, up
+   to 64 factors in all; past that it is a power of one element.
+2. Two sides that are one word are equal.
+3. Otherwise try each cited equation u = v, once, either way round. The claim
+   l = r follows from it where l = p·u·q and p·v·q = r for some p and q. That
+   is so where l·r⁻¹ = p·(u·v⁻¹)·p⁻¹, two words that are conjugates: each is
+   stripped of what its two ends cancel, and the rows left are the same but
+   for where they start. The shortest p and q found are recorded.
+
+### Refusals
+
+- **An equation that needs an equation twice**, or two equations.
+  a²·b = b·a² takes a·b = b·a twice, and is two lines of a calculation.
+- **What takes an induction.** (a·b)ⁿ·a = a·(b·a)ⁿ holds in every group, and
+  its two sides are two words here.
+- **An order of factors changed with nothing cited.** Nothing commutes. Two
+  elements that do are said to by a line, x·y = y·x, which is an equation
+  used once as any other is.
+- **A cited equation as it stands**, or turned round, which is `restate`.
+- **An equation between numbers or matrices**, which is `algebra`'s;
+  `algebra` refuses one between elements of a group.
+
+### Hypotheses
+
+Each atom is in the group, by its `let` line, a cited line or a requires line.
+Each exponent is an integer, as any power of a group's element asks.
+
+### Why it ends
+
+A word is finite and each merging makes it shorter. The conjugates tried of
+one cited equation are as many as its word has powers, twice.
+
+---
+
+## ring algebra
+
+`ring algebra` decides **an equation between two elements of 𝔽₂[G]**, the
+ring of a group: one that holds in every such ring, or that follows from
+equations the step cites.
+
+    1.  (1 + x)·(1 + x) = 1 + x²
+        ring algebra
+
+    2.  a·(x + y⁻¹·z + z) = (x + y·z⁻¹ + z⁻¹)·a
+        ring algebra, from A1, A2, A3
+
+where A1 says a·x = x·a, A2 says a·y = y⁻¹·a, and A3 says a·z = z⁻¹·a.
+
+### Atoms
+
+An element of the group is read as `group algebra` reads it. An atom of the
+ring is a term that `+` and `·` do not build and that is not 1, 0 or an
+element of the group: a letter u, or f(k).
+
+### Facts in
+
+The equations between elements of the claim's ring, or of its group, that the
+cited lines say. A define the step cites is read out in the claim and in those
+lines.
+
+### Lines that move an element
+
+A cited line **g·h = k·g**, between elements of the group, says how g moves
+past h: it leaves k. g and h are two letters, or their inverses, and k is any
+product without g.
+
+| Line | Moving g past h |
+|---|---|
+| x·y = y·x | leaves y as it is: the two commute |
+| a·y = y⁻¹·a | turns y into y⁻¹ |
+| a·y = y²·a | turns y into y² |
+| a·y = z·y·a | puts z before y |
+
+One step uses such a line as often as it needs. The line may face either way,
+and h·g = g·k is read as g⁻¹·h = k·g⁻¹. What it says of h it says of
+every power of h; where k has more than one letter, of h to a numeral. Where k is h or h⁻¹ it moves every power of g. Otherwise it
+moves only powers with the sign the line has: a·y = y²·a says nothing of a⁻¹·y.
+
+### The procedure
+
+1. Multiply each side out to a sum of products. A product is read as `group
+   algebra` reads one, with 1 left out. One that comes up twice is dropped,
+   since 1 + 1 = 0.
+2. In each product, take the leftmost pair of neighbours that a line moves
+   past each other, and move them. Do so until there is no such pair, and
+   drop again what comes up twice.
+3. Two sides that are one sum are equal.
+4. Otherwise try each cited equation u = v, once. The claim l = r follows from
+   it where l + r = p·(u + v)·q, for two products p and q.
+
+The lines that move an element and are not needed are left out, and a step
+that cites one is refused, as any line a step does not use is.
+
+### Refusals
+
+- **Lines that move elements in a circle.** a·b = b²·a with b·a = a²·b would
+  move a past b and b past a for ever.
+- **An equation of the other kind used twice**, or two of them. From
+  u·v = 1 + y, u·v·u·v = 1 + y² takes two steps. An equation of the ring is
+  always of that kind: u·x = x·u is used once.
+- **An order of factors changed with nothing cited.**
+- **A cited equation as it stands**, or turned round, which is `restate`.
+- **An equation between elements of the group**, which is `group algebra`'s, or
+  between numbers or matrices, which is `algebra`'s. Each of the three names
+  the other where it is meant.
+- **An element of the ring taken off both sides.** It need not have an
+  inverse: u·v = u·w does not give v = w. An element of the group has one.
+- **A product too long to write out**: past 1024 terms in a product of two
+  sums, or 256 powers in one product.
+- **An equation of too many terms to look for p and q.** One of its words is
+  laid on every place of every word of the claim, and past about four million
+  comparisons the step is told to take smaller steps.
+
+Two products that the cited lines make equal may still be told apart, where
+the lines can be used in two orders that end differently. The step is then
+refused, and is two steps.
+
+### Hypotheses
+
+Each atom is in the group, or in its ring, by its `let` line, a cited line or
+a requires line. Each exponent is an integer.
+
+### Why it ends
+
+The elements are put in an order in which each g is above every letter of its
+k, and lines that allow no such order are refused. Taking g·h to k·g then
+goes down in the lexicographic path order on products, where each letter is a
+function of one argument. Dropping g·g⁻¹ goes down in it too, so no product
+is met twice.
 
 ---
 
@@ -1097,7 +1262,7 @@ value, a sum, a remainder or a binomial coefficient in it.
 
 The step's requires lines and the lines it cites, read for what they say
 (`SYNTAX.md`: `let k ∈ ℕ` also says k ∈ ℝ and k ≠ 0); a requires line's are
-the lines its reason names and the requires lines above it. A defined name
+the lines its reason names. A defined name
 is read as its rule, T(k) as k(k + 1)/2, where the step cites its define, as
 it is wherever a formula is compared: `1/T(k) ∈ ℝ: membership, from D1, 2.2`,
 where 2.2 says k(k + 1)/2 ≠ 0. A type the step cites, `a : {1, …, n} → ℝ`,
@@ -1120,8 +1285,8 @@ the page shows.
 
 ### Fact out
 
-`t ∈ S`, with S a number system or a set of matrices, `the n × m
-matrices over ℂ`; or "for all k ∈ X, t ∈ S", which is
+`t ∈ S`, with S a number system, a set of matrices, `the n × m
+matrices over ℂ`, a group, or the ring 𝔽₂[G] of one; or "for all k ∈ X, t ∈ S", which is
 proved as a `proof` block would prove it: k is taken in X, what that
 membership says is laid beside the other facts in, and t ∈ S is proved of
 it. One fact, as a step says one thing: `x(n) + 1 ∈ ℝ. x(n) − 1 ∈ ℝ.` is
@@ -1197,6 +1362,24 @@ whose laws each conclude membership in `( CC ^m ( N X. M ) )`, the set as
 the page builds it. A term by cases is `ifclda`, each value proved under its
 condition or that condition's denial. In Lean the set is all of the matrix
 type, so the claim is `True` once the term is written at that type.
+
+### Groups and their rings
+
+`x⁻¹·yⁿ ∈ G: membership` and `(1 + x)·u ∈ 𝔽₂[G]: membership`: a term is in a
+group, or in its ring, because what it is built from is. G is a group in
+scope.
+
+- a product, an inverse and a power of elements of G are in G, and so is its
+  identity;
+- 1, 0, and a sum and a product of elements of 𝔽₂[G] are in 𝔽₂[G], and so is
+  any element of G;
+- a letter is where its `let` line puts it, and any other term, f(x), where a
+  line the step takes says it is.
+
+A subgroup H of G is no such set: that x·y ∈ H is `mun:subgroup-closed`.
+Metamath proves each by the group's closure laws and by `rwel`, `rwadd` and
+`rwmul` of `ring-words.bridge`. In Lean G and 𝔽₂[G] are types, and there is
+nothing to prove.
 
 ### Refusals
 

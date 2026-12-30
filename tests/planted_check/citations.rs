@@ -735,6 +735,24 @@ pub(super) fn cases() -> Vec<Case> {
             "step 1 cites H3 and uses nothing it says",
         ),
         case(
+            "exhibit from a there is over another set than the claim's inner one",
+            vec![edit(
+                "proofs/zz/exhibit-inner-set.proof",
+                None,
+                "theorem exhibit-inner-set\n  let A ⊆ ℤ                                                           (H1)\n  let B ⊆ ℤ                                                           (H2)\n  let u : A → ℤ                                                       (H3)\n  assume there is g ∈ B with u(g) = 5                                 (H4)\n  then there is f : A → ℤ with there is g ∈ A with f(g) = 5\n\n1.  there is f : A → ℤ with there is g ∈ A with f(g) = 5\n    exhibit, from H3, H4\n".to_string(),
+            )],
+            "step 1 exhibits a value, and nothing it cites or requires says the claim's body of any one value",
+        ),
+        case(
+            "exhibit from a there is that says another thing than the claim's inner one",
+            vec![edit(
+                "proofs/zz/exhibit-inner-body.proof",
+                None,
+                "theorem exhibit-inner-body\n  let A ⊆ ℤ                                                           (H1)\n  let B ⊆ ℤ                                                           (H2)\n  let u : A → ℤ                                                       (H3)\n  assume there is g ∈ A with u(g) = 6                                 (H4)\n  then there is f : A → ℤ with there is g ∈ A with f(g) = 5\n\n1.  there is f : A → ℤ with there is g ∈ A with f(g) = 5\n    exhibit, from H3, H4\n".to_string(),
+            )],
+            "step 1 exhibits a value, and nothing it cites or requires says the claim's body of any one value",
+        ),
+        case(
             "instantiate a part of a line at more values than it quantifies",
             vec![edit(
                 "proofs/zz/instantiate-over.proof",
@@ -1129,14 +1147,14 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("proofs/wiedijk/lagrange.proof", Some("    axi:group-inverse a := h, from 3\n".to_string()), "    axi:group-inverse a := h, from 2\n".to_string()),
             ],
-            "step 6 cites axi:group-inverse, which asks that G be a group, and H is no group a `let` line in reach introduces",
+            "step 6 cites axi:group-inverse, which asks that G be a group, and H is no group a `let` line or an obtain in reach names",
         ),
         case(
             "cite a group law at a coset",
             vec![
                 edit("proofs/wiedijk/lagrange.proof", Some("5.  h⁻¹ ∈ G\n    axi:group-inverse-closed a := h, from 3\n".to_string()), "5.  x⁻¹ ∈ aH\n    axi:group-inverse-closed a := x, from H4\n".to_string()),
             ],
-            "step 5 cites axi:group-inverse-closed, which asks that G be a group, and aH is no group a `let` line in reach introduces",
+            "step 5 cites axi:group-inverse-closed, which asks that G be a group, and aH is no group a `let` line or an obtain in reach names",
         ),
         // An equation names a witness read either way round, and only so: g
         // is in gH as g = g·h for some h ∈ H, and e·g = g fits that neither
@@ -1333,6 +1351,118 @@ pub(super) fn cases() -> Vec<Case> {
                 "import axiom              stdlib/groups/group-identity\n\ntheorem planted-lemma\n  let G be a group with operation · and identity e    (H1)\n  let x ∈ G    (H2)\n  assume x = e    (H3)\n  then x·x = x\n\n1.  x·e = x\n    axi:group-identity, from H2\n\n2.  x·x = x\n    substitute x = e (H3) into line 1\n\ntheorem planted\n  let G be a group with operation · and identity e    (H1)\n  let a ∈ G    (H2)\n  then a·a = a\n\n1.  a·a = a\n    thm:planted-lemma x := a, from H2\n".to_string(),
             )],
             "step 1 cites thm:planted-lemma, which asks for a = e, and what it cites does not supply it",
+        ),
+        // "For all groups" and "there is a group" bind a group with its
+        // identity, and a line says that the two are one.
+        case(
+            "instantiate a group and not its identity",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "theorem planted\n  let G be a group with operation · and identity e    (H1)\n  assume for all groups K with operation · and identity i, for all k ∈ K, k·i = k    (H2)\n  then for all k ∈ G, k·e = k\n\n1.  for all k ∈ G, k·e = k\n    instantiate K := G in H2, from H1\n".to_string(),
+            )],
+            "step 1 instantiates H2, which claims nothing of every such name",
+        ),
+        case(
+            "instantiate a group from no line that says it is one",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "theorem planted\n  let G be a group with operation · and identity e    (H1)\n  assume for all groups K with operation · and identity i, for all k ∈ K, k·i = k    (H2)\n  then for all k ∈ G, k·e = k\n\n1.  for all k ∈ G, k·e = k\n    instantiate K := G, i := e in H2\n".to_string(),
+            )],
+            "step 1 puts G for K in line H2, so it needs G is a group with operation · and identity e, and nothing it cites or requires says it",
+        ),
+        case(
+            "instantiate a group with an element that is not its identity",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "theorem planted\n  let G be a group with operation · and identity e    (H1)\n  assume for all groups K with operation · and identity i, for all k ∈ K, k·i = k    (H2)\n  let g ∈ G    (H3)\n  then for all k ∈ G, k·g = k\n\n1.  for all k ∈ G, k·g = k\n    instantiate K := G, i := g in H2, from H1, H3\n".to_string(),
+            )],
+            "step 1 puts G for K in line H2, so it needs G is a group with operation · and identity g, and nothing it cites or requires says it",
+        ),
+        case(
+            "exhibit a group with an element that is not its identity",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "theorem planted\n  let G be a group with operation · and identity e    (H1)\n  let g ∈ G    (H2)\n  assume for all h ∈ G, h² = g    (H3)\n  then there is a group P with operation · and identity i with for all g ∈ P, g² = i\n\n1.  there is a group P with operation · and identity i with for all g ∈ P, g² = i\n    exhibit, from H1, H3\n".to_string(),
+            )],
+            "step 1 exhibits P := G, i := g, so it needs G is a group with operation · and identity g, and nothing it cites or requires says it",
+        ),
+        case(
+            "obtain a group and not its identity",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "theorem planted\n  assume there is a group P with operation · and identity i with for all g ∈ P, g² = i    (H1)\n  then there is a group P with operation · and identity i with for all g ∈ P, g² = i\n\n1.  K is a group with operation · and identity c. for all g ∈ K, g² = c.\n    obtain K from H1\n\n2.  there is a group P with operation · and identity i with for all g ∈ P, g² = i\n    exhibit, from 1\n".to_string(),
+            )],
+            "K is a group with operation · and identity c is said, and nothing introduces K as a group with that identity",
+        ),
+        case(
+            "obtain a group and not say it is one",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "theorem planted\n  assume there is a group P with operation · and identity i with for all g ∈ P, g² = i    (H1)\n  then there is a group P with operation · and identity i with for all g ∈ P, g² = i\n\n1.  for all g ∈ K, g² = c\n    obtain K, c from H1\n\n2.  there is a group P with operation · and identity i with for all g ∈ P, g² = i\n    exhibit, from 1\n".to_string(),
+            )],
+            "step 1 obtains K without stating its sort",
+        ),
+        case(
+            "obtain of a group more than is said of it",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "theorem planted\n  assume there is a group P with operation · and identity i with for all g ∈ P, g² = i    (H1)\n  then there is a group P with operation · and identity i with for all g ∈ P, g² = i\n\n1.  K is a group with operation · and identity c. for all g ∈ K, g = c.\n    obtain K, c from H1\n\n2.  there is a group P with operation · and identity i with for all g ∈ P, g² = i\n    exhibit, from H1\n".to_string(),
+            )],
+            "step 1 claims other than what it obtains, which says for all g ∈ K, g² = c",
+        ),
+        // An element is of one group: a product, an equation and a law keep
+        // to the elements and the identity of theirs.
+        case(
+            "multiply elements of two groups",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "theorem planted\n  let G be a group with operation · and identity e    (H1)\n  let K be a group with operation · and identity i    (H2)\n  let k ∈ K    (H3)\n  let g ∈ G    (H4)\n  assume g·k = g    (H5)\n  then g·k = g\n\n1.  g·k = g\n    restate H5\n".to_string(),
+            )],
+            "k: a group element of K where a group element of G is wanted",
+        ),
+        case(
+            "equate the identities of two groups",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "theorem planted\n  let G be a group with operation · and identity e    (H1)\n  let K be a group with operation · and identity i    (H2)\n  let k ∈ K    (H3)\n  assume e = i    (H4)\n  then e = i\n\n1.  e = i\n    restate H4\n".to_string(),
+            )],
+            "i: a group element of K where a group element of G is wanted",
+        ),
+        case(
+            "put an element of one group in another",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "theorem planted\n  let G be a group with operation · and identity e    (H1)\n  let K be a group with operation · and identity i    (H2)\n  let k ∈ K    (H3)\n  assume k ∈ G    (H4)\n  then k ∈ G\n\n1.  k ∈ G\n    restate H4\n".to_string(),
+            )],
+            "G: a set of group elements of G where a set of group elements of K is wanted",
+        ),
+        case(
+            "cite a group's law with the identity of another",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "import axiom              stdlib/groups/group-identity\n\ntheorem planted\n  let G be a group with operation · and identity e    (H1)\n  let K be a group with operation · and identity i    (H2)\n  let k ∈ K    (H3)\n  then k·e = k\n\n1.  k·e = k\n    axi:group-identity, from H3\n".to_string(),
+            )],
+            "e: a group element of G where a group element of K is wanted",
+        ),
+        case(
+            "cite a law of one group at an element of another",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "import axiom              stdlib/groups/group-identity\n\ntheorem planted\n  let G be a group with operation · and identity e    (H1)\n  let K be a group with operation · and identity i    (H2)\n  let k ∈ K    (H3)\n  then k·i = k\n\n1.  k·i = k\n    axi:group-identity G := G, a := k, from H3\n".to_string(),
+            )],
+            "citing stdlib/groups/group-identity with a := k: a group element of K where a group element of G is wanted",
         ),
         // A hypothesis an obtain's item asks and nothing supplies is named
         // once, and alone: d ∈ ℤ at d := 2 is said once.

@@ -79,7 +79,7 @@ lemma all_coefficients_zero :
     intro hA2
     -- 2. lem:constant-term-zero d := n + 1, from A2
     have s2 : a 0 = 0 := by exact (Parley.Proofs.Wiedijk.ETranscendental.ConstantTermZero.constant_term_zero (d := n + 1) (add_nonneg (hK) (by norm_num)) (a := a) hA2)
-    set b : ℤ → ℤ := fun k : ℤ => a (k + 1) with hD3
+    set! b : ℤ → ℤ := fun k : ℤ => a (k + 1) with hD3
     -- 3. membership, from D3, K3
     -- 4. mun:function-into, from 3
     -- 5. mun:sum-first n := n + 1

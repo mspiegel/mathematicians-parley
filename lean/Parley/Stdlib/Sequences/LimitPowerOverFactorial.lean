@@ -70,7 +70,7 @@ theorem limit_power_over_factorial (x : ℝ) :
   have s6 : (LeanBridges.Counting.factorial K : ℤ) > 0 := by linarith only [s5]
   -- 7. mun:quotient-nonneg x := |x|^K, y := K!, from 4, 6
   have s7 : abs x ^ K.toNat / (LeanBridges.Counting.factorial K : ℝ) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := abs x ^ K.toNat) (y := (LeanBridges.Counting.factorial K : ℝ)) s4 (by exact_mod_cast s6))
-  set c : ℝ := abs x * (abs x ^ K.toNat / (LeanBridges.Counting.factorial K : ℝ)) with hD3
+  set! c : ℝ := abs x * (abs x ^ K.toNat / (LeanBridges.Counting.factorial K : ℝ)) with hD3
   -- 8. proof
   have s8 : ∀ n : ℤ, 0 < n → abs (x ^ (n + (K + 1)).toNat / (LeanBridges.Counting.factorial (n + (K + 1)) : ℝ)) ≤ c * (1 / (n : ℝ)) := by
     intro n hK1
@@ -154,7 +154,7 @@ theorem limit_power_over_factorial (x : ℝ) :
   have s16 : ∀ n : ℤ, 0 < n → n ≥ 1 → -c * (1 / (n : ℝ)) ≤ x ^ (n + (K + 1)).toNat / (LeanBridges.Counting.factorial (n + (K + 1)) : ℝ) := by
     intro n hK1
     intro hA1
-    set v : ℝ := x ^ (n + (K + 1)).toNat / (LeanBridges.Counting.factorial (n + (K + 1)) : ℝ) with hD4
+    set! v : ℝ := x ^ (n + (K + 1)).toNat / (LeanBridges.Counting.factorial (n + (K + 1)) : ℝ) with hD4
     -- 16.1. instantiate n := n in line 8
     have s16_1 : abs (x ^ (n + (K + 1)).toNat / (LeanBridges.Counting.factorial (n + (K + 1)) : ℝ)) ≤ c * (1 / (n : ℝ)) := by exact (s8 n hK1)
     -- 16.2. substitute v = x^(n + (K + 1))/(n + (K + 1))! (D4) into line 16.1

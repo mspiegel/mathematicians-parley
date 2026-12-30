@@ -43,7 +43,7 @@ namespace Parley.Proofs.Wiedijk.FundamentalCalculus.ChangeOverPieces
 
 lemma change_over_pieces {α : Type*} [Nonempty α] (X : Set α) (G : α → ℝ) (hH2 : Set.MapsTo G X (Set.univ : Set ℝ)) (n : ℤ) (hH3 : 0 < n) (p : ℤ → α) (hH4 : Set.MapsTo p (Set.Icc (0 : ℤ) n : Set ℤ) X) :
     (∑ k ∈ Finset.Icc (1 : ℤ) n, (G (p k) - G (p (k - 1)) : ℝ)) = G (p n) - G (p (0 : ℤ)) := by
-  set q : ℤ → ℝ := fun k : ℤ => G (p k) with hD4
+  set! q : ℤ → ℝ := fun k : ℤ => G (p k) with hD4
   -- 1. proof
   -- what this block shows, Lean's types give
   -- 2. mun:function-into, from 1

@@ -41,7 +41,8 @@ namespace Parley.Tests.Elaborator.MatrixAlgebra.MatrixAlgebraComplex
 
 theorem matrix_algebra_complex (n : ℤ) (hH1 : 0 < n) (t : ℂ) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (B : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) :
     (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) - A) * B = t • B - A * B + A ^ 0 * B - B := by
-  set I : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) with hH5
+  set! I : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) with hH5
+  change (t • I - A) * B = t • B - A * B + A ^ 0 * B - B
   -- 1. algebra, from H5
   simp only [hH5] at ⊢
   push_cast at ⊢

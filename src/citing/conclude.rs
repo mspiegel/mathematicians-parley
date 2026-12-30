@@ -7,11 +7,12 @@ use crate::formula::page::conjoined;
 use crate::formula::{walk, ByShape, Node};
 use indexmap::IndexMap;
 
+use super::parts::BoundLevel;
 use crate::matching::{
     alike, alike_top, binding_sites, identities_dropped, match_every_way, match_tree,
     property_said, put_everywhere, substitute_apart, Binding, FxIndexSet, Reading,
 };
-use crate::notations::{PROPERTY_OF, THERE_IS};
+use crate::notations::{PROPERTY_OF, THERE_IS, THERE_IS_GROUP};
 use crate::outcome::{Built, Route};
 
 use super::asked::filled;
@@ -279,13 +280,19 @@ pub fn not_numbers(
     // binder, as a `let` over that set says it (`set_system`): x of "for
     // all x ∈ ℝ ∖ {0}" is in ℝ. What is left is spelt in the instance's
     // letters where the two bind different ones.
+    let mut letters = Introduced::new();
+    for fact in given {
+        if let Some((letter, system)) = super::once::introduction(fact, &letters) {
+            letters.insert(letter, system);
+        }
+    }
     let mut bound = Introduced::new();
     for node in claim.walk().into_iter().chain(instance.walk()) {
         if let [name, set, _] = node.children() {
             let binds = library.ctx.existences.contains(&node.notation())
                 || library.every.contains(&node.notation());
             if binds && name.is_name() {
-                if let Some(system) = super::once::set_system(set) {
+                if let Some(system) = super::once::set_system(set, &letters) {
                     bound.insert(name.text().to_string(), system);
                 }
             }
@@ -1206,13 +1213,14 @@ fn fixed_by_claim(
         // The letters each level binds, in order, and the body under the last.
         let mut bound: Vec<&Node> = Vec::new();
         let mut body = &part;
-        while body.notation() == THERE_IS && body.children().len() == 3 {
-            let letter = &body.children()[0];
-            if !letter.is_name() {
+        while let (THERE_IS | THERE_IS_GROUP, Some((level, Some(inner)))) =
+            (body.notation(), BoundLevel::of(body))
+        {
+            if level.names.iter().any(|letter| !letter.is_name()) {
                 break;
             }
-            bound.push(letter);
-            body = &body.children()[2];
+            bound.extend(level.names);
+            body = inner;
         }
         if bound.is_empty() || bound.len() < names.len() {
             continue;

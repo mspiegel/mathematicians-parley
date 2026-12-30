@@ -32,7 +32,8 @@ namespace Parley.Tests.Elaborator.HeaderDefinesCited.APartCutByAFunction
 
 theorem a_part_cut_by_a_function (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (v : ℤ → ℤ) (hD1 : ∀ x : ℤ, x ∈ X → v x = 5 * x) :
     {z ∈ X | v z < 0}.encard ≤ X.encard := by
-  set L : Set ℤ := {z ∈ X | v z < 0} with hD2
+  set! L : Set ℤ := {z ∈ X | v z < 0} with hD2
+  change L.encard ≤ X.encard
   -- 1. mun:set-builder-subset, from D2
   have s1 : L ⊆ X := by exact (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun z : ℤ => v z < 0)) (X := X))
   -- 2. mun:card-subset, from 1

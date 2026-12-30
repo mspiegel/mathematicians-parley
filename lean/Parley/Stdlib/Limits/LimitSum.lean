@@ -68,7 +68,7 @@ theorem limit_sum (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E : Set ℝ)
       have c1 : E = E := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := E) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
       have row1 : (Set.Ioo (a - q) (a + q) : Set ℝ) \ ({a} : Set ℝ) ⊆ E := by exact s7b
       exact row1
-    set m : ℝ := min p q with hD2
+    set! m : ℝ := min p q with hD2
     -- 10. mun:lt-min z := 0, x := p, y := q, from D2, 6, 7
     have s10 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := q))).mpr ⟨s6a, s7a⟩
     -- 11. mun:punctured-interval-in-both, from D2, H1, H2, 8, 9

@@ -69,7 +69,7 @@ namespace Parley.Proofs.Wiedijk.Basel.PartialSumNearItsLimit
 lemma partial_sum_near_its_limit (m : ℤ) (hH1 : 0 < m) :
     abs ((∑ k ∈ Finset.Icc (1 : ℤ) m, (1 / (k : ℝ) ^ 2 : ℝ)) - Real.pi ^ 2 / 6) ≤ Real.pi ^ 2 * (1 / (m : ℝ)) := by
   have hD1_kind : 0 < 2 * m + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * m) (mul_nonneg (by norm_num) (le_of_lt hH1)))
-  set N : ℤ := 2 * m + 1 with hD1
+  set! N : ℤ := 2 * m + 1 with hD1
   have hD1_pos := hD1_kind
   -- 1. mun:pi-positive
   have s1 : Real.pi > 0 := by exact Parley.Items.Stdlib.Trigonometry.mun_pi_positive
@@ -95,9 +95,9 @@ lemma partial_sum_near_its_limit (m : ℤ) (hH1 : 0 < m) :
     -- 4.3. inequalities
     exact ne_of_gt (by linarith only [s4_2c])
   have r1706_1 : ∀ k : ℤ, k ∈ Finset.Icc 1 m → Real.sin ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) ≠ 0 := by exact s4
-  set r : ℤ → ℝ := fun k : ℤ => (Real.cos ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) / Real.sin ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1))) ^ 2 with hD2
+  set! r : ℤ → ℝ := fun k : ℤ => (Real.cos ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) / Real.sin ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1))) ^ 2 with hD2
   have r1710_1 : Real.pi > 0 := by exact s1
-  set q : ℝ := (N : ℝ) ^ 2 / Real.pi ^ 2 with hD3
+  set! q : ℝ := (N : ℝ) ^ 2 / Real.pi ^ 2 with hD3
   -- 5. proof
   have s5 : ∀ k : ℤ, k ∈ Finset.Icc 1 m → r k ≤ q * (1 / (k : ℝ) ^ 2) ∧ q * (1 / (k : ℝ) ^ 2) ≤ r k + 1 := by
     intro k hK3
@@ -154,8 +154,8 @@ lemma partial_sum_near_its_limit (m : ℤ) (hH1 : 0 < m) :
   -- 8. proof
   -- what this block shows, Lean's types give
   -- 9. mun:function-into, from 8
-  set S : ℝ := ∑ k ∈ Finset.Icc (1 : ℤ) m, (r k : ℝ) with hD4
-  set T : ℝ := ∑ k ∈ Finset.Icc (1 : ℤ) m, (1 / (k : ℝ) ^ 2 : ℝ) with hD5
+  set! S : ℝ := ∑ k ∈ Finset.Icc (1 : ℤ) m, (r k : ℝ) with hD4
+  set! T : ℝ := ∑ k ∈ Finset.Icc (1 : ℤ) m, (1 / (k : ℝ) ^ 2 : ℝ) with hD5
   -- 10. calculation
   have s10 : S = (m : ℝ) * (2 * (m : ℝ) - 1) / 3 := by
     calc S = (∑ k ∈ Finset.Icc (1 : ℤ) m, (r k : ℝ)) := by simp (disch := omega) only [hD4]
@@ -208,7 +208,7 @@ lemma partial_sum_near_its_limit (m : ℤ) (hH1 : 0 < m) :
           push_cast at s18 ⊢
           ring1
       _ ≤ (N : ℝ) ^ 2 / 6 := (show (N : ℝ) ^ 2 / 6 - 1 / 6 ≤ (N : ℝ) ^ 2 / 6 by have hyp := (Rat.cast_le (K := ℝ)).mpr s18; simp only [Rat.cast_sub, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at hyp; exact hyp)
-  set c : ℝ := Real.pi ^ 2 / (N : ℝ) ^ 2 with hD6
+  set! c : ℝ := Real.pi ^ 2 / (N : ℝ) ^ 2 with hD6
   -- 20. mun:power-positive a := π, m := 2, from 1
   have s20 : Real.pi ^ 2 > 0 := by
     have hI : Real.pi ^ 2 > 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_power_positive (a := Real.pi) (m := (2 : ℤ)) s1))

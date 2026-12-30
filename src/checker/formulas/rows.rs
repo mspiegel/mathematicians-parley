@@ -1,6 +1,7 @@
 //! Chain claims, inequality rows, kind methods and memberships.
 
 use super::super::record::{HeldByLines, Inspection, PlaceShown, ShownBy, StatedIn};
+use super::ring_words::{group_of_set, unsaid_element, MemberNamed};
 use super::*;
 use crate::methods::inspection;
 use crate::methods::inspection::{Facts, Inspected};
@@ -1413,6 +1414,17 @@ pub(super) fn membership_holds(
     let (MEMBERSHIP, [term, set]) = (claimed.notation(), claimed.children()) else {
         return false;
     };
+    let groups = known.groups_in_reach(at.step);
+    if let Some(line) = group_of_set(set, &groups) {
+        let bound = match read.claimed.children() {
+            [letter, over, _] => Some(MemberNamed { letter, over }),
+            _ => None,
+        };
+        if let Some(said) = unsaid_element(at, &read, term, bound, line, known) {
+            report.say(&thm.path, at.line, at.said(said));
+        }
+        return true;
+    }
     if matrix_membership::decides(set) {
         let given = held.given(targets, known);
         if !matrix_membership::holds_in(term, set, &given) {
@@ -1700,11 +1712,11 @@ impl MembershipIn {
 }
 
 /// The letter a "for all" binds, put in the number system its set lies in,
-/// a number system, a range or an interval, and where the set is a range,
-/// as running over it. Any other set, ℝ ∖ {0}, puts the letter in no
-/// system: what the member is is said by the step's requires lines
-/// (`SYNTAX.md`, a step said of every member). False where the letter is
-/// no name.
+/// a number system, a range, an interval or a listed set whose elements
+/// are in one, and where the set is a range, as running over it. Any other
+/// set, ℝ ∖ {0}, puts the letter in no system: what the member is is said by
+/// the step's requires lines (`SYNTAX.md`, a step said of every member).
+/// False where the letter is no name.
 pub(super) fn member_of(
     bound: &Node,
     set: &Node,
@@ -1717,7 +1729,9 @@ pub(super) fn member_of(
     let system = match set.notation() {
         NUMBER_SYSTEMS => System::of_sign(&set.text()),
         INTEGER_RANGE => citing::range_system(set),
-        _ => match citing::interval_system(set) {
+        _ => match citing::interval_system(set)
+            .or_else(|| citing::listed_system(set, letters))
+        {
             Some(system) => Some(system),
             None => return true,
         },

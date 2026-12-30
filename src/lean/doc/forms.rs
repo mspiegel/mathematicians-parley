@@ -872,9 +872,12 @@ pub fn meets(given: &Term, line: &Term, values: &Values) -> Option<Meets> {
         }
         return casts_alike(given_written, line_written, values, true);
     }
-    // Alike as written, they are one to Lean only in one type.
+    // Alike as written, they are one to Lean only in one type. A group the
+    // statement binds is in the types inside it, `= (1 : Q)`, by its letter,
+    // so the two are asked with their bound letters renamed.
     let in_one_type = |met: Meets| {
-        (!relations_inside_apart(given_written, line_written)).then_some(met)
+        let (given, line) = (bound_renamed(given_written), bound_renamed(line_written));
+        (!relations_inside_apart(&given, &line)).then_some(met)
     };
     let (given, line) = (given.untyped(), line.untyped());
     if given == line
@@ -1483,9 +1486,12 @@ fn renamed_bound(term: &Term, next: &mut usize) -> Term {
             ..
         } => {
             let new = fresh(next);
+            // A group's letter is named in types too, `(1 : P)`, and is put
+            // there as a group (`Term::with_groups_in_types`).
             let as_new = Term {
                 kind: TermKind::Letter(new.clone()),
-                ty: None,
+                ty: matches!(letter_ty, LeanType::Universe | LeanType::Carrier(_))
+                    .then(|| letter_ty.clone()),
             };
             let guard = guard.as_ref().map(|g| {
                 Box::new(renamed_bound(&substituted(g, letter, &as_new), next))
@@ -2030,7 +2036,9 @@ fn identities_dropped(term: &Term, used: &mut BTreeSet<&'static str>) -> Term {
 /// stays a cast of the value, `↑(k + 1)`. A binder whose letter the value
 /// names is renamed first (`Term::binders_clear_of`).
 pub fn substituted(term: &Term, letter: &str, value: &Term) -> Term {
-    substituted_free(&term.binders_clear_of([value]), letter, value)
+    let given = BTreeMap::from([(letter.to_string(), value.clone())]);
+    let clear = term.binders_clear_of([value]).with_groups_in_types(&given);
+    substituted_free(&clear, letter, value)
 }
 
 fn substituted_free(term: &Term, letter: &str, value: &Term) -> Term {
@@ -2094,7 +2102,10 @@ fn substituted_free(term: &Term, letter: &str, value: &Term) -> Term {
 /// itself put into again. A binder whose letter a value names is renamed
 /// first (`Term::binders_clear_of`).
 pub fn substituted_all(term: &Term, values: &BTreeMap<String, Term>) -> Term {
-    all_substituted_free(&term.binders_clear_of(values.values()), values)
+    let clear = term
+        .binders_clear_of(values.values())
+        .with_groups_in_types(values);
+    all_substituted_free(&clear, values)
 }
 
 fn all_substituted_free(term: &Term, values: &BTreeMap<String, Term>) -> Term {
@@ -2465,6 +2476,9 @@ pub const FUNCTIONS_FROM: &str = "LeanBridges.Functions.functions_from";
 /// functions on X that f is.
 pub const HELD_TO: &str = "LeanBridges.Functions.heldTo";
 
+/// The permutations of X, in the bridges: functions on X itself.
+pub const PERMUTATIONS: &str = "LeanBridges.Functions.permutations";
+
 /// `heldTo f X`, and what it is applied to where it is, taken apart.
 struct Held<'t> {
     function: &'t Term,
@@ -2535,6 +2549,35 @@ pub fn held_equation<'t>(says: &'t Term, wanted: &Term) -> Option<HeldEquation<'
         left: side(f, lhs)?,
         right: side(g, rhs)?,
     })
+}
+
+/// Whether `says`, `σ ∈ permutations X`, is of a member σ what `wanted`,
+/// `heldTo σ X ∈ permutations X`, is of any function held to X.
+pub fn permutation_held(says: &Term, wanted: &Term) -> bool {
+    let member = |t: &Term| match &bare(t).kind {
+        TermKind::Infix { op, lhs, rhs } if op.symbol == "∈" => {
+            permuted(rhs).map(|on| (lhs.as_ref().clone(), on.clone()))
+        }
+        _ => None,
+    };
+    let (Some((one, x)), Some((other, y))) = (member(says), member(wanted)) else {
+        return false;
+    };
+    let is_held = |h: Held<'_>| {
+        h.applied_to.is_empty() && alike(h.function, &one) && alike(h.on, &x)
+    };
+    alike(&x, &y) && held(&one).is_none() && held(&other).is_some_and(is_held)
+}
+
+/// The set X of `permutations X`; None for any other term.
+fn permuted(term: &Term) -> Option<&Term> {
+    let TermKind::App { head, args, .. } = &bare(term).kind else {
+        return None;
+    };
+    match (&head.kind, args.as_slice()) {
+        (TermKind::Const(c), [Arg::Explicit(on)]) if c.name == PERMUTATIONS => Some(on),
+        _ => None,
+    }
 }
 
 /// The sets X and Y of `functions_from X Y`; None for any other term.

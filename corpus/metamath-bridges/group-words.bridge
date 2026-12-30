@@ -1,0 +1,636 @@
+# Products in a group, for `proved.mm`.
+#
+# The steps `group algebra` takes a side of its claim to a word by
+# (`src/metamath/calculators/groups.rs`): a product of powers, each written
+# `( n ( .g ` G ) x )`, bracketed to the left. set.mm has each fact, with its
+# group's parts as letters and its elements in one antecedent; here the parts
+# are the group's own and each fact is under the step's scope. The last ones
+# move one element past another, for `ring algebra` (`calculators/rings.rs`).
+
+$( Products in a group: words taken to one form. $)
+
+$d A z $.
+$d B z $.
+$d G z $.
+$d N z $.
+
+# A product of two elements is one.
+lemma gwcl
+  hypothesis gwcl.1 |- ( ph -> G e. Grp )
+  hypothesis gwcl.2 |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwcl.3 |- ( ph -> Y e. ( Base ` G ) )
+  |- ( ph -> ( X ( +g ` G ) Y ) e. ( Base ` G ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( +g ` G ) = ( +g ` G )
+  3 grpcld 1 2 gwcl.1 gwcl.2 gwcl.3 |- ( ph -> ( X ( +g ` G ) Y ) e. ( Base ` G ) )
+
+# A power of an element is one.
+lemma gwmulcl
+  hypothesis gwmulcl.1 |- ( ph -> G e. Grp )
+  hypothesis gwmulcl.2 |- ( ph -> N e. ZZ )
+  hypothesis gwmulcl.3 |- ( ph -> X e. ( Base ` G ) )
+  |- ( ph -> ( N ( .g ` G ) X ) e. ( Base ` G ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( .g ` G ) = ( .g ` G )
+  3 mulgcld 1 2 gwmulcl.1 gwmulcl.2 gwmulcl.3 |- ( ph -> ( N ( .g ` G ) X ) e. ( Base ` G ) )
+
+# An element is its first power.
+lemma gwone
+  hypothesis gwone.1 |- ( ph -> X e. ( Base ` G ) )
+  |- ( ph -> X = ( 1 ( .g ` G ) X ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( .g ` G ) = ( .g ` G )
+  3 mulg1 1 2 |- ( X e. ( Base ` G ) -> ( 1 ( .g ` G ) X ) = X )
+  4 syl gwone.1 3 |- ( ph -> ( 1 ( .g ` G ) X ) = X )
+  5 eqcomd 4 |- ( ph -> X = ( 1 ( .g ` G ) X ) )
+
+# A product put after X, its last factor left for the next step.
+lemma gwput
+  hypothesis gwput.1 |- ( ph -> G e. Grp )
+  hypothesis gwput.2 |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwput.3 |- ( ph -> Y e. ( Base ` G ) )
+  hypothesis gwput.4 |- ( ph -> Z e. ( Base ` G ) )
+  hypothesis gwput.5 |- ( ph -> ( X ( +g ` G ) Y ) = V )
+  |- ( ph -> ( X ( +g ` G ) ( Y ( +g ` G ) Z ) ) = ( V ( +g ` G ) Z ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( +g ` G ) = ( +g ` G )
+  3 grpassd 1 2 gwput.1 gwput.2 gwput.3 gwput.4 |- ( ph -> ( ( X ( +g ` G ) Y ) ( +g ` G ) Z ) = ( X ( +g ` G ) ( Y ( +g ` G ) Z ) ) )
+  4 oveq1d gwput.5 |- ( ph -> ( ( X ( +g ` G ) Y ) ( +g ` G ) Z ) = ( V ( +g ` G ) Z ) )
+  5 eqtr3d 3 4 |- ( ph -> ( X ( +g ` G ) ( Y ( +g ` G ) Z ) ) = ( V ( +g ` G ) Z ) )
+
+# Two powers of one element, side by side, are one.
+lemma gwjoin
+  hypothesis gwjoin.1 |- ( ph -> G e. Grp )
+  hypothesis gwjoin.2 |- ( ph -> M e. ZZ )
+  hypothesis gwjoin.3 |- ( ph -> N e. ZZ )
+  hypothesis gwjoin.4 |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwjoin.5 |- ( ph -> ( M + N ) = K )
+  |- ( ph -> ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( K ( .g ` G ) X ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( .g ` G ) = ( .g ` G )
+  3 eqid |- ( +g ` G ) = ( +g ` G )
+  4 mulgdir 1 2 3 |- ( ( G e. Grp /\ ( M e. ZZ /\ N e. ZZ /\ X e. ( Base ` G ) ) ) -> ( ( M + N ) ( .g ` G ) X ) = ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) )
+  5 syl13anc gwjoin.1 gwjoin.2 gwjoin.3 gwjoin.4 4 |- ( ph -> ( ( M + N ) ( .g ` G ) X ) = ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) )
+  6 oveq1d gwjoin.5 |- ( ph -> ( ( M + N ) ( .g ` G ) X ) = ( K ( .g ` G ) X ) )
+  7 eqtr3d 5 6 |- ( ph -> ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( K ( .g ` G ) X ) )
+
+# Two powers whose exponents cancel are the identity.
+lemma gwjoin0
+  hypothesis gwjoin0.1 |- ( ph -> G e. Grp )
+  hypothesis gwjoin0.2 |- ( ph -> M e. ZZ )
+  hypothesis gwjoin0.3 |- ( ph -> N e. ZZ )
+  hypothesis gwjoin0.4 |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwjoin0.5 |- ( ph -> ( M + N ) = 0 )
+  |- ( ph -> ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( 0g ` G ) )
+  1 gwjoin gwjoin0.1 gwjoin0.2 gwjoin0.3 gwjoin0.4 gwjoin0.5 |- ( ph -> ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( 0 ( .g ` G ) X ) )
+  2 eqid |- ( Base ` G ) = ( Base ` G )
+  3 eqid |- ( 0g ` G ) = ( 0g ` G )
+  4 eqid |- ( .g ` G ) = ( .g ` G )
+  5 mulg0 2 3 4 |- ( X e. ( Base ` G ) -> ( 0 ( .g ` G ) X ) = ( 0g ` G ) )
+  6 syl gwjoin0.4 5 |- ( ph -> ( 0 ( .g ` G ) X ) = ( 0g ` G ) )
+  7 eqtrd 1 6 |- ( ph -> ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( 0g ` G ) )
+
+# The same at the end of a longer product.
+lemma gwjoinu
+  hypothesis gwjoinu.1 |- ( ph -> G e. Grp )
+  hypothesis gwjoinu.2 |- ( ph -> U e. ( Base ` G ) )
+  hypothesis gwjoinu.3 |- ( ph -> M e. ZZ )
+  hypothesis gwjoinu.4 |- ( ph -> N e. ZZ )
+  hypothesis gwjoinu.5 |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwjoinu.6 |- ( ph -> ( M + N ) = K )
+  |- ( ph -> ( ( U ( +g ` G ) ( M ( .g ` G ) X ) ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( U ( +g ` G ) ( K ( .g ` G ) X ) ) )
+  1 gwmulcl gwjoinu.1 gwjoinu.3 gwjoinu.5 |- ( ph -> ( M ( .g ` G ) X ) e. ( Base ` G ) )
+  2 gwmulcl gwjoinu.1 gwjoinu.4 gwjoinu.5 |- ( ph -> ( N ( .g ` G ) X ) e. ( Base ` G ) )
+  3 gwjoin gwjoinu.1 gwjoinu.3 gwjoinu.4 gwjoinu.5 gwjoinu.6 |- ( ph -> ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( K ( .g ` G ) X ) )
+  4 eqid |- ( Base ` G ) = ( Base ` G )
+  5 eqid |- ( +g ` G ) = ( +g ` G )
+  6 grpassd 4 5 gwjoinu.1 gwjoinu.2 1 2 |- ( ph -> ( ( U ( +g ` G ) ( M ( .g ` G ) X ) ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( U ( +g ` G ) ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) ) )
+  7 oveq2d 3 |- ( ph -> ( U ( +g ` G ) ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) ) = ( U ( +g ` G ) ( K ( .g ` G ) X ) ) )
+  8 eqtrd 6 7 |- ( ph -> ( ( U ( +g ` G ) ( M ( .g ` G ) X ) ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( U ( +g ` G ) ( K ( .g ` G ) X ) ) )
+
+# The same where the exponents cancel.
+lemma gwjoinu0
+  hypothesis gwjoinu0.1 |- ( ph -> G e. Grp )
+  hypothesis gwjoinu0.2 |- ( ph -> U e. ( Base ` G ) )
+  hypothesis gwjoinu0.3 |- ( ph -> M e. ZZ )
+  hypothesis gwjoinu0.4 |- ( ph -> N e. ZZ )
+  hypothesis gwjoinu0.5 |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwjoinu0.6 |- ( ph -> ( M + N ) = 0 )
+  |- ( ph -> ( ( U ( +g ` G ) ( M ( .g ` G ) X ) ) ( +g ` G ) ( N ( .g ` G ) X ) ) = U )
+  1 gwmulcl gwjoinu0.1 gwjoinu0.3 gwjoinu0.5 |- ( ph -> ( M ( .g ` G ) X ) e. ( Base ` G ) )
+  2 gwmulcl gwjoinu0.1 gwjoinu0.4 gwjoinu0.5 |- ( ph -> ( N ( .g ` G ) X ) e. ( Base ` G ) )
+  3 gwjoin0 gwjoinu0.1 gwjoinu0.3 gwjoinu0.4 gwjoinu0.5 gwjoinu0.6 |- ( ph -> ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( 0g ` G ) )
+  4 eqid |- ( Base ` G ) = ( Base ` G )
+  5 eqid |- ( +g ` G ) = ( +g ` G )
+  6 grpassd 4 5 gwjoinu0.1 gwjoinu0.2 1 2 |- ( ph -> ( ( U ( +g ` G ) ( M ( .g ` G ) X ) ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( U ( +g ` G ) ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) ) )
+  7 oveq2d 3 |- ( ph -> ( U ( +g ` G ) ( ( M ( .g ` G ) X ) ( +g ` G ) ( N ( .g ` G ) X ) ) ) = ( U ( +g ` G ) ( 0g ` G ) ) )
+  8 eqtrd 6 7 |- ( ph -> ( ( U ( +g ` G ) ( M ( .g ` G ) X ) ) ( +g ` G ) ( N ( .g ` G ) X ) ) = ( U ( +g ` G ) ( 0g ` G ) ) )
+  9 eqid |- ( 0g ` G ) = ( 0g ` G )
+  10 grpridd 4 5 9 gwjoinu0.1 gwjoinu0.2 |- ( ph -> ( U ( +g ` G ) ( 0g ` G ) ) = U )
+  11 eqtrd 8 10 |- ( ph -> ( ( U ( +g ` G ) ( M ( .g ` G ) X ) ) ( +g ` G ) ( N ( .g ` G ) X ) ) = U )
+
+# The identity before an element.
+lemma gwid1
+  hypothesis gwid1.1 |- ( ph -> G e. Grp )
+  hypothesis gwid1.2 |- ( ph -> X e. ( Base ` G ) )
+  |- ( ph -> ( ( 0g ` G ) ( +g ` G ) X ) = X )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( +g ` G ) = ( +g ` G )
+  3 eqid |- ( 0g ` G ) = ( 0g ` G )
+  4 grplidd 1 2 3 gwid1.1 gwid1.2 |- ( ph -> ( ( 0g ` G ) ( +g ` G ) X ) = X )
+
+# The identity after an element.
+lemma gwid2
+  hypothesis gwid2.1 |- ( ph -> G e. Grp )
+  hypothesis gwid2.2 |- ( ph -> X e. ( Base ` G ) )
+  |- ( ph -> ( X ( +g ` G ) ( 0g ` G ) ) = X )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( +g ` G ) = ( +g ` G )
+  3 eqid |- ( 0g ` G ) = ( 0g ` G )
+  4 grpridd 1 2 3 gwid2.1 gwid2.2 |- ( ph -> ( X ( +g ` G ) ( 0g ` G ) ) = X )
+
+# The inverse of a product.
+lemma gwinv
+  hypothesis gwinv.1 |- ( ph -> G e. Grp )
+  hypothesis gwinv.2 |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwinv.3 |- ( ph -> Y e. ( Base ` G ) )
+  |- ( ph -> ( ( invg ` G ) ` ( X ( +g ` G ) Y ) ) = ( ( ( invg ` G ) ` Y ) ( +g ` G ) ( ( invg ` G ) ` X ) ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( +g ` G ) = ( +g ` G )
+  3 eqid |- ( invg ` G ) = ( invg ` G )
+  4 grpinvadd 1 2 3 |- ( ( G e. Grp /\ X e. ( Base ` G ) /\ Y e. ( Base ` G ) ) -> ( ( invg ` G ) ` ( X ( +g ` G ) Y ) ) = ( ( ( invg ` G ) ` Y ) ( +g ` G ) ( ( invg ` G ) ` X ) ) )
+  5 syl3anc gwinv.1 gwinv.2 gwinv.3 4 |- ( ph -> ( ( invg ` G ) ` ( X ( +g ` G ) Y ) ) = ( ( ( invg ` G ) ` Y ) ( +g ` G ) ( ( invg ` G ) ` X ) ) )
+
+# A power to a negated exponent.
+lemma gwnegp
+  hypothesis gwnegp.1 |- ( ph -> G e. Grp )
+  hypothesis gwnegp.2 |- ( ph -> M e. ZZ )
+  hypothesis gwnegp.3 |- ( ph -> X e. ( Base ` G ) )
+  |- ( ph -> ( -u M ( .g ` G ) X ) = ( ( invg ` G ) ` ( M ( .g ` G ) X ) ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( .g ` G ) = ( .g ` G )
+  3 eqid |- ( invg ` G ) = ( invg ` G )
+  4 mulgneg 1 2 3 |- ( ( G e. Grp /\ M e. ZZ /\ X e. ( Base ` G ) ) -> ( -u M ( .g ` G ) X ) = ( ( invg ` G ) ` ( M ( .g ` G ) X ) ) )
+  5 syl3anc gwnegp.1 gwnegp.2 gwnegp.3 4 |- ( ph -> ( -u M ( .g ` G ) X ) = ( ( invg ` G ) ` ( M ( .g ` G ) X ) ) )
+
+# The inverse of a power.
+lemma gwneg
+  hypothesis gwneg.1 |- ( ph -> G e. Grp )
+  hypothesis gwneg.2 |- ( ph -> M e. ZZ )
+  hypothesis gwneg.3 |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwneg.4 |- ( ph -> -u M = K )
+  |- ( ph -> ( ( invg ` G ) ` ( M ( .g ` G ) X ) ) = ( K ( .g ` G ) X ) )
+  1 gwnegp gwneg.1 gwneg.2 gwneg.3 |- ( ph -> ( -u M ( .g ` G ) X ) = ( ( invg ` G ) ` ( M ( .g ` G ) X ) ) )
+  2 oveq1d gwneg.4 |- ( ph -> ( -u M ( .g ` G ) X ) = ( K ( .g ` G ) X ) )
+  3 eqtr3d 1 2 |- ( ph -> ( ( invg ` G ) ` ( M ( .g ` G ) X ) ) = ( K ( .g ` G ) X ) )
+
+# The inverse of the identity.
+lemma gwinv0
+  hypothesis gwinv0.1 |- ( ph -> G e. Grp )
+  |- ( ph -> ( ( invg ` G ) ` ( 0g ` G ) ) = ( 0g ` G ) )
+  1 eqid |- ( 0g ` G ) = ( 0g ` G )
+  2 eqid |- ( invg ` G ) = ( invg ` G )
+  3 grpinvid 1 2 |- ( G e. Grp -> ( ( invg ` G ) ` ( 0g ` G ) ) = ( 0g ` G ) )
+  4 syl gwinv0.1 3 |- ( ph -> ( ( invg ` G ) ` ( 0g ` G ) ) = ( 0g ` G ) )
+
+# A power of a power.
+lemma gwpow
+  hypothesis gwpow.1 |- ( ph -> G e. Grp )
+  hypothesis gwpow.2 |- ( ph -> N e. ZZ )
+  hypothesis gwpow.3 |- ( ph -> M e. ZZ )
+  hypothesis gwpow.4 |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwpow.5 |- ( ph -> ( N x. M ) = K )
+  |- ( ph -> ( N ( .g ` G ) ( M ( .g ` G ) X ) ) = ( K ( .g ` G ) X ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( .g ` G ) = ( .g ` G )
+  3 mulgass 1 2 |- ( ( G e. Grp /\ ( N e. ZZ /\ M e. ZZ /\ X e. ( Base ` G ) ) ) -> ( ( N x. M ) ( .g ` G ) X ) = ( N ( .g ` G ) ( M ( .g ` G ) X ) ) )
+  4 syl13anc gwpow.1 gwpow.2 gwpow.3 gwpow.4 3 |- ( ph -> ( ( N x. M ) ( .g ` G ) X ) = ( N ( .g ` G ) ( M ( .g ` G ) X ) ) )
+  5 oveq1d gwpow.5 |- ( ph -> ( ( N x. M ) ( .g ` G ) X ) = ( K ( .g ` G ) X ) )
+  6 eqtr3d 4 5 |- ( ph -> ( N ( .g ` G ) ( M ( .g ` G ) X ) ) = ( K ( .g ` G ) X ) )
+
+# A power of the identity.
+lemma gwpow0
+  hypothesis gwpow0.1 |- ( ph -> G e. Grp )
+  hypothesis gwpow0.2 |- ( ph -> N e. ZZ )
+  |- ( ph -> ( N ( .g ` G ) ( 0g ` G ) ) = ( 0g ` G ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( .g ` G ) = ( .g ` G )
+  3 eqid |- ( 0g ` G ) = ( 0g ` G )
+  4 mulgz 1 2 3 |- ( ( G e. Grp /\ N e. ZZ ) -> ( N ( .g ` G ) ( 0g ` G ) ) = ( 0g ` G ) )
+  5 syl2anc gwpow0.1 gwpow0.2 4 |- ( ph -> ( N ( .g ` G ) ( 0g ` G ) ) = ( 0g ` G ) )
+
+# A power by one factor more.
+lemma gwsuc
+  hypothesis gwsuc.1 |- ( ph -> G e. Grp )
+  hypothesis gwsuc.2 |- ( ph -> N e. ZZ )
+  hypothesis gwsuc.3 |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwsuc.4 |- ( ph -> ( N + 1 ) = K )
+  |- ( ph -> ( K ( .g ` G ) X ) = ( ( N ( .g ` G ) X ) ( +g ` G ) X ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( .g ` G ) = ( .g ` G )
+  3 eqid |- ( +g ` G ) = ( +g ` G )
+  4 mulgp1 1 2 3 |- ( ( G e. Grp /\ N e. ZZ /\ X e. ( Base ` G ) ) -> ( ( N + 1 ) ( .g ` G ) X ) = ( ( N ( .g ` G ) X ) ( +g ` G ) X ) )
+  5 syl3anc gwsuc.1 gwsuc.2 gwsuc.3 4 |- ( ph -> ( ( N + 1 ) ( .g ` G ) X ) = ( ( N ( .g ` G ) X ) ( +g ` G ) X ) )
+  6 oveq1d gwsuc.4 |- ( ph -> ( ( N + 1 ) ( .g ` G ) X ) = ( K ( .g ` G ) X ) )
+  7 eqtr3d 6 5 |- ( ph -> ( K ( .g ` G ) X ) = ( ( N ( .g ` G ) X ) ( +g ` G ) X ) )
+
+# The power 0.
+lemma gwzero
+  hypothesis gwzero.1 |- ( ph -> X e. ( Base ` G ) )
+  |- ( ph -> ( 0 ( .g ` G ) X ) = ( 0g ` G ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( 0g ` G ) = ( 0g ` G )
+  3 eqid |- ( .g ` G ) = ( .g ` G )
+  4 mulg0 1 2 3 |- ( X e. ( Base ` G ) -> ( 0 ( .g ` G ) X ) = ( 0g ` G ) )
+  5 syl gwzero.1 4 |- ( ph -> ( 0 ( .g ` G ) X ) = ( 0g ` G ) )
+
+# Two factors after X, by what the two are together.
+lemma gwmid
+  hypothesis gwmid.g |- ( ph -> G e. Grp )
+  hypothesis gwmid.x |- ( ph -> X e. ( Base ` G ) )
+  hypothesis gwmid.y |- ( ph -> Y e. ( Base ` G ) )
+  hypothesis gwmid.z |- ( ph -> Z e. ( Base ` G ) )
+  hypothesis gwmid.e |- ( ph -> ( Y ( +g ` G ) Z ) = W )
+  hypothesis gwmid.f |- ( ph -> ( X ( +g ` G ) W ) = V )
+  |- ( ph -> ( ( X ( +g ` G ) Y ) ( +g ` G ) Z ) = V )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( +g ` G ) = ( +g ` G )
+  3 grpassd 1 2 gwmid.g gwmid.x gwmid.y gwmid.z |- ( ph -> ( ( X ( +g ` G ) Y ) ( +g ` G ) Z ) = ( X
+      ( +g ` G ) ( Y ( +g ` G ) Z ) ) )
+  4 oveq2d gwmid.e |- ( ph -> ( X ( +g ` G ) ( Y ( +g ` G ) Z ) ) = ( X ( +g ` G ) W ) )
+  5 eqtrd 4 gwmid.f |- ( ph -> ( X ( +g ` G ) ( Y ( +g ` G ) Z ) ) = V )
+  6 eqtrd 3 5 |- ( ph -> ( ( X ( +g ` G ) Y ) ( +g ` G ) Z ) = V )
+
+# A moves past B and leaves K, and past a power of B and leaves that power of
+# K.
+lemma gwpast
+  hypothesis gwpast.g |- ( ph -> G e. Grp )
+  hypothesis gwpast.a |- ( ph -> A e. ( Base ` G ) )
+  hypothesis gwpast.b |- ( ph -> B e. ( Base ` G ) )
+  hypothesis gwpast.k |- ( ph -> K e. ( Base ` G ) )
+  hypothesis gwpast.n |- ( ph -> N e. ZZ )
+  hypothesis gwpast.e |- ( ph -> ( A ( +g ` G ) ( 1 ( .g ` G ) B ) ) = ( K ( +g ` G ) A ) )
+  |- ( ph -> ( A ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( N ( .g ` G ) K ) ( +g ` G ) A ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( .g ` G ) = ( .g ` G )
+  3 mulgcld 1 2 gwpast.g gwpast.n gwpast.b |- ( ph -> ( N ( .g ` G ) B ) e. ( Base ` G ) )
+  4 ovex |- ( ( A ( +g ` G ) ( N ( .g ` G ) B ) ) ( -g ` G ) A ) e. _V
+  5 a1i 4 |- ( ph -> ( ( A ( +g ` G ) ( N ( .g ` G ) B ) ) ( -g ` G ) A ) e. _V )
+  6 oveq2 |- ( z = ( N ( .g ` G ) B ) -> ( A ( +g ` G ) z ) = ( A ( +g ` G ) ( N ( .g ` G ) B ) ) )
+  7 oveq1d 6 |- ( z = ( N ( .g ` G ) B ) -> ( ( A ( +g ` G ) z ) ( -g ` G ) A ) = ( ( A ( +g ` G ) (
+      N ( .g ` G ) B ) ) ( -g ` G ) A ) )
+  8 eqid |- ( z e. ( Base ` G ) |-> ( ( A ( +g ` G ) z ) ( -g ` G ) A ) ) = ( z e. ( Base ` G ) |->
+      ( ( A ( +g ` G ) z ) ( -g ` G ) A ) )
+  9 fvmptg 7 8 |- ( ( ( N ( .g ` G ) B ) e. ( Base ` G ) /\ ( ( A ( +g ` G ) ( N ( .g ` G ) B ) ) (
+      -g ` G ) A ) e. _V ) -> ( ( z e. ( Base ` G ) |-> ( ( A ( +g ` G ) z ) ( -g ` G ) A ) ) ` ( N
+      ( .g ` G ) B ) ) = ( ( A ( +g ` G ) ( N ( .g ` G ) B ) ) ( -g ` G ) A ) )
+  10 syl2anc 3 5 9 |- ( ph -> ( ( z e. ( Base ` G ) |-> ( ( A ( +g ` G ) z ) ( -g ` G ) A ) ) ` ( N
+      ( .g ` G ) B ) ) = ( ( A ( +g ` G ) ( N ( .g ` G ) B ) ) ( -g ` G ) A ) )
+  11 eqid |- ( +g ` G ) = ( +g ` G )
+  12 eqid |- ( -g ` G ) = ( -g ` G )
+  13 conjghm 1 11 12 8 |- ( ( G e. Grp /\ A e. ( Base ` G ) ) -> ( ( z e. ( Base ` G ) |-> ( ( A (
+      +g ` G ) z ) ( -g ` G ) A ) ) e. ( G GrpHom G ) /\ ( z e. ( Base ` G ) |-> ( ( A ( +g ` G ) z
+      ) ( -g ` G ) A ) ) : ( Base ` G ) -1-1-onto-> ( Base ` G ) ) )
+  14 syl2anc gwpast.g gwpast.a 13 |- ( ph -> ( ( z e. ( Base ` G ) |-> ( ( A ( +g ` G ) z ) ( -g ` G
+      ) A ) ) e. ( G GrpHom G ) /\ ( z e. ( Base ` G ) |-> ( ( A ( +g ` G ) z ) ( -g ` G ) A ) ) : (
+      Base ` G ) -1-1-onto-> ( Base ` G ) ) )
+  15 simpld 14 |- ( ph -> ( z e. ( Base ` G ) |-> ( ( A ( +g ` G ) z ) ( -g ` G ) A ) ) e. ( G
+      GrpHom G ) )
+  16 ghmmulg 1 2 2 |- ( ( ( z e. ( Base ` G ) |-> ( ( A ( +g ` G ) z ) ( -g ` G ) A ) ) e. ( G
+      GrpHom G ) /\ N e. ZZ /\ B e. ( Base ` G ) ) -> ( ( z e. ( Base ` G ) |-> ( ( A ( +g ` G ) z )
+      ( -g ` G ) A ) ) ` ( N ( .g ` G ) B ) ) = ( N ( .g ` G ) ( ( z e. ( Base ` G ) |-> ( ( A ( +g
+      ` G ) z ) ( -g ` G ) A ) ) ` B ) ) )
+  17 syl3anc 15 gwpast.n gwpast.b 16 |- ( ph -> ( ( z e. ( Base ` G ) |-> ( ( A ( +g ` G ) z ) ( -g
+      ` G ) A ) ) ` ( N ( .g ` G ) B ) ) = ( N ( .g ` G ) ( ( z e. ( Base ` G ) |-> ( ( A ( +g ` G )
+      z ) ( -g ` G ) A ) ) ` B ) ) )
+  18 ovex |- ( ( A ( +g ` G ) B ) ( -g ` G ) A ) e. _V
+  19 a1i 18 |- ( ph -> ( ( A ( +g ` G ) B ) ( -g ` G ) A ) e. _V )
+  20 oveq2 |- ( z = B -> ( A ( +g ` G ) z ) = ( A ( +g ` G ) B ) )
+  21 oveq1d 20 |- ( z = B -> ( ( A ( +g ` G ) z ) ( -g ` G ) A ) = ( ( A ( +g ` G ) B ) ( -g ` G ) A
+      ) )
+  22 fvmptg 21 8 |- ( ( B e. ( Base ` G ) /\ ( ( A ( +g ` G ) B ) ( -g ` G ) A ) e. _V ) -> ( ( z e.
+      ( Base ` G ) |-> ( ( A ( +g ` G ) z ) ( -g ` G ) A ) ) ` B ) = ( ( A ( +g ` G ) B ) ( -g ` G )
+      A ) )
+  23 syl2anc gwpast.b 19 22 |- ( ph -> ( ( z e. ( Base ` G ) |-> ( ( A ( +g ` G ) z ) ( -g ` G ) A )
+      ) ` B ) = ( ( A ( +g ` G ) B ) ( -g ` G ) A ) )
+  24 mulg1 1 2 |- ( B e. ( Base ` G ) -> ( 1 ( .g ` G ) B ) = B )
+  25 syl gwpast.b 24 |- ( ph -> ( 1 ( .g ` G ) B ) = B )
+  26 oveq2d 25 |- ( ph -> ( A ( +g ` G ) ( 1 ( .g ` G ) B ) ) = ( A ( +g ` G ) B ) )
+  27 eqtr3d 26 gwpast.e |- ( ph -> ( A ( +g ` G ) B ) = ( K ( +g ` G ) A ) )
+  28 oveq1d 27 |- ( ph -> ( ( A ( +g ` G ) B ) ( -g ` G ) A ) = ( ( K ( +g ` G ) A ) ( -g ` G ) A )
+      )
+  29 grppncan 1 11 12 |- ( ( G e. Grp /\ K e. ( Base ` G ) /\ A e. ( Base ` G ) ) -> ( ( K ( +g ` G
+      ) A ) ( -g ` G ) A ) = K )
+  30 syl3anc gwpast.g gwpast.k gwpast.a 29 |- ( ph -> ( ( K ( +g ` G ) A ) ( -g ` G ) A ) = K )
+  31 eqtrd 28 30 |- ( ph -> ( ( A ( +g ` G ) B ) ( -g ` G ) A ) = K )
+  32 eqtrd 23 31 |- ( ph -> ( ( z e. ( Base ` G ) |-> ( ( A ( +g ` G ) z ) ( -g ` G ) A ) ) ` B ) =
+      K )
+  33 oveq2d 32 |- ( ph -> ( N ( .g ` G ) ( ( z e. ( Base ` G ) |-> ( ( A ( +g ` G ) z ) ( -g ` G ) A
+      ) ) ` B ) ) = ( N ( .g ` G ) K ) )
+  34 eqtrd 17 33 |- ( ph -> ( ( z e. ( Base ` G ) |-> ( ( A ( +g ` G ) z ) ( -g ` G ) A ) ) ` ( N (
+      .g ` G ) B ) ) = ( N ( .g ` G ) K ) )
+  35 eqtr3d 10 34 |- ( ph -> ( ( A ( +g ` G ) ( N ( .g ` G ) B ) ) ( -g ` G ) A ) = ( N ( .g ` G ) K
+      ) )
+  36 grpcld 1 11 gwpast.g gwpast.a 3 |- ( ph -> ( A ( +g ` G ) ( N ( .g ` G ) B ) ) e. ( Base ` G )
+      )
+  37 mulgcld 1 2 gwpast.g gwpast.n gwpast.k |- ( ph -> ( N ( .g ` G ) K ) e. ( Base ` G ) )
+  38 grpsubadd 1 11 12 |- ( ( G e. Grp /\ ( ( A ( +g ` G ) ( N ( .g ` G ) B ) ) e. ( Base ` G ) /\ A
+      e. ( Base ` G ) /\ ( N ( .g ` G ) K ) e. ( Base ` G ) ) ) -> ( ( ( A ( +g ` G ) ( N ( .g ` G )
+      B ) ) ( -g ` G ) A ) = ( N ( .g ` G ) K ) <-> ( ( N ( .g ` G ) K ) ( +g ` G ) A ) = ( A ( +g `
+      G ) ( N ( .g ` G ) B ) ) ) )
+  39 syl13anc gwpast.g 36 gwpast.a 37 38 |- ( ph -> ( ( ( A ( +g ` G ) ( N ( .g ` G ) B ) ) ( -g ` G
+      ) A ) = ( N ( .g ` G ) K ) <-> ( ( N ( .g ` G ) K ) ( +g ` G ) A ) = ( A ( +g ` G ) ( N ( .g `
+      G ) B ) ) ) )
+  40 mpbid 35 39 |- ( ph -> ( ( N ( .g ` G ) K ) ( +g ` G ) A ) = ( A ( +g ` G ) ( N ( .g ` G ) B )
+      ) )
+  41 eqcomd 40 |- ( ph -> ( A ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( N ( .g ` G ) K ) ( +g ` G ) A )
+      )
+
+# Two elements that commute: any powers of them do.
+lemma gwcomm
+  hypothesis gwcomm.g |- ( ph -> G e. Grp )
+  hypothesis gwcomm.a |- ( ph -> A e. ( Base ` G ) )
+  hypothesis gwcomm.b |- ( ph -> B e. ( Base ` G ) )
+  hypothesis gwcomm.m |- ( ph -> M e. ZZ )
+  hypothesis gwcomm.n |- ( ph -> N e. ZZ )
+  hypothesis gwcomm.e |- ( ph -> ( ( 1 ( .g ` G ) A ) ( +g ` G ) ( 1 ( .g ` G ) B ) ) = ( ( 1 ( .g `
+      G ) B ) ( +g ` G ) ( 1 ( .g ` G ) A ) ) )
+  |- ( ph -> ( ( M ( .g ` G ) A ) ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( N ( .g ` G ) B ) ( +g ` G )
+      ( M ( .g ` G ) A ) ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( .g ` G ) = ( .g ` G )
+  3 mulgcld 1 2 gwcomm.g gwcomm.m gwcomm.a |- ( ph -> ( M ( .g ` G ) A ) e. ( Base ` G ) )
+  4 mulg1 1 2 |- ( B e. ( Base ` G ) -> ( 1 ( .g ` G ) B ) = B )
+  5 syl gwcomm.b 4 |- ( ph -> ( 1 ( .g ` G ) B ) = B )
+  6 oveq2d 5 |- ( ph -> ( ( M ( .g ` G ) A ) ( +g ` G ) ( 1 ( .g ` G ) B ) ) = ( ( M ( .g ` G ) A )
+      ( +g ` G ) B ) )
+  7 eqcomd 5 |- ( ph -> B = ( 1 ( .g ` G ) B ) )
+  8 oveq1d 7 |- ( ph -> ( B ( +g ` G ) ( 1 ( .g ` G ) A ) ) = ( ( 1 ( .g ` G ) B ) ( +g ` G ) ( 1 (
+      .g ` G ) A ) ) )
+  9 eqcomd gwcomm.e |- ( ph -> ( ( 1 ( .g ` G ) B ) ( +g ` G ) ( 1 ( .g ` G ) A ) ) = ( ( 1 ( .g ` G
+      ) A ) ( +g ` G ) ( 1 ( .g ` G ) B ) ) )
+  10 eqtrd 8 9 |- ( ph -> ( B ( +g ` G ) ( 1 ( .g ` G ) A ) ) = ( ( 1 ( .g ` G ) A ) ( +g ` G ) ( 1
+      ( .g ` G ) B ) ) )
+  11 mulg1 1 2 |- ( A e. ( Base ` G ) -> ( 1 ( .g ` G ) A ) = A )
+  12 syl gwcomm.a 11 |- ( ph -> ( 1 ( .g ` G ) A ) = A )
+  13 oveq12d 12 5 |- ( ph -> ( ( 1 ( .g ` G ) A ) ( +g ` G ) ( 1 ( .g ` G ) B ) ) = ( A ( +g ` G ) B
+      ) )
+  14 eqidd |- ( ph -> ( ( 1 ( .g ` G ) A ) ( +g ` G ) ( 1 ( .g ` G ) B ) ) = ( ( 1 ( .g ` G ) A ) (
+      +g ` G ) ( 1 ( .g ` G ) B ) ) )
+  15 eqtr3d 13 14 |- ( ph -> ( A ( +g ` G ) B ) = ( ( 1 ( .g ` G ) A ) ( +g ` G ) ( 1 ( .g ` G ) B )
+      ) )
+  16 eqtr4d 10 15 |- ( ph -> ( B ( +g ` G ) ( 1 ( .g ` G ) A ) ) = ( A ( +g ` G ) B ) )
+  17 gwpast gwcomm.g gwcomm.b gwcomm.a gwcomm.a gwcomm.m 16 |- ( ph -> ( B ( +g ` G ) ( M ( .g ` G )
+      A ) ) = ( ( M ( .g ` G ) A ) ( +g ` G ) B ) )
+  18 eqcomd 17 |- ( ph -> ( ( M ( .g ` G ) A ) ( +g ` G ) B ) = ( B ( +g ` G ) ( M ( .g ` G ) A ) )
+      )
+  19 eqtrd 6 18 |- ( ph -> ( ( M ( .g ` G ) A ) ( +g ` G ) ( 1 ( .g ` G ) B ) ) = ( B ( +g ` G ) ( M
+      ( .g ` G ) A ) ) )
+  20 gwpast gwcomm.g 3 gwcomm.b gwcomm.b gwcomm.n 19 |- ( ph -> ( ( M ( .g ` G ) A ) ( +g ` G ) ( N
+      ( .g ` G ) B ) ) = ( ( N ( .g ` G ) B ) ( +g ` G ) ( M ( .g ` G ) A ) ) )
+
+# A moves past B and leaves its inverse, and past a power of B alike.
+lemma gwflip
+  hypothesis gwflip.g |- ( ph -> G e. Grp )
+  hypothesis gwflip.a |- ( ph -> A e. ( Base ` G ) )
+  hypothesis gwflip.b |- ( ph -> B e. ( Base ` G ) )
+  hypothesis gwflip.n |- ( ph -> N e. ZZ )
+  hypothesis gwflip.e |- ( ph -> ( ( 1 ( .g ` G ) A ) ( +g ` G ) ( 1 ( .g ` G ) B ) ) = ( ( -u 1 (
+      .g ` G ) B ) ( +g ` G ) ( 1 ( .g ` G ) A ) ) )
+  |- ( ph -> ( A ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( -u N ( .g ` G ) B ) ( +g ` G ) A ) )
+  1 eqid |- ( Base ` G ) = ( Base ` G )
+  2 eqid |- ( .g ` G ) = ( .g ` G )
+  3 neg1z |- -u 1 e. ZZ
+  4 a1i 3 |- ( ph -> -u 1 e. ZZ )
+  5 mulgcld 1 2 gwflip.g 4 gwflip.b |- ( ph -> ( -u 1 ( .g ` G ) B ) e. ( Base ` G ) )
+  6 mulg1 1 2 |- ( A e. ( Base ` G ) -> ( 1 ( .g ` G ) A ) = A )
+  7 syl gwflip.a 6 |- ( ph -> ( 1 ( .g ` G ) A ) = A )
+  8 oveq1d 7 |- ( ph -> ( ( 1 ( .g ` G ) A ) ( +g ` G ) ( 1 ( .g ` G ) B ) ) = ( A ( +g ` G ) ( 1 (
+      .g ` G ) B ) ) )
+  9 oveq2d 7 |- ( ph -> ( ( -u 1 ( .g ` G ) B ) ( +g ` G ) ( 1 ( .g ` G ) A ) ) = ( ( -u 1 ( .g ` G
+      ) B ) ( +g ` G ) A ) )
+  10 eqtrd gwflip.e 9 |- ( ph -> ( ( 1 ( .g ` G ) A ) ( +g ` G ) ( 1 ( .g ` G ) B ) ) = ( ( -u 1 (
+      .g ` G ) B ) ( +g ` G ) A ) )
+  11 eqtr3d 8 10 |- ( ph -> ( A ( +g ` G ) ( 1 ( .g ` G ) B ) ) = ( ( -u 1 ( .g ` G ) B ) ( +g ` G )
+      A ) )
+  12 gwpast gwflip.g gwflip.a gwflip.b 5 gwflip.n 11 |- ( ph -> ( A ( +g ` G ) ( N ( .g ` G ) B ) )
+      = ( ( N ( .g ` G ) ( -u 1 ( .g ` G ) B ) ) ( +g ` G ) A ) )
+  13 simpl |- ( ( G e. Grp /\ ( N e. ZZ /\ -u 1 e. ZZ /\ B e. ( Base ` G ) ) ) -> G e. Grp )
+  14 simpr |- ( ( G e. Grp /\ ( N e. ZZ /\ -u 1 e. ZZ /\ B e. ( Base ` G ) ) ) -> ( N e. ZZ /\ -u 1
+      e. ZZ /\ B e. ( Base ` G ) ) )
+  15 simp1 |- ( ( N e. ZZ /\ -u 1 e. ZZ /\ B e. ( Base ` G ) ) -> N e. ZZ )
+  16 syl 14 15 |- ( ( G e. Grp /\ ( N e. ZZ /\ -u 1 e. ZZ /\ B e. ( Base ` G ) ) ) -> N e. ZZ )
+  17 simp2 |- ( ( N e. ZZ /\ -u 1 e. ZZ /\ B e. ( Base ` G ) ) -> -u 1 e. ZZ )
+  18 syl 14 17 |- ( ( G e. Grp /\ ( N e. ZZ /\ -u 1 e. ZZ /\ B e. ( Base ` G ) ) ) -> -u 1 e. ZZ )
+  19 simp3 |- ( ( N e. ZZ /\ -u 1 e. ZZ /\ B e. ( Base ` G ) ) -> B e. ( Base ` G ) )
+  20 syl 14 19 |- ( ( G e. Grp /\ ( N e. ZZ /\ -u 1 e. ZZ /\ B e. ( Base ` G ) ) ) -> B e. ( Base `
+      G ) )
+  21 3jca 16 18 20 |- ( ( G e. Grp /\ ( N e. ZZ /\ -u 1 e. ZZ /\ B e. ( Base ` G ) ) ) -> ( N e. ZZ
+      /\ -u 1 e. ZZ /\ B e. ( Base ` G ) ) )
+  22 jca 13 21 |- ( ( G e. Grp /\ ( N e. ZZ /\ -u 1 e. ZZ /\ B e. ( Base ` G ) ) ) -> ( G e. Grp /\
+      ( N e. ZZ /\ -u 1 e. ZZ /\ B e. ( Base ` G ) ) ) )
+  23 mulgass 1 2 |- ( ( G e. Grp /\ ( N e. ZZ /\ -u 1 e. ZZ /\ B e. ( Base ` G ) ) ) -> ( ( N x. -u
+      1 ) ( .g ` G ) B ) = ( N ( .g ` G ) ( -u 1 ( .g ` G ) B ) ) )
+  24 syl 22 23 |- ( ( G e. Grp /\ ( N e. ZZ /\ -u 1 e. ZZ /\ B e. ( Base ` G ) ) ) -> ( ( N x. -u 1
+      ) ( .g ` G ) B ) = ( N ( .g ` G ) ( -u 1 ( .g ` G ) B ) ) )
+  25 syl13anc gwflip.g gwflip.n 4 gwflip.b 24 |- ( ph -> ( ( N x. -u 1 ) ( .g ` G ) B ) = ( N ( .g `
+      G ) ( -u 1 ( .g ` G ) B ) ) )
+  26 eqcomd 25 |- ( ph -> ( N ( .g ` G ) ( -u 1 ( .g ` G ) B ) ) = ( ( N x. -u 1 ) ( .g ` G ) B ) )
+  27 zcnd gwflip.n |- ( ph -> N e. CC )
+  28 ax-1cn |- 1 e. CC
+  29 a1i 28 |- ( ph -> 1 e. CC )
+  30 mulneg2d 27 29 |- ( ph -> ( N x. -u 1 ) = -u ( N x. 1 ) )
+  31 mulridd 27 |- ( ph -> ( N x. 1 ) = N )
+  32 negeqd 31 |- ( ph -> -u ( N x. 1 ) = -u N )
+  33 eqtrd 30 32 |- ( ph -> ( N x. -u 1 ) = -u N )
+  34 oveq1d 33 |- ( ph -> ( ( N x. -u 1 ) ( .g ` G ) B ) = ( -u N ( .g ` G ) B ) )
+  35 eqtrd 26 34 |- ( ph -> ( N ( .g ` G ) ( -u 1 ( .g ` G ) B ) ) = ( -u N ( .g ` G ) B ) )
+  36 oveq1d 35 |- ( ph -> ( ( N ( .g ` G ) ( -u 1 ( .g ` G ) B ) ) ( +g ` G ) A ) = ( ( -u N ( .g `
+      G ) B ) ( +g ` G ) A ) )
+  37 eqtrd 12 36 |- ( ph -> ( A ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( -u N ( .g ` G ) B ) ( +g ` G )
+      A ) )
+
+# An even power of A then leaves a power of B as it is,
+lemma gweven
+  hypothesis gweven.g |- ( ph -> G e. Grp )
+  hypothesis gweven.a |- ( ph -> A e. ( Base ` G ) )
+  hypothesis gweven.b |- ( ph -> B e. ( Base ` G ) )
+  hypothesis gweven.j |- ( ph -> J e. ZZ )
+  hypothesis gweven.n |- ( ph -> N e. ZZ )
+  hypothesis gweven.e |- ( ph -> ( ( 1 ( .g ` G ) A ) ( +g ` G ) ( 1 ( .g ` G ) B ) ) = ( ( -u 1 (
+      .g ` G ) B ) ( +g ` G ) ( 1 ( .g ` G ) A ) ) )
+  hypothesis gweven.m |- ( ph -> ( J x. 2 ) = M )
+  |- ( ph -> ( ( M ( .g ` G ) A ) ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( N ( .g ` G ) B ) ( +g ` G )
+      ( M ( .g ` G ) A ) ) )
+  1 2z |- 2 e. ZZ
+  2 a1i 1 |- ( ph -> 2 e. ZZ )
+  3 simpl |- ( ( G e. Grp /\ ( J e. ZZ /\ 2 e. ZZ /\ A e. ( Base ` G ) ) ) -> G e. Grp )
+  4 simpr |- ( ( G e. Grp /\ ( J e. ZZ /\ 2 e. ZZ /\ A e. ( Base ` G ) ) ) -> ( J e. ZZ /\ 2 e. ZZ
+      /\ A e. ( Base ` G ) ) )
+  5 simp1 |- ( ( J e. ZZ /\ 2 e. ZZ /\ A e. ( Base ` G ) ) -> J e. ZZ )
+  6 syl 4 5 |- ( ( G e. Grp /\ ( J e. ZZ /\ 2 e. ZZ /\ A e. ( Base ` G ) ) ) -> J e. ZZ )
+  7 simp2 |- ( ( J e. ZZ /\ 2 e. ZZ /\ A e. ( Base ` G ) ) -> 2 e. ZZ )
+  8 syl 4 7 |- ( ( G e. Grp /\ ( J e. ZZ /\ 2 e. ZZ /\ A e. ( Base ` G ) ) ) -> 2 e. ZZ )
+  9 simp3 |- ( ( J e. ZZ /\ 2 e. ZZ /\ A e. ( Base ` G ) ) -> A e. ( Base ` G ) )
+  10 syl 4 9 |- ( ( G e. Grp /\ ( J e. ZZ /\ 2 e. ZZ /\ A e. ( Base ` G ) ) ) -> A e. ( Base ` G ) )
+  11 3jca 6 8 10 |- ( ( G e. Grp /\ ( J e. ZZ /\ 2 e. ZZ /\ A e. ( Base ` G ) ) ) -> ( J e. ZZ /\ 2
+      e. ZZ /\ A e. ( Base ` G ) ) )
+  12 jca 3 11 |- ( ( G e. Grp /\ ( J e. ZZ /\ 2 e. ZZ /\ A e. ( Base ` G ) ) ) -> ( G e. Grp /\ ( J
+      e. ZZ /\ 2 e. ZZ /\ A e. ( Base ` G ) ) ) )
+  13 eqid |- ( Base ` G ) = ( Base ` G )
+  14 eqid |- ( .g ` G ) = ( .g ` G )
+  15 mulgass 13 14 |- ( ( G e. Grp /\ ( J e. ZZ /\ 2 e. ZZ /\ A e. ( Base ` G ) ) ) -> ( ( J x. 2 )
+      ( .g ` G ) A ) = ( J ( .g ` G ) ( 2 ( .g ` G ) A ) ) )
+  16 syl 12 15 |- ( ( G e. Grp /\ ( J e. ZZ /\ 2 e. ZZ /\ A e. ( Base ` G ) ) ) -> ( ( J x. 2 ) ( .g
+      ` G ) A ) = ( J ( .g ` G ) ( 2 ( .g ` G ) A ) ) )
+  17 syl13anc gweven.g gweven.j 2 gweven.a 16 |- ( ph -> ( ( J x. 2 ) ( .g ` G ) A ) = ( J ( .g ` G
+      ) ( 2 ( .g ` G ) A ) ) )
+  18 oveq1d gweven.m |- ( ph -> ( ( J x. 2 ) ( .g ` G ) A ) = ( M ( .g ` G ) A ) )
+  19 eqtr3d 17 18 |- ( ph -> ( J ( .g ` G ) ( 2 ( .g ` G ) A ) ) = ( M ( .g ` G ) A ) )
+  20 oveq1d 19 |- ( ph -> ( ( J ( .g ` G ) ( 2 ( .g ` G ) A ) ) ( +g ` G ) ( N ( .g ` G ) B ) ) = (
+      ( M ( .g ` G ) A ) ( +g ` G ) ( N ( .g ` G ) B ) ) )
+  21 mulgcld 13 14 gweven.g gweven.n gweven.b |- ( ph -> ( N ( .g ` G ) B ) e. ( Base ` G ) )
+  22 mulgcld 13 14 gweven.g 2 gweven.a |- ( ph -> ( 2 ( .g ` G ) A ) e. ( Base ` G ) )
+  23 mulg1 13 14 |- ( ( 2 ( .g ` G ) A ) e. ( Base ` G ) -> ( 1 ( .g ` G ) ( 2 ( .g ` G ) A ) ) = (
+      2 ( .g ` G ) A ) )
+  24 syl 22 23 |- ( ph -> ( 1 ( .g ` G ) ( 2 ( .g ` G ) A ) ) = ( 2 ( .g ` G ) A ) )
+  25 oveq2d 24 |- ( ph -> ( ( N ( .g ` G ) B ) ( +g ` G ) ( 1 ( .g ` G ) ( 2 ( .g ` G ) A ) ) ) = (
+      ( N ( .g ` G ) B ) ( +g ` G ) ( 2 ( .g ` G ) A ) ) )
+  26 eqid |- ( +g ` G ) = ( +g ` G )
+  27 mulg2 13 14 26 |- ( A e. ( Base ` G ) -> ( 2 ( .g ` G ) A ) = ( A ( +g ` G ) A ) )
+  28 syl gweven.a 27 |- ( ph -> ( 2 ( .g ` G ) A ) = ( A ( +g ` G ) A ) )
+  29 oveq1d 28 |- ( ph -> ( ( 2 ( .g ` G ) A ) ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( A ( +g ` G ) A
+      ) ( +g ` G ) ( N ( .g ` G ) B ) ) )
+  30 grpassd 13 26 gweven.g gweven.a gweven.a 21 |- ( ph -> ( ( A ( +g ` G ) A ) ( +g ` G ) ( N ( .g
+      ` G ) B ) ) = ( A ( +g ` G ) ( A ( +g ` G ) ( N ( .g ` G ) B ) ) ) )
+  31 gwflip gweven.g gweven.a gweven.b gweven.n gweven.e |- ( ph -> ( A ( +g ` G ) ( N ( .g ` G ) B
+      ) ) = ( ( -u N ( .g ` G ) B ) ( +g ` G ) A ) )
+  32 oveq2d 31 |- ( ph -> ( A ( +g ` G ) ( A ( +g ` G ) ( N ( .g ` G ) B ) ) ) = ( A ( +g ` G ) ( (
+      -u N ( .g ` G ) B ) ( +g ` G ) A ) ) )
+  33 eqtrd 30 32 |- ( ph -> ( ( A ( +g ` G ) A ) ( +g ` G ) ( N ( .g ` G ) B ) ) = ( A ( +g ` G ) (
+      ( -u N ( .g ` G ) B ) ( +g ` G ) A ) ) )
+  34 znegcld gweven.n |- ( ph -> -u N e. ZZ )
+  35 mulgcld 13 14 gweven.g 34 gweven.b |- ( ph -> ( -u N ( .g ` G ) B ) e. ( Base ` G ) )
+  36 grpassd 13 26 gweven.g gweven.a 35 gweven.a |- ( ph -> ( ( A ( +g ` G ) ( -u N ( .g ` G ) B ) )
+      ( +g ` G ) A ) = ( A ( +g ` G ) ( ( -u N ( .g ` G ) B ) ( +g ` G ) A ) ) )
+  37 gwflip gweven.g gweven.a gweven.b 34 gweven.e |- ( ph -> ( A ( +g ` G ) ( -u N ( .g ` G ) B ) )
+      = ( ( -u -u N ( .g ` G ) B ) ( +g ` G ) A ) )
+  38 zcnd gweven.n |- ( ph -> N e. CC )
+  39 negnegd 38 |- ( ph -> -u -u N = N )
+  40 oveq1d 39 |- ( ph -> ( -u -u N ( .g ` G ) B ) = ( N ( .g ` G ) B ) )
+  41 oveq1d 40 |- ( ph -> ( ( -u -u N ( .g ` G ) B ) ( +g ` G ) A ) = ( ( N ( .g ` G ) B ) ( +g ` G
+      ) A ) )
+  42 eqtrd 37 41 |- ( ph -> ( A ( +g ` G ) ( -u N ( .g ` G ) B ) ) = ( ( N ( .g ` G ) B ) ( +g ` G )
+      A ) )
+  43 oveq1d 42 |- ( ph -> ( ( A ( +g ` G ) ( -u N ( .g ` G ) B ) ) ( +g ` G ) A ) = ( ( ( N ( .g ` G
+      ) B ) ( +g ` G ) A ) ( +g ` G ) A ) )
+  44 grpassd 13 26 gweven.g 21 gweven.a gweven.a |- ( ph -> ( ( ( N ( .g ` G ) B ) ( +g ` G ) A ) (
+      +g ` G ) A ) = ( ( N ( .g ` G ) B ) ( +g ` G ) ( A ( +g ` G ) A ) ) )
+  45 eqtrd 43 44 |- ( ph -> ( ( A ( +g ` G ) ( -u N ( .g ` G ) B ) ) ( +g ` G ) A ) = ( ( N ( .g ` G
+      ) B ) ( +g ` G ) ( A ( +g ` G ) A ) ) )
+  46 eqtr3d 36 45 |- ( ph -> ( A ( +g ` G ) ( ( -u N ( .g ` G ) B ) ( +g ` G ) A ) ) = ( ( N ( .g `
+      G ) B ) ( +g ` G ) ( A ( +g ` G ) A ) ) )
+  47 eqtrd 33 46 |- ( ph -> ( ( A ( +g ` G ) A ) ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( N ( .g ` G )
+      B ) ( +g ` G ) ( A ( +g ` G ) A ) ) )
+  48 eqcomd 28 |- ( ph -> ( A ( +g ` G ) A ) = ( 2 ( .g ` G ) A ) )
+  49 oveq2d 48 |- ( ph -> ( ( N ( .g ` G ) B ) ( +g ` G ) ( A ( +g ` G ) A ) ) = ( ( N ( .g ` G ) B
+      ) ( +g ` G ) ( 2 ( .g ` G ) A ) ) )
+  50 eqtrd 47 49 |- ( ph -> ( ( A ( +g ` G ) A ) ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( N ( .g ` G )
+      B ) ( +g ` G ) ( 2 ( .g ` G ) A ) ) )
+  51 eqtrd 29 50 |- ( ph -> ( ( 2 ( .g ` G ) A ) ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( N ( .g ` G )
+      B ) ( +g ` G ) ( 2 ( .g ` G ) A ) ) )
+  52 eqcomd 51 |- ( ph -> ( ( N ( .g ` G ) B ) ( +g ` G ) ( 2 ( .g ` G ) A ) ) = ( ( 2 ( .g ` G ) A
+      ) ( +g ` G ) ( N ( .g ` G ) B ) ) )
+  53 eqtrd 25 52 |- ( ph -> ( ( N ( .g ` G ) B ) ( +g ` G ) ( 1 ( .g ` G ) ( 2 ( .g ` G ) A ) ) ) =
+      ( ( 2 ( .g ` G ) A ) ( +g ` G ) ( N ( .g ` G ) B ) ) )
+  54 gwpast gweven.g 21 22 22 gweven.j 53 |- ( ph -> ( ( N ( .g ` G ) B ) ( +g ` G ) ( J ( .g ` G )
+      ( 2 ( .g ` G ) A ) ) ) = ( ( J ( .g ` G ) ( 2 ( .g ` G ) A ) ) ( +g ` G ) ( N ( .g ` G ) B ) )
+      )
+  55 eqcomd 54 |- ( ph -> ( ( J ( .g ` G ) ( 2 ( .g ` G ) A ) ) ( +g ` G ) ( N ( .g ` G ) B ) ) = (
+      ( N ( .g ` G ) B ) ( +g ` G ) ( J ( .g ` G ) ( 2 ( .g ` G ) A ) ) ) )
+  56 oveq2d 19 |- ( ph -> ( ( N ( .g ` G ) B ) ( +g ` G ) ( J ( .g ` G ) ( 2 ( .g ` G ) A ) ) ) = (
+      ( N ( .g ` G ) B ) ( +g ` G ) ( M ( .g ` G ) A ) ) )
+  57 eqtrd 55 56 |- ( ph -> ( ( J ( .g ` G ) ( 2 ( .g ` G ) A ) ) ( +g ` G ) ( N ( .g ` G ) B ) ) =
+      ( ( N ( .g ` G ) B ) ( +g ` G ) ( M ( .g ` G ) A ) ) )
+  58 eqtr3d 20 57 |- ( ph -> ( ( M ( .g ` G ) A ) ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( N ( .g ` G )
+      B ) ( +g ` G ) ( M ( .g ` G ) A ) ) )
+
+# and an odd one leaves its inverse.
+lemma gwodd
+  hypothesis gwodd.g |- ( ph -> G e. Grp )
+  hypothesis gwodd.a |- ( ph -> A e. ( Base ` G ) )
+  hypothesis gwodd.b |- ( ph -> B e. ( Base ` G ) )
+  hypothesis gwodd.j |- ( ph -> J e. ZZ )
+  hypothesis gwodd.n |- ( ph -> N e. ZZ )
+  hypothesis gwodd.e |- ( ph -> ( ( 1 ( .g ` G ) A ) ( +g ` G ) ( 1 ( .g ` G ) B ) ) = ( ( -u 1 ( .g
+      ` G ) B ) ( +g ` G ) ( 1 ( .g ` G ) A ) ) )
+  hypothesis gwodd.m |- ( ph -> ( ( J x. 2 ) + 1 ) = M )
+  hypothesis gwodd.l |- ( ph -> -u N = L )
+  |- ( ph -> ( ( M ( .g ` G ) A ) ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( L ( .g ` G ) B ) ( +g ` G )
+      ( M ( .g ` G ) A ) ) )
+  1 oveq1d gwodd.m |- ( ph -> ( ( ( J x. 2 ) + 1 ) ( .g ` G ) A ) = ( M ( .g ` G ) A ) )
+  2 2z |- 2 e. ZZ
+  3 a1i 2 |- ( ph -> 2 e. ZZ )
+  4 zmulcld gwodd.j 3 |- ( ph -> ( J x. 2 ) e. ZZ )
+  5 1z |- 1 e. ZZ
+  6 a1i 5 |- ( ph -> 1 e. ZZ )
+  7 eqid |- ( Base ` G ) = ( Base ` G )
+  8 eqid |- ( .g ` G ) = ( .g ` G )
+  9 eqid |- ( +g ` G ) = ( +g ` G )
+  10 mulgdir 7 8 9 |- ( ( G e. Grp /\ ( ( J x. 2 ) e. ZZ /\ 1 e. ZZ /\ A e. ( Base ` G ) ) ) -> ( (
+      ( J x. 2 ) + 1 ) ( .g ` G ) A ) = ( ( ( J x. 2 ) ( .g ` G ) A ) ( +g ` G ) ( 1 ( .g ` G ) A )
+      ) )
+  11 syl13anc gwodd.g 4 6 gwodd.a 10 |- ( ph -> ( ( ( J x. 2 ) + 1 ) ( .g ` G ) A ) = ( ( ( J x. 2 )
+      ( .g ` G ) A ) ( +g ` G ) ( 1 ( .g ` G ) A ) ) )
+  12 mulg1 7 8 |- ( A e. ( Base ` G ) -> ( 1 ( .g ` G ) A ) = A )
+  13 syl gwodd.a 12 |- ( ph -> ( 1 ( .g ` G ) A ) = A )
+  14 oveq2d 13 |- ( ph -> ( ( ( J x. 2 ) ( .g ` G ) A ) ( +g ` G ) ( 1 ( .g ` G ) A ) ) = ( ( ( J x.
+      2 ) ( .g ` G ) A ) ( +g ` G ) A ) )
+  15 eqtrd 11 14 |- ( ph -> ( ( ( J x. 2 ) + 1 ) ( .g ` G ) A ) = ( ( ( J x. 2 ) ( .g ` G ) A ) ( +g
+      ` G ) A ) )
+  16 eqtr3d 1 15 |- ( ph -> ( M ( .g ` G ) A ) = ( ( ( J x. 2 ) ( .g ` G ) A ) ( +g ` G ) A ) )
+  17 oveq1d 16 |- ( ph -> ( ( M ( .g ` G ) A ) ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( ( ( J x. 2 ) (
+      .g ` G ) A ) ( +g ` G ) A ) ( +g ` G ) ( N ( .g ` G ) B ) ) )
+  18 mulgcld 7 8 gwodd.g 4 gwodd.a |- ( ph -> ( ( J x. 2 ) ( .g ` G ) A ) e. ( Base ` G ) )
+  19 mulgcld 7 8 gwodd.g gwodd.n gwodd.b |- ( ph -> ( N ( .g ` G ) B ) e. ( Base ` G ) )
+  20 grpassd 7 9 gwodd.g 18 gwodd.a 19 |- ( ph -> ( ( ( ( J x. 2 ) ( .g ` G ) A ) ( +g ` G ) A ) (
+      +g ` G ) ( N ( .g ` G ) B ) ) = ( ( ( J x. 2 ) ( .g ` G ) A ) ( +g ` G ) ( A ( +g ` G ) ( N (
+      .g ` G ) B ) ) ) )
+  21 gwflip gwodd.g gwodd.a gwodd.b gwodd.n gwodd.e |- ( ph -> ( A ( +g ` G ) ( N ( .g ` G ) B ) ) =
+      ( ( -u N ( .g ` G ) B ) ( +g ` G ) A ) )
+  22 oveq2d 21 |- ( ph -> ( ( ( J x. 2 ) ( .g ` G ) A ) ( +g ` G ) ( A ( +g ` G ) ( N ( .g ` G ) B )
+      ) ) = ( ( ( J x. 2 ) ( .g ` G ) A ) ( +g ` G ) ( ( -u N ( .g ` G ) B ) ( +g ` G ) A ) ) )
+  23 eqtrd 20 22 |- ( ph -> ( ( ( ( J x. 2 ) ( .g ` G ) A ) ( +g ` G ) A ) ( +g ` G ) ( N ( .g ` G )
+      B ) ) = ( ( ( J x. 2 ) ( .g ` G ) A ) ( +g ` G ) ( ( -u N ( .g ` G ) B ) ( +g ` G ) A ) ) )
+  24 eqtrd 17 23 |- ( ph -> ( ( M ( .g ` G ) A ) ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( ( J x. 2 ) (
+      .g ` G ) A ) ( +g ` G ) ( ( -u N ( .g ` G ) B ) ( +g ` G ) A ) ) )
+  25 znegcld gwodd.n |- ( ph -> -u N e. ZZ )
+  26 mulgcld 7 8 gwodd.g 25 gwodd.b |- ( ph -> ( -u N ( .g ` G ) B ) e. ( Base ` G ) )
+  27 grpassd 7 9 gwodd.g 18 26 gwodd.a |- ( ph -> ( ( ( ( J x. 2 ) ( .g ` G ) A ) ( +g ` G ) ( -u N
+      ( .g ` G ) B ) ) ( +g ` G ) A ) = ( ( ( J x. 2 ) ( .g ` G ) A ) ( +g ` G ) ( ( -u N ( .g ` G )
+      B ) ( +g ` G ) A ) ) )
+  28 eqidd |- ( ph -> ( J x. 2 ) = ( J x. 2 ) )
+  29 gweven gwodd.g gwodd.a gwodd.b gwodd.j 25 gwodd.e 28 |- ( ph -> ( ( ( J x. 2 ) ( .g ` G ) A ) (
+      +g ` G ) ( -u N ( .g ` G ) B ) ) = ( ( -u N ( .g ` G ) B ) ( +g ` G ) ( ( J x. 2 ) ( .g ` G )
+      A ) ) )
+  30 oveq1d 29 |- ( ph -> ( ( ( ( J x. 2 ) ( .g ` G ) A ) ( +g ` G ) ( -u N ( .g ` G ) B ) ) ( +g `
+      G ) A ) = ( ( ( -u N ( .g ` G ) B ) ( +g ` G ) ( ( J x. 2 ) ( .g ` G ) A ) ) ( +g ` G ) A ) )
+  31 grpassd 7 9 gwodd.g 26 18 gwodd.a |- ( ph -> ( ( ( -u N ( .g ` G ) B ) ( +g ` G ) ( ( J x. 2 )
+      ( .g ` G ) A ) ) ( +g ` G ) A ) = ( ( -u N ( .g ` G ) B ) ( +g ` G ) ( ( ( J x. 2 ) ( .g ` G )
+      A ) ( +g ` G ) A ) ) )
+  32 eqcomd 16 |- ( ph -> ( ( ( J x. 2 ) ( .g ` G ) A ) ( +g ` G ) A ) = ( M ( .g ` G ) A ) )
+  33 oveq2d 32 |- ( ph -> ( ( -u N ( .g ` G ) B ) ( +g ` G ) ( ( ( J x. 2 ) ( .g ` G ) A ) ( +g ` G
+      ) A ) ) = ( ( -u N ( .g ` G ) B ) ( +g ` G ) ( M ( .g ` G ) A ) ) )
+  34 eqtrd 31 33 |- ( ph -> ( ( ( -u N ( .g ` G ) B ) ( +g ` G ) ( ( J x. 2 ) ( .g ` G ) A ) ) ( +g
+      ` G ) A ) = ( ( -u N ( .g ` G ) B ) ( +g ` G ) ( M ( .g ` G ) A ) ) )
+  35 eqtrd 30 34 |- ( ph -> ( ( ( ( J x. 2 ) ( .g ` G ) A ) ( +g ` G ) ( -u N ( .g ` G ) B ) ) ( +g
+      ` G ) A ) = ( ( -u N ( .g ` G ) B ) ( +g ` G ) ( M ( .g ` G ) A ) ) )
+  36 eqtr3d 27 35 |- ( ph -> ( ( ( J x. 2 ) ( .g ` G ) A ) ( +g ` G ) ( ( -u N ( .g ` G ) B ) ( +g `
+      G ) A ) ) = ( ( -u N ( .g ` G ) B ) ( +g ` G ) ( M ( .g ` G ) A ) ) )
+  37 eqtrd 24 36 |- ( ph -> ( ( M ( .g ` G ) A ) ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( -u N ( .g ` G
+      ) B ) ( +g ` G ) ( M ( .g ` G ) A ) ) )
+  38 oveq1d gwodd.l |- ( ph -> ( -u N ( .g ` G ) B ) = ( L ( .g ` G ) B ) )
+  39 oveq1d 38 |- ( ph -> ( ( -u N ( .g ` G ) B ) ( +g ` G ) ( M ( .g ` G ) A ) ) = ( ( L ( .g ` G )
+      B ) ( +g ` G ) ( M ( .g ` G ) A ) ) )
+  40 eqtrd 37 39 |- ( ph -> ( ( M ( .g ` G ) A ) ( +g ` G ) ( N ( .g ` G ) B ) ) = ( ( L ( .g ` G )
+      B ) ( +g ` G ) ( M ( .g ` G ) A ) ) )

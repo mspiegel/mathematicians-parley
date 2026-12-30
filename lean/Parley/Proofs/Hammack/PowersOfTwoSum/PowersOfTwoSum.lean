@@ -46,7 +46,7 @@ namespace Parley.Proofs.Hammack.PowersOfTwoSum.PowersOfTwoSum
 
 theorem powers_of_two_sum (n : ℤ) (hH1 : 0 < n) :
     (∑ k ∈ Finset.Icc (1 : ℤ) n, (2 ^ k.toNat : ℤ)) = 2 ^ (n + 1).toNat - 2 := by
-  set S : ℤ → ℤ := fun m : ℤ => ∑ j ∈ Finset.Icc (1 : ℤ) m, (2 ^ j.toNat : ℤ) with hD1
+  set! S : ℤ → ℤ := fun m : ℤ => ∑ j ∈ Finset.Icc (1 : ℤ) m, (2 ^ j.toNat : ℤ) with hD1
   -- 1. induction on k starting at 1
   have s1 : ∀ k : ℤ, 0 < k → S k = 2 ^ (k + 1).toNat - 2 := by
     intro k h_k

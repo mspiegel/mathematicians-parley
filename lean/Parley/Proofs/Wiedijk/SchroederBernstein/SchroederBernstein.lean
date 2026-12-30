@@ -36,8 +36,8 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
   have s1 : ∀ s ∈ A, ∀ t ∈ A, f s = f t → s = t := by exact (((Parley.Items.Stdlib.Functions.def_one_to_one (X := A) (Y := B) (f := f) hH3.1)).mp hH3).2
   -- 2. obtain C: lem:fixed-part
   obtain ⟨C, s2a, s2b⟩ := (Parley.Proofs.Wiedijk.SchroederBernstein.FixedPart.fixed_part (A := A) (B := B) (f := f) hH3.1 (g := g) hH4.1)
-  set R : Set β := f '' (A ∩ C) with hD1
-  set h : α → β := fun x : α => @ite _ (x ∈ C) (Classical.propDecidable (x ∈ C)) (f x) (LeanBridges.Functions.inverse g B x) with hD2
+  set! R : Set β := f '' (A ∩ C) with hD1
+  set! h : α → β := fun x : α => @ite _ (x ∈ C) (Classical.propDecidable (x ∈ C)) (f x) (LeanBridges.Functions.inverse g B x) with hD2
   -- 3. proof
   have s3 : ∀ t ∈ A \ C, h t ∈ B \ R ∧ g (h t) = t := by
     intro t hK1

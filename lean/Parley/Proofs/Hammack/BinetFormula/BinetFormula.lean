@@ -53,8 +53,8 @@ theorem binet_formula (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ → ℤ
     intro hyp
     have h0 : (-5 : ℝ) = 0 := (show (-5 : ℝ) = 0 by linear_combination (-Real.sqrt (5 : ℝ)) * hyp + hr5)
     norm_num at h0
-  set φ : ℝ := (1 + Real.sqrt (5 : ℝ)) / 2 with hD2
-  set ψ : ℝ := (1 - Real.sqrt (5 : ℝ)) / 2 with hD3
+  set! φ : ℝ := (1 + Real.sqrt (5 : ℝ)) / 2 with hD2
+  set! ψ : ℝ := (1 - Real.sqrt (5 : ℝ)) / 2 with hD3
   -- 2. calculation
   have s2 : φ ^ 2 = φ + 1 := by
     calc φ ^ 2 = ((1 + Real.sqrt (5 : ℝ)) / 2) ^ 2 := by simp (disch := omega) only [hD2]

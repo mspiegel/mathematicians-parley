@@ -425,7 +425,7 @@ pub fn check_notation(report: &mut Report, records: &[Record]) {
 /// the tokeniser tried first, and a reader could not tell which was meant.
 pub fn check_functions(report: &mut Report, g: &Grammar) {
     for f in g.functions.values() {
-        if g.words.contains(&f.name) {
+        if g.vocabulary.words.contains(&f.name) {
             report.say(
                 &f.path,
                 f.line,

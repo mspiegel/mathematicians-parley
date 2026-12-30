@@ -37,7 +37,7 @@ namespace Parley.Proofs.Wiedijk.Bezout.Bezout
 
 theorem bezout (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) :
     (∃ x : ℤ, ∃ y : ℤ, a * x + b * y = (Int.gcd a b : ℤ)) := by
-  set S : Set ℤ := {t : ℤ | 0 < t ∧ (∃ m : ℤ, ∃ n : ℤ, t = a * m + b * n)} with hD1
+  set! S : Set ℤ := {t : ℤ | 0 < t ∧ (∃ m : ℤ, ∃ n : ℤ, t = a * m + b * n)} with hD1
   -- 1. algebra
   have s1 : a = a * 1 + b * 0 := by
     refine (show a = a * 1 + b * 0 ↔ a = a + b * 0 by simp only [mul_one]).mpr ?_

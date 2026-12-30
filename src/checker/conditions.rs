@@ -12,8 +12,8 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node, Sort, Sorts};
 use crate::matching::free_names;
 use crate::notations::{
-    AND, AT_LEAST, EQUALITY, GREATER, LOGICAL_NOT, MEMBERSHIP, NATURALS, NATURALS0,
-    NUMERAL, OR,
+    AND, AT_LEAST, EQUALITY, GREATER, INTEGERS, LOGICAL_NOT, MEMBERSHIP, NATURALS,
+    NATURALS0, NUMERAL, OR,
 };
 use crate::outcome::Problem;
 
@@ -60,6 +60,8 @@ pub enum Ask {
     AtLeastOf(Node),
     /// `_k ∈ ℕ₀`.
     Whole(usize),
+    /// `_k ∈ ℤ`: the exponent of a group element's power.
+    Integer(usize),
     /// `_k ∈ ℕ`: a size of a matrix or a vector, which is at least 1.
     Natural(usize),
     /// `_k` in any other set, `_2 ∈ {1, …, @rows1}`; `set` is as the
@@ -102,6 +104,9 @@ impl Ask {
             }
             (MEMBERSHIP, _, [h, set]) if set.spelling() == NATURALS => {
                 hole(h).map(Ask::Natural)
+            }
+            (MEMBERSHIP, _, [h, set]) if set.spelling() == INTEGERS => {
+                hole(h).map(Ask::Integer)
             }
             (MEMBERSHIP, _, [h, set]) => hole(h).map(|hole| Ask::Member {
                 hole,

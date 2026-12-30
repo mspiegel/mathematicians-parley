@@ -36,7 +36,7 @@ namespace Parley.Tests.Elaborator.HeaderDefinesCited.APowerOfACount
 
 theorem a_power_of_a_count (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (hH2 : X.Finite) :
     ((-1) ^ X.ncard + (-1) ^ X.ncard : ℤ) = 2 * (-1) ^ X.ncard := by
-  set N : ℤ := (X.ncard : ℤ) with hD1
+  set! N : ℤ := (X.ncard : ℤ) with hD1
   -- 1. mun:card-nat0, from D1, H2
   have s1 : 0 ≤ N := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := X) hH2)
   -- 2. algebra, from 1

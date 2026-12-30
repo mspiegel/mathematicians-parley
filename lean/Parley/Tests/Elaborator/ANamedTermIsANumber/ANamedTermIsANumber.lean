@@ -24,7 +24,8 @@ namespace Parley.Tests.Elaborator.ANamedTermIsANumber.ANamedTermIsANumber
 
 theorem a_named_term_is_a_number (N : ℤ) :
     2 * N + 1 - 1 = 2 * N := by
-  set M : ℤ := 2 * N + 1 with hD1
+  set! M : ℤ := 2 * N + 1 with hD1
+  change M - 1 = 2 * N
   -- 1. algebra, from D1
   simp only [hD1] at ⊢
   ring1

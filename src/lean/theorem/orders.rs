@@ -23,8 +23,8 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{page, Sort};
 use crate::matching::{Binding, Meeting};
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_SEVERAL, CARDINALITY, EQUALS, FOR_ALL, FOR_ALL_SETS,
-    FUNCTIONS_FROM, INTEGER_RANGE, SET_BUILDER,
+    APPLICATION, APPLICATION_TO_SEVERAL, CARDINALITY, EQUALS, FOR_ALL, FOR_ALL_GROUPS,
+    FOR_ALL_SETS, FUNCTIONS_FROM, INTEGER_RANGE, SET_BUILDER,
 };
 use crate::{corpus, matching};
 
@@ -1852,7 +1852,36 @@ impl<'a> Proof<'a> {
         // The values as the page gives them, each to its letter.
         let mut binding = Binding::new();
         let mut body = line;
-        while matches!(body.notation(), FOR_ALL | FOR_ALL_SETS) {
+        while matches!(body.notation(), FOR_ALL | FOR_ALL_SETS | FOR_ALL_GROUPS) {
+            // For all groups K with identity i: the group's type and the
+            // group on it, which Lean has of each letter that is a group.
+            // Its identity is what Lean's 1 is there.
+            if let (FOR_ALL_GROUPS, [group, identity, inner]) =
+                (body.notation(), body.children())
+            {
+                for letter in [group, identity] {
+                    let Some((_, value)) =
+                        just.values.pairs().find(|(n, _)| *n == &*letter.text())
+                    else {
+                        return Route::no(format!("no value for {}", letter.text()));
+                    };
+                    let value = match self.tree(value) {
+                        Route::Built(v) => v,
+                        Route::Declined(d) => return Route::Declined(d),
+                    };
+                    binding.insert(Symbol::of(&letter.text()), value);
+                }
+                let given_group = &binding[&Symbol::of(&group.text())];
+                match writer.group_given(given_group) {
+                    Route::Built(parts) => {
+                        given.extend(parts.iter().map(|p| (p.clone(), false)));
+                        args.extend(parts);
+                    }
+                    Route::Declined(d) => return Route::Declined(d),
+                }
+                body = inner;
+                continue;
+            }
             // For all sets X: the set given it, `∀ X : Set α` taking no
             // guard after it.
             if let [letter, inner] = body.children() {

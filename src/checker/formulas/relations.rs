@@ -5,6 +5,8 @@ use super::super::record::{
     NonzeroBy, NotZero, OneByOneRead, PiecesTakenOut, Rescaled, RowAndColumn, Scaled,
     TurnedOneByOne,
 };
+use super::group_words::group_made;
+use super::ring_words::ring_made;
 use super::*;
 use crate::checker::equal_by_algebra::{values_as_one, ValuesAsOne};
 use crate::checker::record::EqualByAlgebra;
@@ -139,9 +141,10 @@ pub fn combinations(thm: &Theorem, known: &Known, library: &Library) -> Combinat
     };
     let carried = thm.carried_requires();
     for step in &thm.steps {
-        if step.just.head.is(Method::Algebra) {
+        if made_by_equations(&step.just) {
             let whole = ClosureClaim::step(step);
-            out.take(step.just.line, combination_at(thm, &whole, known, library));
+            let found = combination_at(thm, &step.just, &whole, known, library);
+            out.take(step.just.line, found);
         }
     }
     // A requires line of a let or an `assume` is one of the step it would
@@ -157,13 +160,21 @@ pub fn combinations(thm: &Theorem, known: &Known, library: &Library) -> Combinat
             let Ok(by) = &req.by else {
                 continue;
             };
-            if !req.is(Method::Algebra) {
+            if !made_by_equations(by) {
                 continue;
             }
-            out.take(by.line, combination_at(thm, &at, known, library));
+            out.take(by.line, combination_at(thm, by, &at, known, library));
         }
     }
     out
+}
+
+/// Whether a reason is a method that makes its claim of the equations it
+/// cites, which the record says how (`combinations`).
+fn made_by_equations(by: &Justification) -> bool {
+    [Method::Algebra, Method::GroupAlgebra, Method::RingAlgebra]
+        .iter()
+        .any(|m| by.head.is(*m))
 }
 
 /// The reasons of a step's calculation rows and substitution rows, each
@@ -187,10 +198,25 @@ fn row_reasons(thm: &Theorem, step: &Step, known: &Known) -> Vec<Requires> {
 /// (`multiplier_node`); None where the claim does not hold by algebra.
 fn combination_at(
     thm: &Theorem,
+    by: &Justification,
     at: &ClosureClaim,
     known: &Known,
     library: &Library,
 ) -> Option<CombinationFound> {
+    if by.head.is(Method::GroupAlgebra) {
+        return Some(CombinationFound {
+            made: AlgebraMade::Group(group_made(thm, at, known, library)?),
+            met: Vec::new(),
+            one_by_one: None,
+        });
+    }
+    if by.head.is(Method::RingAlgebra) {
+        return Some(CombinationFound {
+            made: AlgebraMade::Ring(ring_made(thm, at, known, library)?),
+            met: Vec::new(),
+            one_by_one: None,
+        });
+    }
     let targets = &library.targets;
     let AlgebraDecided {
         read,
@@ -646,7 +672,7 @@ fn multiplier_node(
 /// A polynomial as a term of the page's, as `multiplier_node` writes it,
 /// not read back. None where an atom is one `atoms` does not hold, or the
 /// polynomial is nought.
-fn polynomial_node(
+pub(super) fn polynomial_node(
     p: &Poly,
     atoms: &IndexMap<Rpn, Node>,
     grammar: &Grammar,
@@ -2727,6 +2753,29 @@ pub fn calculation_meetings(thm: &Theorem, known: &Known) -> IndexMap<usize, Mee
         };
         if let Some(met) = known.alike_how(&claim, &chained) {
             out.insert(step.just.line, met);
+        }
+    }
+    out
+}
+
+/// The terms of each calculation as its rows read them, by the line of its
+/// justification (`CheckedTheorem::calculation_terms`); none for one whose
+/// terms each read as they do alone, or do not read.
+pub fn calculation_terms(thm: &Theorem, known: &Known) -> IndexMap<usize, Vec<Node>> {
+    let mut out = IndexMap::new();
+    for step in &thm.steps {
+        let links = chain_links(&step.just, &thm.path);
+        let read = |w: &Written| known.parse(w.sentences().first()?).ok();
+        let terms: Option<Vec<Node>> = links
+            .first()
+            .map(|l| &l.from)
+            .into_iter()
+            .chain(links.iter().map(|l| &l.line.term))
+            .map(read)
+            .collect();
+        let read = terms.and_then(|t| page::chain_terms(known.env.g, &known.sorts, &t));
+        if let Some(read) = read {
+            out.insert(step.just.line, read);
         }
     }
     out

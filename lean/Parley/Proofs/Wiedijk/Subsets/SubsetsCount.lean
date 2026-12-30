@@ -84,9 +84,9 @@ theorem subsets_count {α : Type*} [Nonempty α] (A : Set α) (n : ℤ) (hH1 : 0
       obtain ⟨a, s6, _⟩ := (Parley.Stdlib.Counting.CardNonempty.card_nonempty (X := X) (k := k) hK2 (by rw [Set.ncard_def, hC2, ENat.toNat_coe, Int.toNat_of_nonneg (add_nonneg (hK2) (by norm_num))]))
       -- 7. mun:card-remove, from C2, 6
       have s7 : ((X \ ({a} : Set α)).ncard : ℤ) = k := by exact (Parley.Items.Stdlib.Counting.mun_card_remove (X := X) (a := a) s6 (k := k) hK2 (by rw [Set.ncard_def, hC2, ENat.toNat_coe, Int.toNat_of_nonneg (add_nonneg (hK2) (by norm_num))]))
-      set U : Set (Set α) := 𝒫 (X \ ({a} : Set α)) with hD1
+      set! U : Set (Set α) := 𝒫 (X \ ({a} : Set α)) with hD1
       have hD1_finite : U.Finite := by rw [hD1]; exact ((Set.finite_of_encard_eq_coe hC2).subset (fun _ hyp => hyp.1)).powerset
-      set T : Set (Set α) := (fun S : Set α => S ∪ ({a} : Set α)) '' U with hD2
+      set! T : Set (Set α) := (fun S : Set α => S ∪ ({a} : Set α)) '' U with hD2
       have hD2_finite : T.Finite := by rw [hD2]; exact (hD1_finite).image _
       -- 8. instantiate X := X ∖ {a} in IH, from D1, 7
       have s8 : (U.ncard : ℤ) = 2 ^ k.toNat := by exact (hIH (X \ ({a} : Set α)) (by (have hyp := congrArg Int.toNat (s7); rw [Int.toNat_natCast] at hyp; rw [← Set.Finite.cast_ncard_eq (((Set.finite_of_encard_eq_coe hC2).subset (fun _ hyp => hyp.1) : (X \ ({a} : Set α) : Set α).Finite)), hyp])))

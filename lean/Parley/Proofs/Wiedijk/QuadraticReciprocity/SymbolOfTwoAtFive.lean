@@ -50,13 +50,13 @@ namespace Parley.Proofs.Wiedijk.QuadraticReciprocity.SymbolOfTwoAtFive
 theorem symbol_of_two_at_five (n : ℤ) (hH1 : 0 < n) (j : ℤ) (hH2 : 0 ≤ j) (hH3 : n = 8 * j + 5) :
     jacobiSym (2 : ℤ) n.toNat = -1 := by
   have hD1_kind : 0 < 2 * j + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * j) (mul_nonneg (by norm_num) (hH2)))
-  set h : ℤ := 2 * j + 1 with hD1
+  set! h : ℤ := 2 * j + 1 with hD1
   have hD1_pos := hD1_kind
   have hD2_kind : 0 < 2 * h := mul_pos (by norm_num) (hD1_pos)
-  set k : ℤ := 2 * h with hD2
+  set! k : ℤ := 2 * h with hD2
   have hD2_pos := hD2_kind
   have hD3_kind : 0 < 2 * h + 1 := add_pos (mul_pos (by norm_num) (hD1_pos)) (by norm_num)
-  set m : ℤ := 2 * h + 1 with hD3
+  set! m : ℤ := 2 * h + 1 with hD3
   have hD3_pos := hD3_kind
   -- 1. calculation
   have s1 : m = 4 * j + 3 := by

@@ -69,7 +69,7 @@ theorem integral_order (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (D : Set ℝ) (hH4 : 
   obtain ⟨p, ⟨⟨s7a, s7b⟩, s7c⟩⟩ := s5
   -- 8. obtain q from line 6
   obtain ⟨q, ⟨⟨s8a, s8b⟩, s8c⟩⟩ := s6
-  set m : ℝ := min p q with hD4
+  set! m : ℝ := min p q with hD4
   -- 9. mun:lt-min z := 0, x := p, y := q, from D4, 7, 8
   have s9 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := q))).mpr ⟨s7a, s8a⟩
   -- 10. mun:min-le x := p, y := q, from D4
@@ -83,7 +83,7 @@ theorem integral_order (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (D : Set ℝ) (hH4 : 
   have s13 : (x 0 = a ∧ x n = b) ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 n → 0 ≤ x k - x (k - 1) ∧ x k - x (k - 1) < q) := by exact (Parley.Stdlib.Integrals.ShorterDivision.shorter_division (a := a) (b := b) (n := n) s11a (p := x) s11b (δ := m) (γ := q) s10b s11c)
   -- 14. D1, from 11
   have s14 : (x 0 = a ∧ x n = b) ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 n → 0 ≤ x k - x (k - 1) ∧ x k - x (k - 1) < m) := ⟨⟨s11c.1.1, s11c.1.2⟩, s11c.2⟩
-  set t : ℤ → ℝ := fun k : ℤ => x k with hD5
+  set! t : ℤ → ℝ := fun k : ℤ => x k with hD5
   -- 15. mun:interval-real
   have s15 : (Set.Icc a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := a) (b := b))
   -- 16. proof
@@ -159,8 +159,8 @@ theorem integral_order (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (D : Set ℝ) (hH4 : 
     have r458_1 : t k ∈ E := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Icc a b : Set ℝ)) (Y := E) (u := t k) hH7 s25_1)
     -- 25.7. mun:multiply-le-nonneg x := f(t(k)), y := g(t(k)), c := x(k) − x(k − 1), from 25.2, 25.3, 25.4
     exact (Parley.Items.Stdlib.Numbers.mun_multiply_le_nonneg (x := f (t k)) (y := g (t k)) (c := x k - x (k - 1)) s25_2 s25_4.1)
-  set A : ℝ := ∑ k ∈ Finset.Icc (1 : ℤ) n, (f (t k) * (x k - x (k - 1)) : ℝ) with hD6
-  set B : ℝ := ∑ k ∈ Finset.Icc (1 : ℤ) n, (g (t k) * (x k - x (k - 1)) : ℝ) with hD7
+  set! A : ℝ := ∑ k ∈ Finset.Icc (1 : ℤ) n, (f (t k) * (x k - x (k - 1)) : ℝ) with hD6
+  set! B : ℝ := ∑ k ∈ Finset.Icc (1 : ℤ) n, (g (t k) * (x k - x (k - 1)) : ℝ) with hD7
   -- 26. mun:sum-le a := 1, b := n, from D6, D7, 23, 24, 25
   have s26 : A ≤ B := by exact (Parley.Items.Stdlib.Sums.mun_sum_le (t := (fun k : ℤ => f (t k) * (x k - x (k - 1)))) (u := (fun k : ℤ => g (t k) * (x k - x (k - 1)))) (a := (1 : ℤ)) (b := n) s25)
   -- 27. substitute A = Σ(k = 1 to n) f(t(k))·(x(k) − x(k − 1)) (D6) into line 21

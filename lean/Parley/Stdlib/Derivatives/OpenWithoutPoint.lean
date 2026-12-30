@@ -62,7 +62,7 @@ theorem open_without_point (U : Set ℝ) (hH1 : U ⊆ (Set.univ : Set ℝ)) (hH2
       have hI : abs (c - x) > 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (c : ℂ) - (x : ℂ)))).mp (by exact_mod_cast s5_5))
       exact hI
     -- 5.7. mun:abs-real x := c − x, from 4, 5.2
-    set m : ℝ := min p (abs (c - x)) with hD6
+    set! m : ℝ := min p (abs (c - x)) with hD6
     -- 5.8. mun:lt-min z := 0, x := p, y := |c − x|, from D6, 5.4, 5.6, 5.7
     have s5_8 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := abs (c - x)))).mpr ⟨s5_4a, s5_6⟩
     -- 5.9. proof

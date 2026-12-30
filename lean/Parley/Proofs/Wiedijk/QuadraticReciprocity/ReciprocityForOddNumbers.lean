@@ -54,25 +54,25 @@ namespace Parley.Proofs.Wiedijk.QuadraticReciprocity.ReciprocityForOddNumbers
 
 theorem reciprocity_for_odd_numbers (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (h : ℤ) (hH3 : 0 < h) (k : ℤ) (hH4 : 0 < k) (hH5 : p = 2 * h + 1) (hH6 : q = 2 * k + 1) (hH7 : (Int.gcd q p : ℤ) = 1) :
     ((-1) ^ {x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | 2 * (q * x % p) > p}.ncard * (-1) ^ {x ∈ (Set.Icc (1 : ℤ) k : Set ℤ) | 2 * (p * x % q) > q}.ncard : ℤ) = (-1) ^ (h * k).toNat := by
-  set S : ℤ := ({x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | 2 * (q * x % p) > p}.ncard : ℤ) with hD1
-  set T : ℤ := ({x ∈ (Set.Icc (1 : ℤ) k : Set ℤ) | 2 * (p * x % q) > q}.ncard : ℤ) with hD2
-  set v : ℤ × ℤ → ℤ := fun z : ℤ × ℤ => q * z.1 - p * z.2 with hD3
-  set L : Set (ℤ × ℤ) := {z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) | v z < 0} with hD4
+  set! S : ℤ := ({x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | 2 * (q * x % p) > p}.ncard : ℤ) with hD1
+  set! T : ℤ := ({x ∈ (Set.Icc (1 : ℤ) k : Set ℤ) | 2 * (p * x % q) > q}.ncard : ℤ) with hD2
+  set! v : ℤ × ℤ → ℤ := fun z : ℤ × ℤ => q * z.1 - p * z.2 with hD3
+  set! L : Set (ℤ × ℤ) := {z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) | v z < 0} with hD4
   have hD4_finite : L.Finite := by rw [hD4]; exact ((Set.finite_Icc _ _).prod (Set.finite_Icc _ _)).subset (fun _ hyp => hyp.1)
-  set A : Set (ℤ × ℤ) := {z ∈ L | -p < 2 * v z} with hD5
+  set! A : Set (ℤ × ℤ) := {z ∈ L | -p < 2 * v z} with hD5
   have hD5_finite : A.Finite := by rw [hD5]; exact (hD4_finite).subset (fun _ hyp => hyp.1)
-  set U : Set (ℤ × ℤ) := (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) \ L with hD6
+  set! U : Set (ℤ × ℤ) := (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) \ L with hD6
   have hD6_finite : U.Finite := by rw [hD6]; exact ((Set.finite_Icc _ _).prod (Set.finite_Icc _ _)).subset (fun _ hyp => hyp.1)
-  set B : Set (ℤ × ℤ) := {z ∈ U | 2 * v z < q} with hD7
+  set! B : Set (ℤ × ℤ) := {z ∈ U | 2 * v z < q} with hD7
   have hD7_finite : B.Finite := by rw [hD7]; exact (hD6_finite).subset (fun _ hyp => hyp.1)
-  set w : ℤ × ℤ → ℤ := fun z : ℤ × ℤ => p * z.1 - q * z.2 with hD8
-  set M : Set (ℤ × ℤ) := {z ∈ (Set.Icc (1 : ℤ) k : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) h : Set ℤ) | w z < 0} with hD9
+  set! w : ℤ × ℤ → ℤ := fun z : ℤ × ℤ => p * z.1 - q * z.2 with hD8
+  set! M : Set (ℤ × ℤ) := {z ∈ (Set.Icc (1 : ℤ) k : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) h : Set ℤ) | w z < 0} with hD9
   have hD9_finite : M.Finite := by rw [hD9]; exact ((Set.finite_Icc _ _).prod (Set.finite_Icc _ _)).subset (fun _ hyp => hyp.1)
-  set C : Set (ℤ × ℤ) := {z ∈ M | -q < 2 * w z} with hD10
+  set! C : Set (ℤ × ℤ) := {z ∈ M | -q < 2 * w z} with hD10
   have hD10_finite : C.Finite := by rw [hD10]; exact (hD9_finite).subset (fun _ hyp => hyp.1)
-  set J : Set ℤ := {x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | 2 * (q * x % p) > p} with hD11
+  set! J : Set ℤ := {x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | 2 * (q * x % p) > p} with hD11
   have hD11_finite : J.Finite := by rw [hD11]; exact (Set.finite_Icc _ _).subset (fun _ hyp => hyp.1)
-  set K : Set ℤ := {x ∈ (Set.Icc (1 : ℤ) k : Set ℤ) | 2 * (p * x % q) > q} with hD12
+  set! K : Set ℤ := {x ∈ (Set.Icc (1 : ℤ) k : Set ℤ) | 2 * (p * x % q) > q} with hD12
   have hD12_finite : K.Finite := by rw [hD12]; exact (Set.finite_Icc _ _).subset (fun _ hyp => hyp.1)
   -- 1. thm:points-in-the-strip, from D3, D4, D5, D11, H5, H6
   have s1 : (A.ncard : ℤ) = (J.ncard : ℤ) := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.PointsInTheStrip.points_in_the_strip (p := p) hH1 (q := q) hH2 (h := h) hH3 (k := k) hH4 hH5 hH6 (v := (fun z : ℤ × ℤ => q * z.1 - p * z.2)) (fun _ _ _ _ => rfl))
@@ -80,7 +80,7 @@ theorem reciprocity_for_odd_numbers (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 <
   have s2 : (A.ncard : ℤ) = S := by
     calc (A.ncard : ℤ) = (J.ncard : ℤ) := s1
       _ = ({x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | 2 * (q * x % p) > p}.ncard : ℤ) := by simp (disch := omega) only [hD11]
-      _ = S := rfl
+      _ = S := by simp (disch := omega) only [hD1]
   -- 3. thm:the-second-strip, from D3, D4, D6, D7, D8, D9, D10, H5, H7
   have s3 : (B.ncard : ℤ) = (C.ncard : ℤ) := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.TheSecondStrip.the_second_strip (p := p) hH1 (q := q) hH2 (h := h) hH3 (k := k) hH4 hH5 hH7 (v := (fun z : ℤ × ℤ => q * z.1 - p * z.2)) (fun _ _ _ _ => rfl) (w := (fun z : ℤ × ℤ => p * z.1 - q * z.2)) (fun _ _ _ _ => rfl))
   -- 4. thm:points-in-the-strip p := q, q := p, h := k, k := h, from D8, D9, D10, D12, H5, H6
@@ -90,7 +90,7 @@ theorem reciprocity_for_odd_numbers (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 <
     calc (B.ncard : ℤ) = (C.ncard : ℤ) := s3
       _ = (K.ncard : ℤ) := s4
       _ = ({x ∈ (Set.Icc (1 : ℤ) k : Set ℤ) | 2 * (p * x % q) > q}.ncard : ℤ) := by simp (disch := omega) only [hD12]
-      _ = T := rfl
+      _ = T := by simp (disch := omega) only [hD2]
   -- 6. thm:the-half-turn, from D3, D4, D5, D6, D7, H5, H6
   have s6 : ((L \ A).ncard : ℤ) = ((U \ B).ncard : ℤ) := by exact (Parley.Proofs.Wiedijk.QuadraticReciprocity.TheHalfTurn.the_half_turn (p := p) hH1 (q := q) hH2 (h := h) hH3 (k := k) hH4 hH5 hH6 (v := (fun z : ℤ × ℤ => q * z.1 - p * z.2)) (fun _ _ _ _ => rfl))
   -- 7. lem:size-of-the-rectangle

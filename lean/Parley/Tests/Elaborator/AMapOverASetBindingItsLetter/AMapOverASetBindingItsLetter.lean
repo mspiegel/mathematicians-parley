@@ -54,7 +54,9 @@ namespace Parley.Tests.Elaborator.AMapOverASetBindingItsLetter.AMapOverASetBindi
 
 theorem a_map_over_a_set_binding_its_letter (g : ℝ → ℝ) (hD2 : ∀ x : ℝ, x ∈ {x : ℝ | x > 0} → g x = Real.sqrt x) :
     ({x : ℝ | x > 0} ⊆ {x : ℝ | x > 0} ∧ (∀ c ∈ {x : ℝ | x > 0}, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ a ∈ {x : ℝ | x > 0}, abs (a - c) < δ → abs (g a - g c) < ε)))) := by
-  set D : Set ℝ := {x : ℝ | x > 0} with hD1
+  set! D : Set ℝ := {x : ℝ | x > 0} with hD1
+  change ∀ x : ℝ, x ∈ D → g x = Real.sqrt x at hD2
+  change (D ⊆ D ∧ (∀ c ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ D, abs (x - c) < δ → abs (g x - g c) < ε))))
   -- 1. proof
   have s1 : ∀ x ∈ D, True := by
     intro x hK1
@@ -230,9 +232,9 @@ theorem a_map_over_a_set_binding_its_letter (g : ℝ → ℝ) (hD2 : ∀ x : ℝ
   -- 4. mun:subset-self
   have s4 : D ⊆ D := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := D))
   -- 5. substitute
-  have s5 : D ⊆ {x : ℝ | x > 0} := by
-    have c1 : D = {x : ℝ | x > 0} := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
-    have row1 : D ⊆ {x : ℝ | x > 0} := Eq.subst (motive := (fun t : Set ℝ => D ⊆ t)) c1 s4
+  have s5 : D ⊆ D := by
+    have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
+    have row1 : D ⊆ D := by exact s4
     exact row1
   -- 6. def:continuous-on f := g, from 3, 5
   exact ⟨s5, s3⟩

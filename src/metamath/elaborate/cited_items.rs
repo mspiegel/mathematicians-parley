@@ -290,11 +290,24 @@ impl<'a> Elaborator<'a> {
         &mut self,
         step: &Step,
     ) -> Checked<IndexMap<Rpn, Rpn>> {
-        let values = self.exhibit_read(step)?.values;
+        let Exhibit { values, shown } = self.exhibit_read(step)?;
+        // A group is given by its structure, which its identity comes with.
+        let groups: Vec<&[Node]> = shown
+            .iter()
+            .filter(|s| s.want.notation() == IS_A_GROUP)
+            .map(|s| s.want.children())
+            .collect();
         let mut out = IndexMap::new();
         for (letter, value) in &values {
+            if groups.iter().any(|g| g[1].text() == *letter) {
+                continue;
+            }
             let mark = t!(self.binder_var(letter)?, "cv");
-            let value = self.term(value)?;
+            let value = if groups.iter().any(|g| g[0].text() == *letter) {
+                self.structure_named(value)?
+            } else {
+                self.term(value)?
+            };
             out.insert(mark, value);
         }
         Ok(out)
@@ -437,6 +450,22 @@ impl<'a> Elaborator<'a> {
                 part.want = at;
             }
         }
+        // A part that binds letters, a "there is" a line states whole, may
+        // bind others than the body at its place: the claim is shown under
+        // letters nothing holds (`witnessed_at`).
+        let places = and_leaves(body);
+        if places.len() == parts.len() {
+            for (part, place) in parts.iter_mut().zip(&places) {
+                let at = self.rpn(place);
+                if part.want == at {
+                    continue;
+                }
+                let proof = part.proof.clone();
+                if let Some(p) = self.renamed_across(&part.want, proof, &at, scope)? {
+                    *part = ShownPart { want: at, proof: p };
+                }
+            }
+        }
         let mut parts = parts.into_iter().peekable();
         match self.joined_from(body, &mut parts, scope) {
             Some(p) if parts.peek().is_none() => Ok(p),
@@ -527,7 +556,8 @@ impl<'a> Elaborator<'a> {
             .cited_item()
             .and_then(|item| library.item_sorts(&just.item(&item)));
         let reader = |value: &Written| self.read_one(value);
-        just.values.read_wanted_by(&reader, self.g, letters)
+        just.values
+            .read_wanted_by(&reader, self.g, &self.sorts_now.rings, letters)
     }
 
     /// A universal used at one term: `instantiate s := a in line 10` takes a
@@ -621,7 +651,8 @@ impl<'a> Elaborator<'a> {
         if let (true, Some(open)) = (at_member, &inst.at_claim) {
             by_name.insert(open.letter.clone(), open.claim.clone());
         }
-        for _ in 0..by_name.len() {
+        let mut given = 0;
+        while given < by_name.len() {
             let label = whole.label().map(str::to_string);
             let found = label
                 .as_deref()
@@ -654,7 +685,15 @@ impl<'a> Elaborator<'a> {
                 ));
             };
             let mark = t!(letter, "cv");
-            let at = self.term(&value)?;
+            // A group's value is the structure, which its identity comes
+            // with.
+            let of_groups = domain == t!("cgrp");
+            given += if of_groups { 2 } else { 1 };
+            let at = if of_groups {
+                self.structure_named(&value)?
+            } else {
+                self.term(&value)?
+            };
             // A value that spells the bound letter inside it, ε/2 for "for
             // all ε" read in the block letting ε, is put in once the line is
             // read over a letter nothing holds: `rspcv` keeps the letter

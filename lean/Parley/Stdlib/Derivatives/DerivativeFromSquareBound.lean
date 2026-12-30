@@ -56,7 +56,7 @@ theorem derivative_from_square_bound (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set 
   have s3 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)) := by
     intro ε
     intro hA1
-    set m : ℝ := min r ε with hD6
+    set! m : ℝ := min r ε with hD6
     -- 3.1. mun:lt-min z := 0, x := r, y := ε, from A1, D6, H6
     have s3_1 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := r) (y := ε))).mpr ⟨hH6, hA1⟩
     -- 3.2. mun:interval-shrinks a := c, p := r, q := ε, from D6, H1, H7, 1

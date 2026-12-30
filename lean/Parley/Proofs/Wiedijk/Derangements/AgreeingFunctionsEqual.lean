@@ -47,9 +47,9 @@ namespace Parley.Proofs.Wiedijk.Derangements.AgreeingFunctionsEqual
 
 lemma agreeing_functions_equal {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.Finite) (u : α → α) (hH3 : Set.MapsTo u A A ∧ Set.InjOn u A) (v : α → α) (hH4 : Set.MapsTo v A A ∧ Set.InjOn v A) (hH5 : ∀ x ∈ A, u x = v x) :
     LeanBridges.Functions.SameFunction u v A A := by
-  set J : Set (α → α) := {σ ∈ LeanBridges.Functions.functions_from A A | Set.MapsTo σ A A ∧ Set.InjOn σ A} with hD1
+  set! J : Set (α → α) := {σ ∈ LeanBridges.Functions.functions_from A A | Set.MapsTo σ A A ∧ Set.InjOn σ A} with hD1
   have hD1_finite : J.Finite := by rw [hD1]; exact (LeanBridges.Functions.functions_from_finite (hH2) (hH2)).subset (fun _ hyp => hyp.1)
-  set S : Set ℤ := {m : ℤ | 0 < m ∧ (∃ F ∈ 𝒫 J, (∀ h ∈ J, ∃ σ ∈ F, ∀ x ∈ A, σ x = h x) ∧ m = (F.ncard : ℤ) + 1)} with hD2
+  set! S : Set ℤ := {m : ℤ | 0 < m ∧ (∃ F ∈ 𝒫 J, (∀ h ∈ J, ∃ σ ∈ F, ∀ x ∈ A, σ x = h x) ∧ m = (F.ncard : ℤ) + 1)} with hD2
   -- 1. lem:one-to-one-count, from D1, H2
   have s1 : (J.ncard : ℤ) = (LeanBridges.Counting.factorial (A.ncard : ℤ) : ℤ) := by exact (Parley.Proofs.Wiedijk.Derangements.OneToOneCount.one_to_one_count (A := A) hH2)
   -- 2. mun:card-nat0, from H2
@@ -145,7 +145,7 @@ lemma agreeing_functions_equal {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.
           -- 18.4.4.1.1. calculation
           have r1210_1 : Set.MapsTo τ A A ∧ Set.InjOn τ A := by exact (s17 τ hK5)
           calc σ x = τ x := by exact (hA1 x hK7)
-            _ = ρ x := by rw [hC1.symm]
+            _ = ρ x := congrArg (fun t : α → α => t x) hC1.symm
             _ = h x := (s18_4_2b x hK7)
         -- 18.4.4.2. exhibit, from 18.1, 18.4.4.1
         exact ⟨σ, s18_1, s18_4_4_1⟩
@@ -213,7 +213,7 @@ lemma agreeing_functions_equal {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.
       exact hI
     -- 21.4. obtain ρ from line 21.3
     obtain ⟨ρ, s21_4a, s21_4b⟩ := s21_3
-    set G : Set (α → α) := {σ ∈ F | ∀ x ∈ A, σ x = w x} with hD3
+    set! G : Set (α → α) := {σ ∈ F | ∀ x ∈ A, σ x = w x} with hD3
     have hD3_finite : G.Finite := by rw [hD3]; exact ((s4).subset s14a).subset (fun _ hyp => hyp.1)
     -- 21.5. proof
     have s21_5 : ∀ σ ∈ G, σ ∈ ({ρ} : Set (α → α)) := by

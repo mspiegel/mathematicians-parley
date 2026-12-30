@@ -71,7 +71,7 @@ lemma integral_from_antiderivative (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ 
   have s8 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ)) ∧ (∀ n : ℤ, 0 < n → (∀ p : ℤ → ℝ, Set.MapsTo p (Set.Icc (0 : ℤ) n : Set ℤ) (Set.Icc a b : Set ℝ) → (∀ t : ℤ → ℝ, Set.MapsTo t (Set.Icc (1 : ℤ) n : Set ℤ) (Set.Icc a b : Set ℝ) → ((p 0 = a ∧ p n = b) ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 n → 0 ≤ p k - p (k - 1) ∧ p k - p (k - 1) < δ)) ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 n → p (k - 1) ≤ t k ∧ t k ≤ p k) → abs ((∑ k ∈ Finset.Icc (1 : ℤ) n, (f (t k) * (p k - p (k - 1)) : ℝ)) - (F b - F a)) < ε)))) := by
     intro ε
     intro hK3
-    set η : ℝ := ε / (b - a + 1) with hD4
+    set! η : ℝ := ε / (b - a + 1) with hD4
     -- 8.1. mun:quotient-positive x := ε, y := b − a + 1, from D4, K3, 3
     have s8_1 : η > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := ε) (y := b - a + 1) hK3 s3)
     -- 8.2. obtain δ: thm:uniformly-continuous ε := η, from H3, H5, 8.1

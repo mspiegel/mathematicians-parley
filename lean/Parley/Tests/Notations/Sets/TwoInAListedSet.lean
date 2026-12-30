@@ -23,8 +23,9 @@ namespace Parley.Tests.Notations.Sets.TwoInAListedSet
 
 theorem two_in_a_listed_set :
     (2 : ℤ) ∈ ({(1 : ℤ), (2 : ℤ), (3 : ℤ)} : Set ℤ) := by
-  set S : Set ℤ := ({(1 : ℤ), (2 : ℤ), (3 : ℤ)} : Set ℤ) with hD1
+  set! S : Set ℤ := ({(1 : ℤ), (2 : ℤ), (3 : ℤ)} : Set ℤ) with hD1
   have hD1_finite : S.Finite := by rw [hD1]; exact Set.toFinite _
+  change (2 : ℤ) ∈ S
   -- 1. inspection, from D1
   simp [hD1]
 

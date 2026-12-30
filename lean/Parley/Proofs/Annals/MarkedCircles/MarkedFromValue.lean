@@ -45,8 +45,8 @@ namespace Parley.Proofs.Annals.MarkedCircles.MarkedFromValue
 
 theorem marked_from_value (n : ℤ) (hH1 : 0 < n) (hH2 : True ∧ ¬ (2 : ℤ) ∣ n) (b : ℤ) (c : ℤ) (d : ℤ) (r : ℤ) (hH7 : (b + c - d) ^ 2 - 2 ^ 2 * (b * c) = n * r) (x : ℤ) (e : ℤ) (hH10 : e ≡ b * x ^ 2 - (b + c - d) * x + c [ZMOD n]) (hH11 : (Int.gcd e n : ℤ) = 1) (hH12 : jacobiSym e n.toNat = -1) :
     (∃ v : ℤ, jacobiSym v n.toNat = -1 ∧ (∃ s : ℤ, ∃ t : ℤ, (b ≡ v * s ^ 2 [ZMOD n] ∧ c ≡ v * t ^ 2 [ZMOD n]) ∧ d ≡ v * (s + t) ^ 2 [ZMOD n])) := by
-  set p : ℤ := 2 * b * x - (b + c - d) with hD2
-  set q : ℤ := 2 * c - (b + c - d) * x with hD3
+  set! p : ℤ := 2 * b * x - (b + c - d) with hD2
+  set! q : ℤ := 2 * c - (b + c - d) * x with hD3
   -- 1. mun:odd-not-divisible, from H2
   have s1 : ¬ (2 : ℤ) ∣ n := by exact (Parley.Items.Stdlib.Divisibility.mun_odd_not_divisible (n := n) hH2)
   -- 2. mun:prime-coprime p := 2, a := n, from 1

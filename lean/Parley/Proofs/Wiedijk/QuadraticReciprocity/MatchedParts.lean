@@ -32,7 +32,7 @@ namespace Parley.Proofs.Wiedijk.QuadraticReciprocity.MatchedParts
 
 lemma matched_parts {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B : Set β) (f : α → β) (hH3 : Set.MapsTo f A B) (Y : Set α) (hH4 : Y ⊆ A) (Z : Set β) (hH5 : Z ⊆ B) (hH6 : Y.Finite) (hH7 : ∀ y ∈ Y, f y ∈ Z) (hH8 : ∀ s ∈ Y, ∀ t ∈ Y, f s = f t → s = t) (hH9 : ∀ z ∈ Z, ∃ y ∈ Y, z = f y) :
     ((Y.ncard : ℕ) : ℕ∞) = Z.encard := by
-  set g : α → β := fun y : α => f y with hD1
+  set! g : α → β := fun y : α => f y with hD1
   -- 1. proof
   have s1 : ∀ y ∈ Y, g y ∈ Z := by
     intro y hK1

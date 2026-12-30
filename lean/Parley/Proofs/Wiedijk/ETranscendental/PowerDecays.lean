@@ -59,10 +59,10 @@ namespace Parley.Proofs.Wiedijk.ETranscendental.PowerDecays
 lemma power_decays (q : ℤ) (hH1 : 0 ≤ q) :
     (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs ((a : ℝ) ^ q.toNat * Real.exp (-(a : ℝ)) - 0) < ε))) := by
   have hD3_kind : 0 < q + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := q) hH1)
-  set m : ℤ := q + 1 with hD3
+  set! m : ℤ := q + 1 with hD3
   have hD3_pos := hD3_kind
   have hD4_kind : 0 < m ^ m.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_nat (a := m) hD3_pos (m := m) (le_of_lt hD3_pos))
-  set K : ℤ := m ^ m.toNat with hD4
+  set! K : ℤ := m ^ m.toNat with hD4
   have hD4_pos := hD4_kind
   -- 1. proof
   have s1 : ∀ n : ℤ, 0 < n → abs ((n : ℝ) ^ q.toNat * Real.exp (-(n : ℝ)) - 0) ≤ (K : ℝ) * (1 / (n : ℝ)) := by

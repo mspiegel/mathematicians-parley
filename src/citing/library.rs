@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use indexmap::IndexMap;
 
+use crate::corpus::define::KindSaid;
 use crate::corpus::{Intro, Record, RecordKind, Theorem};
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::{self, chain_links, chain_pairs, Written};
@@ -18,7 +19,7 @@ use crate::matching::{
     Unfolds,
 };
 use crate::memo::Memo;
-use crate::methods::terms::{PhraseMeaning, Targets};
+use crate::methods::terms::{GroupSlot, PhraseMeaning, Targets};
 use crate::notations::{
     APPLICATION, APPLICATION_TO_SEVERAL, EQUALITY, EQUAL_CHAIN, FUNCTION_TYPE, IN, MAP,
     MEMBERSHIP, NUMBER_SYSTEMS,
@@ -74,6 +75,22 @@ pub struct GroupLine {
     pub identity: String,
 }
 
+impl GroupLine {
+    /// The group a `let` line lets; None for a line of another form.
+    pub fn of(introduced: &Introduction) -> Option<Self> {
+        let Form::Group {
+            group, identity, ..
+        } = &introduced.form
+        else {
+            return None;
+        };
+        Some(GroupLine {
+            group: group.clone(),
+            identity: identity.clone(),
+        })
+    }
+}
+
 /// An item's hypotheses, each with its kind, and the sorts they are read
 /// with (`Library::hypotheses_of`).
 struct ItemHypotheses<'s> {
@@ -90,12 +107,6 @@ pub struct Group {
     /// The library's functions it applies, which are no letters of its: a
     /// citation of `lowest-terms-parts` cannot make denom stand for numer.
     pub functions: BTreeSet<String>,
-    /// The identity each group the item lets names, which is no letter of
-    /// its either: it is the identity of the citing proof's group, which
-    /// the group's line names by the same word, as the elaborator reads it.
-    /// A letter there, `x·y = e` would be met by any line, or by none, with
-    /// e put for x·y.
-    pub identities: BTreeSet<String>,
     /// Whether the item is the definition a define stands for, whose
     /// sentence giving its name a map is read at a point of the map's
     /// domain as well (`Way::AtAPoint`).
@@ -169,10 +180,10 @@ impl Group {
     }
 
     /// The item's letters among the names in `trees`: each but the
-    /// library's functions it applies and its groups' identities.
+    /// library's functions it applies.
     pub fn letters(&self, trees: &[Node]) -> BTreeSet<String> {
         let mut out = names_of(trees);
-        out.retain(|n| !self.functions.contains(n) && !self.identities.contains(n));
+        out.retain(|n| !self.functions.contains(n));
         out
     }
 }
@@ -223,18 +234,6 @@ fn defines_apart(
                 }
             };
             (name.clone(), spelt)
-        })
-        .collect()
-}
-
-/// The identities the group lines among `lines` name.
-fn group_identities(lines: &[(Intro, Written)]) -> BTreeSet<String> {
-    lines
-        .iter()
-        .filter(|(kind, _)| *kind == Intro::Let)
-        .filter_map(|(_, body)| match Introduction::read(body.clone()).form {
-            Form::Group { identity, .. } => Some(identity),
-            _ => None,
         })
         .collect()
 }
@@ -681,12 +680,7 @@ impl<'a> Library<'a> {
         h.said
             .into_iter()
             .filter(|(kind, _)| *kind == Intro::Let)
-            .filter_map(|(_, body)| match Introduction::read(body).form {
-                Form::Group {
-                    group, identity, ..
-                } => Some(GroupLine { group, identity }),
-                _ => None,
-            })
+            .filter_map(|(_, body)| GroupLine::of(&Introduction::read(body)))
             .collect()
     }
 
@@ -1018,7 +1012,6 @@ impl<'a> Library<'a> {
             wants: facts,
             gives,
             functions,
-            identities: group_identities(&lines),
             defines: false,
         };
         vec![group.bound_apart(&self.ctx.binders)]
@@ -1052,7 +1045,6 @@ impl<'a> Library<'a> {
                 wants,
                 gives,
                 functions,
-                identities: group_identities(&lines),
                 defines,
             };
             out.push(group.bound_apart(&self.ctx.binders));
@@ -1062,7 +1054,6 @@ impl<'a> Library<'a> {
                 wants: Vec::new(),
                 gives: Vec::new(),
                 functions: BTreeSet::new(),
-                identities: BTreeSet::new(),
                 defines,
             });
         }
@@ -1070,7 +1061,8 @@ impl<'a> Library<'a> {
     }
 
     /// Each sentence of what is written, read, as written. A sentence that
-    /// does not read is `check_statements`'s to report.
+    /// does not read is `check_statements`'s to report in a record, and
+    /// `check_statement_alone`'s in a proved theorem.
     fn trees(&self, written: &[Written], sorts: &Sorts) -> Vec<Node> {
         written
             .iter()
@@ -1168,11 +1160,29 @@ fn phrase_meanings(
                 continue;
             };
             if let Some((notation, phrase)) = written::define_phrase(r, &read) {
+                let groups = r
+                    .slot_kinds
+                    .iter()
+                    .filter_map(|said| {
+                        let KindSaid::Group { identity } = &said.kind else {
+                            return None;
+                        };
+                        let at = phrase
+                            .slots
+                            .iter()
+                            .position(|s| *s.as_str() == *said.slot)?;
+                        Some(GroupSlot {
+                            at,
+                            identity: identity.clone(),
+                        })
+                    })
+                    .collect();
                 out.insert(
                     notation,
                     PhraseMeaning {
                         slots: phrase.slots,
                         meaning: phrase.meaning,
+                        groups,
                     },
                 );
             }

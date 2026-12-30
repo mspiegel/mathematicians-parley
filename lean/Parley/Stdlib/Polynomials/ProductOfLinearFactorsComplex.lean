@@ -62,7 +62,7 @@ theorem product_of_linear_factors_complex (m : ℤ) (hH1 : 0 ≤ m) (p : ℤ →
     induction j, h_j using LeanBridges.Functions.le_induction with
     | base =>
       intro hC1
-      set e : ℤ → ℂ := fun k : ℤ => (1 : ℂ) with hD1
+      set! e : ℤ → ℂ := fun k : ℤ => (1 : ℂ) with hD1
       -- 1. membership, from D1
       -- 2. mun:function-into, from 1
       -- 3. def:range-between k := 0, a := 0, b := 0
@@ -101,9 +101,9 @@ theorem product_of_linear_factors_complex (m : ℤ) (hH1 : 0 ≤ m) (p : ℤ →
       have s10 : j + 1 ∈ Finset.Icc (1 : ℤ) m := ((Parley.Items.Stdlib.Sums.def_range_between (k := j + 1) (a := (1 : ℤ)) (b := m))).mpr ⟨r697_1, r697_2⟩
       -- 11. mun:function-value f := p, from 10
       -- 12. mun:function-value f := q, from 10
-      set u : ℤ → ℂ := fun k : ℤ => @ite _ (1 ≤ k) (Classical.propDecidable (1 ≤ k)) (c (k - 1)) 0 with hD2
-      set v : ℤ → ℂ := fun k : ℤ => @ite _ (k ≤ j) (Classical.propDecidable (k ≤ j)) (c k) 0 with hD3
-      set d : ℤ → ℂ := fun k : ℤ => u k * p (j + 1) - v k * q (j + 1) with hD4
+      set! u : ℤ → ℂ := fun k : ℤ => @ite _ (1 ≤ k) (Classical.propDecidable (1 ≤ k)) (c (k - 1)) 0 with hD2
+      set! v : ℤ → ℂ := fun k : ℤ => @ite _ (k ≤ j) (Classical.propDecidable (k ≤ j)) (c k) 0 with hD3
+      set! d : ℤ → ℂ := fun k : ℤ => u k * p (j + 1) - v k * q (j + 1) with hD4
       -- 13. proof
       -- what this block shows, Lean's types give
       -- 14. mun:function-into, from 13

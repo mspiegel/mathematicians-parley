@@ -563,11 +563,15 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
-        let layers = self.layers_of(wanted);
+        let mut layers = self.layers_of(wanted);
         let found = self.exhibited_here(step)?;
-        if layers
-            .iter()
-            .any(|(_, v, _)| !found.contains_key(&t!(v, "cv")))
+        // The checker reads a value for each letter, or for the outer ones
+        // alone where a line states the rest, a "there is", whole.
+        layers.truncate(found.len());
+        if layers.is_empty()
+            || layers
+                .iter()
+                .any(|(_, v, _)| !found.contains_key(&t!(v, "cv")))
         {
             return Err(self.unreached(
                 step.line,
@@ -766,7 +770,10 @@ impl<'a> Elaborator<'a> {
         // for "there are m, n ∈ ℕ with …" does, and `rspcev` keeps its
         // letter apart from what the body says. So the claim is shown under
         // letters nothing holds and renamed back.
-        let letters: Vec<Rpn> = layers.iter().map(|(_, v, _)| v.clone()).collect();
+        // A letter of the nest with no witness binds in the body, and is
+        // kept apart from the witnesses too.
+        let nest = self.layers_of(wanted);
+        let letters: Vec<Rpn> = nest.iter().map(|(_, v, _)| v.clone()).collect();
         let meets = found
             .values()
             .any(|w| letters.iter().any(|v| v.alone().is_some_and(|v| w.has(v))));
@@ -788,7 +795,8 @@ impl<'a> Elaborator<'a> {
             };
             let renamed = wanted.substitute(&moved);
             // The same witnesses, for the letters the claim is renamed to.
-            let apart = self.layers_of(&renamed);
+            let mut apart = self.layers_of(&renamed);
+            apart.truncate(layers.len());
             let carried: IndexMap<Rpn, Rpn> = layers
                 .iter()
                 .zip(&apart)

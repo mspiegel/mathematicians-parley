@@ -73,9 +73,9 @@ lemma functions_agreeing_off_a_part {α : Type*} [Nonempty α] (A : Set α) (hH2
     intro a hK2
     intro u hK3
     intro hA1
-    set T : Set (α → α) := {σ ∈ F | ∀ x ∈ A \ (Z ∪ ({a} : Set α)), σ x = u x} with hD1
+    set! T : Set (α → α) := {σ ∈ F | ∀ x ∈ A \ (Z ∪ ({a} : Set α)), σ x = u x} with hD1
     have hD1_finite : T.Finite := by rw [hD1]; exact ((LeanBridges.Functions.functions_from_finite (hH2) (hH2)).subset hH3).subset (fun _ hyp => hyp.1)
-    set W : Set α := u '' (A ∩ (Z ∪ ({a} : Set α))) with hD2
+    set! W : Set α := u '' (A ∩ (Z ∪ ({a} : Set α))) with hD2
     have hD2_finite : W.Finite := by rw [hD2]; exact (((((hH2).subset hK1).union (Set.toFinite _)).subset (fun _ hyp => hyp.2))).image _
     -- 1.5. def:difference, from K2
     have s1_5a : a ∈ A := by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := Z) (u := a))).mp hK2).1
@@ -145,8 +145,8 @@ lemma functions_agreeing_off_a_part {α : Type*} [Nonempty α] (A : Set α) (hH2
       obtain ⟨z, s1_17_1a, s1_17_1b⟩ := ((Parley.Items.Stdlib.Functions.def_image (X := A) (Y := Z ∪ ({a} : Set α)) (f := u) (u := y) (W := A) s1_8 hK3)).mp hK5
       -- 1.17.2. mun:in-subset, from 1.8, 1.17.1
       have s1_17_2 : z ∈ A := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := Z ∪ ({a} : Set α)) (Y := A) (u := z) s1_8 s1_17_1a)
-      set r : α → α := fun x : α => @ite _ (x = a) (Classical.propDecidable (x = a)) z (@ite _ (x = z) (Classical.propDecidable (x = z)) a x) with hD3
-      set v : α → α := (u ∘ r) with hD4
+      set! r : α → α := fun x : α => @ite _ (x = a) (Classical.propDecidable (x = a)) z (@ite _ (x = z) (Classical.propDecidable (x = z)) a x) with hD3
+      set! v : α → α := (u ∘ r) with hD4
       -- 1.17.3. lem:swap-one-to-one b := z, from D3, 1.5, 1.17.2
       have s1_17_3a : Set.MapsTo r A A ∧ Set.InjOn r A := by exact (Parley.Proofs.Wiedijk.Derangements.SwapOneToOne.swap_one_to_one (A := A) (a := a) s1_5a (b := z) s1_17_2 (s := (fun x : α => @ite _ (x = a) (Classical.propDecidable (x = a)) z (@ite _ (x = z) (Classical.propDecidable (x = z)) a x))) (fun _ _ => rfl)).1
       have s1_17_3b : r a = z := by exact (Parley.Proofs.Wiedijk.Derangements.SwapOneToOne.swap_one_to_one (A := A) (a := a) s1_5a (b := z) s1_17_2 (s := (fun x : α => @ite _ (x = a) (Classical.propDecidable (x = a)) z (@ite _ (x = z) (Classical.propDecidable (x = z)) a x))) (fun _ _ => rfl)).2

@@ -29,7 +29,8 @@
 //! piece out of a product, one that meets a 1 × 1 product turned, one
 //! whose cited equation is cleared of the number it divides by, and claims
 //! of numbers that take a cited equation between vectors into a number
-//! between a row and a column.
+//! between a row and a column; and an equation of a group's ring that takes
+//! a cited one times the shortest element that will do.
 
 use std::path::{Path, PathBuf};
 use std::{env, fs};
@@ -41,7 +42,7 @@ use parley::source::Disk;
 mod record;
 
 /// The theorems whose records are kept, by full name.
-const KEPT: [&str; 33] = [
+const KEPT: [&str; 34] = [
     "proofs/setmm/floor-below-non-integer/floor-below-non-integer",
     "proofs/setmm/limit-unique/limit-unique",
     "proofs/setmm/remainder-bounds/remainder-nonnegative",
@@ -67,6 +68,7 @@ const KEPT: [&str; 33] = [
     "proofs/setmm/function-into-empty/function-into-empty",
     "tests/elaborator/matrix-algebra/matrix-algebra-an-identity",
     "tests/elaborator/matrix-algebra/matrix-algebra-multiplied-on-the-left",
+    "tests/elaborator/ring-algebra/another-equation-times-one-element",
     "tests/elaborator/vectors/an-outer-product-times-a-vector",
     "tests/elaborator/vectors/a-row-times-a-column-turned",
     "tests/elaborator/vectors/a-vector-equation-turned-into-a-row-times-a-column",

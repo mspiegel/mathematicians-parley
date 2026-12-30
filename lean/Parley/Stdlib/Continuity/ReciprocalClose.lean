@@ -46,7 +46,7 @@ theorem reciprocal_close (b : ℝ) (ε : ℝ) (hH3 : b ≠ 0) (hH4 : ε > 0) :
   have s3 : ε * abs b > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := ε) (y := abs b) hH4 s1)
   -- 4. mun:product-positive x := ε·|b|, y := |b|/2, from 2, 3
   have s4 : ε * abs b * (abs b / 2) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := ε * abs b) (y := abs b / 2) s3 s2)
-  set m : ℝ := min (abs b / 2) (ε * abs b * (abs b / 2)) with hD3
+  set! m : ℝ := min (abs b / 2) (ε * abs b * (abs b / 2)) with hD3
   -- 5. mun:lt-min z := 0, x := |b|/2, y := ε·|b|·(|b|/2), from D3, 2, 4
   have s5 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := abs b / 2) (y := ε * abs b * (abs b / 2)))).mpr ⟨s2, s4⟩
   -- 6. proof

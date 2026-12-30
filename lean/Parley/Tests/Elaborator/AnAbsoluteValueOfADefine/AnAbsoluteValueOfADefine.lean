@@ -33,7 +33,7 @@ theorem an_absolute_value_of_a_define (c : ℝ) (m : ℝ) :
   -- 1. proof
   intro x
   intro hA1
-  set w : ℝ := x - c with hD1
+  set! w : ℝ := x - c with hD1
   -- 1.1. mun:abs-positive x := w, from A1, D1
   have s1_1 : w ≠ 0 := by
     have hI : w ≠ 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (w : ℂ)))).mpr (by exact_mod_cast gt_iff_lt.mpr hA1.1))

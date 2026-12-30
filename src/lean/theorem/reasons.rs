@@ -2,17 +2,19 @@
 
 use crate::lean::names::HELD;
 use std::iter;
+use std::mem;
 use std::slice;
 
 use super::super::doc::forms::{differences, relation_type, FormDifference};
 use super::super::doc::{forms, CountForm, LeanType, Location, Op, TermKind};
-use super::super::expr::letter_type_of;
+use super::super::expr::{letter_type_of, ELEMENT_OF_RING};
 use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{
-    AlgebraMade, AppliedDomain, Inspection, MatricesCombined, OrderFact, Restated,
-    RowAndColumn, Side, SuppliedBy, TakenCase, TurnedOneByOne,
+    AlgebraMade, AppliedDomain, ElementMoved, EquationUsed, GroupMade, Inspection,
+    MatricesCombined, OrderFact, Restated, RingMade, RowAndColumn, Side, SuppliedBy,
+    TakenCase, TurnedOneByOne,
 };
 use crate::citing::finite::FiniteSets;
 use crate::citing::{claimed_member, finite, ReadAtMember};
@@ -26,8 +28,8 @@ use crate::methods::matrix_algebra;
 use crate::methods::pairs::Coordinate;
 use crate::notations::{
     BY_CASES, CARDINALITY, COMPOSITION, CONJUNCTION, DISJUNCTION, FOR_ALL,
-    INTEGER_RANGE, JOINS, LOGICAL_NOT, MAP, MATRIX_PRODUCT, MEMBERSHIP, NUMERAL,
-    ONE_BY_ONE_PRODUCT, SET_BUILDER,
+    GROUP_INVERSE, INTEGER_RANGE, JOINS, LOGICAL_NOT, MAP, MATRIX_PRODUCT, MEMBERSHIP,
+    NUMERAL, ONE_BY_ONE_PRODUCT, SET_BUILDER,
 };
 
 /// A set of things taken by a property from one a cited equation lists in
@@ -117,6 +119,63 @@ struct MatrixClosing {
     /// The facts `ht` that a 1 × 1 product met the other way round is the
     /// one held, which rewrite the normal form.
     turned_by: Vec<Printed>,
+}
+
+/// A `group algebra` step in Lean.
+struct GroupStep {
+    /// What stands before the proof: the cited equation under a name of its
+    /// own, the names the step's defines give written out in it.
+    before: Vec<Tactic>,
+    proof: doc::Proof,
+}
+
+/// What a step cites besides lines, which it writes out in the lines.
+struct Cites<'a> {
+    defines: &'a [CitedDefine],
+    headers: &'a [HeaderApplied],
+}
+
+/// A cited equation as a step uses it.
+struct CitedEquation {
+    /// What stands before the proof, as `GroupStep::before`.
+    before: Vec<Tactic>,
+    proof: Printed,
+}
+
+/// The bridge's tactic for an equation between two words of a group.
+fn group_words() -> Tactic {
+    Tactic::Call {
+        tactic: doc::TacticRef::Bridge {
+            module: BridgeModule::Groups,
+            name: "group_words",
+        },
+        args: vec![],
+    }
+}
+
+/// The bridge's theorem for how a line moves an element past another, and
+/// the elements it is said of: the one that moves, the one it passes and,
+/// where that is not left as it is or inverted, what is left.
+fn moving_lemma(moved: &ElementMoved) -> (&'static str, Vec<&Node>) {
+    let ElementMoved {
+        mover,
+        past,
+        becomes,
+        ..
+    } = moved;
+    if becomes.by_shape() == past.by_shape() {
+        return ("LeanBridges.Groups.commuting", vec![mover, past]);
+    }
+    let inverted = |n: &Node, of: &Node| matches!((n.notation(), n.children()), (GROUP_INVERSE, [x]) if x.by_shape() == of.by_shape());
+    if inverted(becomes, past) {
+        return ("LeanBridges.Groups.inverting", vec![mover, past]);
+    }
+    match (mover.notation(), mover.children()) {
+        (GROUP_INVERSE, [a]) => {
+            ("LeanBridges.Groups.inverse_leaving", vec![a, past, becomes])
+        }
+        _ => ("LeanBridges.Groups.leaving", vec![mover, past, becomes]),
+    }
 }
 
 impl MatrixClosing {
@@ -621,7 +680,7 @@ impl<'a> Proof<'a> {
                 };
                 Route::Built(with_intros(&intros, proof))
             }
-            // A step citing a define claims its equation, which Lean's `set`
+            // A step citing a define claims its equation, which Lean's `set!`
             // put in scope under the define's label.
             Head::Define => match self.recursion_cited(reason.just) {
                 // A rule said for every n, F(n + 1) = 2F(n): said of one n.
@@ -764,12 +823,6 @@ impl<'a> Proof<'a> {
                         if let (Some(met), false, false) =
                             (met, unfold.is_empty(), by_cases)
                         {
-                            if unfold.iter().any(|d| self.folded_since(d)) {
-                                if let Route::Built(rfl) = self.sides_by_computing(node)
-                                {
-                                    return Route::Built(rfl);
-                                }
-                            }
                             let cast = match self.writer.formula(node) {
                                 Route::Built(claim) => match &claim.kind {
                                     super::super::doc::TermKind::Infix {
@@ -1138,6 +1191,221 @@ impl<'a> Proof<'a> {
             })
     }
 
+    /// A `group algebra` step (`LEAN.md`, Groups): the bridge's
+    /// `group_words` where the two sides are one product, and otherwise its
+    /// `multiplied_equation` of the cited equation, between what the checker
+    /// recorded multiplies it, whose two sides `group_words` makes the
+    /// claim's.
+    fn group_combined(
+        &self,
+        made: &GroupMade,
+        cites: &Cites,
+        writer: &Writer,
+    ) -> Route<GroupStep> {
+        let Some(used) = &made.used else {
+            return Route::Built(GroupStep {
+                before: Vec::new(),
+                proof: doc::Proof::By(group_words()),
+            });
+        };
+        let CitedEquation { before, proof } =
+            match self.equation_multiplied(used, "e1", &made.identity, cites, writer) {
+                Route::Built(e) => e,
+                Route::Declined(d) => return Route::Declined(d),
+            };
+        let proof = doc::Proof::Term(proof);
+        Route::Built(GroupStep { before, proof })
+    }
+
+    /// The equation a step uses, as the record has it multiplied: what
+    /// `multiplied_equation` gives, its two sides the claim's words, or
+    /// those of a move.
+    fn equation_multiplied(
+        &self,
+        used: &EquationUsed,
+        name: &str,
+        identity: &str,
+        cites: &Cites,
+        writer: &Writer,
+    ) -> Route<CitedEquation> {
+        let CitedEquation { before, proof } =
+            match self.equation_cited(used, name, cites, writer) {
+                Route::Built(e) => e,
+                Route::Declined(d) => return Route::Declined(d),
+            };
+        // Nothing on a side is the identity there.
+        let identity = Node::name(used.left.sort().clone(), identity);
+        let mut args = Vec::new();
+        for by in [&used.before, &used.after] {
+            match writer.set_term(by.as_ref().unwrap_or(&identity)) {
+                Route::Built(p) => args.push(p),
+                Route::Declined(d) => return Route::Declined(d),
+            }
+        }
+        args.push(proof);
+        for _ in 0..2 {
+            args.push(t::by_term(doc::Proof::By(group_words())));
+        }
+        let proof = Printed::applied(
+            "LeanBridges.Groups.multiplied_equation",
+            doc::Source::Bridge(BridgeModule::Groups),
+            args,
+            doc::LeanType::Prop,
+        );
+        Route::Built(CitedEquation { before, proof })
+    }
+
+    /// The equation a step uses, read from the side the record says, with
+    /// the names the step's defines give written out in it.
+    fn equation_cited(
+        &self,
+        used: &EquationUsed,
+        name: &str,
+        cites: &Cites,
+        writer: &Writer,
+    ) -> Route<CitedEquation> {
+        let mut cited = match self.algebra_fact(&used.fact, writer) {
+            Route::Built(c) => c,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        // The equation with the names the step's defines give written out,
+        // under a name of its own. The names are those the page writes in
+        // it.
+        let here = Location::Hypothesis(name.to_string());
+        let as_written = match &used.fact {
+            OrderFact::Line(at) => at.written.clone(),
+            _ => cited.node.clone(),
+        };
+        let place = RewriteAt {
+            at: here.clone(),
+            said: vec![as_written.clone()],
+            stated: Vec::new(),
+        };
+        let mut before = written_out(cites.defines, &[place], writer);
+        let rules = header_rules(cites.headers, &as_written);
+        if !rules.is_empty() {
+            let at = TacticArg::At(vec![here]);
+            before.push(t::call("rw", vec![TacticArg::Rules(rules), at]));
+        }
+        if !before.is_empty() {
+            let term = mem::replace(&mut cited.proof, t::hyp(name));
+            let name = name.to_string();
+            before.insert(0, Tactic::Name { name, term });
+        }
+        let proof = match used.turned {
+            false => cited.proof,
+            true => Printed::applied(
+                "Eq.symm",
+                doc::Source::Core,
+                vec![cited.proof],
+                doc::LeanType::Prop,
+            ),
+        };
+        Route::Built(CitedEquation { before, proof })
+    }
+
+    /// A `ring algebra` step (`LEAN.md`, "What each method becomes"): each
+    /// cited line that moves an element, a fact `m1` of the bridge's
+    /// `commuting` or its like, and the bridge's `ring_words` with them. A
+    /// cited equation used once besides is the bridge's `used_once`, between
+    /// what the checker recorded multiplies it.
+    fn ring_combined(
+        &self,
+        made: &RingMade,
+        cites: &Cites,
+        writer: &Writer,
+    ) -> Route<GroupStep> {
+        let mut before = Vec::new();
+        let mut rules = Vec::new();
+        for (k, moved) in made.moves.iter().enumerate() {
+            let cited = format!("e{}", k + 1);
+            let equation = match self.equation_multiplied(
+                &moved.used,
+                &cited,
+                &made.identity,
+                cites,
+                writer,
+            ) {
+                Route::Built(e) => e,
+                Route::Declined(d) => return Route::Declined(d),
+            };
+            before.extend(equation.before);
+            let (lemma, of) = moving_lemma(moved);
+            let mut args = Vec::new();
+            for node in of {
+                match writer.set_term(node) {
+                    Route::Built(p) => args.push(p),
+                    Route::Declined(d) => return Route::Declined(d),
+                }
+            }
+            args.push(equation.proof);
+            let name = format!("m{}", k + 1);
+            rules.push(doc::Rule {
+                by: t::hyp(&name),
+                way: doc::Way::Forwards,
+            });
+            let term = Printed::applied(
+                lemma,
+                doc::Source::Bridge(BridgeModule::Groups),
+                args,
+                doc::LeanType::Prop,
+            );
+            before.push(Tactic::Name { name, term });
+        }
+        let words = Tactic::Call {
+            tactic: doc::TacticRef::Bridge {
+                module: BridgeModule::GroupRings,
+                name: "ring_words",
+            },
+            args: vec![TacticArg::Rules(rules)],
+        };
+        let Some(once) = &made.used else {
+            let proof = doc::Proof::By(words);
+            return Route::Built(GroupStep { before, proof });
+        };
+        let used = &once.equation;
+        let name = format!("e{}", made.moves.len() + 1);
+        let equation = match self.equation_cited(used, &name, cites, writer) {
+            Route::Built(e) => e,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        before.extend(equation.before);
+        let group = made.group.to_string();
+        let ring = doc::LeanType::GroupRing(group);
+        let element = |args| {
+            let bridge = doc::Source::Bridge(BridgeModule::GroupRings);
+            Printed::applied(ELEMENT_OF_RING, bridge, args, ring.clone())
+        };
+        let mut args = Vec::new();
+        for by in [&used.before, &used.after] {
+            let Some(by) = by else {
+                args.push(Printed::numeral("1", ring.clone()));
+                continue;
+            };
+            match writer.set_term(by) {
+                Route::Built(p) => args.push(p),
+                Route::Declined(d) => return Route::Declined(d),
+            }
+        }
+        args.push(match once.lifted {
+            true => Printed::applied(
+                "congrArg",
+                doc::Source::Core,
+                vec![element(Vec::new()), equation.proof],
+                doc::LeanType::Prop,
+            ),
+            false => equation.proof,
+        });
+        args.push(t::by_term(doc::Proof::By(words)));
+        let proof = doc::Proof::Term(Printed::applied(
+            "LeanBridges.GroupRings.used_once",
+            doc::Source::Bridge(BridgeModule::GroupRings),
+            args,
+            doc::LeanType::Prop,
+        ));
+        Route::Built(GroupStep { before, proof })
+    }
+
     /// An `algebra` step between matrices, vectors among them (`LEAN.md`,
     /// Matrices): one `linear_combination` of the cited equations as the
     /// checker records them, each times a number `c • h`, multiplied by a
@@ -1475,7 +1743,7 @@ impl<'a> Proof<'a> {
             }
         }
         Route::Built(match m {
-            Method::Algebra => {
+            Method::Algebra | Method::GroupAlgebra | Method::RingAlgebra => {
                 // The lines the checker found the claim is made of, each
                 // where it found it, and how it is made of them.
                 let made = match self.algebra_made(just.line, at) {
@@ -1500,6 +1768,62 @@ impl<'a> Proof<'a> {
                     ),
                     AlgebraMade::Pairs(_) => {
                         return Route::no("two pairs compared as one claim");
+                    }
+                    AlgebraMade::Group(_) | AlgebraMade::Ring(_) => {
+                        // A define the step cites is written out in the
+                        // claim first, as for numbers.
+                        let defines = match self.defines_read(just.line, &just.refs) {
+                            Route::Built(d) => d,
+                            Route::Declined(d) => return Route::Declined(d),
+                        };
+                        // A function the header lets is rewritten by its
+                        // equation, and both in the cited equation too.
+                        let headers = match self.header_functions_applied(just, &[]) {
+                            Route::Built(h) => h,
+                            Route::Declined(d) => return Route::Declined(d),
+                        };
+                        let goal = RewriteAt {
+                            at: Location::Goal,
+                            said: vec![node.clone()],
+                            stated: writer.formula(node).built().into_iter().collect(),
+                        };
+                        // The two sides are one term with the defines put
+                        // in, which writing them out closes.
+                        let put = defines
+                            .iter()
+                            .rev()
+                            .fold(node.clone(), |n, d| self.put_define(&n, d));
+                        if !put.spelt_alike(node)
+                            && headers.is_empty()
+                            && matches!(put.children(), [l, r] if l.spelt_alike(r))
+                        {
+                            let lines = self.sides_written_out(&defines, goal, writer);
+                            return Route::Built(doc::Proof::By(Tactic::Seq(lines)));
+                        }
+                        let mut lines = written_out(&defines, &[goal], writer);
+                        let rules = header_rules(&headers, node);
+                        if !rules.is_empty() {
+                            lines.push(t::call("rw", vec![TacticArg::Rules(rules)]));
+                        }
+                        let cites = Cites {
+                            defines: &defines,
+                            headers: &headers,
+                        };
+                        let combined = match made {
+                            AlgebraMade::Group(made) => {
+                                self.group_combined(made, &cites, writer)
+                            }
+                            AlgebraMade::Ring(made) => {
+                                self.ring_combined(made, &cites, writer)
+                            }
+                            _ => Route::no("no equation of a group or its ring"),
+                        };
+                        let GroupStep { before, proof } = match combined {
+                            Route::Built(p) => p,
+                            Route::Declined(d) => return Route::Declined(d),
+                        };
+                        lines.extend(before);
+                        return Route::Built(haves_then(lines, proof));
                     }
                     AlgebraMade::Matrices(made) => {
                         // A define the step cites is written out in the
@@ -2247,7 +2571,7 @@ impl<'a> Proof<'a> {
         Some(out)
     }
 
-    /// A define in a proof, `let t = 1/j, a real number`: Lean's `set`, of
+    /// A define in a proof, `let t = 1/j, a real number`: Lean's `set!`, of
     /// the type the line names, or else of the least that holds its value,
     /// whose hypothesis is the define's equation, named by its label.
     pub(super) fn define(&mut self, d: usize, depth: usize) -> Route<()> {
@@ -2643,10 +2967,10 @@ impl<'a> Proof<'a> {
                 if let Some(converted) =
                     self.counts_converted(line, says, owe, node, None)
                 {
-                    // The goal shown as the statement writes it first: a
-                    // define's `set` writes its name for its value in the
-                    // goal, `t '' H` for gH, which the count's rewrite does
-                    // not meet.
+                    // The goal shown as the statement writes it first: it has
+                    // the names the header gives (`header_as_the_page_writes`),
+                    // `t '' H` for gH, which the count's rewrite does not
+                    // meet.
                     let shown = super::super::tactics::call(
                         "show",
                         vec![super::super::doc::TacticArg::Term(owe.clone())],
@@ -3117,40 +3441,6 @@ impl<'a> Proof<'a> {
         match &line.says {
             Some(says) => Route::Built(says.clone()),
             None => self.writer.formula(&line.node),
-        }
-    }
-
-    /// Whether the equation `define` of a define has the name of a define
-    /// standing below it in its value: Lean's `set J := {x ∈ …}` puts
-    /// J for that set wherever it stands, in `hD1 : S = |{x ∈ …}|` too, and
-    /// `hD1` then gives |J| for the S whose value the page writes out.
-    pub(super) fn folded_since(&self, define: &str) -> bool {
-        let values = self.set_values();
-        let read = |t: &Printed| forms::bound_renamed(bare_term(t)).untyped();
-        let from = values.values().skip_while(|v| v.equation != define);
-        let mut from = from.map(|v| &v.value);
-        let Some(value) = from.next() else {
-            return false;
-        };
-        let parts: Vec<Printed> = value.walk().into_iter().map(read).collect();
-        from.any(|later| parts.contains(&read(later)))
-    }
-
-    /// `rfl`, where the two sides of the equation `node` are one term once
-    /// each `set` letter is its value; any other claim is declined.
-    fn sides_by_computing(&self, node: &Node) -> Route<doc::Proof> {
-        let claim = match self.writer.formula(node) {
-            Route::Built(c) => c,
-            Route::Declined(d) => return Route::Declined(d),
-        };
-        let TermKind::Infix { op, lhs, rhs } = &bare_term(&claim).kind else {
-            return Route::no("a claim that is no equation, closed by computing");
-        };
-        let one =
-            op.symbol == "=" && forms::one_term_once_set(lhs, rhs, &self.set_values());
-        match one {
-            true => Route::Built(doc::Proof::Term(t::hyp("rfl"))),
-            false => Route::no("two sides that are not one term by computing"),
         }
     }
 

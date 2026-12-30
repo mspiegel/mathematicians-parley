@@ -1,10 +1,12 @@
 //! Letters introduced, suppositions and contradictions.
 
+use std::collections::BTreeMap;
 use std::iter;
 
 use super::*;
+use crate::formula::Whole;
 use crate::matching::Unfolds;
-use crate::targets::{GRAPH_PARTS, GROUP_PARTS};
+use crate::targets::{self, GRAPH_PARTS, GROUP_PARTS};
 
 /// Each letter a step's claim or requires line writes free is one the step
 /// may use (`letters_in_scope`). A `for all` binds its letter to the end of
@@ -139,10 +141,44 @@ pub(super) fn header_letters_introduced(
     }
 }
 
+/// A part of a sentence, with the groups in scope where it stands, each with
+/// its identity: those the theorem introduces, and those a quantifier around
+/// the part does.
+struct PartInScope {
+    part: Node,
+    groups: BTreeMap<String, String>,
+}
+
+/// Every part of `node`, itself last, put in `out`, each under `groups` and
+/// those bound around it.
+fn with_groups_in_scope(
+    node: &Node,
+    groups: &BTreeMap<String, String>,
+    out: &mut Vec<PartInScope>,
+) {
+    let mut inside = groups.clone();
+    if let (THERE_IS_GROUP | FOR_ALL_GROUPS, [group, identity, _]) =
+        (node.notation(), node.children())
+    {
+        inside.insert(group.text().to_string(), identity.text().to_string());
+    }
+    for child in node.children() {
+        with_groups_in_scope(child, &inside, out);
+    }
+    out.push(PartInScope {
+        part: node.clone(),
+        groups: inside,
+    });
+}
+
 /// A notation that takes a part of a graph or a group, `deg(v)` the graph's
 /// degree, is written where a `let` line of the theorem introduces one:
 /// nothing on the page names the part, and the line is what gives it
-/// (`targets::GRAPH_PARTS`, `GROUP_PARTS`).
+/// (`targets::GRAPH_PARTS`, `GROUP_PARTS`). A phrase whose `where` part says
+/// a slot is a group, `P is torsion-free`, is said of a group so introduced,
+/// its identity by the letter the phrase's meaning writes it by. So is "G is a
+/// group with operation · and identity e". An obtain and a quantifier over
+/// groups introduce a group as a `let` line does.
 pub fn check_structure_parts(
     report: &mut Report,
     thm: &Theorem,
@@ -161,13 +197,34 @@ pub fn check_structure_parts(
                 .map(|o| Written::new(&o.text, &thm.path, o.line))
         }));
     let mut given: BTreeSet<&str> = BTreeSet::new();
+    let mut groups: BTreeMap<String, String> = BTreeMap::new();
     for body in lets {
         let parts = match Introduction::read(body).form {
             Form::Graph(_) | Form::GraphListed(_) => GRAPH_PARTS,
-            Form::Group { .. } => GROUP_PARTS,
+            Form::Group {
+                group, identity, ..
+            } => {
+                groups.insert(group, identity);
+                GROUP_PARTS
+            }
             _ => continue,
         };
         given.extend(parts.iter().map(|(name, _)| *name));
+    }
+    for s in thm.steps.iter().filter(|s| s.just.head.is(Method::Obtain)) {
+        for sentence in s.claim.sentences() {
+            let Ok(node) = known.parse(&sentence) else {
+                continue; // `check_formulas` says it does not read
+            };
+            if let (IS_A_GROUP, [group, identity]) = (node.notation(), node.children())
+            {
+                let named = |n: &Node| s.just.obtained.iter().any(|o| n.text() == *o);
+                if named(group) && named(identity) {
+                    groups
+                        .insert(group.text().to_string(), identity.text().to_string());
+                }
+            }
+        }
     }
     let mut written: Vec<Written> =
         thm.hypotheses.iter().map(|h| h.body(&thm.path)).collect();
@@ -182,9 +239,67 @@ pub fn check_structure_parts(
             let Ok(node) = known.parse(&sentence) else {
                 continue; // `check_formulas` says it does not read
             };
-            for part in &node.walk() {
+            let mut parts = Vec::new();
+            with_groups_in_scope(&node, &groups, &mut parts);
+            for PartInScope { part, groups } in &parts {
+                if let (IS_A_GROUP, [of, identity]) = (part.notation(), part.children())
+                {
+                    let own = groups.get(of.text().as_str());
+                    if own.is_none_or(|i| identity.text() != i.as_str())
+                        && told.insert(part.notation_name().to_string())
+                    {
+                        report.say(
+                            &thm.path,
+                            w.line(),
+                            format!(
+                                "{} is said, and nothing introduces {} as a group with that identity",
+                                known.print(part),
+                                known.print(of)
+                            ),
+                        );
+                    }
+                }
+                let phrase = targets.phrase(part);
+                for slot in phrase.iter().flat_map(|p| &p.groups) {
+                    let said = part.children().get(slot.at);
+                    let identity = said
+                        .filter(|of| of.is_name())
+                        .and_then(|of| groups.get(of.text().as_str()));
+                    if identity == Some(&slot.identity)
+                        || !told.insert(part.notation_name().to_string())
+                    {
+                        continue;
+                    }
+                    report.say(
+                        &thm.path,
+                        w.line(),
+                        format!(
+                            "{} is said of a group with identity {}, and no `let` line of the theorem introduces {} as one",
+                            known.print(part),
+                            slot.identity,
+                            said.map(|of| known.print(of)).unwrap_or_default()
+                        ),
+                    );
+                }
+                // An element's sort names its group, which a `let` line or a
+                // binder gives, and so does that of a set of elements.
+                // So does an element's of the group's ring.
+                let names_one = |sort: &Whole| {
+                    matches!(
+                        sort,
+                        Whole::GroupElement(Some(_)) | Whole::RingElement(Some(_))
+                    )
+                };
+                let of_a_group = part.walk().iter().any(|n| match n.sort().full() {
+                    Some(Whole::Set(held)) => names_one(held),
+                    Some(sort) => names_one(sort),
+                    None => false,
+                });
                 for context in targets.contexts(part) {
-                    if given.contains(context.as_str())
+                    let of_group = context == targets::GROUP
+                        || GROUP_PARTS.iter().any(|(name, _)| *name == context);
+                    if (of_group && of_a_group)
+                        || given.contains(context.as_str())
                         || !told.insert(part.notation_name().to_string())
                     {
                         continue;

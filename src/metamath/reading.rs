@@ -17,6 +17,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::iter;
 use std::ptr;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use super::matcher::binds_somewhere;
 use super::state::{Elaborator, PhraseMeaning, SPARE_VARS};
@@ -30,14 +31,15 @@ use crate::formula::page::{
     conjoined, filled, made, made_as, template, Sentence, Written,
 };
 use crate::formula::symbol::Symbol;
-use crate::formula::{fits, Binds, Node};
+use crate::formula::{fits, Binds, Node, Sort, Whole};
 use crate::matching::{
     self, substitute_apart_by, Binding, Defined, Definitions, FxIndexMap,
 };
 use crate::metamath::state;
 use crate::metamath::Kind;
 use crate::notations::{
-    AND, APPLICATION, APPLICATION_TO_SEVERAL, MEMBERSHIP, NUMERAL, SUBGROUP,
+    AND, APPLICATION, APPLICATION_TO_SEVERAL, FOR_ALL_GROUPS, IS_A_GROUP, MEMBERSHIP,
+    NUMERAL, SUBGROUP, THERE_IS_GROUP,
 };
 use crate::outcome::Checked;
 use crate::rules::NUMERALS;
@@ -48,10 +50,14 @@ use crate::term::Rpn;
 use crate::text::repr;
 use crate::{checker, t, targets};
 
-/// The class variables a theorem's `let` lines are given, in order.
-pub const CLASS_NAMES: [&str; 26] = [
+/// The class variables a theorem's `let` lines are given, in order: the
+/// letters, and then set.mm's variables for operations and relations.
+pub const CLASS_NAMES: [&str; 48] = [
     "cA", "cB", "cC", "cD", "cE", "cF", "cG", "cH", "cI", "cJ", "cK", "cL", "cM", "cN",
-    "cO", "cP", "cQ", "cR", "cS", "cT", "cU", "cV", "cW", "cX", "cY", "cZ",
+    "cO", "cP", "cQ", "cR", "cS", "cT", "cU", "cV", "cW", "cX", "cY", "cZ", "c.pl",
+    "c.mi", "c.x", "c.xp", "c.xb", "c.xo", "c.dv", "c.ex", "c.xi", "c.as", "c.or",
+    "c.an", "c.pe", "c.pa", "c.sm", "c.lt", "c.le", "c.1", "c.0", "c.0b", "c.op",
+    "c.po",
 ];
 
 /// What follows a binder's letter in the name its letter takes in a hole
@@ -63,6 +69,13 @@ const APART: &str = "·apart";
 /// the one a binder's letter is moved apart to (`APART`).
 pub(super) fn page_letter(name: &str) -> &str {
     name.strip_suffix(APART).unwrap_or(name)
+}
+
+/// The structure W a group's set is the base of, `( Base ` W )`; None for a
+/// term that is no structure's base.
+pub fn structure_of(base: &Rpn) -> Option<Rpn> {
+    (base.len() > 2 && base.ends_with(&["cbs", "cfv"]))
+        .then(|| Rpn::from(&base.tokens()[..base.len() - 2]))
 }
 
 /// Whether a hypothesis says a group has a subgroup: `H is a subgroup of G`.
@@ -82,6 +95,8 @@ struct PhraseRead {
     slots: Vec<Symbol>,
     /// The meaning, its letters the record's.
     meaning: Node,
+    /// Whether it is said of a group, as its record's `let` line says.
+    of_a_group: bool,
 }
 
 /// The kernel variables a phrase's meaning binds
@@ -104,10 +119,27 @@ fn with_own_letters(
 ) -> Node {
     let mine = |c: &Node| c.is_name().then(|| own.get(&c.text())).flatten();
     if let Some(label) = mine(node) {
-        return literal(&t!(label.as_str(), "cv"));
+        return Node::literal_of(node.sort().clone(), &t!(label.as_str(), "cv"));
     }
     if node.children().is_empty() {
         return node.clone();
+    }
+    if let (THERE_IS_GROUP | FOR_ALL_GROUPS, [group, identity, body]) =
+        (node.notation(), node.children())
+    {
+        if let Some(label) = mine(group) {
+            return with_own_group(
+                node,
+                BoundGroup {
+                    group,
+                    identity,
+                    body,
+                },
+                label,
+                own,
+                binders,
+            );
+        }
     }
     let holes = binders
         .get(&node.notation())
@@ -123,6 +155,63 @@ fn with_own_letters(
         })
         .collect();
     node.with_children(kids)
+}
+
+/// The parts of "for all groups K with operation · and identity i, B".
+struct BoundGroup<'n> {
+    group: &'n Node,
+    identity: &'n Node,
+    body: &'n Node,
+}
+
+/// `node`, a quantifier over groups in a phrase's meaning, with the group it
+/// binds the structure variable `label`: in its body the group's name is
+/// that structure's base and the identity's its zero. The elements' sorts
+/// name the group apart from every group of a page (`APART`), whose own K
+/// may be what fills a slot of the phrase.
+fn with_own_group(
+    node: &Node,
+    bound: BoundGroup<'_>,
+    label: &str,
+    own: &BTreeMap<Symbol, String>,
+    binders: &FxIndexMap<NotationId, Binds>,
+) -> Node {
+    let BoundGroup {
+        group,
+        identity,
+        body,
+    } = bound;
+    let apart = Symbol::of(&format!("{}{APART}", group.text()));
+    let renamed = FxIndexMap::from_iter([(group.text(), apart)]);
+    let structure = t!(label, "cv");
+    let part = |leaf: &Node, of: &str| {
+        let sort = leaf.with_groups(&renamed).sort().clone();
+        Node::literal_of(sort, &t!(&structure, of, "cfv"))
+    };
+    let put = Binding::from_iter([
+        (group.text(), part(group, "cbs")),
+        (identity.text(), part(identity, "c0g")),
+    ]);
+    let body = substitute_apart_by(&body.with_groups(&renamed), &put, binders);
+    let elements = Whole::Set(Arc::new(Whole::GroupElement(Some(apart))));
+    let sort = Sort::of_whole(Arc::new(elements)).unwrap_or_default();
+    node.with_children(vec![
+        Node::literal_of(sort, &t!(label)),
+        part(identity, "c0g"),
+        with_own_letters(&body, own, binders),
+    ])
+}
+
+/// The name of the group whose elements `sort`, a group's own, says it is
+/// the set of.
+fn group_of_sort(sort: &Sort) -> Option<Symbol> {
+    match sort.full()? {
+        Whole::Set(member) => match &**member {
+            Whole::GroupElement(group) => *group,
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 /// The map sending each letter of `vars` in the set `overs` holds at its
@@ -207,6 +296,9 @@ impl<'a> Elaborator<'a> {
             | Form::Matrix { .. }
             | Form::Vector { .. } => Ok(asserted()?.remove(0)),
             Form::Set(name) => is_a("x exists", &named(name)?),
+            // Of a block's group, `K is a group with operation · and identity
+            // i`; a theorem's own is read by `group_said`.
+            Form::Group { .. } => Ok(asserted()?.remove(0)),
             Form::Point(name) => is_a("x is a point", &named(name)?),
             _ => self.read_one(body),
         }
@@ -489,18 +581,20 @@ impl<'a> Elaborator<'a> {
     /// writes a symbol given by recursion has no target: the symbol's
     /// function is built from the term in its slot (`symbol_function`),
     /// which a hole is not, and such a term is said back in the kernel's
-    /// spelling.
+    /// spelling. Nor has a phrase about a group: its operation and identity
+    /// are those of the group a `let` line gives, and none is let where this
+    /// is read. Such a term is said back as what the phrase means.
     pub fn phrase_targets(&mut self) -> Checked<()> {
         let table =
             Rc::clone(self.phrases.get_or_init(|| Rc::new(self.phrase_meanings())));
         for (id, said) in table.iter() {
             let symbols = &self.library_read.symbol_recursions;
-            if said
-                .meaning
-                .walk()
-                .iter()
-                .any(|n| symbols.contains_key(n.notation_name().as_ref()))
-            {
+            let without_target = said.of_a_group
+                || said.meaning.walk().iter().any(|n| {
+                    symbols.contains_key(n.notation_name().as_ref())
+                        || self.takes_a_group(n)
+                });
+            if without_target {
                 continue;
             }
             let made = self.aside(|me| {
@@ -513,6 +607,21 @@ impl<'a> Elaborator<'a> {
             self.terms.insert(*id, vec![Some(made.to_string()), None]);
         }
         Ok(())
+    }
+
+    /// Whether the notation at `node`'s head takes a part of the group a
+    /// `let` line gives (`targets::GROUP_PARTS`), as `gⁿ` takes its powers.
+    fn takes_a_group(&self, node: &Node) -> bool {
+        self.terms
+            .get(&node.notation())
+            .into_iter()
+            .flatten()
+            .flatten()
+            .flat_map(|target| targets::contexts(target))
+            .any(|part| {
+                part == targets::GROUP
+                    || targets::GROUP_PARTS.iter().any(|(name, _)| *name == part)
+            })
     }
 
     /// What each phrase a define gives means, read off the definition record
@@ -535,6 +644,7 @@ impl<'a> Elaborator<'a> {
                     meaning: with_own_letters(&phrase.meaning, &own, &self.binders),
                     own: within,
                     slots: phrase.slots.clone(),
+                    of_a_group: phrase.of_a_group,
                 },
             );
         }
@@ -609,6 +719,11 @@ impl<'a> Elaborator<'a> {
                         PhraseRead {
                             meaning: phrase.meaning,
                             slots: phrase.slots,
+                            of_a_group: r.hypotheses.iter().any(|h| {
+                                let form = Introduction::read(h.body(&r.path)).form;
+                                h.kind == Intro::Let
+                                    && matches!(form, Form::Group { .. })
+                            }),
                         },
                     );
                 }
@@ -814,6 +929,38 @@ impl<'a> Elaborator<'a> {
                     format!("no kernel name for {}", repr(&node.text())),
                 )),
             };
+        }
+        // A group bound is a structure bound in `Grp`, named as a `let`
+        // line's is. One a phrase's meaning binds holds its variable already
+        // (`with_own_group`), and the elements' sorts alone name it.
+        if let (THERE_IS_GROUP | FOR_ALL_GROUPS, [group, identity, body]) =
+            (node.notation(), node.children())
+        {
+            let (name, var) = match group.rpn() {
+                Some(own) => (group_of_sort(group.sort()), own.to_string()),
+                None => {
+                    let var = self.binder_var(&group.text())?;
+                    self.identity_as
+                        .insert(var.clone(), identity.text().to_string());
+                    (Some(group.text()), var)
+                }
+            };
+            let Some(name) = name else {
+                return Err(self.unreached(self.at, "a group bound by no name"));
+            };
+            let label = if node.notation() == THERE_IS_GROUP {
+                "wrex"
+            } else {
+                "wral"
+            };
+            let body = self.names_kept(|me| -> Checked<Rpn> {
+                me.name_group(name.as_str(), identity.text().as_str(), &t!(var, "cv"));
+                me.term(body)
+            })?;
+            return Ok(t!(body, var, "cgrp", label));
+        }
+        if let (IS_A_GROUP, [group, _]) = (node.notation(), node.children()) {
+            return Ok(t!(self.structure_named(group)?, "cgrp", "wcel"));
         }
         if node.notation() == NUMERAL {
             // set.mm writes a numeral of several digits as decimals,
@@ -1045,11 +1192,16 @@ impl<'a> Elaborator<'a> {
             }
         }
         for token in tokens {
-            let Some(stands) = self.names.get(&token) else {
+            let stands = match targets::GROUP_PARTS.iter().find(|(n, _)| *n == token) {
+                Some((_, label)) => self.group_part(node, label),
+                None if token == targets::GROUP => self.group_written(node),
+                None => self.names.get(&token).cloned(),
+            };
+            let Some(stands) = stands else {
                 return Err(self.unreached(
                     self.at,
                     format!(
-                        "{} needs a group, and no `let` line gives one",
+                        "{} needs a graph or a group, and nothing says which",
                         node.notation_name()
                     ),
                 ));
@@ -1061,6 +1213,42 @@ impl<'a> Elaborator<'a> {
                 .into_owned();
         }
         Ok(found)
+    }
+
+    /// The structure whose set the group `group` names, which a `let` line, an
+    /// obtain or a quantifier named (`name_group`).
+    pub(super) fn structure_named(&self, group: &Node) -> Checked<Rpn> {
+        self.names
+            .get(group.text().as_str())
+            .and_then(structure_of)
+            .ok_or_else(|| {
+                self.unreached(
+                    self.at,
+                    format!("{} is no group the build has named", group.text()),
+                )
+            })
+    }
+
+    /// The part `label`, `+g`, of the group whose elements `node` is written
+    /// of (`group_written`).
+    fn group_part(&self, node: &Node, label: &str) -> Option<Rpn> {
+        let structure = self.group_written(node)?;
+        Some(t!(structure, label, "cfv"))
+    }
+
+    /// The group whose elements `node` is written of, or sums of them, which
+    /// their sorts name (`Whole::GroupElement`): the structure whose `Base`
+    /// the group's own name stands for.
+    fn group_written(&self, node: &Node) -> Option<Rpn> {
+        let group = node.walk().iter().find_map(|n| match n.sort().full()? {
+            Whole::GroupElement(g) | Whole::RingElement(g) => *g,
+            Whole::Set(m) => match &**m {
+                Whole::GroupElement(g) | Whole::RingElement(g) => *g,
+                _ => None,
+            },
+            _ => None,
+        })?;
+        structure_of(self.names.get(group.as_str())?)
     }
 
     /// The item a citation in this theorem's file names, `thm:x`: one the
@@ -1133,23 +1321,23 @@ impl<'a> Elaborator<'a> {
     /// it.
     pub fn hypotheses(&mut self) -> Checked<Vec<Node>> {
         let mut nodes = Vec::new();
-        let mut spare: Vec<&str> = CLASS_NAMES.to_vec();
+        let mut spare: Vec<&'static str> = CLASS_NAMES.to_vec();
         for h in &self.thm.hypotheses {
             let body = h.body(&self.thm.path);
             if h.kind == Intro::Let {
                 let introduced = Introduction::read(body.clone());
                 match &introduced.form {
                     Form::Group {
-                        group,
-                        finite,
-                        identity,
+                        group, identity, ..
                     } => {
-                        let structure = spare.remove(0);
-                        nodes.push(self.group(group, *finite, identity, structure));
+                        let structure = t!(self.class_for(&mut spare)?);
+                        self.name_group(group, identity, &structure);
+                        let said = self.group_said(&structure, &introduced)?;
+                        nodes.push(literal(&said));
                         continue;
                     }
                     Form::Graph(line) | Form::GraphListed(line) => {
-                        let structure = spare.remove(0);
+                        let structure = self.class_for(&mut spare)?;
                         let node =
                             self.graph(line, structure, &introduced, &mut spare)?;
                         nodes.push(node);
@@ -1166,8 +1354,8 @@ impl<'a> Elaborator<'a> {
                 if !introduced.text().is_empty()
                     && !self.names.contains_key(introduced.text().as_str())
                 {
-                    self.names
-                        .insert(introduced.text().to_string(), t!(spare.remove(0)));
+                    let class = t!(self.class_for(&mut spare)?);
+                    self.names.insert(introduced.text().to_string(), class);
                 }
                 if node.notation() == MEMBERSHIP {
                     let set = self.term(&node.children()[1])?;
@@ -1179,30 +1367,47 @@ impl<'a> Elaborator<'a> {
         Ok(nodes)
     }
 
-    /// The hypothesis a group's `let` line states, with its names given.
+    /// The next class variable a `let` line's name is given. Running out is
+    /// a defect, as it is in `spare_var`.
+    fn class_for(&self, spare: &mut Vec<&'static str>) -> Checked<&'static str> {
+        if spare.is_empty() {
+            return Err(self.defect(
+                self.at,
+                "the let lines name more things than there are classes to name them",
+            ));
+        }
+        Ok(spare.remove(0))
+    }
+
+    /// A group's set and its identity, named as those of `structure`. The
+    /// parts its notations reach are read off the set's name
+    /// (`group_part`).
     ///
     /// set.mm's group is a structure: a class W whose `Base` is the set,
-    /// whose `+g` is the operation and whose `0g` is the identity, and the
-    /// hypothesis is that W is a group. The page never writes W.
-    pub fn group(
-        &mut self,
-        group: &str,
-        finite: bool,
-        identity: &str,
-        structure: &str,
-    ) -> Node {
+    /// whose `+g` is the operation and whose `0g` is the identity. The page
+    /// never writes W.
+    pub fn name_group(&mut self, group: &str, identity: &str, structure: &Rpn) {
         let part = |label: &str| t!(structure, label, "cfv");
         self.names.insert(group.to_string(), part("cbs"));
         self.names.insert(identity.to_string(), part("c0g"));
-        for (name, label) in targets::GROUP_PARTS {
-            self.names.insert(name.to_string(), part(label));
-        }
-        let mut claim = t!(structure, "cgrp", "wcel");
-        if finite {
+    }
+
+    /// What a group's `let` line says, in the names it is read in now: the
+    /// structure is a group, and its set finite where the line says so.
+    pub fn group_said(
+        &mut self,
+        structure: &Rpn,
+        introduced: &Introduction,
+    ) -> Checked<Rpn> {
+        let claim = t!(structure, "cgrp", "wcel");
+        let Form::Group { group, finite, .. } = &introduced.form else {
+            return Err(self.defect(introduced.body.line(), "no group's `let` line"));
+        };
+        if *finite {
             let base = self.names[group].clone();
-            claim = t!(claim, t!(base, "cfn", "wcel"), "wa");
+            return Ok(t!(claim, t!(base, "cfn", "wcel"), "wa"));
         }
-        literal(&claim)
+        Ok(claim)
     }
 
     /// A graph's `let` line: the graph is the structure, its vertices are
@@ -1600,6 +1805,13 @@ impl<'a> Elaborator<'a> {
         }
         if node.children().is_empty() {
             let said = self.term(node)?;
+            // The group an element is of names the operation of a product or
+            // a power of it (`group_part`).
+            if let Some(Whole::GroupElement(Some(_)) | Whole::RingElement(Some(_))) =
+                node.sort().full()
+            {
+                return Ok(Node::literal_of(node.sort().clone(), &said));
+            }
             return Ok(literal(&said));
         }
         // A library function's name stands for no term, and stays as written.

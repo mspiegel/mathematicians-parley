@@ -23,7 +23,7 @@ namespace Parley.Tests.Elaborator.AFilesDefineSubstituted.AFilesDefinePutIn
 
 theorem a_files_define_put_in :
     (1 + 3 : ℤ) = 1 + 3 := by
-  set b : ℤ := (1 : ℤ) with h_b
+  set! b : ℤ := (1 : ℤ) with h_b
   -- 1. calculation
   exact congrArg (fun t : ℤ => t + 3) h_b
 

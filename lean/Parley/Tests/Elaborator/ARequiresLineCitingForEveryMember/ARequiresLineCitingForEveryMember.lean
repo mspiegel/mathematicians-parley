@@ -42,7 +42,7 @@ namespace Parley.Tests.Elaborator.ARequiresLineCitingForEveryMember.ARequiresLin
 
 theorem a_requires_line_citing_for_every_member (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℤ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℤ) ∧ (∀ z : ℂ, F z = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * z ^ k.toNat : ℂ))))) :
     (∀ x : ℝ, ∃ m : ℝ, (m : ℂ) = F (x : ℂ)) := by
-  set f : ℝ → ℂ := fun x : ℝ => F (x : ℂ) with hD1
+  set! f : ℝ → ℂ := fun x : ℝ => F (x : ℂ) with hD1
   -- 1. mun:function-into
   have r17_1 : ∀ x : ℝ, ∃ m : ℝ, (m : ℂ) = f x := by intro x; (exact (Parley.Items.Stdlib.Polynomials.mun_integer_polynomial_real (F := F) hH2 (x := x)))
   obtain ⟨f, r17_1_eq⟩ : ∃ f' : ℝ → ℝ, ∀ x : ℝ, (f' x : ℂ) = f x := ⟨fun x => (r17_1 x).choose, fun x => (r17_1 x).choose_spec⟩

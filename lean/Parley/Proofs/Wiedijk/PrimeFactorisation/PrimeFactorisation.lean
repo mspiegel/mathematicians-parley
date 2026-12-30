@@ -96,7 +96,7 @@ theorem prime_factorisation (n : ℤ) (hH1 : 0 < n) (hH2 : n ≥ 2) :
         -- 1.10.5. substitute m = p·r (line 1.8) into line 1.10.4
         exact Eq.subst (motive := (fun t : ℤ => ∃ k : ℤ, 0 < k ∧ (∃ f : ℤ → ℤ, Set.MapsTo f (Set.Icc (1 : ℤ) k : Set ℤ) {n : ℤ | 0 < n} ∧ (t = (∏ i ∈ Finset.Icc (1 : ℤ) k, (f i : ℤ)) ∧ (∀ i : ℤ, i ∈ Finset.Icc 1 k → Nat.Prime (f i).toNat))))) s1_8c.symm s1_10_4
       · skip
-        set e : ℤ → ℤ := fun i : ℤ => p with hD2
+        set! e : ℤ → ℤ := fun i : ℤ => p with hD2
         -- 1.10.6. proof
         have s1_10_6 : ∀ i : ℤ, i ∈ Finset.Icc 1 1 → Nat.Prime (e i).toNat := by
           intro i hK4

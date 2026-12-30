@@ -38,13 +38,13 @@ namespace Parley.Proofs.Wiedijk.Combinations.ChooseSplit
 
 theorem choose_split {α : Type*} [Nonempty α] (X : Set α) (a : α) (hH2 : a ∈ X) (j : ℤ) (hH4 : X.Finite) :
     {S ∈ 𝒫 X | (S.ncard : ℤ) = j} = {S ∈ 𝒫 (X \ ({a} : Set α)) | (S.ncard : ℤ) = j} ∪ (fun T : Set α => T ∪ ({a} : Set α)) '' {S ∈ 𝒫 (X \ ({a} : Set α)) | (S.ncard : ℤ) = j - 1} := by
-  set F : Set (Set α) := {S ∈ 𝒫 X | (S.ncard : ℤ) = j} with hD1
+  set! F : Set (Set α) := {S ∈ 𝒫 X | (S.ncard : ℤ) = j} with hD1
   have hD1_finite : F.Finite := by rw [hD1]; exact ((hH4).powerset).subset (fun _ hyp => hyp.1)
-  set U : Set (Set α) := {S ∈ 𝒫 (X \ ({a} : Set α)) | (S.ncard : ℤ) = j} with hD2
+  set! U : Set (Set α) := {S ∈ 𝒫 (X \ ({a} : Set α)) | (S.ncard : ℤ) = j} with hD2
   have hD2_finite : U.Finite := by rw [hD2]; exact (((hH4).subset (fun _ hyp => hyp.1)).powerset).subset (fun _ hyp => hyp.1)
-  set V : Set (Set α) := {S ∈ 𝒫 (X \ ({a} : Set α)) | (S.ncard : ℤ) = j - 1} with hD3
+  set! V : Set (Set α) := {S ∈ 𝒫 (X \ ({a} : Set α)) | (S.ncard : ℤ) = j - 1} with hD3
   have hD3_finite : V.Finite := by rw [hD3]; exact (((hH4).subset (fun _ hyp => hyp.1)).powerset).subset (fun _ hyp => hyp.1)
-  set W : Set (Set α) := (fun T : Set α => T ∪ ({a} : Set α)) '' V with hD4
+  set! W : Set (Set α) := (fun T : Set α => T ∪ ({a} : Set α)) '' V with hD4
   have hD4_finite : W.Finite := by rw [hD4]; exact (hD3_finite).image _
   -- 1. proof
   have s1 : ∀ R ∈ F, R ∈ U ∪ W := by

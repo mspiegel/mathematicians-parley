@@ -51,10 +51,10 @@ namespace Parley.Proofs.Wiedijk.QuadraticReciprocity.SymbolOfMinusOne
 theorem symbol_of_minus_one (m : ℤ) (hH1 : 0 < m) (h : ℤ) (hH2 : 0 ≤ h) (hH3 : m = 2 * h + 1) :
     jacobiSym (-1 : ℤ) m.toNat = (-1) ^ h.toNat := by
   have hD1_kind : 0 < 4 * h + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 4 * h) (mul_nonneg (by norm_num) (hH2)))
-  set k : ℤ := 4 * h + 1 with hD1
+  set! k : ℤ := 4 * h + 1 with hD1
   have hD1_pos := hD1_kind
   have hD2_kind : 0 < 2 * k + 1 := add_pos (mul_pos (by norm_num) (hD1_pos)) (by norm_num)
-  set n : ℤ := 2 * k + 1 with hD2
+  set! n : ℤ := 2 * k + 1 with hD2
   have hD2_pos := hD2_kind
   -- 1. calculation
   have s1 : n = 4 * m - 1 := by

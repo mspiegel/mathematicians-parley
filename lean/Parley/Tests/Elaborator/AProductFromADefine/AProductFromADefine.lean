@@ -41,8 +41,8 @@ namespace Parley.Tests.Elaborator.AProductFromADefine.AProductFromADefine
 
 theorem a_product_from_a_define (n : ℤ) (hH1 : 0 < n) (p : ℤ) (hH2 : 0 < p) (S : ℤ) :
     (∏ i ∈ Finset.Icc (1 : ℤ) n, ((0 - i) ^ p.toNat : ℤ)) + p * S - (∏ i ∈ Finset.Icc (1 : ℤ) n, ((0 - i) ^ p.toNat : ℤ)) = p * S := by
-  set h : ℝ → ℝ := fun x : ℝ => ∏ i ∈ Finset.Icc (1 : ℤ) n, ((x + 0 - (i : ℝ)) ^ p.toNat : ℝ) with hD1
-  set A : ℝ := h 0 + (p : ℝ) * (S : ℝ) with hD2
+  set! h : ℝ → ℝ := fun x : ℝ => ∏ i ∈ Finset.Icc (1 : ℤ) n, ((x + 0 - (i : ℝ)) ^ p.toNat : ℝ) with hD1
+  set! A : ℝ := h 0 + (p : ℝ) * (S : ℝ) with hD2
   -- 1. algebra, from D1, D2
   have s1 : A - (∏ i ∈ Finset.Icc (1 : ℤ) n, ((0 - (i : ℝ)) ^ p.toNat : ℝ)) = (p : ℝ) * (S : ℝ) := by
     simp only [hD1, hD2] at ⊢

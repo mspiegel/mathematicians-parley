@@ -145,12 +145,16 @@ pub enum Tactic {
         says: Option<Term>,
         from: Term,
     },
-    /// `set x : T := v with h`: a letter for a value, and h its equation.
+    /// `set! x : T := v with h`: a letter for a value, and h its equation.
+    /// What stands above it is left as it is; `set`, without the mark, puts
+    /// x for v there and in the goal.
     Set {
         name: String,
         ty: LeanType,
         value: Term,
         with: String,
+        /// Whether x is put for v in what stands above.
+        folds: bool,
     },
     /// `intro a b`.
     Intro(Vec<String>),
@@ -411,12 +415,13 @@ impl Tactic {
                 }
                 .text(),
             ),
-            Tactic::Set { ty, .. } => Some(
+            Tactic::Set { ty, folds, .. } => Some(
                 Tactic::Set {
                     name: "a".to_string(),
                     ty: ty.clone(),
                     value: Term::letter("a", LeanType::Prop),
                     with: "h".to_string(),
+                    folds: *folds,
                 }
                 .text(),
             ),

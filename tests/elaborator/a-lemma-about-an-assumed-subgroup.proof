@@ -1,0 +1,33 @@
+import mundane theorem    stdlib/groups/subgroup-closed
+
+lemma a-square-in-a-subgroup
+  let G be a group with operation · and identity e                    (H1)
+  assume H is a subgroup of G                                         (H2)
+  let h ∈ H                                                           (H3)
+  then h·h ∈ H
+
+1.  h·h ∈ H
+    mun:subgroup-closed a := h, b := h, from H2, H3
+
+theorem a-square-in-one-subgroup
+  note        The lemma's H is a letter an `assume` line brings in, and it is
+              X here.
+  let P be a group with operation · and identity e                    (H1)
+  assume X is a subgroup of P                                         (H2)
+  let x ∈ X                                                           (H3)
+  then x·x ∈ X
+
+1.  x·x ∈ X
+    lem:a-square-in-a-subgroup G := P, from H2, H3
+
+theorem a-square-in-every-subgroup
+  let P be a group with operation · and identity e                    (H1)
+  then for all X ⊆ P, if X is a subgroup of P then for all h ∈ X, h·h ∈ X
+
+1.  For all X ⊆ P, if X is a subgroup of P then for all h ∈ X, h·h ∈ X.
+    proof
+    let X ⊆ P                                                         (K1)
+    assume X is a subgroup of P                                       (A1)
+
+    1.1.  For all h ∈ X, h·h ∈ X.
+          lem:a-square-in-a-subgroup G := P, from A1

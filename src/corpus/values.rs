@@ -13,8 +13,10 @@
 use std::sync::Arc;
 
 use crate::formula::page::{tokens, Written};
+use crate::formula::symbol::Symbol;
 use crate::formula::token::Token;
 use crate::formula::{fits, wanted_reading, Grammar, Node, Sorts};
+use crate::matching::FxIndexSet;
 use crate::outcome::Checked;
 
 /// The `v := t` a line writes, in order, as the skeleton reader cut them.
@@ -119,14 +121,16 @@ impl Values {
         letters: Option<&Sorts>,
     ) -> Checked<Vec<Value>> {
         let reader = |value: &Written| value.formula()?.read(g, sorts);
-        self.read_wanted_by(&reader, g, letters)
+        self.read_wanted_by(&reader, g, &sorts.rings, letters)
     }
 
-    /// `read_wanted`, each value read by `reader`.
+    /// `read_wanted`, each value read by `reader`, where the page names the
+    /// rings of the groups `rings` (`Sorts::rings`).
     pub fn read_wanted_by(
         &self,
         reader: &dyn Fn(&Written) -> Checked<Node>,
         g: &Grammar,
+        rings: &FxIndexSet<Symbol>,
         letters: Option<&Sorts>,
     ) -> Checked<Vec<Value>> {
         let mut read = self.read_by(reader)?;
@@ -138,7 +142,7 @@ impl Values {
                 continue;
             };
             if !fits(want, v.value.sort()) {
-                if let Some(wanted) = wanted_reading(g, &v.value, want) {
+                if let Some(wanted) = wanted_reading(g, &v.value, want, rings) {
                     v.value = wanted;
                 }
             }

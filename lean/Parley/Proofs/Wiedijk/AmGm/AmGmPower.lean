@@ -93,9 +93,9 @@ theorem am_gm_power (n : ℤ) (hH1 : 0 < n) (a : ℤ → ℝ) (hH3 : ∀ k : ℤ
       have s1_10 : j + 1 ∈ Finset.Icc (1 : ℤ) n := ((Parley.Items.Stdlib.Sums.def_range (k := j + 1) (n := n))).mpr ⟨add_pos (lt_of_lt_of_le zero_lt_one hK1) (by norm_num), hC2⟩
       -- 1.11. instantiate k := j + 1 in H3, from 1.10
       have s1_11 : a (j + 1) ≥ 0 := by exact (hH3 (j + 1) s1_10)
-      set x : ℝ := a (j + 1) with hD1
-      set A : ℝ := (∑ k ∈ Finset.Icc (1 : ℤ) j, (a k : ℝ)) / (j : ℝ) with hD2
-      set B : ℝ := (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (a k : ℝ)) / ((j : ℝ) + 1) with hD3
+      set! x : ℝ := a (j + 1) with hD1
+      set! A : ℝ := (∑ k ∈ Finset.Icc (1 : ℤ) j, (a k : ℝ)) / (j : ℝ) with hD2
+      set! B : ℝ := (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (a k : ℝ)) / ((j : ℝ) + 1) with hD3
       -- 1.12. mun:sum-extended a := 1, n := j, from 1.9
       have r129_1 : j ≥ 1 := by exact lt_of_lt_of_le zero_lt_one hK1
       have s1_12 : (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (a k : ℝ)) = (∑ k ∈ Finset.Icc (1 : ℤ) j, (a k : ℝ)) + a (j + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := a) (a := (1 : ℤ)) (n := j) r129_1)
@@ -119,7 +119,7 @@ theorem am_gm_power (n : ℤ) (hH1 : 0 < n) (a : ℤ → ℝ) (hH3 : ∀ k : ℤ
       have s1_19 : A ^ j.toNat * x ≤ B ^ (j + 1).toNat := by
         rcases s1_18 with hC3 | hC4
         · skip
-          set r : ℝ := B / A with hD4
+          set! r : ℝ := B / A with hD4
           -- 1.19.1. mun:quotient-nonneg, from C3, D4, 1.17
           have s1_19_1 : r ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := B) (y := A) s1_17 hC3)
           -- 1.19.2. inequalities, from 1.19.1

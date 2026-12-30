@@ -160,4 +160,15 @@ notations! {
     FUNCTION_PLUS_NUMBER = 128, "function-plus-number";
     NUMBER_PLUS_FUNCTION = 129, "number-plus-function";
     FUNCTION_MINUS_NUMBER = 130, "function-minus-number";
+    GROUP_POWER = 131, "group-power";
+    THERE_IS_GROUP = 132, "there-is-group";
+    FOR_ALL_GROUPS = 133, "for-all-groups";
+    IS_A_GROUP = 134, "is-a-group";
+    GROUP_RING = 135, "group-ring";
+    RING_SUM = 136, "ring-sum";
+    RING_PRODUCT = 137, "ring-product";
+    RING_ONE = 138, "ring-one";
+    RING_ZERO = 139, "ring-zero";
+    ELEMENT_IN_RING = 140, "element-in-ring";
+    COEFFICIENT = 141, "coefficient";
 }

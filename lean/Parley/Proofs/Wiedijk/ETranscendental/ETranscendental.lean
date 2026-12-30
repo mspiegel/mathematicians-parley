@@ -72,7 +72,7 @@ theorem e_transcendental :
     have s1_2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℤ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℤ) ∧ (∀ z : ℂ, F z = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * z ^ k.toNat : ℂ)))) := s1_1c
     -- 1.3. obtain n, a from line 1.2
     obtain ⟨n, s1_3a, a, _, s1_3b⟩ := s1_2
-    set b : ℤ → ℤ := fun k : ℤ => @ite _ (k ≤ n) (Classical.propDecidable (k ≤ n)) (a k) 0 with hD3
+    set! b : ℤ → ℤ := fun k : ℤ => @ite _ (k ≤ n) (Classical.propDecidable (k ≤ n)) (a k) 0 with hD3
     -- 1.4. proof
     -- what this block shows, Lean's types give
     -- 1.5. mun:function-into, from 1.4
@@ -120,7 +120,7 @@ theorem e_transcendental :
     -- 1.11. instantiate m := n, c := b in line 1.10, from 1.5, 1.9
     have s1_11 : ∀ k : ℤ, k ∈ Finset.Icc 0 n → b k = 0 := by exact (s1_10 n s1_3a b (Set.mapsTo_univ _ _) s1_9)
     have hD4_kind : 0 < (LeanBridges.Polynomials.degree F : ℤ) := by exact s1_1a
-    set N : ℤ := (LeanBridges.Polynomials.degree F : ℤ) with hD4
+    set! N : ℤ := (LeanBridges.Polynomials.degree F : ℤ) with hD4
     have hD4_pos := hD4_kind
     -- 1.12. thm:roots-isolated α := e, from 1.1
     have s1_12 : ∃ δ : ℝ, δ > 0 ∧ (∀ r : ℝ, abs (Real.exp 1 - r) ≤ δ ∧ F (r : ℂ) = 0 → r = Real.exp 1) := by exact (Parley.Items.Stdlib.Polynomials.thm_roots_isolated (F := F) s1_1c (N := (LeanBridges.Polynomials.degree F : ℤ)) s1_1a rfl (α := Real.exp 1) s1_1b)

@@ -77,7 +77,7 @@ theorem determinant_of_a_linear_matrix (m : ℤ) (hH1 : 0 < m) (P : Matrix (Fins
   have s3 : ∀ Y ∈ 𝒫 (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ∃ c : ℤ → ℝ, Set.MapsTo c (Set.Icc (0 : ℤ) m : Set ℤ) (Set.univ : Set ℝ) ∧ (∀ t : ℝ, (∑ᶠ τ ∈ Y, ((LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (τ x) : ℝ)) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ))) := by
     refine LeanBridges.Sets.subset_induction s1 ?_ ?_
     · skip
-      set z : ℤ → ℝ := fun k : ℤ => (0 : ℝ) with hD1
+      set! z : ℤ → ℝ := fun k : ℤ => (0 : ℝ) with hD1
       -- 3.1. membership, from D1
       -- 3.2. mun:function-into, from 3.1
       -- 3.3. proof
@@ -122,14 +122,14 @@ theorem determinant_of_a_linear_matrix (m : ℤ) (hH1 : 0 < m) (P : Matrix (Fins
         have hK7_bounds := Finset.mem_Icc.mp hK7
         -- 3.8.1. mun:permutation-value n := m, σ := a, from K7, 3.5
         exact (Parley.Items.Stdlib.Matrices.mun_permutation_value (n := m) (le_of_lt hH1) (σ := a) s3_5.1 (x := x) hK7)
-      set p : ℤ → ℝ := fun x : ℤ => LeanBridges.Matrices.entry P x (a x) with hD2
-      set q : ℤ → ℝ := fun x : ℤ => LeanBridges.Matrices.entry Q x (a x) with hD3
+      set! p : ℤ → ℝ := fun x : ℤ => LeanBridges.Matrices.entry P x (a x) with hD2
+      set! q : ℤ → ℝ := fun x : ℤ => LeanBridges.Matrices.entry Q x (a x) with hD3
       -- 3.9. thm:product-of-linear-factors
       have s3_9 : ∃ g : ℤ → ℝ, Set.MapsTo g (Set.Icc (0 : ℤ) m : Set ℤ) (Set.univ : Set ℝ) ∧ (∀ t : ℝ, (∏ x ∈ Finset.Icc (1 : ℤ) m, (t * p x - q x : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (g k * t ^ k.toNat : ℝ))) := by exact (Parley.Stdlib.Polynomials.ProductOfLinearFactors.product_of_linear_factors (m := m) (le_of_lt hH1) (p := p) (q := q))
       -- 3.10. obtain g from line 3.9
       obtain ⟨g, _, s3_10⟩ := s3_9
       -- 3.11. mun:sign n := m, σ := a, from 3.5
-      set d : ℤ → ℝ := fun k : ℤ => c k + (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ) * g k with hD4
+      set! d : ℤ → ℝ := fun k : ℤ => c k + (LeanBridges.Functions.sgn (Set.Icc (1 : ℤ) m : Set ℤ) a : ℝ) * g k with hD4
       -- 3.12. membership, from D4, 3.7, 3.10, 3.11
       -- 3.13. mun:function-into, from 3.12
       -- 3.14. proof

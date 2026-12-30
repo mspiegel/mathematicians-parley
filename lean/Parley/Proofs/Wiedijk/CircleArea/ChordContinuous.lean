@@ -51,11 +51,11 @@ namespace Parley.Proofs.Wiedijk.CircleArea.ChordContinuous
 lemma chord_continuous (r : ℝ) (f : ℝ → ℝ) (hH2 : Set.MapsTo f (Set.Icc (-r) r : Set ℝ) (Set.univ : Set ℝ)) (hH3 : ∀ t ∈ (Set.Icc (-r) r : Set ℝ), f t = 2 * Real.sqrt (r ^ 2 - t ^ 2)) :
     ((Set.Icc (-r) r : Set ℝ) ⊆ (Set.Icc (-r) r : Set ℝ) ∧ (∀ c ∈ (Set.Icc (-r) r : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc (-r) r : Set ℝ), abs (x - c) < δ → abs (f x - f c) < ε)))) := by
   have r105_1 : ∀ t ∈ (Set.Icc (-r) r : Set ℝ), r ^ 2 - t ^ 2 ≥ 0 := by intro t h_t; (exact (Parley.Proofs.Wiedijk.CircleArea.RootDefined.root_defined (r := r) (t := t) h_t))
-  set s : ℝ → ℝ := fun t : ℝ => t ^ 2 with hD1
-  set p : ℝ → ℝ := fun t : ℝ => r ^ 2 - t ^ 2 with hD2
+  set! s : ℝ → ℝ := fun t : ℝ => t ^ 2 with hD1
+  set! p : ℝ → ℝ := fun t : ℝ => r ^ 2 - t ^ 2 with hD2
   have r115_1 : ∀ y ∈ (Set.Icc (0 : ℝ) (r ^ 2) : Set ℝ), y ≥ 0 := by intro y h_y; (exact (((Parley.Items.Stdlib.Calculus.def_interval (x := y) (a := (0 : ℝ)) (b := r ^ 2))).mp h_y).1.2)
-  set q : ℝ → ℝ := fun y : ℝ => Real.sqrt y with hD3
-  set w : ℝ → ℝ := fun t : ℝ => q (p t) with hD4
+  set! q : ℝ → ℝ := fun y : ℝ => Real.sqrt y with hD3
+  set! w : ℝ → ℝ := fun t : ℝ => q (p t) with hD4
   -- 1. mun:interval-real a := −r, b := r
   have s1 : (Set.Icc (-r) r : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := -r) (b := r))
   -- 2. mun:interval-real a := 0, b := r²

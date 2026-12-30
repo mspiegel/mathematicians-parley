@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use super::tactic::{Proof, Tactic, TacticArg};
-use super::term::{LeanType, Term, TermKind};
+use super::term::{LeanType, Level, Term, TermKind};
 use crate::corpus::Called;
 
 /// A declaration made with Mathlib's `lemma` command, which is `theorem`
@@ -84,8 +84,13 @@ impl Lookup {
 /// A binder of a declaration.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Binder {
-    /// A letter of a type, `(x : ℝ)`, or types with their classes, `{α :
-    /// Type*}`: its Lean text, and the type where it is one the model
+    /// The types of the page's things, `{α β : Type*} [Nonempty α]
+    /// [Nonempty β]`: their names, and the classes each has.
+    Types {
+        names: Vec<String>,
+        classes: Vec<&'static str>,
+    },
+    /// A letter of a type, `(x : ℝ)`: its Lean text, and the type where it is one the model
     /// has. `sample` is the text Lean is asked the modules of, a letter's
     /// name `SAMPLE_LETTER`: a name asks nothing.
     Typed {
@@ -196,11 +201,7 @@ impl Command {
                         out.insert(Lookup::Term(sample));
                     }
                 }
-                for b in &f.binders {
-                    if let Binder::Typed { sample, .. } = b {
-                        out.insert(Lookup::Term(format!("∀ {sample}, True")));
-                    }
-                }
+                out.extend(f.binders.iter().filter_map(|b| b.sample(false)));
                 out
             }
         }
@@ -223,10 +224,61 @@ impl Command {
     }
 }
 
+/// That each type is no larger than one of the universe, ` [Small.{u} α]`.
+fn small(names: &[String], level: Level) -> String {
+    names
+        .iter()
+        .map(|n| format!(" [Small.{{{}}} {n}]", level.text()))
+        .collect()
+}
+
 impl Binder {
+    /// The binder in a declaration whose groups are all in the universe
+    /// `u`: `{G : Type u} [Group G]`. A type of things is of any universe
+    /// and no larger than a type of `u`, `{α : Type*} [Small.{u} α]`: there
+    /// is a group of the permutations of ℤ in each `u`, though ℤ itself is
+    /// in `Type`.
+    fn text_at_level(&self) -> String {
+        match self {
+            Binder::Types { names, .. } => {
+                format!("{}{}", self.text(), small(names, Level::Any))
+            }
+            Binder::Typed { text, .. } => text.replace(
+                &LeanType::Universe.text(),
+                &LeanType::Carrier(Level::Any).text(),
+            ),
+            Binder::Fact { .. } => self.text(),
+        }
+    }
+
+    /// What Lean is asked the modules of for the binder; None for a
+    /// hypothesis, whose terms are asked themselves. `beside_groups` is
+    /// whether the declaration binds a group (`text_at_level`), asked at
+    /// the one universe a term can name.
+    fn sample(&self, beside_groups: bool) -> Option<Lookup> {
+        let sample = match self {
+            Binder::Types { names, .. } if beside_groups => {
+                format!("{}{}", self.text(), small(names, Level::Zero))
+            }
+            Binder::Types { .. } => self.text(),
+            Binder::Typed { sample, .. } => sample.clone(),
+            Binder::Fact { .. } => return None,
+        };
+        Some(Lookup::Term(format!("∀ {sample}, True")))
+    }
+
     /// The binder as Lean text.
     pub fn text(&self) -> String {
         match self {
+            Binder::Types { names, classes } => {
+                let mut text = format!("{{{} : Type*}}", names.join(" "));
+                for class in classes {
+                    for n in names {
+                        text.push_str(&format!(" [{class} {n}]"));
+                    }
+                }
+                text
+            }
             Binder::Typed { text, .. } => text.clone(),
             Binder::Fact { name, says } => format!("({name} : {})", says.text()),
         }
@@ -244,14 +296,31 @@ impl Step {
 }
 
 impl Declaration {
+    /// Whether it binds a group anywhere, so that it names the universe its
+    /// groups are in.
+    fn binds_group(&self) -> bool {
+        self.parts().terms.iter().any(|t| t.names_level())
+    }
+
     /// The lines that state it, down to `:=` and the `by` of a proof by
     /// tactics.
     pub fn head(&self) -> String {
         let mut out = String::new();
-        let binders: Vec<String> = self.binders.iter().map(Binder::text).collect();
+        // A declaration that binds a group anywhere names the one universe
+        // its groups are in.
+        let named = self.binds_group();
+        let binder = match named {
+            true => Binder::text_at_level,
+            false => Binder::text,
+        };
+        let binders: Vec<String> = self.binders.iter().map(binder).collect();
         let space = if binders.is_empty() { "" } else { " " };
+        let level = match named {
+            true => format!(".{{{}}}", Level::Any.text()),
+            false => String::new(),
+        };
         out.push_str(&format!(
-            "{} {}{space}{} :\n    {} :=",
+            "{} {}{level}{space}{} :\n    {} :=",
             self.called,
             self.name,
             binders.join(" "),
@@ -305,11 +374,8 @@ impl Declaration {
     /// its module is asked of whole (`Lookup::Command`).
     pub fn lookups(&self) -> BTreeSet<Lookup> {
         let mut out = BTreeSet::new();
-        for b in &self.binders {
-            if let Binder::Typed { sample, .. } = b {
-                out.insert(Lookup::Term(format!("∀ {sample}, True")));
-            }
-        }
+        let named = self.binds_group();
+        out.extend(self.binders.iter().filter_map(|b| b.sample(named)));
         let parts = self.parts();
         for t in &parts.terms {
             out.extend(t.named());

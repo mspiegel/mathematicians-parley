@@ -311,6 +311,8 @@ impl<'a> Elaborator<'a> {
                 self.apart_from_cited(step, r, &goal, out, scope, &facts, &mut w)
             }
             AlgebraMade::Pairs(_) => Ok(Route::no("pairs read as one claim")),
+            AlgebraMade::Group(made) => self.group_combined(made, out, scope, &facts),
+            AlgebraMade::Ring(made) => self.ring_combined(made, out, scope, &facts),
             AlgebraMade::Matrices(made) => {
                 self.matrices_combined(step, made, out, scope, &facts)
             }

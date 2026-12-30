@@ -2260,7 +2260,7 @@ theorem nonnegative-series-converges
           substitute Σ(k = 1 to n + 1) t(k) = Σ(k = 1 to n) t(k) + t(n + 1) (line 2.1) into line 2.3
 
 3.  There is L ∈ ℝ with lim(n → ∞) Σ(k = 1 to n) t(k) = L.
-    thm:monotone-limit x := (n ∈ ℕ ↦ Σ(k = 1 to n) t(k)), B := B, from H4, 2
+    thm:monotone-limit x := (n ∈ ℕ ↦ Σ(k = 1 to n) t(k)), from H4, 2
     requires (n ∈ ℕ ↦ Σ(k = 1 to n) t(k)) : ℕ → ℝ: mun:function-into, from 1
 
 mundane theorem terms-from-a-start

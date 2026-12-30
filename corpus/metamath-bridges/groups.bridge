@@ -4,9 +4,16 @@
 # steps: what is in a coset gH. set.mm's coset is the sum of the subsets
 # {g} and H (`LSSum`), and `lsmelvalx` says its members are the y·z with
 # y ∈ {g} and z ∈ H, which `rexsng` reads as the g·z with z ∈ H, for
-# `def:stdlib/groups/coset`.
+# `def:stdlib/groups/coset`. And that a set is a subgroup by its laws:
+# `issubg2` asks that it is not empty, where the page says that it holds e,
+# for `thm:stdlib/groups/subgroup-from-its-laws`.
 
-$( Groups: what is in a coset. $)
+$( Groups: a coset, a subgroup from its laws, and a permutation. $)
+$d G x $.
+$d G y $.
+$d S x $.
+$d S y $.
+$d x y $.
 $d y z A $.
 $d y z S $.
 $d y z X $.
@@ -44,3 +51,48 @@ lemma gelcoset
   19 bitrd 13 18 |- ( ( G e. Grp /\ S C_ ( Base ` G ) /\ A e. ( Base ` G ) ) -> ( X e. ( { A } (
       LSSum ` G ) S ) <-> E. z e. S X = ( A ( +g ` G ) z ) ) )
 
+# S holds the identity, and x + y and the inverse of x for each x, y in it.
+lemma gsubglaws
+  |- ( ( ( G e. Grp /\ S C_ ( Base ` G ) /\ ( 0g ` G ) e. S ) /\ A. x e. S A. y e. S ( x ( +g ` G )
+      y ) e. S /\ A. x e. S ( ( invg ` G ) ` x ) e. S ) -> S e. ( SubGrp ` G ) )
+  1 simp12 |- ( ( ( G e. Grp /\ S C_ ( Base ` G ) /\ ( 0g ` G ) e. S ) /\ A. x e. S A. y e. S ( x (
+      +g ` G ) y ) e. S /\ A. x e. S ( ( invg ` G ) ` x ) e. S ) -> S C_ ( Base ` G ) )
+  2 simp13 |- ( ( ( G e. Grp /\ S C_ ( Base ` G ) /\ ( 0g ` G ) e. S ) /\ A. x e. S A. y e. S ( x (
+      +g ` G ) y ) e. S /\ A. x e. S ( ( invg ` G ) ` x ) e. S ) -> ( 0g ` G ) e. S )
+  3 ne0d 2 |- ( ( ( G e. Grp /\ S C_ ( Base ` G ) /\ ( 0g ` G ) e. S ) /\ A. x e. S A. y e. S ( x (
+      +g ` G ) y ) e. S /\ A. x e. S ( ( invg ` G ) ` x ) e. S ) -> S =/= (/) )
+  4 simp2 |- ( ( ( G e. Grp /\ S C_ ( Base ` G ) /\ ( 0g ` G ) e. S ) /\ A. x e. S A. y e. S ( x (
+      +g ` G ) y ) e. S /\ A. x e. S ( ( invg ` G ) ` x ) e. S ) -> A. x e. S A. y e. S ( x ( +g ` G
+      ) y ) e. S )
+  5 simp3 |- ( ( ( G e. Grp /\ S C_ ( Base ` G ) /\ ( 0g ` G ) e. S ) /\ A. x e. S A. y e. S ( x (
+      +g ` G ) y ) e. S /\ A. x e. S ( ( invg ` G ) ` x ) e. S ) -> A. x e. S ( ( invg ` G ) ` x )
+      e. S )
+  6 r19.26 |- ( A. x e. S ( A. y e. S ( x ( +g ` G ) y ) e. S /\ ( ( invg ` G ) ` x ) e. S ) <-> (
+      A. x e. S A. y e. S ( x ( +g ` G ) y ) e. S /\ A. x e. S ( ( invg ` G ) ` x ) e. S ) )
+  7 sylanbrc 4 5 6 |- ( ( ( G e. Grp /\ S C_ ( Base ` G ) /\ ( 0g ` G ) e. S ) /\ A. x e. S A. y e.
+      S ( x ( +g ` G ) y ) e. S /\ A. x e. S ( ( invg ` G ) ` x ) e. S ) -> A. x e. S ( A. y e. S (
+      x ( +g ` G ) y ) e. S /\ ( ( invg ` G ) ` x ) e. S ) )
+  8 3jca 1 3 7 |- ( ( ( G e. Grp /\ S C_ ( Base ` G ) /\ ( 0g ` G ) e. S ) /\ A. x e. S A. y e. S (
+      x ( +g ` G ) y ) e. S /\ A. x e. S ( ( invg ` G ) ` x ) e. S ) -> ( S C_ ( Base ` G ) /\ S =/=
+      (/) /\ A. x e. S ( A. y e. S ( x ( +g ` G ) y ) e. S /\ ( ( invg ` G ) ` x ) e. S ) ) )
+  9 simp11 |- ( ( ( G e. Grp /\ S C_ ( Base ` G ) /\ ( 0g ` G ) e. S ) /\ A. x e. S A. y e. S ( x (
+      +g ` G ) y ) e. S /\ A. x e. S ( ( invg ` G ) ` x ) e. S ) -> G e. Grp )
+  10 eqid |- ( Base ` G ) = ( Base ` G )
+  11 eqid |- ( +g ` G ) = ( +g ` G )
+  12 eqid |- ( invg ` G ) = ( invg ` G )
+  13 issubg2 10 11 12 |- ( G e. Grp -> ( S e. ( SubGrp ` G ) <-> ( S C_ ( Base ` G ) /\ S =/= (/) /\
+      A. x e. S ( A. y e. S ( x ( +g ` G ) y ) e. S /\ ( ( invg ` G ) ` x ) e. S ) ) ) )
+  14 syl 9 13 |- ( ( ( G e. Grp /\ S C_ ( Base ` G ) /\ ( 0g ` G ) e. S ) /\ A. x e. S A. y e. S ( x
+      ( +g ` G ) y ) e. S /\ A. x e. S ( ( invg ` G ) ` x ) e. S ) -> ( S e. ( SubGrp ` G ) <-> ( S
+      C_ ( Base ` G ) /\ S =/= (/) /\ A. x e. S ( A. y e. S ( x ( +g ` G ) y ) e. S /\ ( ( invg ` G
+      ) ` x ) e. S ) ) ) )
+  15 mpbird 8 14 |- ( ( ( G e. Grp /\ S C_ ( Base ` G ) /\ ( 0g ` G ) e. S ) /\ A. x e. S A. y e. S
+      ( x ( +g ` G ) y ) e. S /\ A. x e. S ( ( invg ` G ) ` x ) e. S ) -> S e. ( SubGrp ` G ) )
+
+# F permutes A, set.mm's base of the symmetric group on A, for
+# `def:stdlib/groups/permutation`.
+lemma gelperm
+  |- ( A e. _V -> ( F e. ( Base ` ( SymGrp ` A ) ) <-> F : A -1-1-onto-> A ) )
+  1 eqid |- ( SymGrp ` A ) = ( SymGrp ` A )
+  2 eqid |- ( Base ` ( SymGrp ` A ) ) = ( Base ` ( SymGrp ` A ) )
+  3 elsymgbas 1 2 |- ( A e. _V -> ( F e. ( Base ` ( SymGrp ` A ) ) <-> F : A -1-1-onto-> A ) )

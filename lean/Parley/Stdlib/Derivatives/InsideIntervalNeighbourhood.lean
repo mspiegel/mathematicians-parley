@@ -36,7 +36,7 @@ theorem inside_interval_neighbourhood (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈
   -- 1. def:open-interval x := c, from H3
   have s1a : a < c := by exact (((Parley.Items.Stdlib.Calculus.def_open_interval (x := c) (a := a) (b := b))).mp hH3).1.2
   have s1b : c < b := by exact (((Parley.Items.Stdlib.Calculus.def_open_interval (x := c) (a := a) (b := b))).mp hH3).2
-  set r : ℝ := min (c - a) (b - c) with hD6
+  set! r : ℝ := min (c - a) (b - c) with hD6
   -- 2. inequalities
   have s2 : 0 < c - a := by linarith only [s1a]
   -- 3. inequalities

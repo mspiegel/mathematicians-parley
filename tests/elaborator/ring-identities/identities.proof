@@ -1,0 +1,94 @@
+theorem one-times
+  let G be a group with operation · and identity e                    (H1)
+  let u ∈ 𝔽₂[G]                                                       (H2)
+  then 1·u = u
+
+1.  1·u = u
+    ring algebra
+
+theorem times-one
+  let G be a group with operation · and identity e                    (H1)
+  let u ∈ 𝔽₂[G]                                                       (H2)
+  then u·1 = u
+
+1.  u·1 = u
+    ring algebra
+
+theorem plus-zero
+  let G be a group with operation · and identity e                    (H1)
+  let u ∈ 𝔽₂[G]                                                       (H2)
+  then u + 0 = u
+
+1.  u + 0 = u
+    ring algebra
+
+theorem zero-times
+  let G be a group with operation · and identity e                    (H1)
+  let u ∈ 𝔽₂[G]                                                       (H2)
+  then 0·u = 0
+
+1.  0·u = 0
+    ring algebra
+
+theorem twice
+  let G be a group with operation · and identity e                    (H1)
+  let u ∈ 𝔽₂[G]                                                       (H2)
+  then u + u = 0
+
+1.  u + u = 0
+    ring algebra
+
+theorem one-and-one
+  note        The left side names no element of the ring; the right side's u
+              says which 1 is meant.
+  let G be a group with operation · and identity e                    (H1)
+  let u ∈ 𝔽₂[G]                                                       (H2)
+  then 1 + 1 + u = u
+
+1.  1 + 1 + u = u
+    ring algebra
+
+theorem one-is-the-identity
+  let G be a group with operation · and identity e                    (H1)
+  let u ∈ 𝔽₂[G]                                                       (H2)
+  then 1 = e
+
+1.  1 = e
+    ring algebra
+
+theorem a-one-and-a-zero-in-an-exponent
+  note        The 1 and 0 of an exponent are numbers. The 1 that is added is
+              the ring's.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let n ∈ ℤ                                                           (H3)
+  let u ∈ 𝔽₂[G]                                                       (H4)
+  then a^(n + 0)·(1 + a^(0 + 1)) = aⁿ + aⁿ⁺¹
+
+1.  a^(n + 0)·(1 + a^(0 + 1)) = aⁿ + aⁿ⁺¹
+    ring algebra
+
+theorem a-calculation-that-ends-in-one
+  note        The last row's 1 is the ring's, as the claim's is, though
+              nothing on its row says so. The row cites H4, which says it.
+  let G be a group with operation · and identity e                    (H1)
+  let u ∈ 𝔽₂[G]                                                       (H2)
+  let v ∈ 𝔽₂[G]                                                       (H3)
+  assume u·v = 1                                                      (H4)
+  then u·v + 0 = 1
+
+1.  u·v + 0 = 1
+    calculation
+    u·v + 0 = u·v          ring algebra
+            = 1            H4
+
+theorem a-calculation-that-ends-in-zero
+  let G be a group with operation · and identity e                    (H1)
+  let u ∈ 𝔽₂[G]                                                       (H2)
+  let v ∈ 𝔽₂[G]                                                       (H3)
+  then u·v + u·v = 0
+
+1.  u·v + u·v = 0
+    calculation
+    u·v + u·v = 0·u        ring algebra
+              = 0          ring algebra

@@ -71,8 +71,8 @@ lemma times_linear (g : ℝ → ℝ) (hH2 : (∃ m : ℤ, (m : ℝ) = g 0) ∧ (
     intro q hK1
     intro p hK2
     intro hA1
-    set a : ℝ → ℝ := fun x : ℝ => x ^ (q + 1).toNat * g x with hD4
-    set b : ℝ → ℝ := fun x : ℝ => x ^ q.toNat * g x with hD5
+    set! a : ℝ → ℝ := fun x : ℝ => x ^ (q + 1).toNat * g x with hD4
+    set! b : ℝ → ℝ := fun x : ℝ => x ^ q.toNat * g x with hD5
     -- 5.1. membership, from D4, H1
     -- 5.2. mun:function-into, from 5.1
     -- 5.3. membership, from D5, H1
@@ -89,8 +89,8 @@ lemma times_linear (g : ℝ → ℝ) (hH2 : (∃ m : ℤ, (m : ℝ) = g 0) ∧ (
     obtain ⟨S, s5_9⟩ := s5_7
     -- 5.10. obtain T from line 5.8
     obtain ⟨T, s5_10⟩ := s5_8
-    set A : ℤ := (LeanBridges.Counting.factorial (q + 1) : ℤ) * G + (LeanBridges.Counting.factorial (q + 1 + 1) : ℤ) * S with hD6
-    set B : ℤ := (LeanBridges.Counting.factorial q : ℤ) * G + (LeanBridges.Counting.factorial (q + 1) : ℤ) * T with hD7
+    set! A : ℤ := (LeanBridges.Counting.factorial (q + 1) : ℤ) * G + (LeanBridges.Counting.factorial (q + 1 + 1) : ℤ) * S with hD6
+    set! B : ℤ := (LeanBridges.Counting.factorial q : ℤ) * G + (LeanBridges.Counting.factorial (q + 1) : ℤ) * T with hD7
     -- 5.11. restate D3, D6, 5.9
     have s5_11 : True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (A : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ b : ℝ, 0 < abs (b - x) ∧ abs (b - x) < δ → abs ((u b - u x) / (b - x) - -(a x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))) := by (have hyp := s5_9; simp only [hD6] at hyp ⊢; push_cast at hyp ⊢; simp only [hD3] at hyp ⊢; exact hyp)
     -- 5.12. restate D3, D7, 5.10
@@ -113,7 +113,7 @@ lemma times_linear (g : ℝ → ℝ) (hH2 : (∃ m : ℤ, (m : ℝ) = g 0) ∧ (
     have s5_14 : True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = 1 * (A : ℝ) - (r : ℝ) * (B : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(p x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))) := by exact (Parley.Proofs.Wiedijk.ETranscendental.WeightedIntegralCombination.weighted_integral_combination (f := a) (g := b) (h := p) (p := (1 : ℝ)) (q := (r : ℝ)) s5_13 (L := (A : ℝ)) (M := (B : ℝ)) s5_11 s5_12)
     -- 5.15. def:factorial n := q + 1
     have s5_15 : (LeanBridges.Counting.factorial (q + 1 + 1) : ℤ) = (LeanBridges.Counting.factorial (q + 1) : ℤ) * (q + 1 + 1) := by exact (Parley.Items.Stdlib.Counting.def_factorial_3 (n := q + 1) (add_nonneg (hK1) (by norm_num)))
-    set N : ℤ := G + (q + 2) * S - r * T with hD8
+    set! N : ℤ := G + (q + 2) * S - r * T with hD8
     -- 5.16. D6
     have s5_16 : A = (LeanBridges.Counting.factorial (q + 1) : ℤ) * G + (LeanBridges.Counting.factorial (q + 1 + 1) : ℤ) * S := by simp (disch := omega) only [hD6]
     -- 5.17. substitute

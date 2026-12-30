@@ -33,7 +33,7 @@ namespace Parley.Tests.Elaborator.AProductReindexedThroughADefine.AProductReinde
 
 theorem a_product_reindexed_through_a_define (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (f : ℤ → ℤ) (hH2 : Set.MapsTo f X X) (L : Set ℤ) (hH3 : L ⊆ X) (hH4 : L.Finite) (U : Set ℤ) (hH5 : U ⊆ X) (hH6 : ∀ x ∈ L, f x ∈ U) (hH7 : ∀ s ∈ L, ∀ t ∈ L, f s = f t → s = t) (hH8 : ∀ u ∈ U, ∃ x ∈ L, u = f x) :
     (∏ᶠ x ∈ U, (x : ℤ)) = (∏ᶠ x ∈ L, (f x : ℤ)) := by
-  set g : ℤ → ℤ := fun x : ℤ => f x with hD1
+  set! g : ℤ → ℤ := fun x : ℤ => f x with hD1
   -- 1. mun:function-into, from D1, H6
   have s1 : Set.MapsTo g L U := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := g) (X := L) (Y := U) hH6)
   -- 2. def:one-to-one, from D1, H7, 1

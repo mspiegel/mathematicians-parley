@@ -31,7 +31,7 @@ namespace Parley.Tests.Elaborator.ARowApplyingADefineOnAnInterval.AtANumeral
 
 theorem at_a_numeral (a : ℝ) (h : ℝ) (n : ℤ) (hH3 : 0 < n) :
     a + 0 * h = a := by
-  set p : ℤ → ℝ := fun k : ℤ => a + (k : ℝ) * h with hD1
+  set! p : ℤ → ℝ := fun k : ℤ => a + (k : ℝ) * h with hD1
   -- 1. mun:first-and-last
   have s1a : (0 : ℤ) ∈ Finset.Icc (0 : ℤ) n := by exact (Parley.Stdlib.Sums.FirstAndLast.first_and_last (n := n) hH3).1
   have s1b : n ∈ Finset.Icc (0 : ℤ) n := by exact (Parley.Stdlib.Sums.FirstAndLast.first_and_last (n := n) hH3).2

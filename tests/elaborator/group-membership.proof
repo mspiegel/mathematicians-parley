@@ -1,0 +1,77 @@
+theorem a-product-of-elements
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let y ∈ G                                                           (H3)
+  let n ∈ ℤ                                                           (H4)
+  then x⁻¹·(y·e)ⁿ·x² ∈ G
+
+1.  x⁻¹·(y·e)ⁿ·x² ∈ G
+    membership
+
+theorem a-function-value-in-a-product
+  note        Line H4 says f(x) ∈ G, and f(x)·y is built from it.
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let f : G → G                                                       (H3)
+  assume f(x) ∈ G                                                     (H4)
+  then f(x)·x ∈ G
+
+1.  f(x)·x ∈ G
+    membership, from H4
+
+theorem a-product-of-every-element
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  then for all y ∈ G, x·y ∈ G
+
+1.  For all y ∈ G, x·y ∈ G
+    membership
+
+theorem a-sum-in-the-ring
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let y ∈ G                                                           (H3)
+  let u ∈ 𝔽₂[G]                                                       (H4)
+  then (1 + x·y⁻¹)·(u + 0) + x ∈ 𝔽₂[G]
+
+1.  (1 + x·y⁻¹)·(u + 0) + x ∈ 𝔽₂[G]
+    membership
+
+theorem an-element-of-the-group-in-the-ring
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let y ∈ G                                                           (H3)
+  then x·y ∈ 𝔽₂[G]
+
+1.  x·y ∈ 𝔽₂[G]
+    membership
+
+theorem a-defined-sum
+  note        Line 1 reads p out, and line 2 takes p as it stands.
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let u ∈ 𝔽₂[G]                                                       (H3)
+  let p = 1 + x                                                       (D1)
+         reads one more than x
+  then p ∈ 𝔽₂[G]. p·u + p·u = 0.
+
+1.  p ∈ 𝔽₂[G]
+    membership, from D1
+
+2.  p·u + p·u = 0
+    ring algebra, from 1
+
+3.  p ∈ 𝔽₂[G]. p·u + p·u = 0.
+    join 1, 2
+
+theorem a-sum-put-in-a-citation
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let u ∈ 𝔽₂[G]                                                       (H3)
+  let v ∈ 𝔽₂[G]                                                       (H4)
+  assume for all w ∈ 𝔽₂[G], w·v = 0                                   (H5)
+  then (1 + x)·u·v = 0
+
+1.  (1 + x)·u·v = 0
+    instantiate w := (1 + x)·u in H5
+    requires (1 + x)·u ∈ 𝔽₂[G]: membership

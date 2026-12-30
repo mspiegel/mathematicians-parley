@@ -49,7 +49,7 @@ theorem limit_local (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E : Set �
     obtain ⟨p, ⟨⟨s3a, s3b⟩, s3c⟩⟩ := s2
     -- 4. restate 3
     have s4 : ∀ x : ℝ, 0 < abs (x - a) ∧ abs (x - a) < p → abs (f x - L) < ε := by exact s3c
-    set m : ℝ := min r p with hD2
+    set! m : ℝ := min r p with hD2
     -- 5. mun:lt-min z := 0, x := r, y := p, from D2, H8, 3
     have s5 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := r) (y := p))).mpr ⟨hH8, s3a⟩
     -- 6. mun:intersection-subset Y := E, Z := D

@@ -49,7 +49,7 @@ theorem derivative_unique (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : 
     intro x h_x
     have hI : x ≠ c := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := D) (a := c) (u := x))).mp h_x).2)
     exact hI
-  set q : ℝ → ℝ := fun x : ℝ => (f x - f c) / (x - c) with hD6
+  set! q : ℝ → ℝ := fun x : ℝ => (f x - f c) / (x - c) with hD6
   -- 4. D6
   have r358_1 : ∀ x ∈ D \ ({c} : Set ℝ), x ≠ c := by
     intro x h_x

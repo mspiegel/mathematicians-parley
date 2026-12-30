@@ -906,6 +906,12 @@ pub struct CheckedTheorem {
     /// members stand in another order (`formulas::calculation_meetings`).
     /// The claim is the first tree and the chain's ends the second.
     pub calculation_ends: IndexMap<usize, Meeting>,
+    /// The terms of each calculation as its rows read them, by the line of
+    /// its justification, where one reads otherwise than alone: the 1 of
+    /// `= 1` under a term of 𝔽₂[G] is the ring's (`page::chain_terms`).
+    /// The Lean writer writes the chain's terms so; Metamath reads each row as
+    /// one relation, whose two terms it reads together.
+    pub calculation_terms: IndexMap<usize, Vec<Node>>,
     /// Where the first row of each `substitute` step with rows stands in the
     /// line it cites, and how its last row meets the step's claim, by the
     /// line of the step's justification (`formulas::substitute_row_ends`).
@@ -1017,8 +1023,9 @@ pub struct CheckedTheorem {
     pub domains_read: IndexMap<usize, Vec<AppliedDomain>>,
     /// For each substitution of a function, by the line it is on, f of
     /// `substitute f = g`: each place what it is put into applies f, with
-    /// what says the argument is in the domain f's type gives, or in `the
-    /// domain of f` where no line types f (`citations::functions_put`). A
+    /// what says the argument is in the domain f's type gives, in X where f
+    /// is one of the permutations of X, or in `the domain of f` where neither
+    /// is said (`citations::functions_put`). A
     /// backend whose f is defined off its domain puts g(c) for f(c) by that
     /// membership; in Metamath f and g are one function, and it reads none.
     /// The trees are as the page reads (`page_as_read`), but for what a line
@@ -1401,6 +1408,8 @@ pub enum Sign {
     AtLeastZero,
     /// `t ∈ ℕ₀`.
     Whole,
+    /// `t ∈ ℤ`, of the exponent of a group element's power.
+    Integer,
     /// `t ∈ ℕ`, of a size of a matrix or a vector.
     Natural,
     /// A fact of numerals alone, decided whole: `5 is odd`.
@@ -2373,6 +2382,78 @@ pub enum AlgebraMade {
     /// between matrices in a claim of numbers is taken into a number
     /// (`MatrixCombined::into_number`).
     Matrices(MatricesCombined),
+    /// An equation between elements of a group, by `group algebra`.
+    Group(GroupMade),
+    /// An equation between elements of the ring 𝔽₂[G], by `ring algebra`.
+    Ring(RingMade),
+}
+
+/// How a `group algebra` equation is made (`methods::group_algebra`).
+#[derive(Clone, Debug)]
+pub struct GroupMade {
+    /// The group's letter, and its identity's.
+    pub group: Symbol,
+    pub identity: String,
+    /// The cited equation the claim's sides are made one by; None where
+    /// they are one product as they stand.
+    pub used: Option<EquationUsed>,
+}
+
+/// A cited equation u = v multiplied on both sides: the claim's sides are
+/// the words of `before`·u·`after` and `before`·v·`after`.
+#[derive(Clone, Debug)]
+pub struct EquationUsed {
+    /// Where the equation stands.
+    pub fact: OrderFact,
+    /// Its two sides, as the step reads the line.
+    pub left: Node,
+    pub right: Node,
+    /// Whether it is read from its right side, u being `right`.
+    pub turned: bool,
+    /// What multiplies it on the left and on the right; None where nothing
+    /// does.
+    pub before: Option<Node>,
+    pub after: Option<Node>,
+}
+
+/// How a `ring algebra` equation is made (`methods::ring_algebra`): each side
+/// is multiplied out, each word's elements are moved as `moves` say until
+/// none can be, and words that come up twice are gone.
+#[derive(Clone, Debug)]
+pub struct RingMade {
+    /// The group's letter, and its identity's.
+    pub group: Symbol,
+    pub identity: String,
+    /// The cited lines that move one element past another, in the order the
+    /// step cites them. Each is needed.
+    pub moves: Vec<ElementMoved>,
+    /// The cited equation u = v used once besides: the claim's two sides
+    /// differ by `before`·(u + v)·`after`.
+    pub used: Option<EquationInRing>,
+}
+
+/// A cited equation used in the ring, its multipliers written as elements of
+/// the ring.
+#[derive(Clone, Debug)]
+pub struct EquationInRing {
+    pub equation: EquationUsed,
+    /// Whether the line says it of two elements of the group, x = y, of
+    /// which the ring's equation is said, x and y standing in the ring.
+    pub lifted: bool,
+}
+
+/// How one element moves past another, `mover`·`past` = `becomes`·`mover`,
+/// all elements of the group, and the cited equation that says so
+/// (`methods::ring_algebra::Move`).
+#[derive(Clone, Debug)]
+pub struct ElementMoved {
+    /// The equation, which multiplied is that one.
+    pub used: EquationUsed,
+    /// An element g; or its inverse, where `becomes` is neither `past` nor
+    /// its inverse.
+    pub mover: Node,
+    pub past: Node,
+    pub becomes: Node,
 }
 
 /// How an equation between matrices, or of numbers that writes a 1 × 1

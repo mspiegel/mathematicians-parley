@@ -76,7 +76,9 @@ use crate::formula::Binds;
 use crate::formula::{Whole, RAISED_HOLE};
 use crate::matching::{Binding, Defined, FxIndexMap, Tree};
 use crate::memo::Frozen;
-use crate::notations::{APPLICATION, CARDINALITY, FOR_ALL, FUNCTION_TYPE, MEMBERSHIP};
+use crate::notations::{
+    APPLICATION, CARDINALITY, FOR_ALL, FUNCTION_TYPE, MEMBERSHIP, PROPERTY_OF,
+};
 use crate::rules::System;
 /// What the check printed, and the status it exits with.
 pub use crate::said::Said as Outcome;
@@ -1464,6 +1466,7 @@ pub fn define_values_of(
             _ => None,
         })
         .collect();
+    let letters = number_sets::letters_said(&page_in_order(record));
     let mut out: IndexMap<String, Vec<record::ValuesSaid>> = IndexMap::new();
     for (i, step) in thm.steps.iter().enumerate() {
         let lines: Vec<&Node> = step
@@ -1472,7 +1475,7 @@ pub fn define_values_of(
             .iter()
             .filter_map(|s| record.page.get(s))
             .collect();
-        let system_of = |set: &Node| match citing::set_system(set) {
+        let system_of = |set: &Node| match citing::set_system(set, &letters) {
             Some(s) => Some(s),
             None if set.is_name() => record.set_systems.get(&*set.text()).copied(),
             None => None,
@@ -1811,6 +1814,7 @@ fn theorem_record(
     record.assumed_met = formulas::assumed_meetings(thm, &c.known[i]);
     record.opener_met = formulas::opener_meetings(thm, &c.known[i]);
     record.calculation_ends = formulas::calculation_meetings(thm, &c.known[i]);
+    record.calculation_terms = formulas::calculation_terms(thm, &c.known[i]);
     record.substitute_ends = formulas::substitute_row_ends(thm, &c.known[i]);
     record.rows_met = c.known[i].rows_met().clone();
     record.places_shown = thm
@@ -2471,8 +2475,10 @@ pub struct BoundThere {
 pub struct LetterStands {
     /// The letter, as the cited theorem names it.
     pub letter: String,
-    /// The term it stands for at the citing step, in the page's notation.
-    pub stands_for: String,
+    /// The term it stands for at the citing step, in the page's notation;
+    /// None where the match made it a rule, n goes to n·n, which the page
+    /// writes only with the set n is in.
+    pub stands_for: Option<String>,
 }
 
 /// What each citation of an item, in every theorem, makes the cited item's
@@ -2491,7 +2497,8 @@ pub fn bound_there(source: &dyn Source) -> Result<Vec<BoundThere>, Outcome> {
                             .iter()
                             .map(|(name, node)| LetterStands {
                                 letter: name.to_string(),
-                                stands_for: k.print(node),
+                                stands_for: (node.notation() != PROPERTY_OF)
+                                    .then(|| k.print(node)),
                             })
                             .collect(),
                     });
@@ -3991,6 +3998,8 @@ fn method_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known
     formulas::check_arithmetic_holds(report, thm, k, targets);
     formulas::check_real_arithmetic_holds(report, thm, k, targets);
     formulas::check_algebra_holds(report, thm, k, library);
+    formulas::check_group_algebra_holds(report, thm, k, library);
+    formulas::check_ring_algebra_holds(report, thm, k, library);
     formulas::check_inequalities_holds(report, thm, k, targets);
     formulas::check_transitivity(report, thm, k, targets);
     formulas::check_antisymmetry(report, thm, k, targets);
@@ -4024,6 +4033,8 @@ fn link_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known<'
     formulas::check_arithmetic_holds(report, thm, k, targets);
     formulas::check_real_arithmetic_holds(report, thm, k, targets);
     formulas::check_algebra_holds(report, thm, k, library);
+    formulas::check_group_algebra_holds(report, thm, k, library);
+    formulas::check_ring_algebra_holds(report, thm, k, library);
     formulas::check_closed_by_arithmetic(report, thm, k, targets);
     formulas::check_closed_by_real_arithmetic(report, thm, k, targets);
     citations::check_hypotheses(report, thm, library, k);
@@ -4059,7 +4070,10 @@ fn check_passes(
 ) {
     let (env, library, scopes) = (c.env, c.library, c.scopes);
     formulas::check_formulas(report, thm, env, k);
+    formulas::check_statement_alone(report, thm, k, library);
     formulas::check_letters_introduced(report, thm, env, k);
+    structure::check_letters_new(report, thm, k);
+    structure::check_member_letters(report, thm, k, library);
     formulas::check_statement_names(report, thm, env, k);
     formulas::check_structure_parts(report, thm, k, &library.targets);
     structure::check_defined_below(report, thm, k);
@@ -4098,6 +4112,8 @@ fn check_passes(
     formulas::check_arithmetic_holds(report, thm, k, targets);
     formulas::check_real_arithmetic_holds(report, thm, k, targets);
     formulas::check_algebra_holds(report, thm, k, library);
+    formulas::check_group_algebra_holds(report, thm, k, library);
+    formulas::check_ring_algebra_holds(report, thm, k, library);
     formulas::check_inequalities_holds(report, thm, k, targets);
     formulas::check_inequality_rows(report, thm, k, targets);
     formulas::check_requires_manipulations(report, thm, k, targets);

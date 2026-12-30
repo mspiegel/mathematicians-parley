@@ -53,7 +53,7 @@ theorem limit_scaled (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ �
     have s1 : abs c ≥ 0 := by
       have hI : abs c ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (c : ℂ))))
       exact hI
-    set d : ℝ := abs c + 1 with hD2
+    set! d : ℝ := abs c + 1 with hD2
     -- 2. inequalities, from D2, 1
     have s2 : d > 0 := by linarith only [s1, hD2]
     -- 3. inequalities, from D2

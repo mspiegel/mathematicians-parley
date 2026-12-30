@@ -78,7 +78,7 @@ lemma remainder_functions (t : ℤ → ℚ) (hD1 : ∀ k : ℤ, 0 ≤ k → t k 
   have r134_1 : ∀ k : ℤ, 0 ≤ k → 0 < 2 * k + 1 := by intro k h_k; (exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * k) (mul_nonneg (by norm_num) (h_k))))
   -- 2. lem:one-plus-square-not-zero
   have s2 : ∀ x : ℝ, 1 + x ^ 2 ≠ 0 := by intro x; (exact (Parley.Proofs.Wiedijk.Leibniz.OnePlusSquareNotZero.one_plus_square_not_zero (x := x)))
-  set R : ℝ → ℝ := fun x : ℝ => x - Real.arctan x with hD3
+  set! R : ℝ → ℝ := fun x : ℝ => x - Real.arctan x with hD3
   -- 3. D3
   have s3 : ∀ x : ℝ, R x = x - Real.arctan x := by simp (disch := omega) only [hD3, implies_true]
   -- 4. membership, from D3
@@ -132,10 +132,10 @@ lemma remainder_functions (t : ℤ → ℚ) (hD1 : ∀ k : ℤ, 0 ≤ k → t k 
     -- 9.5. obtain F from IH
     obtain ⟨F, _, ⟨⟨s9_5a, s9_5b⟩, s9_5c⟩⟩ := hIH
     have hD4_kind : 0 < 2 * (n + 1) + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * (n + 1)) (mul_nonneg (by norm_num) (add_nonneg (hK2) (by norm_num))))
-    set q : ℤ := 2 * (n + 1) + 1 with hD4
+    set! q : ℤ := 2 * (n + 1) + 1 with hD4
     have hD4_pos := hD4_kind
-    set P : ℝ → ℝ := fun x : ℝ => x ^ q.toNat with hD5
-    set G : ℝ → ℝ := fun x : ℝ => 1 / (q : ℝ) * P x - 1 * F x with hD6
+    set! P : ℝ → ℝ := fun x : ℝ => x ^ q.toNat with hD5
+    set! G : ℝ → ℝ := fun x : ℝ => 1 / (q : ℝ) * P x - 1 * F x with hD6
     -- 9.6. D5
     have s9_6 : ∀ x : ℝ, P x = x ^ q.toNat := by simp (disch := omega) only [hD5, implies_true]
     -- 9.7. D6

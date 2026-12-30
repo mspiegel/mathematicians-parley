@@ -178,7 +178,8 @@ follow:
 - `the functions from X to Y` is the set of functions that take X into Y and
   have one value everywhere off X. Each member is then one function of the
   page's, and the set has as many members as the page's. A page's function
-  put where a member is wanted is `heldTo f X`.
+  put where a member is wanted is `heldTo f X`. The equation `j s = heldTo σ
+  X` gives j(s)(x) = σ(x) for x in X (`SameFunction.of_eq_heldTo`).
 - The page's ℕ, standing as a set, is `{n : ℤ | 0 < n}`, so that a map from
   it into ℤ has one type in and out.
 
@@ -272,6 +273,32 @@ that no edge is a loop. Mathlib's graph types are not used. Every notion
 beyond "joins" and "is incident with" is written out as its definition says,
 so the definitions are true by `Iff.rfl`.
 
+## Groups
+
+`let G be a group …` is a type with Mathlib's `Group`, its elements the whole
+type and its powers `zpow`. `assume H is a subgroup of G` makes H a
+`Subgroup G`; any other set shown to be a subgroup is a `Set G` with
+`IsSubgroup`, and an item that takes a `Subgroup G` is given
+`IsSubgroup.subgroup` of that fact.
+
+"For all groups K" is `∀ K : Type u, ∀ _ : Group K, …`, and "there is a group
+P" is `∃ P : Type u, ∃ _ : Group P, …`. A declaration that writes either puts
+all its groups in that one universe, `foo.{u} {G : Type u} [Group G]`, since
+G : Type* could not be given for K. A type variable is no larger than a type
+of that universe, `{α : Type*} [Small.{u} α]`, so that an item about any set X
+is cited for ℤ, which is in `Type`, beside a group in `Type u`. Where the proof writes
+one and the statement has no group or type variable, Lean allows no u, and
+the proof's groups are in `Type`. A citation of an item that writes either
+names the universe, `item.{u}`: no argument would tell Lean which.
+
+"H is a subgroup of G" is the type of a letter a line introduces so, `H :
+Subgroup G`. Of any other set, as "for all H ⊆ G, if H is a subgroup of G"
+binds one, it is the bridges' `IsSubgroup H`.
+
+𝔽₂[G] is Mathlib's `MonoidAlgebra (ZMod 2) G`. An element g of G standing in
+it is the bridges' `GroupRings.element g`, and "the coefficient of g in u" is
+`GroupRings.coefficient g u`, an integer.
+
 ## Geometry
 
 A point is a complex number, as in the Metamath kernel (`GEOMETRY.md`), and
@@ -300,13 +327,20 @@ instance of the notation's swap lemma, never by a list for `simp` to search.
 
 ## Defines and recursions
 
-- A define in a proof is a `set`. One the header gives is a letter with its
-  definition as a hypothesis, so that a citation can give its own function
-  and prove the equation by `rfl`. Where the citing header lets that function
-  too, it is given by its name, with that header's hypothesis.
-- `set` also puts the new name into the defines above it. After `set J := {x
-  ∈ X | 0 < x}`, the equation of an S set to be the size of that set says
-  `S = |J|`.
+- A define in a proof is a `set!`, which gives the name and its equation and
+  changes nothing above it. Mathlib's usual `set` also puts the name for the
+  value in every line above, so that after `let r = 1 + x` the equation of an
+  earlier `m = x·(1 + x)` would say `m = x * r`, and a step that cites m alone
+  would meet an r the page does not give it.
+- A define the header gives is written out in the statement, where its name
+  does not stand yet. Once `set!` has named it, the goal and each header line
+  the page writes with the name are restated so, `change p * u = v at hH4`.
+  One the statement writes in another type, `(2 * (N : ℚ) + 1)` of an integer
+  M = 2N + 1, stays as it is, and the steps move the cast.
+- A function the header gives is a letter with its definition as a
+  hypothesis, so that a citation can give its own function and prove the
+  equation by `rfl`. Where the citing header lets that function too, it is
+  given by its name, with that header's hypothesis.
 - A define whose value is a number system, `let W = ℤ`, is written out
   wherever it stands, since Lean holds ℤ as a type and not as a set.
 - **A phrase define is written out as its meaning wherever it stands**, so
@@ -355,6 +389,15 @@ choices that are not plain from the generated proof:
 - **`algebra`** is `ring1`, or `linear_combination` with the checker's
   multipliers. `ring_nf` is used only where two terms read as one differ
   inside a function's argument or an exponent, which `ring1` holds as atoms.
+- **`group algebra`** is the bridges' `group_words`, which flattens a product
+  and merges its powers. Mathlib's `group` leaves b·a·a and (a·b)² as they
+  are. Where the record uses a cited
+  equation, it is `multiplied_equation` between the record's two multipliers.
+- **`ring algebra`** is the bridges' `ring_words`. Each line the record says
+  moves an element is first a fact `m1` of every power of the two elements
+  (`commuting`, `inverting`, `leaving`), which the tactic rewrites by. The
+  sums are compared by `match_scalars` over `ZMod 2`. An equation used once is
+  `used_once` between the record's multipliers.
 - **`inequalities`** is `linarith only` over the facts the record's
   combination uses. A disequality is split first, since `linarith` does not
   use one.

@@ -68,9 +68,9 @@ lemma weighted_integral_shift (f : ℝ → ℝ) (g : ℝ → ℝ) (k : ℤ) (hH3
   have s3 : True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = M ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(g x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))) := ⟨by trivial, hH8.2⟩
   -- 4. obtain v from line 3
   obtain ⟨v, _, ⟨⟨s4a, s4b⟩, s4c⟩⟩ := s3.2
-  set q : ℝ := Real.exp (-(k : ℝ)) with hD3
-  set s : ℝ → ℝ := fun x : ℝ => u (x + (k : ℝ)) with hD4
-  set w : ℝ → ℝ := fun x : ℝ => q * v x - 1 * s x with hD5
+  set! q : ℝ := Real.exp (-(k : ℝ)) with hD3
+  set! s : ℝ → ℝ := fun x : ℝ => u (x + (k : ℝ)) with hD4
+  set! w : ℝ → ℝ := fun x : ℝ => q * v x - 1 * s x with hD5
   -- 5. membership, from D4, 2
   -- 6. mun:function-into, from 5
   -- 7. membership, from D5, 4, 6
@@ -85,12 +85,12 @@ lemma weighted_integral_shift (f : ℝ → ℝ) (g : ℝ → ℝ) (k : ℤ) (hH3
     simp only [hD4] at ⊢
     push_cast at ⊢
     rw [show u (x - -(k : ℝ)) = u (x + (k : ℝ)) by ring_nf]
-  set z : ℝ → ℝ := fun x : ℝ => (0 : ℝ) with hD6
+  set! z : ℝ → ℝ := fun x : ℝ => (0 : ℝ) with hD6
   -- 12. proof
   have s12 : ∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((w a - w x) / (a - x) - z x) < ε)) := by
     intro x
-    set A : ℝ := -(g x * Real.exp (-x)) with hD7
-    set B : ℝ := -(f (x + (k : ℝ)) * Real.exp (-(x + (k : ℝ)))) with hD8
+    set! A : ℝ := -(g x * Real.exp (-x)) with hD7
+    set! B : ℝ := -(f (x + (k : ℝ)) * Real.exp (-(x + (k : ℝ)))) with hD8
     -- 12.1. instantiate x := x in line 4, from D7
     have s12_1 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((v a - v x) / (a - x) - A) < ε)) := by exact (s4b x)
     -- 12.2. instantiate x := x + k in line 2, from D8
@@ -185,7 +185,7 @@ lemma weighted_integral_shift (f : ℝ → ℝ) (g : ℝ → ℝ) (k : ℤ) (hH3
           simp only [zero_add, one_mul]
           linear_combination (-q) * s4a
       _ = u (k : ℝ) := by linear_combination s33
-  set d : ℝ → ℝ := fun x : ℝ => -(f x * Real.exp (-x)) with hD9
+  set! d : ℝ → ℝ := fun x : ℝ => -(f x * Real.exp (-x)) with hD9
   -- 35. membership, from D9, H1
   -- 36. mun:function-into, from 35
   -- 37. proof

@@ -34,8 +34,8 @@ namespace Parley.Proofs.Wiedijk.Combinations.AddElementDisjoint
 
 lemma add_element_disjoint {α : Type*} [Nonempty α] (Y : Set α) (a : α) (hH2 : ¬ a ∈ Y) (j : ℤ) :
     {S ∈ 𝒫 Y | ∃ m : ℕ, S.encard = (m : ℕ∞) ∧ (m : ℤ) = j} ∩ (fun T : Set α => T ∪ ({a} : Set α)) '' {S ∈ 𝒫 Y | ∃ m : ℕ, S.encard = (m : ℕ∞) ∧ (m : ℤ) = j - 1} = ∅ := by
-  set U : Set (Set α) := {S ∈ 𝒫 Y | ∃ m : ℕ, S.encard = (m : ℕ∞) ∧ (m : ℤ) = j} with hD1
-  set V : Set (Set α) := {S ∈ 𝒫 Y | ∃ m : ℕ, S.encard = (m : ℕ∞) ∧ (m : ℤ) = j - 1} with hD2
+  set! U : Set (Set α) := {S ∈ 𝒫 Y | ∃ m : ℕ, S.encard = (m : ℕ∞) ∧ (m : ℤ) = j} with hD1
+  set! V : Set (Set α) := {S ∈ 𝒫 Y | ∃ m : ℕ, S.encard = (m : ℕ∞) ∧ (m : ℤ) = j - 1} with hD2
   -- 1. proof
   have s1 : ∀ T ∈ V, ¬ T ∪ ({a} : Set α) ∈ U := by
     intro T hK1

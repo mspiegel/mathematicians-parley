@@ -4,9 +4,9 @@ use super::super::theorem::symbols;
 use super::*;
 use crate::citing;
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_SEVERAL, COMPOSITION, INTEGER_RANGE, INVERSE, MAP,
-    MAP_OF_SEVERAL, POLYNOMIAL_DEGREE, POWER, SUM_OVER_CONDITION, SUPREMUM,
-    THE_ONE_SUCH_THAT, UNARY_MINUS,
+    APPLICATION, APPLICATION_TO_SEVERAL, COEFFICIENT, COMPOSITION, INTEGER_RANGE,
+    INVERSE, MAP, MAP_OF_SEVERAL, POLYNOMIAL_DEGREE, POWER, SUM_OVER_CONDITION,
+    SUPREMUM, THE_ONE_SUCH_THAT, UNARY_MINUS,
 };
 
 impl Writer<'_> {
@@ -236,6 +236,10 @@ impl Writer<'_> {
         // A polynomial's degree is a natural number, computed in ℤ as a
         // count is.
         if degree_of(node).is_some() {
+            return Route::Built(Num::Int);
+        }
+        // A coefficient in the ring of a group is 0 or 1.
+        if coefficient_of(node).is_some() {
             return Route::Built(Num::Int);
         }
         // The one member of a set of numbers a property holds of is a
@@ -548,8 +552,9 @@ impl Writer<'_> {
     }
 
     /// A function as Lean writes it, a citation's value as well: a letter,
-    /// a map `(fun y : ℝ => y + 1)`, `(g ∘ f)` or the inverse
-    /// of a map on its domain, each but a letter in brackets. Declined
+    /// a map `(fun y : ℝ => y + 1)`, `(g ∘ f)` or the inverse of a map on
+    /// its domain, each but a letter in brackets, and a value that is a
+    /// function, `j g`. Declined
     /// where a map's rule is no number Lean writes, and where the function
     /// is none of these.
     pub fn function_printed(&self, f: &Node) -> Route<Printed> {
@@ -640,6 +645,9 @@ impl Writer<'_> {
                 }))
             }
             _ if f.is_name() => Route::Built(self.function_letter(&f.text())),
+            // A value that is a function, j(g) of j : S → the permutations
+            // of X, as the member of that set it is: `j g`.
+            _ if self.member_map(f).is_some() => self.set_term(f),
             // A phrase naming a function is written out as its meaning
             // before the writer meets it (`checker::written`); one that
             // reaches here unwritten has no Lean form, and is no letter.
@@ -913,6 +921,23 @@ impl Writer<'_> {
 pub(super) fn degree_of(node: &Node) -> Option<&Node> {
     match (node.notation(), node.children()) {
         (POLYNOMIAL_DEGREE, [f]) => Some(f),
+        _ => None,
+    }
+}
+
+/// A coefficient in the ring of a group: the element it is of, and the sum
+/// it is taken in.
+pub(super) struct Coefficient<'n> {
+    /// The element of the group, g of "the coefficient of g in u".
+    pub element: &'n Node,
+    /// The element of the ring, u.
+    pub sum: &'n Node,
+}
+
+/// The coefficient a term is; None for any other term.
+pub(super) fn coefficient_of(node: &Node) -> Option<Coefficient<'_>> {
+    match (node.notation(), node.children()) {
+        (COEFFICIENT, [element, sum]) => Some(Coefficient { element, sum }),
         _ => None,
     }
 }

@@ -2217,6 +2217,7 @@ impl<'a> Proof<'a> {
                 name: number,
                 ty: value.ty.clone()?,
                 value,
+                folds: true,
             });
             rules.push(t::backwards(t::hyp(&equation)));
         }
@@ -2923,6 +2924,16 @@ impl<'a> Proof<'a> {
         if let Some(p) = self.parts_apart(&proof, &says, wanted) {
             return Route::Built(p);
         }
+        // One of the permutations of X, for a function held to X that is one.
+        if forms::permutation_held(&says, wanted) {
+            return Route::Built(applied_to(
+                t::bridge_lemma(
+                    "LeanBridges.Groups.permutation_held",
+                    doc::bridges::BridgeModule::Groups,
+                ),
+                proof,
+            ));
+        }
         // A function said held to its domain by the one and not the other,
         // whose values Lean types on the one side alone.
         if forms::alike_once_held(&says, wanted) {
@@ -3411,7 +3422,7 @@ impl<'a> Proof<'a> {
         true
     }
 
-    /// A define's name given its value, `set b : G := a⁻¹ with hD1`: the
+    /// A define's name given its value, `set! b : G := a⁻¹ with hD1`: the
     /// letter of its type, and the line's equation, b = a⁻¹, by its label.
     pub(super) fn name_value(
         &mut self,
@@ -3434,6 +3445,7 @@ impl<'a> Proof<'a> {
                 ty: ty.lean_type(),
                 value,
                 with: label.clone(),
+                folds: false,
             },
             at,
             Spot::Statement,

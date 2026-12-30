@@ -428,6 +428,7 @@ pub(super) fn stated_body<'n>(
         }
     }
     let mut given = BTreeMap::new();
+    let mut left = obtained.iter();
     let mut at = statement;
     while let TermKind::Quantified {
         quant: Quant::Exists,
@@ -437,12 +438,20 @@ pub(super) fn stated_body<'n>(
         ..
     } = &unbracketed(at).kind
     {
-        let name = obtained.get(given.len())?;
+        at = body;
+        // The group on the type before it, which the page does not name.
+        if let LeanType::GroupOn(_) = letter_ty {
+            continue;
+        }
+        let name = left.next()?;
+        // A group's identity is named after it, and is Lean's 1.
+        if let LeanType::Carrier(_) = letter_ty {
+            left.next();
+        }
         given.insert(
             letter.clone(),
             Printed::letter(super::super::names::letter(name), letter_ty.clone()),
         );
-        at = body;
     }
     if given.is_empty() {
         return None;

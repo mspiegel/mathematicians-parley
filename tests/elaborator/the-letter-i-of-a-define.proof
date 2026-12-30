@@ -1,0 +1,48 @@
+import definition         stdlib/integrals/integral
+import definition         stdlib/limits/limit
+import definition         stdlib/sequences/sequence-limit
+import definition         stdlib/sequences/series
+import theorem            stdlib/sequences/limit-constant
+import theorem            stdlib/sequences/series-value
+
+theorem limit-i
+  note        The letter a define's own pattern introduces is a letter, as
+              one a sum or a quantifier introduces is, and i is not the
+              imaginary unit there. No line of the proof lets an i.
+  let c ∈ ℝ                                                           (H1)
+  then lim(i → ∞) c = c
+
+1.  lim(i → ∞) c = c
+    thm:limit-constant
+
+theorem limit-e
+  let c ∈ ℝ                                                           (H1)
+  then lim(e → ∞) c = c
+
+1.  lim(e → ∞) c = c
+    thm:limit-constant
+
+theorem limit-at-a-point-i
+  let f : ℝ → ℝ                                                       (H1)
+  assume lim(x → 5) f(x) = 7                                          (H2)
+  then lim(i → 5) f(i) = 7
+
+1.  lim(i → 5) f(i) = 7
+    restate H2
+
+theorem series-i
+  let t : ℕ → ℝ                                                       (H1)
+  let L ∈ ℝ                                                           (H2)
+  assume lim(i → ∞) Σ(k = 1 to i) t(k) = L                            (H3)
+  then Σ(i = 1 to ∞) t(i) = L
+
+1.  Σ(i = 1 to ∞) t(i) = L
+    thm:series-value, from H3
+
+theorem integral-i
+  let f : ℝ → ℝ                                                       (H1)
+  assume ∫(0 to 1) f(i) di = 7                                        (H2)
+  then ∫(0 to 1) f(x) dx = 7
+
+1.  ∫(0 to 1) f(x) dx = 7
+    restate H2

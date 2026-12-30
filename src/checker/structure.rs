@@ -10,12 +10,13 @@ use indexmap::{IndexMap, IndexSet};
 use super::library::Known;
 use super::record::{CallBelow, CheckedTheorem, CommutingMeaning, SymbolRecursion};
 use super::{Report, RELATIONS};
-use crate::corpus::define::{covered_once, Phrase, PhraseNames, Piece};
+use crate::citing::Library;
+use crate::corpus::define::{covered_once, KindSaid, Phrase, PhraseNames, Piece};
 use crate::corpus::proof::{visible, RowsMet};
 use crate::corpus::{
     cited_items, define_parts, described, fmt, is_label, item_kind, phrases, proof,
-    ArgumentRole, DefineLine, DefineParts, FileScope, Head, HeadArgument, Intro, Item,
-    Justification, Method, Opener, Range, Record, RecordKind, Recursion,
+    ArgumentRole, DefineLine, DefineParts, FileScope, Head, HeadArgument, Hypothesis,
+    Intro, Item, Justification, Method, Opener, Range, Record, RecordKind, Recursion,
     RecursionArgument, RecursionRule, Requires, RuleText, Step, StepNo, StepPlace,
     Theorem,
 };
@@ -28,8 +29,8 @@ use crate::formula::{holds, notation, Grammar, Node, Sort, Sorts, Whole};
 use crate::matching::Defined;
 use crate::notations::{
     BICONDITIONAL, EMPTY_SET, EQUALITY, EXISTS, FINITE, FOR_ALL, FUNCTION_TYPE, IN,
-    IS_A_POINT, MEMBERSHIP, NATURALS, NATURALS0, NUMBER_SYSTEMS, NUMERAL, PLUS,
-    POWERSET, SUBGROUP, SUBSET_OF, WITHOUT,
+    IS_A_GROUP, IS_A_POINT, MEMBERSHIP, NATURALS, NATURALS0, NUMBER_SYSTEMS, NUMERAL,
+    PLUS, POWERSET, SUBGROUP, SUBSET_OF, WITHOUT,
 };
 use crate::outcome::{Built, Declined};
 use crate::sorts::introduction::{Form, Introduction};
@@ -792,10 +793,15 @@ fn check_proof_letters(
     }
     for o in opens.iter().filter(|o| o.kind == Intro::Let) {
         let introduced = Introduction::read(o.body(&thm.path));
-        let Some(name) = introduced.name() else {
-            continue;
+        // A group's line lets its identity too.
+        let identity = match &introduced.form {
+            Form::Group { identity, .. } => Some(identity.as_str()),
+            _ => None,
         };
-        if !bound.iter().any(|b| b == name) {
+        for name in introduced.name().into_iter().chain(identity) {
+            if bound.iter().any(|b| b == name) {
+                continue;
+            }
             report.say(
                 &thm.path,
                 o.line,
@@ -1893,10 +1899,11 @@ pub fn check_sorts(report: &mut Report, thm: &Theorem, known: &Known) {
         let said = matching::standard(&claim, known.ctx).walk();
         for v in &s.just.obtained {
             let stated = said.iter().any(|n| {
-                SAYING.contains(&n.notation())
-                    && n.children()
-                        .first()
-                        .is_some_and(|x| x.is_name() && x.text() == *v)
+                let own = |x: &Node| x.is_name() && x.text() == *v;
+                // A group's sentence says what its identity is too.
+                (SAYING.contains(&n.notation())
+                    && n.children().first().is_some_and(own))
+                    || (n.notation() == IS_A_GROUP && n.children().iter().any(own))
             });
             if !stated {
                 report.say(
@@ -2370,9 +2377,18 @@ pub fn check_phrase_imports(
                 .unwrap_or_default();
             let tokens = files_tokens.get(at).map(Vec::as_slice).unwrap_or_default();
             let signs = symbol_signs(pattern);
-            let written = tokens
-                .iter()
-                .any(|t| writes_words(t, &words) || writes_signs(t, &signs));
+            // `q is also a B` writes "q is a B" (`Written::sentences`).
+            let also: Vec<&str> = match words.split_first() {
+                Some((&"is", rest)) => {
+                    ["is", "also"].iter().chain(rest).copied().collect()
+                }
+                _ => Vec::new(),
+            };
+            let written = tokens.iter().any(|t| {
+                writes_words(t, &words)
+                    || (!also.is_empty() && writes_words(t, &also))
+                    || writes_signs(t, &signs)
+            });
             if !written {
                 report.say(
                     &scope.path,
@@ -2387,12 +2403,21 @@ pub fn check_phrase_imports(
     }
 }
 
-/// Whether `words` stand in `tokens` one after another.
+/// Whether `words` stand in `tokens` one after another. The page's text is
+/// split at a hyphen, `torsion-free` into three tokens, so a word is too.
 fn writes_words(tokens: &[Token], words: &[&str]) -> bool {
+    let words: Vec<&str> = words
+        .iter()
+        .flat_map(|w| {
+            w.split('-')
+                .enumerate()
+                .flat_map(|(i, p)| (i > 0).then_some("-").into_iter().chain([p]))
+        })
+        .collect();
     !words.is_empty()
         && tokens
             .windows(words.len())
-            .any(|w| w.iter().zip(words).all(|(t, word)| t.text == *word))
+            .any(|w| w.iter().zip(&words).all(|(t, word)| t.text == *word))
 }
 
 /// The signs a symbol's pattern writes after its slot, each a token, up to
@@ -2682,9 +2707,12 @@ pub fn check_phrases(
                 }
             }
             // A function the library declares, σ of "σ(n) = 2n", is its own
-            // name, no letter.
+            // name, no letter; and a group's identity is the group's.
+            let identities = p.group_identities();
             for f in free.iter().filter(|f| {
-                !slots.contains(&f.as_str()) && !env.g.functions.contains_key(*f)
+                !slots.contains(&f.as_str())
+                    && !identities.contains(&f.as_str())
+                    && !env.g.functions.contains_key(*f)
             }) {
                 say(
                     report,
@@ -2695,7 +2723,7 @@ pub fn check_phrases(
                 if !settles(sorts, slot) {
                     say(
                         report,
-                        format!("its meaning does not say what {slot} is: a number, a set, a point; a `where` part may say it is a point, a number, a set or a function"),
+                        format!("its meaning does not say what {slot} is: a number, a set, a point; a `where` part may say it is a point, a number, a set, a group or a function"),
                     );
                 }
             }
@@ -2713,7 +2741,14 @@ pub fn check_phrases(
                 let mut alone = made.clone();
                 alone.slot_kinds.clear();
                 let unaided = sorts::sorts_of_record(&alone, env);
-                for said in &made.slot_kinds {
+                // A group's piece also names the operation and the
+                // identity the meaning writes, which nothing in it says: gⁿ
+                // alone reads as a number's power.
+                let kinds = made
+                    .slot_kinds
+                    .iter()
+                    .filter(|said| !matches!(said.kind, KindSaid::Group { .. }));
+                for said in kinds {
                     if settles(&unaided, &said.slot) {
                         say(
                             report,
@@ -3793,21 +3828,22 @@ pub fn letters_in_scope(
 /// subgroup of G`. A set listed anywhere else names things introduced
 /// elsewhere: `let x ∈ {a, b}` introduces x alone.
 pub fn hypotheses_introduce(thm: &Theorem, known: &Known) -> BTreeSet<String> {
-    let mut out = BTreeSet::new();
-    for h in &thm.hypotheses {
-        let body = h.body(&thm.path);
-        if h.kind == Intro::Let {
-            out.extend(Introduction::read(body).names());
-            continue;
-        }
-        for sentence in body.sentences() {
-            // One that does not read is `check_formulas`'s to report.
-            if let Ok(said) = known.parse(&sentence) {
-                out.extend(assumed_name(&said, &known.sorts));
-            }
-        }
+    let of = |h| hypothesis_introduces(thm, h, known);
+    thm.hypotheses.iter().flat_map(of).collect()
+}
+
+/// The letters one hypothesis introduces (`hypotheses_introduce`).
+fn hypothesis_introduces(thm: &Theorem, h: &Hypothesis, known: &Known) -> Vec<String> {
+    let body = h.body(&thm.path);
+    if h.kind == Intro::Let {
+        return Introduction::read(body).names();
     }
-    out
+    body.sentences()
+        .iter()
+        // One that does not read is `check_formulas`'s to report.
+        .filter_map(|sentence| known.parse(sentence).ok())
+        .filter_map(|said| assumed_name(&said, &known.sorts))
+        .collect()
 }
 
 /// The name an assumption introduces in so many words: one it says is in
@@ -3829,11 +3865,132 @@ fn assumed_name(said: &Node, sorts: &Sorts) -> Option<String> {
     (introduces && name.is_name()).then(|| name.text().to_string())
 }
 
+/// A `let` or an `obtain` introduces a letter not in use where it stands.
+///
+/// Two things of one name are one thing to every check that reads a line by
+/// its letters, so what is said of the second would be said of the first:
+/// n > 3 of an obtained n would hold of the n a `let` line lets be any
+/// number. A letter is free again where the block that introduced it has
+/// closed, and in another part of the same block. A naming line's name is
+/// `formulas::check_define_names`'s, and an induction's letter is
+/// `check_induction`'s.
+pub fn check_letters_new(report: &mut Report, thm: &Theorem, known: &Known) {
+    let mut say = |line: usize, how: &str, letter: &str| {
+        report.say(
+            &thm.path,
+            line,
+            format!(
+                "{how} {letter}, and {letter} is a letter already introduced here; a letter names one thing"
+            ),
+        );
+    };
+    let mut used: BTreeSet<String> = BTreeSet::new();
+    for h in &thm.hypotheses {
+        for letter in hypothesis_introduces(thm, h, known) {
+            if used.contains(&letter) && h.kind == Intro::Let {
+                say(h.line, "the `let` line introduces", &letter);
+            }
+            used.insert(letter);
+        }
+    }
+    let shape = CheckedTheorem::of(thm);
+    for step in &thm.steps {
+        let obtained = obtained_by(step);
+        let lets = || step.openers.iter().filter(|o| o.kind == Intro::Let);
+        if obtained.is_empty() && lets().next().is_none() {
+            continue;
+        }
+        let before = letters_before(thm, &shape, step, known);
+        let mut own: BTreeSet<&String> = BTreeSet::new();
+        for letter in obtained {
+            if before.contains(letter) || !own.insert(letter) {
+                say(step.line, &format!("{} obtains", step.called()), letter);
+            }
+        }
+        // Each part of a block has the letters of its own lines.
+        let mut opened: BTreeSet<(Option<usize>, String)> = BTreeSet::new();
+        for o in lets() {
+            for letter in Introduction::read(o.body(&thm.path)).names() {
+                if before.contains(&letter) || !opened.insert((o.part, letter.clone()))
+                {
+                    say(o.line, "the `let` line introduces", &letter);
+                }
+            }
+        }
+    }
+}
+
+/// A step said of every member, "for all x ∈ S, …", cites no line that
+/// speaks of another x, one a `let` or an `obtain` introduces.
+///
+/// The step is read at a member, x, and what it cites as said of it: x = 1 of
+/// `assume x = 1` would hold of every x in S. What the introducing lines say
+/// of the other x is not seen from the step at all (`InScope::says`). A
+/// requires line speaks of the member, and is held to the same where it does.
+pub fn check_member_letters(
+    report: &mut Report,
+    thm: &Theorem,
+    known: &Known,
+    library: &Library,
+) {
+    for step in &thm.steps {
+        let Some(letter) = known.member_letter(step) else {
+            continue;
+        };
+        let mut say = |line: usize, cited: &[String]| {
+            let of_another =
+                cited.iter().find(|r| known.line_speaks_of(r, letter, step));
+            if let Some(r) = of_another {
+                let called = step.called();
+                report.say(
+                    &thm.path,
+                    line,
+                    format!(
+                        "{called} says something for all {letter}, and cites {r}, which speaks of another {letter}; a letter names one thing"
+                    ),
+                );
+            }
+        };
+        if known.said_of_member(step, library) {
+            say(step.just.line, &step.just.refs);
+        }
+        for req in &step.requires {
+            let of_member = known
+                .said_written(&req.fact)
+                .iter()
+                .any(|fact| known.speaks_of(fact, letter));
+            if of_member {
+                say(req.line, req.refs());
+            }
+        }
+    }
+}
+
 /// The letters the page introduces that are in scope at `step`: the
 /// theorem's hypotheses, the `let` lines of the blocks around it (of its own
 /// part only), and what the steps it may cite obtained, its own included.
 /// What a define or the library names is not among them.
 pub fn letters_introduced(
+    thm: &Theorem,
+    shape: &CheckedTheorem,
+    step: &Step,
+    known: &Known,
+) -> BTreeSet<String> {
+    let mut out = letters_before(thm, shape, step, known);
+    out.extend(obtained_by(step).iter().cloned());
+    out
+}
+
+/// The letters a step obtains; none of a step that is no `obtain`.
+fn obtained_by(step: &Step) -> &[String] {
+    match step.just.head.is(Method::Obtain) {
+        true => &step.just.obtained,
+        false => &[],
+    }
+}
+
+/// `letters_introduced`, without what the step itself obtains.
+fn letters_before(
     thm: &Theorem,
     shape: &CheckedTheorem,
     step: &Step,
@@ -3854,10 +4011,10 @@ pub fn letters_introduced(
                 }
             }
         }
-        let visible_here = other.number == step.number
-            || out_of_reach(thm, shape, &other.number, step).is_none();
-        if visible_here && other.just.head.is(Method::Obtain) {
-            out.extend(other.just.obtained.iter().cloned());
+        if other.number != step.number
+            && out_of_reach(thm, shape, &other.number, step).is_none()
+        {
+            out.extend(obtained_by(other).iter().cloned());
         }
     }
     out

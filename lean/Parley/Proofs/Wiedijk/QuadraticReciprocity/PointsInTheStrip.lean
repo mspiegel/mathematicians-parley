@@ -45,13 +45,14 @@ namespace Parley.Proofs.Wiedijk.QuadraticReciprocity.PointsInTheStrip
 
 theorem points_in_the_strip (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (h : ℤ) (hH3 : 0 < h) (k : ℤ) (hH4 : 0 < k) (hH5 : p = 2 * h + 1) (hH6 : q = 2 * k + 1) (v : ℤ × ℤ → ℤ) (hD1 : ∀ x : ℤ, x ∈ Finset.Icc (1 : ℤ) h → (∀ y : ℤ, y ∈ Finset.Icc (1 : ℤ) k → v (x, y) = q * x - p * y)) :
     ({a ∈ {z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) | v z < 0} | -p < 2 * v a}.ncard : ℤ) = ({a ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | 2 * (q * a % p) > p}.ncard : ℤ) := by
-  set L : Set (ℤ × ℤ) := {z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) | v z < 0} with hD2
+  set! L : Set (ℤ × ℤ) := {z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ) | v z < 0} with hD2
   have hD2_finite : L.Finite := by rw [hD2]; exact ((Set.finite_Icc _ _).prod (Set.finite_Icc _ _)).subset (fun _ hyp => hyp.1)
-  set A : Set (ℤ × ℤ) := {z ∈ L | -p < 2 * v z} with hD3
+  set! A : Set (ℤ × ℤ) := {z ∈ L | -p < 2 * v z} with hD3
   have hD3_finite : A.Finite := by rw [hD3]; exact (hD2_finite).subset (fun _ hyp => hyp.1)
-  set K : Set ℤ := {x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | 2 * (q * x % p) > p} with hD4
+  set! K : Set ℤ := {x ∈ (Set.Icc (1 : ℤ) h : Set ℤ) | 2 * (q * x % p) > p} with hD4
   have hD4_finite : K.Finite := by rw [hD4]; exact (Set.finite_Icc _ _).subset (fun _ hyp => hyp.1)
-  set c : ℤ × ℤ → ℤ := fun z : ℤ × ℤ => z.1 with hD5
+  change (A.ncard : ℤ) = (K.ncard : ℤ)
+  set! c : ℤ × ℤ → ℤ := fun z : ℤ × ℤ => z.1 with hD5
   -- 1. proof
   have s1 : ∀ z ∈ (Set.Icc (1 : ℤ) h : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) k : Set ℤ), c z ∈ Finset.Icc (1 : ℤ) h := by
     intro z hK1

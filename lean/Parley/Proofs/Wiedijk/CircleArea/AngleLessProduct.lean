@@ -52,10 +52,10 @@ namespace Parley.Proofs.Wiedijk.CircleArea.AngleLessProduct
 
 lemma angle_less_product (w : ℝ → ℝ) (hH2 : ∀ θ : ℝ, w θ = θ - Real.sin θ * Real.cos θ) (c : ℝ) :
     (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((w x - w c) / (x - c) - 2 * Real.sin c ^ 2) < ε))) := by
-  set s : ℝ → ℝ := fun θ : ℝ => Real.sin θ with hD1
-  set k : ℝ → ℝ := fun θ : ℝ => Real.cos θ with hD2
-  set u : ℝ → ℝ := fun θ : ℝ => Real.sin θ * Real.cos θ with hD3
-  set n : ℝ → ℝ := fun θ : ℝ => θ with hD4
+  set! s : ℝ → ℝ := fun θ : ℝ => Real.sin θ with hD1
+  set! k : ℝ → ℝ := fun θ : ℝ => Real.cos θ with hD2
+  set! u : ℝ → ℝ := fun θ : ℝ => Real.sin θ * Real.cos θ with hD3
+  set! n : ℝ → ℝ := fun θ : ℝ => θ with hD4
   -- 1. D1
   have s1 : ∀ θ : ℝ, s θ = Real.sin θ := by simp (disch := omega) only [hD1, implies_true]
   -- 2. D2
