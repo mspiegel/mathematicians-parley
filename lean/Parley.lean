@@ -1493,6 +1493,8 @@ public import Parley.Tests.Elaborator.ALeastUpperBoundOfASetBuilder.ASetNamedByA
 public import Parley.Tests.Elaborator.ALemmaCitedByATheorem.DoubleSum
 public import Parley.Tests.Elaborator.ALemmaCitedByATheorem.DoubleSumOfOnes
 public import Parley.Tests.Elaborator.ALemmaImported.DoubleSumOfTwos
+public import Parley.Tests.Elaborator.ALemmaWithAnElementInARing.AnElementMovedOver
+public import Parley.Tests.Elaborator.ALemmaWithAnElementInARing.ALemmaWithAnElementInARing
 public import Parley.Tests.Elaborator.ALetCitedUnderABlockLetterOfItsName.AQuotientOffItsPointIsReal
 public import Parley.Tests.Elaborator.ALetMembershipCarriedByASubset.ALetMembershipCarriedByASubset
 public import Parley.Tests.Elaborator.ALetRequiringAValueMembership.ALetWhoseRequiresLineGivesAValueMembership

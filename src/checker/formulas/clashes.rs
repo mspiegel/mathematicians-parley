@@ -160,6 +160,46 @@ pub(super) fn cited_sorts(
     }
 }
 
+/// A theorem's statement reads by itself, as a citation of it reads it
+/// (`sorts::cited_statement`). The proof beneath may settle what the
+/// statement leaves open, as a line of it naming 𝔽₂[G] does, and no citation
+/// sees the proof: a sentence only the whole theorem reads would ask nothing
+/// and conclude nothing of whoever cites it. One that does not read in the
+/// theorem either is `check_formulas`'s.
+pub fn check_statement_alone(
+    report: &mut Report,
+    thm: &Theorem,
+    known: &Known,
+    library: &Library,
+) {
+    let Some(sorts) = library.proved_sorts(&thm.qualified()) else {
+        return;
+    };
+    let assumed = thm
+        .hypotheses
+        .iter()
+        .filter(|h| h.kind == Intro::Assume)
+        .map(|h| h.body(&thm.path));
+    let stated = Written::new(&thm.conclusion, &thm.path, thm.conclusion_line);
+    for written in assumed.chain([stated]) {
+        for sentence in written.sentences() {
+            if known.parse(&sentence).is_err() {
+                continue;
+            }
+            if let Err(p) = sentence.read(known.env.g, sorts) {
+                report.say(
+                    &thm.path,
+                    written.line(),
+                    format!(
+                        "the statement of {} reads only with its proof, which a citation of it does not see: {}",
+                        thm.name, p.message
+                    ),
+                );
+            }
+        }
+    }
+}
+
 /// Every formula on the page parses, and parses one way.
 ///
 /// A claim, an `assume` or `suppose` line, the fact of a `requires` line and

@@ -280,5 +280,59 @@ theorem planted
             )],
             "citing stdlib/group-rings/ring-sum-closed with u := x: a number where a ring element is wanted",
         ),
+        // What a lemma asks about an element of G in the ring is asked of
+        // whoever cites it: dropped, this proves u + u = u of every u.
+        case(
+            "leave out a lemma's hypothesis about an element in the ring",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "\
+lemma a-sum-that-is-its-element
+  let G be a group with operation · and identity e                    (H1)
+  let u ∈ 𝔽₂[G]                                                       (H2)
+  let w ∈ G                                                           (H3)
+  assume u + w = w                                                    (H4)
+  then u + u = u
+
+1.  u + u = u
+    ring algebra, from H4
+
+theorem planted
+  let G be a group with operation · and identity e                    (H1)
+  let u ∈ 𝔽₂[G]                                                       (H2)
+  let g ∈ G                                                           (H3)
+  then u + u = u
+
+1.  u + u = u
+    lem:a-sum-that-is-its-element w := g, from H2, H3
+"
+                    .to_string(),
+            )],
+            "step 1 cites lem:a-sum-that-is-its-element, which asks for u + g = g, and what it cites does not supply it",
+        ),
+        case(
+            "name a ring in a proof and not in the statement above it",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "\
+import theorem            stdlib/group-rings/coefficient-of-itself
+
+theorem planted
+  let G be a group with operation · and identity e                    (H1)
+  let g ∈ G                                                           (H2)
+  then the coefficient of g in g = 1
+
+1.  g ∈ 𝔽₂[G]. the coefficient of g in g = 1.
+    thm:coefficient-of-itself, from H2
+
+2.  The coefficient of g in g = 1
+    restate 1
+"
+                    .to_string(),
+            )],
+            "the statement of planted reads only with its proof, which a citation of it does not see",
+        ),
     ]
 }

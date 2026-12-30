@@ -1061,7 +1061,8 @@ impl<'a> Library<'a> {
     }
 
     /// Each sentence of what is written, read, as written. A sentence that
-    /// does not read is `check_statements`'s to report.
+    /// does not read is `check_statements`'s to report in a record, and
+    /// `check_statement_alone`'s in a proved theorem.
     fn trees(&self, written: &[Written], sorts: &Sorts) -> Vec<Node> {
         written
             .iter()

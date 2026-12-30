@@ -58,8 +58,8 @@ use crate::term::{FloatLabels, Term};
 
 pub use self::clashes::{
     check_clashes, check_decided_words, check_formulas, check_item_clashes,
-    check_real_decided_words, defined_words, operations, read_with_citations,
-    real_functions, real_operations, DefinedWord,
+    check_real_decided_words, check_statement_alone, defined_words, operations,
+    read_with_citations, real_functions, real_operations, DefinedWord,
 };
 pub(super) use self::clashes::{claim_parts, one_formula_parts, FormulaPart};
 use self::closures::*;

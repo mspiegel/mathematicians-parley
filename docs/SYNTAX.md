@@ -1484,6 +1484,8 @@ is the group's product, which is the ring's of them.
 - A sum of group elements, or of one and 1, is read so only where the page
   has named the ring, by writing `𝔽₂[G]` on that line or a line above it.
   Otherwise `1 + x` is refused, since nothing says which ring is meant.
+  A theorem's statement names the ring itself: a line of the proof below it
+  does not count, since a citation sees only the statement.
 - `1 + 1 = 0` with nothing of the ring beside it is about numbers, and
   false. `1 + 1 + 0·u = 0` is about the ring.
 - The ring has no other numerals, no minus, no division and no powers: `2·u`

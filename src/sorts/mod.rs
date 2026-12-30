@@ -830,17 +830,15 @@ pub struct CitedStatement {
 pub fn cited_statement(thm: &Theorem, env: Env) -> CitedStatement {
     let own = sorts_of_statement(thm, env);
     let definitions = statement_definitions(thm, env, &own);
-    let mut sorts = Sorts::new();
+    // Everything the statement settles but its names, which go over those
+    // of the definitions.
+    let mut sorts = own.without_names();
     for (k, v) in &definition_sorts(&definitions) {
         sorts.insert(*k, v.clone());
     }
     for (k, v) in &own {
         sorts.insert(*k, v.clone());
     }
-    sorts.ranges = own.ranges;
-    sorts.imported = own.imported;
-    sorts.phrases = own.phrases;
-    sorts.reals = own.reals;
     CitedStatement { definitions, sorts }
 }
 
