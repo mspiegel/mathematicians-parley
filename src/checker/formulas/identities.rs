@@ -38,6 +38,7 @@ fn reads_bare(method: Option<Method>) -> bool {
         Some(
             Method::Algebra
                 | Method::GroupAlgebra
+                | Method::RingAlgebra
                 | Method::Inequalities
                 | Method::Membership
                 | Method::Inspection

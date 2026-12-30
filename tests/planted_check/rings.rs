@@ -40,6 +40,32 @@ theorem planted
     edit("proofs/wiedijk/planted.proof", None, text)
 }
 
+/// A theorem of a group G, a, b and y of G and u and v of 𝔽₂[G], with lines
+/// A1, A2, … assumed, a claim, and the one step that proves it.
+fn by_lines(assumed: &[&str], claimed: &str, reason: &str) -> Edit {
+    let lines: String = assumed
+        .iter()
+        .zip(1..)
+        .map(|(line, n)| format!("  assume {line}    (A{n})\n"))
+        .collect();
+    let text = format!(
+        "\
+theorem planted
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  let y ∈ G                                                           (H4)
+  let u ∈ 𝔽₂[G]                                                       (H5)
+  let v ∈ 𝔽₂[G]                                                       (H6)
+{lines}  then {claimed}
+
+1.  {claimed}
+    {reason}
+"
+    );
+    edit("proofs/wiedijk/planted.proof", None, text)
+}
+
 pub(super) fn cases() -> Vec<Case> {
     vec![
         case(
@@ -128,6 +154,131 @@ pub(super) fn cases() -> Vec<Case> {
             "an element of the ring in the group",
             vec![of_the_ring("u = v", "u ∈ G", "restate H5")],
             "G: a set of group elements of G where a set of ring elements of 𝔽₂[G] is wanted",
+        ),
+        // `ring algebra` moves an element past another only as a cited line
+        // says, and any other equation is used once (`METHODS.md`).
+        case(
+            "turn two elements round in the ring with no line cited",
+            vec![by_lines(&[], "a·b + u = b·a + u", "ring algebra")],
+            "the two sides of a·b + u = b·a + u do not come to one sum, and step 1 cites no equation that makes them one",
+        ),
+        case(
+            "a wrong sign in an exponent in the ring",
+            vec![by_lines(&["a·y = y⁻¹·a"], "a·y² + u = y²·a + u", "ring algebra, from A1")],
+            "the two sides of a·y² + u = y²·a + u do not come to one sum, nor are they made one by the equations step 1 cites",
+        ),
+        case(
+            "leave a term of a product out",
+            vec![by_lines(&[], "(1 + y)·(u + v) = u + v + y·v", "ring algebra")],
+            "the two sides of (1 + y)·(u + v) = u + v + y·v do not come to one sum, and step 1 cites no equation that makes them one",
+        ),
+        case(
+            "take u + u for u",
+            vec![by_lines(&[], "u + u = u", "ring algebra")],
+            "the two sides of u + u = u do not come to one sum, and step 1 cites no equation that makes them one",
+        ),
+        case(
+            "lines that move each of two elements past the other for ever",
+            vec![by_lines(
+                &["a·b = b²·a", "b·a = a²·b"],
+                "a·b·a + u = b²·a² + u",
+                "ring algebra, from A1, A2",
+            )],
+            "A1 moves a past b and A2 moves b past a, so that step 1 could move them for ever",
+        ),
+        case(
+            "an equation that moves nothing, needed twice",
+            vec![by_lines(
+                &["u·v = 1 + y"],
+                "u·v·u·v = 1 + y²",
+                "ring algebra, from A1",
+            )],
+            "the two sides of u·v·u·v = 1 + y² do not come to one sum, nor are they made one by the equations step 1 cites",
+        ),
+        case(
+            "cite a line that moves an element and need not",
+            vec![by_lines(
+                &["a·y = y⁻¹·a", "a·b = b·a"],
+                "a·y + u = y⁻¹·a + u",
+                "ring algebra, from A1, A2",
+            )],
+            "step 1 cites A2 and uses nothing it says",
+        ),
+        case(
+            "give ring algebra for a cited equation turned round",
+            vec![by_lines(&["u·v = 1 + y"], "1 + y = u·v", "ring algebra, from A1")],
+            "step 1 says an equation A1 says, which is `restate A1`, not ring algebra",
+        ),
+        case(
+            "give ring algebra for an equation of a group's elements",
+            vec![by_lines(&[], "a·a⁻¹ = e", "ring algebra")],
+            "a·a⁻¹ = e is an equation between elements of a group, which group algebra decides",
+        ),
+        case(
+            "give ring algebra for an equation of numbers",
+            vec![by_lines(&[], "2 + 2 = 4", "ring algebra")],
+            "2 + 2 = 4 is no equation between two elements of the ring of a group, which is what ring algebra decides",
+        ),
+        case(
+            "give algebra for an equation in the ring",
+            vec![by_lines(&[], "u + u = 0", "algebra")],
+            "u + u = 0 is an equation between elements of 𝔽₂[G], which ring algebra decides",
+        ),
+        case(
+            "give group algebra for an equation in the ring",
+            vec![by_lines(&[], "u + u = 0", "group algebra")],
+            "u + u = 0 is an equation between elements of 𝔽₂[G], which ring algebra decides",
+        ),
+        case(
+            "give arithmetic for an equation in the ring",
+            vec![by_lines(&[], "u + u = 0", "arithmetic")],
+            "u + u = 0 is an equation between elements of 𝔽₂[G], which ring algebra decides",
+        ),
+        // The numbers' records say nothing of the ring, nor the ring's of them.
+        case(
+            "cite a record about numbers of elements of the ring",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "\
+import mundane theorem    stdlib/numbers/product-nonzero
+
+theorem planted
+  let G be a group with operation · and identity e                    (H1)
+  let u ∈ 𝔽₂[G]                                                       (H2)
+  let v ∈ 𝔽₂[G]                                                       (H3)
+  assume u ≠ 0                                                        (H4)
+  assume v ≠ 0                                                        (H5)
+  then u·v ≠ 0
+
+1.  u·v ≠ 0
+    mun:product-nonzero x := u, y := v, from H2, H3, H4, H5
+"
+                    .to_string(),
+            )],
+            "citing stdlib/numbers/product-nonzero with x := u: a ring element of 𝔽₂[G] where a number is wanted",
+        ),
+        case(
+            "cite a record about the ring of numbers",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "\
+import mundane theorem    stdlib/group-rings/ring-sum-closed
+
+theorem planted
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ ℝ                                                           (H2)
+  let y ∈ ℝ                                                           (H3)
+  let u ∈ 𝔽₂[G]                                                       (H4)
+  then x + y ∈ ℝ
+
+1.  x + y ∈ ℝ
+    mun:ring-sum-closed u := x, v := y, from H2, H3
+"
+                    .to_string(),
+            )],
+            "citing stdlib/group-rings/ring-sum-closed with u := x: a number where a ring element is wanted",
         ),
     ]
 }

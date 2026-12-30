@@ -948,6 +948,7 @@ pub enum Method {
     Instantiate,
     Algebra,
     GroupAlgebra,
+    RingAlgebra,
     Arithmetic,
     RealArithmetic,
     Inequalities,
@@ -966,13 +967,14 @@ pub enum Method {
     Calculation,
 }
 
-pub const METHODS: [Method; 21] = [
+pub const METHODS: [Method; 22] = [
     Method::Obtain,
     Method::Exhibit,
     Method::Substitute,
     Method::Instantiate,
     Method::Algebra,
     Method::GroupAlgebra,
+    Method::RingAlgebra,
     Method::Arithmetic,
     Method::RealArithmetic,
     Method::Inequalities,
@@ -999,6 +1001,7 @@ impl Method {
             Method::Instantiate => "instantiate",
             Method::Algebra => "algebra",
             Method::GroupAlgebra => "group algebra",
+            Method::RingAlgebra => "ring algebra",
             Method::Arithmetic => "arithmetic",
             Method::RealArithmetic => "real arithmetic",
             Method::Inequalities => "inequalities",

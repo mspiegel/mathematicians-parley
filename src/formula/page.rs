@@ -19,7 +19,7 @@ use smallvec::SmallVec;
 
 use super::grammar::{
     beside, fits, holds, in_set_of, parse, parse_whole, sort_in_full, wanted_reading,
-    Grammar, Parse, Sorts,
+    Grammar, Parse, Sorts, RING_ELEMENT,
 };
 use super::node::{Node, Sort};
 use super::notation::{Binds, Notation};
@@ -1018,7 +1018,6 @@ fn made_of(
         Made::Related { relation, .. } => {
             let modulus = (read.len() == 3).then(|| read.pop()).flatten();
             let [from, to] = <[Node; 2]>::try_from(read).expect("two terms");
-            let [from, to] = beside(g, &from, &to, sorts);
             related(g, sorts, relation, &from, &to, modulus.as_ref(), at)
         }
         Made::Changed { up, .. } => {
@@ -1668,6 +1667,8 @@ pub fn related(
     modulus: Option<&Node>,
     at: (&str, usize),
 ) -> Checked<Node> {
+    // The 1 of `= 1` is the ring's after a term of 𝔽₂[G].
+    let [a, b] = &beside(g, a, b, sorts);
     let terms = [("a", a), ("b", b)];
     let form = match (relation, modulus) {
         ("=", None) => "a = b",
@@ -1695,6 +1696,22 @@ pub fn related(
         }
     };
     filled(form, g, sorts, &terms)
+}
+
+/// The terms of a chain as its rows read them (`related`): beside a term of a
+/// group's ring, a 1 or a 0 alone in a row is the ring's. None where each
+/// reads as it does alone.
+pub fn chain_terms(g: &Grammar, sorts: &Sorts, terms: &[Node]) -> Option<Vec<Node>> {
+    let of_ring = terms.iter().find(|t| t.sort().is(RING_ELEMENT))?;
+    let read: Vec<Node> = terms
+        .iter()
+        .map(|t| {
+            let [_, read] = beside(g, of_ring, t, sorts);
+            read
+        })
+        .collect();
+    let alone = read.iter().zip(terms).all(|(r, t)| r.spelt_alike(t));
+    (!alone).then_some(read)
 }
 
 /// The formula the notation written `pattern` builds over `children`, where

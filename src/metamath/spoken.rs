@@ -140,7 +140,8 @@ enum Asked {
 struct Parts<'a> {
     reading: &'a Reading,
     /// The category the reading's pattern is given only where a hole wants
-    /// it, if it is one such.
+    /// it, if it is one such; and an element of a ring for any pattern where
+    /// one is wanted.
     wanted: Option<&'a str>,
     /// What fills each hole of the target, in hole order.
     holes: &'a [Term],
@@ -777,6 +778,9 @@ impl Elaborator<'_> {
                     self.page_nodes_under(&holes[at], bound, want, Asked::Every)?;
                 choices.push(every);
             }
+            // A sum or a product that stands where an element of a ring is
+            // wanted is the ring's, though its parts do not say so: 1 + 1.
+            let wanted = wanted.or(want.filter(|w| *w == RING_ELEMENT));
             for domains in combinations(&choices) {
                 let parts = Parts {
                     reading: r,

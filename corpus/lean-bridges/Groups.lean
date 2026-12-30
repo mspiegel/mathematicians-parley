@@ -1,6 +1,7 @@
 module
 
 public import Lean.Parser.Command
+public import Mathlib.Algebra.Group.Commute.Basic
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Basic
@@ -44,6 +45,113 @@ theorem merge_right_before (a t : G) (n : ℤ) : a ^ n * (a * t) = a ^ (n + 1) *
   rw [← mul_assoc, merge_right]
 theorem merge_before (a t : G) (m n : ℤ) : a ^ m * (a ^ n * t) = a ^ (m + n) * t := by
   rw [← mul_assoc, merge]
+
+/-! One element moved past another, for `ring algebra`. -/
+
+/-- What a leaves of b's power, where g·h = k·g says what it leaves of b: that
+power of k. -/
+theorem past_power {a b k : G} (h : a * b = k * a) (n : ℤ) : a * b ^ n = k ^ n * a :=
+  SemiconjBy.zpow_right (a := a) (x := b) (y := k) h n
+
+/-- a·b = b·a, as `ring_words` uses it: a power of a moved past a power of b,
+at the end of a product and before the rest of it. -/
+theorem commuting (a b : G) (h : a * b = b * a) :
+    (a * b = b * a) ∧ (∀ t, a * (b * t) = b * (a * t)) ∧
+    (∀ n : ℤ, a * b ^ n = b ^ n * a) ∧ (∀ (n : ℤ) t, a * (b ^ n * t) = b ^ n * (a * t)) ∧
+    (∀ m : ℤ, a ^ m * b = b * a ^ m) ∧ (∀ (m : ℤ) t, a ^ m * (b * t) = b * (a ^ m * t)) ∧
+    (∀ m n : ℤ, a ^ m * b ^ n = b ^ n * a ^ m) ∧
+    (∀ (m n : ℤ) t, a ^ m * (b ^ n * t) = b ^ n * (a ^ m * t)) := by
+  have c : ∀ m n : ℤ, a ^ m * b ^ n = b ^ n * a ^ m := fun m n => Commute.zpow_zpow h m n
+  have c1 := fun n => c 1 n
+  have c2 := fun m => c m 1
+  simp only [zpow_one] at c1 c2
+  refine ⟨h, fun t => ?_, c1, fun n t => ?_, c2, fun m t => ?_, c, fun m n t => ?_⟩
+  · rw [← mul_assoc, h, mul_assoc]
+  · rw [← mul_assoc, c1, mul_assoc]
+  · rw [← mul_assoc, c2, mul_assoc]
+  · rw [← mul_assoc, c, mul_assoc]
+
+/-- An even power of a, which turns b into its inverse, leaves b's powers as
+they are. -/
+theorem flip_even {a b : G} (h : a * b = b⁻¹ * a) (m : ℤ) (hm : m % 2 = 0) (n : ℤ) :
+    a ^ m * b ^ n = b ^ n * a ^ m := by
+  have h1 : ∀ n : ℤ, a * b ^ n = b ^ (-n) * a := fun n => by
+    rw [past_power h, inv_zpow']
+  have h2 : Commute (a ^ (2 : ℤ)) (b ^ n) := by
+    show a ^ (2 : ℤ) * b ^ n = b ^ n * a ^ (2 : ℤ)
+    rw [zpow_two, mul_assoc, h1, ← mul_assoc, h1, neg_neg, mul_assoc]
+  obtain ⟨j, rfl⟩ : ∃ j, m = 2 * j := ⟨m / 2, by omega⟩
+  rw [zpow_mul]
+  exact h2.zpow_left j
+
+/-- An odd power of a turns b's powers into their inverses. -/
+theorem flip_odd {a b : G} (h : a * b = b⁻¹ * a) (m : ℤ) (hm : m % 2 = 1) (n : ℤ) :
+    a ^ m * b ^ n = b ^ (-n) * a ^ m := by
+  have e : a ^ m = a ^ (m - 1) * a := by rw [← zpow_add_one]; congr 1; omega
+  rw [e, mul_assoc, past_power h, inv_zpow', ← mul_assoc, flip_even h (m - 1) (by omega), mul_assoc]
+
+/-- a·b = b⁻¹·a, as `commuting`. -/
+theorem inverting (a b : G) (h : a * b = b⁻¹ * a) :
+    (a * b = b ^ (-1 : ℤ) * a) ∧ (∀ t, a * (b * t) = b ^ (-1 : ℤ) * (a * t)) ∧
+    (∀ n : ℤ, a * b ^ n = b ^ (-n) * a) ∧ (∀ (n : ℤ) t, a * (b ^ n * t) = b ^ (-n) * (a * t)) ∧
+    (∀ m : ℤ, m % 2 = 0 → a ^ m * b = b * a ^ m) ∧
+    (∀ m : ℤ, m % 2 = 0 → ∀ t, a ^ m * (b * t) = b * (a ^ m * t)) ∧
+    (∀ m : ℤ, m % 2 = 1 → a ^ m * b = b ^ (-1 : ℤ) * a ^ m) ∧
+    (∀ m : ℤ, m % 2 = 1 → ∀ t, a ^ m * (b * t) = b ^ (-1 : ℤ) * (a ^ m * t)) ∧
+    (∀ m : ℤ, m % 2 = 0 → ∀ n : ℤ, a ^ m * b ^ n = b ^ n * a ^ m) ∧
+    (∀ m : ℤ, m % 2 = 0 → ∀ (n : ℤ) t, a ^ m * (b ^ n * t) = b ^ n * (a ^ m * t)) ∧
+    (∀ m : ℤ, m % 2 = 1 → ∀ n : ℤ, a ^ m * b ^ n = b ^ (-n) * a ^ m) ∧
+    (∀ m : ℤ, m % 2 = 1 → ∀ (n : ℤ) t, a ^ m * (b ^ n * t) = b ^ (-n) * (a ^ m * t)) := by
+  have p := past_power h
+  simp only [inv_zpow'] at p
+  have e := flip_even h
+  have o := flip_odd h
+  have e1 := fun m hm => e m hm 1
+  have o1 := fun m hm => o m hm 1
+  have p1 := p 1
+  simp only [zpow_one] at e1 o1 p1
+  refine ⟨p1, fun t => ?_, p, fun n t => ?_, e1, fun m hm t => ?_, o1, fun m hm t => ?_,
+    e, fun m hm n t => ?_, o, fun m hm n t => ?_⟩ <;> rw [← mul_assoc] <;>
+    first
+      | rw [p1, mul_assoc] | rw [p, mul_assoc] | rw [e1 m hm, mul_assoc] | rw [o1 m hm, mul_assoc]
+      | rw [e m hm, mul_assoc] | rw [o m hm, mul_assoc]
+
+/-- a·b = k·a, as `commuting`: past b a power of a is moved one a at a time,
+and only a power above 0, since the line says nothing of a⁻¹. -/
+theorem leaving (a b k : G) (h : a * b = k * a) :
+    (a * b = k * a) ∧ (∀ t, a * (b * t) = k * (a * t)) ∧
+    (∀ n : ℤ, a * b ^ n = k ^ n * a) ∧ (∀ (n : ℤ) t, a * (b ^ n * t) = k ^ n * (a * t)) ∧
+    (∀ m : ℤ, 1 < m → a ^ m * b = a ^ (m - 1) * (k * a)) ∧
+    (∀ m : ℤ, 1 < m → ∀ t, a ^ m * (b * t) = a ^ (m - 1) * (k * (a * t))) ∧
+    (∀ m : ℤ, 1 < m → ∀ n : ℤ, a ^ m * b ^ n = a ^ (m - 1) * (k ^ n * a)) ∧
+    (∀ m : ℤ, 1 < m → ∀ (n : ℤ) t, a ^ m * (b ^ n * t) = a ^ (m - 1) * (k ^ n * (a * t))) := by
+  have p := past_power h
+  have e : ∀ m : ℤ, a ^ m = a ^ (m - 1) * a := fun m => by rw [← zpow_add_one]; congr 1; omega
+  refine ⟨h, fun t => ?_, p, fun n t => ?_, fun m _ => ?_, fun m _ t => ?_, fun m _ n => ?_,
+    fun m _ n t => ?_⟩
+  · rw [← mul_assoc, h, mul_assoc]
+  · rw [← mul_assoc, p, mul_assoc]
+  · rw [e, mul_assoc, h]
+  · rw [e, mul_assoc, ← mul_assoc a b, h, mul_assoc]
+  · rw [e, mul_assoc, p]
+  · rw [e, mul_assoc, ← mul_assoc a (b ^ n), p, mul_assoc]
+
+/-- a⁻¹·b = k·a⁻¹, as `leaving`, of the powers of a below 0. -/
+theorem inverse_leaving (a b k : G) (h : a⁻¹ * b = k * a⁻¹) :
+    (∀ m : ℤ, m < 0 → a ^ m * b = a ^ (m + 1) * (k * a ^ (-1 : ℤ))) ∧
+    (∀ m : ℤ, m < 0 → ∀ t, a ^ m * (b * t) = a ^ (m + 1) * (k * (a ^ (-1 : ℤ) * t))) ∧
+    (∀ m : ℤ, m < 0 → ∀ n : ℤ, a ^ m * b ^ n = a ^ (m + 1) * (k ^ n * a ^ (-1 : ℤ))) ∧
+    (∀ m : ℤ, m < 0 → ∀ (n : ℤ) t,
+      a ^ m * (b ^ n * t) = a ^ (m + 1) * (k ^ n * (a ^ (-1 : ℤ) * t))) := by
+  have p := past_power h
+  have e : ∀ m : ℤ, a ^ m = a ^ (m + 1) * a⁻¹ := fun m => by
+    rw [← zpow_sub_one]; congr 1; omega
+  simp only [zpow_neg_one]
+  refine ⟨fun m _ => ?_, fun m _ t => ?_, fun m _ n => ?_, fun m _ n t => ?_⟩
+  · rw [e, mul_assoc, h]
+  · rw [e, mul_assoc, ← mul_assoc a⁻¹ b, h, mul_assoc]
+  · rw [e, mul_assoc, p]
+  · rw [e, mul_assoc, ← mul_assoc a⁻¹ (b ^ n), p, mul_assoc]
 
 end Words
 

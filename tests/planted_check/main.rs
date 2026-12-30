@@ -751,6 +751,11 @@ const READ_REASONS: &[(&str, &str, &str)] = &[
         "    group algebra, from D1, D2",
     ),
     (
+        "ring algebra",
+        "tests/elaborator/ring-algebra.proof",
+        "    ring algebra, from D1",
+    ),
+    (
         "arithmetic",
         "proofs/setmm/halves-series.proof",
         "          arithmetic",

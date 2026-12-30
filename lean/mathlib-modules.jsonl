@@ -1494,6 +1494,7 @@
 {"key":"set a : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set","Mathlib.Basic.Real.Basic","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"set a : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set","Mathlib.Basic.Complex.Basic","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"set a : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set","Mathlib.Basic.Real.Basic","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Order.Interval.Finset.Defs"]}
+{"key":"set a : MonoidAlgebra (ZMod 2) G := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set","Mathlib.Algebra.MonoidAlgebra.Defs","Mathlib.Data.ZMod.Defs"]}
 {"key":"set a : P := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set"]}
 {"key":"set a : P → ℤ → ℤ := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set","Mathlib.Data.Int.Notation"]}
 {"key":"set a : Set (Set G) := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set","Mathlib.Data.Set.Defs"]}

@@ -1,0 +1,504 @@
+# Sums of products in the ring 𝔽₂[G] of a group, for `proved.mm`.
+#
+# The steps `ring algebra` takes a side of its claim to one form by
+# (`src/metamath/calculators/rings.rs`): a sum `( A + ( B + 0 ) )` of
+# products bracketed to the left, each run of elements of G one element.
+
+$( Sums in the ring of a group: taken to one form. $)
+
+# A sum of a member with itself is 0, over the integers modulo 2.
+lemma mrtwo
+  hypothesis mrtwo.r |- ( ph -> R = ( Z/nZ ` 2 ) )
+  hypothesis mrtwo.c |- ( ph -> R e. CRing )
+  hypothesis mrtwo.g |- ( ph -> G e. Mnd )
+  hypothesis mrtwo.x |- ( ph -> X e. ( Base ` ( R MndRing G ) ) )
+  |- ( ph -> ( X ( +g ` ( R MndRing G ) ) X ) = ( 0g ` ( R MndRing G ) ) )
+  1 mrlmod mrtwo.c mrtwo.g |- ( ph -> ( R MndRing G ) e. LMod )
+  2 jca 1 mrtwo.x |- ( ph -> ( ( R MndRing G ) e. LMod /\ X e. ( Base ` ( R MndRing G ) ) ) )
+  3 eqid |- ( Base ` ( R MndRing G ) ) = ( Base ` ( R MndRing G ) )
+  4 eqid |- ( Scalar ` ( R MndRing G ) ) = ( Scalar ` ( R MndRing G ) )
+  5 eqid |- ( .s ` ( R MndRing G ) ) = ( .s ` ( R MndRing G ) )
+  6 eqid |- ( 1r ` ( Scalar ` ( R MndRing G ) ) ) = ( 1r ` ( Scalar ` ( R MndRing G ) ) )
+  7 lmodvs1 3 4 5 6 |- ( ( ( R MndRing G ) e. LMod /\ X e. ( Base ` ( R MndRing G ) ) ) -> ( ( 1r `
+      ( Scalar ` ( R MndRing G ) ) ) ( .s ` ( R MndRing G ) ) X ) = X )
+  8 syl 2 7 |- ( ph -> ( ( 1r ` ( Scalar ` ( R MndRing G ) ) ) ( .s ` ( R MndRing G ) ) X ) = X )
+  9 oveq12d 8 8 |- ( ph -> ( ( ( 1r ` ( Scalar ` ( R MndRing G ) ) ) ( .s ` ( R MndRing G ) ) X ) (
+      +g ` ( R MndRing G ) ) ( ( 1r ` ( Scalar ` ( R MndRing G ) ) ) ( .s ` ( R MndRing G ) ) X ) )
+      = ( X ( +g ` ( R MndRing G ) ) X ) )
+  10 eqid |- ( Base ` ( Scalar ` ( R MndRing G ) ) ) = ( Base ` ( Scalar ` ( R MndRing G ) ) )
+  11 lmod1cl 4 10 6 |- ( ( R MndRing G ) e. LMod -> ( 1r ` ( Scalar ` ( R MndRing G ) ) ) e. ( Base
+      ` ( Scalar ` ( R MndRing G ) ) ) )
+  12 syl 1 11 |- ( ph -> ( 1r ` ( Scalar ` ( R MndRing G ) ) ) e. ( Base ` ( Scalar ` ( R MndRing G
+      ) ) ) )
+  13 3jca 12 12 mrtwo.x |- ( ph -> ( ( 1r ` ( Scalar ` ( R MndRing G ) ) ) e. ( Base ` ( Scalar ` (
+      R MndRing G ) ) ) /\ ( 1r ` ( Scalar ` ( R MndRing G ) ) ) e. ( Base ` ( Scalar ` ( R MndRing
+      G ) ) ) /\ X e. ( Base ` ( R MndRing G ) ) ) )
+  14 jca 1 13 |- ( ph -> ( ( R MndRing G ) e. LMod /\ ( ( 1r ` ( Scalar ` ( R MndRing G ) ) ) e. (
+      Base ` ( Scalar ` ( R MndRing G ) ) ) /\ ( 1r ` ( Scalar ` ( R MndRing G ) ) ) e. ( Base ` (
+      Scalar ` ( R MndRing G ) ) ) /\ X e. ( Base ` ( R MndRing G ) ) ) ) )
+  15 eqid |- ( +g ` ( R MndRing G ) ) = ( +g ` ( R MndRing G ) )
+  16 eqid |- ( +g ` ( Scalar ` ( R MndRing G ) ) ) = ( +g ` ( Scalar ` ( R MndRing G ) ) )
+  17 lmodvsdir 3 15 4 5 10 16 |- ( ( ( R MndRing G ) e. LMod /\ ( ( 1r ` ( Scalar ` ( R MndRing G )
+      ) ) e. ( Base ` ( Scalar ` ( R MndRing G ) ) ) /\ ( 1r ` ( Scalar ` ( R MndRing G ) ) ) e. (
+      Base ` ( Scalar ` ( R MndRing G ) ) ) /\ X e. ( Base ` ( R MndRing G ) ) ) ) -> ( ( ( 1r ` (
+      Scalar ` ( R MndRing G ) ) ) ( +g ` ( Scalar ` ( R MndRing G ) ) ) ( 1r ` ( Scalar ` ( R
+      MndRing G ) ) ) ) ( .s ` ( R MndRing G ) ) X ) = ( ( ( 1r ` ( Scalar ` ( R MndRing G ) ) ) (
+      .s ` ( R MndRing G ) ) X ) ( +g ` ( R MndRing G ) ) ( ( 1r ` ( Scalar ` ( R MndRing G ) ) ) (
+      .s ` ( R MndRing G ) ) X ) ) )
+  18 syl 14 17 |- ( ph -> ( ( ( 1r ` ( Scalar ` ( R MndRing G ) ) ) ( +g ` ( Scalar ` ( R MndRing G
+      ) ) ) ( 1r ` ( Scalar ` ( R MndRing G ) ) ) ) ( .s ` ( R MndRing G ) ) X ) = ( ( ( 1r ` (
+      Scalar ` ( R MndRing G ) ) ) ( .s ` ( R MndRing G ) ) X ) ( +g ` ( R MndRing G ) ) ( ( 1r ` (
+      Scalar ` ( R MndRing G ) ) ) ( .s ` ( R MndRing G ) ) X ) ) )
+  19 mrsc mrtwo.c mrtwo.g |- ( ph -> R = ( Scalar ` ( R MndRing G ) ) )
+  20 fveq2d 19 |- ( ph -> ( +g ` R ) = ( +g ` ( Scalar ` ( R MndRing G ) ) ) )
+  21 fveq2d 19 |- ( ph -> ( 1r ` R ) = ( 1r ` ( Scalar ` ( R MndRing G ) ) ) )
+  22 oveq123d 20 21 21 |- ( ph -> ( ( 1r ` R ) ( +g ` R ) ( 1r ` R ) ) = ( ( 1r ` ( Scalar ` ( R
+      MndRing G ) ) ) ( +g ` ( Scalar ` ( R MndRing G ) ) ) ( 1r ` ( Scalar ` ( R MndRing G ) ) ) )
+      )
+  23 crngring |- ( R e. CRing -> R e. Ring )
+  24 syl mrtwo.c 23 |- ( ph -> R e. Ring )
+  25 eqid |- ( Base ` R ) = ( Base ` R )
+  26 eqid |- ( 1r ` R ) = ( 1r ` R )
+  27 ringidcl 25 26 |- ( R e. Ring -> ( 1r ` R ) e. ( Base ` R ) )
+  28 syl 24 27 |- ( ph -> ( 1r ` R ) e. ( Base ` R ) )
+  29 eqid |- ( .g ` R ) = ( .g ` R )
+  30 eqid |- ( +g ` R ) = ( +g ` R )
+  31 mulg2 25 29 30 |- ( ( 1r ` R ) e. ( Base ` R ) -> ( 2 ( .g ` R ) ( 1r ` R ) ) = ( ( 1r ` R ) (
+      +g ` R ) ( 1r ` R ) ) )
+  32 syl 28 31 |- ( ph -> ( 2 ( .g ` R ) ( 1r ` R ) ) = ( ( 1r ` R ) ( +g ` R ) ( 1r ` R ) ) )
+  33 fveq2d mrtwo.r |- ( ph -> ( chr ` R ) = ( chr ` ( Z/nZ ` 2 ) ) )
+  34 2nn0 |- 2 e. NN0
+  35 eqid |- ( Z/nZ ` 2 ) = ( Z/nZ ` 2 )
+  36 znchr 35 |- ( 2 e. NN0 -> ( chr ` ( Z/nZ ` 2 ) ) = 2 )
+  37 ax-mp 34 36 |- ( chr ` ( Z/nZ ` 2 ) ) = 2
+  38 a1i 37 |- ( ph -> ( chr ` ( Z/nZ ` 2 ) ) = 2 )
+  39 eqtrd 33 38 |- ( ph -> ( chr ` R ) = 2 )
+  40 2z |- 2 e. ZZ
+  41 iddvds |- ( 2 e. ZZ -> 2 || 2 )
+  42 ax-mp 40 41 |- 2 || 2
+  43 a1i 42 |- ( ph -> 2 || 2 )
+  44 eqbrtrd 39 43 |- ( ph -> ( chr ` R ) || 2 )
+  45 3jca 24 44 28 |- ( ph -> ( R e. Ring /\ ( chr ` R ) || 2 /\ ( 1r ` R ) e. ( Base ` R ) ) )
+  46 eqid |- ( chr ` R ) = ( chr ` R )
+  47 eqid |- ( 0g ` R ) = ( 0g ` R )
+  48 dvdschrmulg 46 25 29 47 |- ( ( R e. Ring /\ ( chr ` R ) || 2 /\ ( 1r ` R ) e. ( Base ` R ) ) ->
+      ( 2 ( .g ` R ) ( 1r ` R ) ) = ( 0g ` R ) )
+  49 syl 45 48 |- ( ph -> ( 2 ( .g ` R ) ( 1r ` R ) ) = ( 0g ` R ) )
+  50 eqtr3d 32 49 |- ( ph -> ( ( 1r ` R ) ( +g ` R ) ( 1r ` R ) ) = ( 0g ` R ) )
+  51 fveq2d 19 |- ( ph -> ( 0g ` R ) = ( 0g ` ( Scalar ` ( R MndRing G ) ) ) )
+  52 eqtrd 50 51 |- ( ph -> ( ( 1r ` R ) ( +g ` R ) ( 1r ` R ) ) = ( 0g ` ( Scalar ` ( R MndRing G )
+      ) ) )
+  53 eqtr3d 22 52 |- ( ph -> ( ( 1r ` ( Scalar ` ( R MndRing G ) ) ) ( +g ` ( Scalar ` ( R MndRing G
+      ) ) ) ( 1r ` ( Scalar ` ( R MndRing G ) ) ) ) = ( 0g ` ( Scalar ` ( R MndRing G ) ) ) )
+  54 oveq1d 53 |- ( ph -> ( ( ( 1r ` ( Scalar ` ( R MndRing G ) ) ) ( +g ` ( Scalar ` ( R MndRing G
+      ) ) ) ( 1r ` ( Scalar ` ( R MndRing G ) ) ) ) ( .s ` ( R MndRing G ) ) X ) = ( ( 0g ` ( Scalar
+      ` ( R MndRing G ) ) ) ( .s ` ( R MndRing G ) ) X ) )
+  55 eqid |- ( 0g ` ( Scalar ` ( R MndRing G ) ) ) = ( 0g ` ( Scalar ` ( R MndRing G ) ) )
+  56 eqid |- ( 0g ` ( R MndRing G ) ) = ( 0g ` ( R MndRing G ) )
+  57 lmod0vs 3 4 5 55 56 |- ( ( ( R MndRing G ) e. LMod /\ X e. ( Base ` ( R MndRing G ) ) ) -> ( (
+      0g ` ( Scalar ` ( R MndRing G ) ) ) ( .s ` ( R MndRing G ) ) X ) = ( 0g ` ( R MndRing G ) ) )
+  58 syl 2 57 |- ( ph -> ( ( 0g ` ( Scalar ` ( R MndRing G ) ) ) ( .s ` ( R MndRing G ) ) X ) = ( 0g
+      ` ( R MndRing G ) ) )
+  59 eqtrd 54 58 |- ( ph -> ( ( ( 1r ` ( Scalar ` ( R MndRing G ) ) ) ( +g ` ( Scalar ` ( R MndRing
+      G ) ) ) ( 1r ` ( Scalar ` ( R MndRing G ) ) ) ) ( .s ` ( R MndRing G ) ) X ) = ( 0g ` ( R
+      MndRing G ) ) )
+  60 eqtr3d 18 59 |- ( ph -> ( ( ( 1r ` ( Scalar ` ( R MndRing G ) ) ) ( .s ` ( R MndRing G ) ) X )
+      ( +g ` ( R MndRing G ) ) ( ( 1r ` ( Scalar ` ( R MndRing G ) ) ) ( .s ` ( R MndRing G ) ) X )
+      ) = ( 0g ` ( R MndRing G ) ) )
+  61 eqtr3d 9 60 |- ( ph -> ( X ( +g ` ( R MndRing G ) ) X ) = ( 0g ` ( R MndRing G ) ) )
+
+# 𝔽₂[G] is a ring,
+lemma rwring
+  hypothesis rwring.g |- ( ph -> G e. Grp )
+  |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. Ring )
+  1 grring |- ( G e. Grp -> ( ( Z/nZ ` 2 ) MndRing G ) e. Ring )
+  2 syl rwring.g 1 |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. Ring )
+
+# an element of G is a member,
+lemma rwel
+  hypothesis rwel.g |- ( ph -> G e. Grp )
+  hypothesis rwel.a |- ( ph -> A e. ( Base ` G ) )
+  |- ( ph -> ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` A ) e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) )
+      )
+  1 grel |- ( ( G e. Grp /\ A e. ( Base ` G ) ) -> ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` A ) e.
+      ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  2 syl2anc rwel.g rwel.a 1 |- ( ph -> ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` A ) e. ( Base ` ( (
+      Z/nZ ` 2 ) MndRing G ) ) )
+
+# and so are a sum,
+lemma rwadd
+  hypothesis rwadd.g |- ( ph -> G e. Grp )
+  hypothesis rwadd.u |- ( ph -> U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwadd.v |- ( ph -> V e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  |- ( ph -> ( U ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  1 gradd |- ( ( G e. Grp /\ U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) /\ V e. ( Base ` ( ( Z/nZ `
+      2 ) MndRing G ) ) ) -> ( U ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) e. ( Base ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) )
+  2 syl3anc rwadd.g rwadd.u rwadd.v 1 |- ( ph -> ( U ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) e. (
+      Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+
+# a product,
+lemma rwmul
+  hypothesis rwmul.g |- ( ph -> G e. Grp )
+  hypothesis rwmul.u |- ( ph -> U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwmul.v |- ( ph -> V e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  |- ( ph -> ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  1 grmul |- ( ( G e. Grp /\ U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) /\ V e. ( Base ` ( ( Z/nZ `
+      2 ) MndRing G ) ) ) -> ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) e. ( Base ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) )
+  2 syl3anc rwmul.g rwmul.u rwmul.v 1 |- ( ph -> ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) e. (
+      Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+
+# and the zero.
+lemma rwzero
+  hypothesis rwzero.g |- ( ph -> G e. Grp )
+  |- ( ph -> ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  1 grzero |- ( G e. Grp -> ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G
+      ) ) )
+  2 syl rwzero.g 1 |- ( ph -> ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) e. ( Base ` ( ( Z/nZ ` 2 ) MndRing
+      G ) ) )
+
+# The one is the identity of G.
+lemma rwone
+  hypothesis rwone.g |- ( ph -> G e. Grp )
+  |- ( ph -> ( 1r ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` ( 0g `
+      G ) ) )
+  1 grone |- ( G e. Grp -> ( 1r ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G
+      ) ) ` ( 0g ` G ) ) )
+  2 syl rwone.g 1 |- ( ph -> ( 1r ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( ( ( Z/nZ ` 2 ) unitVec ( Base `
+      G ) ) ` ( 0g ` G ) ) )
+
+# A product of two elements of G is G's.
+lemma rwprod
+  hypothesis rwprod.g |- ( ph -> G e. Grp )
+  hypothesis rwprod.a |- ( ph -> A e. ( Base ` G ) )
+  hypothesis rwprod.b |- ( ph -> B e. ( Base ` G ) )
+  hypothesis rwprod.c |- ( ph -> ( A ( +g ` G ) B ) = C )
+  |- ( ph -> ( ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` A ) ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( (
+      ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` B ) ) = ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` C ) )
+  1 gr2 |- ( Z/nZ ` 2 ) e. CRing
+  2 a1i 1 |- ( ph -> ( Z/nZ ` 2 ) e. CRing )
+  3 grpmnd |- ( G e. Grp -> G e. Mnd )
+  4 syl rwprod.g 3 |- ( ph -> G e. Mnd )
+  5 mruu 2 4 rwprod.a rwprod.b |- ( ph -> ( ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` A ) ( .r ` ( (
+      Z/nZ ` 2 ) MndRing G ) ) ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` B ) ) = ( ( ( Z/nZ ` 2 )
+      unitVec ( Base ` G ) ) ` ( A ( +g ` G ) B ) ) )
+  6 fveq2d rwprod.c |- ( ph -> ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` ( A ( +g ` G ) B ) ) = ( (
+      ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` C ) )
+  7 eqtrd 5 6 |- ( ph -> ( ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` A ) ( .r ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` B ) ) = ( ( ( Z/nZ ` 2 ) unitVec (
+      Base ` G ) ) ` C ) )
+
+# A product put after X, its last factor left for the next step.
+lemma rwput
+  hypothesis rwput.g |- ( ph -> G e. Grp )
+  hypothesis rwput.x |- ( ph -> X e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwput.y |- ( ph -> Y e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwput.z |- ( ph -> Z e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwput.v |- ( ph -> ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) Y ) = V )
+  |- ( ph -> ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( Y ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) Z ) ) =
+      ( V ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) Z ) )
+  1 eqid |- ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  2 eqid |- ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  3 rwring rwput.g |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. Ring )
+  4 ringassd 1 2 3 rwput.x rwput.y rwput.z |- ( ph -> ( ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) Y )
+      ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) Z ) = ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( Y ( .r ` (
+      ( Z/nZ ` 2 ) MndRing G ) ) Z ) ) )
+  5 oveq1d rwput.v |- ( ph -> ( ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) Y ) ( .r ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) Z ) = ( V ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) Z ) )
+  6 eqtr3d 4 5 |- ( ph -> ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( Y ( .r ` ( ( Z/nZ ` 2 ) MndRing
+      G ) ) Z ) ) = ( V ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) Z ) )
+
+# A last factor joined with the one before it.
+lemma rwjoin
+  hypothesis rwjoin.g |- ( ph -> G e. Grp )
+  hypothesis rwjoin.x |- ( ph -> X e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwjoin.y |- ( ph -> Y e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwjoin.z |- ( ph -> Z e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwjoin.v |- ( ph -> ( Y ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) Z ) = V )
+  |- ( ph -> ( ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) Y ) ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) Z ) =
+      ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) )
+  1 eqid |- ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  2 eqid |- ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  3 rwring rwjoin.g |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. Ring )
+  4 ringassd 1 2 3 rwjoin.x rwjoin.y rwjoin.z |- ( ph -> ( ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) Y
+      ) ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) Z ) = ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( Y ( .r `
+      ( ( Z/nZ ` 2 ) MndRing G ) ) Z ) ) )
+  5 oveq2d rwjoin.v |- ( ph -> ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( Y ( .r ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) Z ) ) = ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) )
+  6 eqtrd 4 5 |- ( ph -> ( ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) Y ) ( .r ` ( ( Z/nZ ` 2 ) MndRing
+      G ) ) Z ) = ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) )
+
+# The identity of G before a member,
+lemma rwid1
+  hypothesis rwid1.g |- ( ph -> G e. Grp )
+  hypothesis rwid1.x |- ( ph -> X e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  |- ( ph -> ( ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` ( 0g ` G ) ) ( .r ` ( ( Z/nZ ` 2 ) MndRing
+      G ) ) X ) = X )
+  1 rwone rwid1.g |- ( ph -> ( 1r ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( ( ( Z/nZ ` 2 ) unitVec ( Base `
+      G ) ) ` ( 0g ` G ) ) )
+  2 oveq1d 1 |- ( ph -> ( ( 1r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) X
+      ) = ( ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` ( 0g ` G ) ) ( .r ` ( ( Z/nZ ` 2 ) MndRing G )
+      ) X ) )
+  3 eqid |- ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  4 eqid |- ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  5 eqid |- ( 1r ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( 1r ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  6 rwring rwid1.g |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. Ring )
+  7 ringlidmd 3 4 5 6 rwid1.x |- ( ph -> ( ( 1r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( .r ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) X ) = X )
+  8 eqtr3d 2 7 |- ( ph -> ( ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` ( 0g ` G ) ) ( .r ` ( ( Z/nZ `
+      2 ) MndRing G ) ) X ) = X )
+
+# and after one.
+lemma rwid2
+  hypothesis rwid2.g |- ( ph -> G e. Grp )
+  hypothesis rwid2.x |- ( ph -> X e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  |- ( ph -> ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` ( 0g
+      ` G ) ) ) = X )
+  1 rwone rwid2.g |- ( ph -> ( 1r ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( ( ( Z/nZ ` 2 ) unitVec ( Base `
+      G ) ) ` ( 0g ` G ) ) )
+  2 oveq2d 1 |- ( ph -> ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( 1r ` ( ( Z/nZ ` 2 ) MndRing G ) )
+      ) = ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( ( ( Z/nZ ` 2 ) unitVec ( Base ` G ) ) ` ( 0g ` G
+      ) ) ) )
+  3 eqid |- ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  4 eqid |- ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  5 eqid |- ( 1r ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( 1r ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  6 rwring rwid2.g |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. Ring )
+  7 ringridmd 3 4 5 6 rwid2.x |- ( ph -> ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( 1r ` ( ( Z/nZ ` 2
+      ) MndRing G ) ) ) = X )
+  8 eqtr3d 2 7 |- ( ph -> ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( ( ( Z/nZ ` 2 ) unitVec ( Base `
+      G ) ) ` ( 0g ` G ) ) ) = X )
+
+# A member is a sum of one term, which ends in 0 as every sum here does.
+lemma rwsum
+  hypothesis rwsum.g |- ( ph -> G e. Grp )
+  hypothesis rwsum.x |- ( ph -> X e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  |- ( ph -> X = ( X ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) )
+  1 eqid |- ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  2 eqid |- ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  3 eqid |- ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  4 rwring rwsum.g |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. Ring )
+  5 ringgrpd 4 |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. Grp )
+  6 grpridd 1 2 3 5 rwsum.x |- ( ph -> ( X ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( 0g ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) ) = X )
+  7 eqcomd 6 |- ( ph -> X = ( X ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( 0g ` ( ( Z/nZ ` 2 ) MndRing G
+      ) ) ) )
+
+# 0 before a sum.
+lemma rwsum0
+  hypothesis rwsum0.g |- ( ph -> G e. Grp )
+  hypothesis rwsum0.x |- ( ph -> X e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  |- ( ph -> ( ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) X ) = X )
+  1 eqid |- ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  2 eqid |- ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  3 eqid |- ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  4 rwring rwsum0.g |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. Ring )
+  5 ringgrpd 4 |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. Grp )
+  6 grplidd 1 2 3 5 rwsum0.x |- ( ph -> ( ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( +g ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) X ) = X )
+
+# A member twice is 0.
+lemma rwtwo
+  hypothesis rwtwo.g |- ( ph -> G e. Grp )
+  hypothesis rwtwo.x |- ( ph -> X e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  |- ( ph -> ( X ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) X ) = ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  1 eqidd |- ( ph -> ( Z/nZ ` 2 ) = ( Z/nZ ` 2 ) )
+  2 gr2 |- ( Z/nZ ` 2 ) e. CRing
+  3 a1i 2 |- ( ph -> ( Z/nZ ` 2 ) e. CRing )
+  4 grpmnd |- ( G e. Grp -> G e. Mnd )
+  5 syl rwtwo.g 4 |- ( ph -> G e. Mnd )
+  6 mrtwo 1 3 5 rwtwo.x |- ( ph -> ( X ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) X ) = ( 0g ` ( ( Z/nZ ` 2
+      ) MndRing G ) ) )
+
+# The next term is the first sum's,
+lemma rwless
+  hypothesis rwless.g |- ( ph -> G e. Grp )
+  hypothesis rwless.a |- ( ph -> A e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwless.s |- ( ph -> S e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwless.u |- ( ph -> U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwless.e |- ( ph -> ( S ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) = V )
+  |- ( ph -> ( ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) S ) ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) =
+      ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) )
+  1 eqid |- ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  2 eqid |- ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  3 rwring rwless.g |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. Ring )
+  4 ringgrpd 3 |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. Grp )
+  5 grpassd 1 2 4 rwless.a rwless.s rwless.u |- ( ph -> ( ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) S
+      ) ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) = ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( S ( +g `
+      ( ( Z/nZ ` 2 ) MndRing G ) ) U ) ) )
+  6 oveq2d rwless.e |- ( ph -> ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( S ( +g ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) U ) ) = ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) )
+  7 eqtrd 5 6 |- ( ph -> ( ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) S ) ( +g ` ( ( Z/nZ ` 2 ) MndRing
+      G ) ) U ) = ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) )
+
+# or the second's,
+lemma rwmore
+  hypothesis rwmore.g |- ( ph -> G e. Grp )
+  hypothesis rwmore.s |- ( ph -> S e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwmore.c |- ( ph -> C e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwmore.u |- ( ph -> U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwmore.e |- ( ph -> ( S ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) = V )
+  |- ( ph -> ( S ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( C ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) ) =
+      ( C ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) )
+  1 rwring rwmore.g |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. Ring )
+  2 ringcmnd 1 |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. CMnd )
+  3 eqid |- ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  4 eqid |- ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  5 cmn12 3 4 |- ( ( ( ( Z/nZ ` 2 ) MndRing G ) e. CMnd /\ ( S e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G
+      ) ) /\ C e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) /\ U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G )
+      ) ) ) -> ( S ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( C ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) )
+      = ( C ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( S ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) ) )
+  6 syl13anc 2 rwmore.s rwmore.c rwmore.u 5 |- ( ph -> ( S ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( C (
+      +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) ) = ( C ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( S ( +g ` (
+      ( Z/nZ ` 2 ) MndRing G ) ) U ) ) )
+  7 oveq2d rwmore.e |- ( ph -> ( C ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( S ( +g ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) U ) ) = ( C ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) )
+  8 eqtrd 6 7 |- ( ph -> ( S ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( C ( +g ` ( ( Z/nZ ` 2 ) MndRing G
+      ) ) U ) ) = ( C ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) )
+
+# or both have it, and it is gone.
+lemma rwsame
+  hypothesis rwsame.g |- ( ph -> G e. Grp )
+  hypothesis rwsame.a |- ( ph -> A e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwsame.s |- ( ph -> S e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwsame.u |- ( ph -> U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwsame.e |- ( ph -> ( S ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) = V )
+  |- ( ph -> ( ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) S ) ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( A (
+      +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) ) = V )
+  1 rwring rwsame.g |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. Ring )
+  2 ringcmnd 1 |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. CMnd )
+  3 eqid |- ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  4 eqid |- ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  5 cmn4 3 4 |- ( ( ( ( Z/nZ ` 2 ) MndRing G ) e. CMnd /\ ( A e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G )
+      ) /\ S e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) /\ ( A e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G
+      ) ) /\ U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) ) -> ( ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G
+      ) ) S ) ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) ) = (
+      ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) A ) ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( S ( +g ` ( (
+      Z/nZ ` 2 ) MndRing G ) ) U ) ) )
+  6 syl122anc 2 rwsame.a rwsame.s rwsame.a rwsame.u 5 |- ( ph -> ( ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing
+      G ) ) S ) ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) ) =
+      ( ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) A ) ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( S ( +g ` (
+      ( Z/nZ ` 2 ) MndRing G ) ) U ) ) )
+  7 rwtwo rwsame.g rwsame.a |- ( ph -> ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) A ) = ( 0g ` ( ( Z/nZ
+      ` 2 ) MndRing G ) ) )
+  8 oveq12d 7 rwsame.e |- ( ph -> ( ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) A ) ( +g ` ( ( Z/nZ ` 2
+      ) MndRing G ) ) ( S ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) ) = ( ( 0g ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) )
+  9 rwadd rwsame.g rwsame.s rwsame.u |- ( ph -> ( S ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) e. (
+      Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  10 eqeltrrd rwsame.e 9 |- ( ph -> V e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  11 rwsum0 rwsame.g 10 |- ( ph -> ( ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( +g ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) V ) = V )
+  12 eqtrd 8 11 |- ( ph -> ( ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) A ) ( +g ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) ( S ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) ) = V )
+  13 eqtrd 6 12 |- ( ph -> ( ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) S ) ( +g ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) ) = V )
+
+# A sum times U, a term at a time,
+lemma rwleft
+  hypothesis rwleft.g |- ( ph -> G e. Grp )
+  hypothesis rwleft.a |- ( ph -> A e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwleft.s |- ( ph -> S e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwleft.u |- ( ph -> U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwleft.e |- ( ph -> ( A ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) = B )
+  hypothesis rwleft.f |- ( ph -> ( S ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) = V )
+  hypothesis rwleft.h |- ( ph -> ( B ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) = W )
+  |- ( ph -> ( ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) S ) ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) =
+      W )
+  1 eqid |- ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  2 eqid |- ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  3 eqid |- ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  4 rwring rwleft.g |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. Ring )
+  5 ringdird 1 2 3 4 rwleft.a rwleft.s rwleft.u |- ( ph -> ( ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) )
+      S ) ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) = ( ( A ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) (
+      +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( S ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) ) )
+  6 oveq12d rwleft.e rwleft.f |- ( ph -> ( ( A ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) ( +g ` ( (
+      Z/nZ ` 2 ) MndRing G ) ) ( S ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) ) = ( B ( +g ` ( ( Z/nZ `
+      2 ) MndRing G ) ) V ) )
+  7 eqtrd 6 rwleft.h |- ( ph -> ( ( A ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) ( +g ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) ( S ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) ) = W )
+  8 eqtrd 5 7 |- ( ph -> ( ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) S ) ( .r ` ( ( Z/nZ ` 2 ) MndRing
+      G ) ) U ) = W )
+
+# and U times a sum.
+lemma rwright
+  hypothesis rwright.g |- ( ph -> G e. Grp )
+  hypothesis rwright.a |- ( ph -> A e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwright.s |- ( ph -> S e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwright.u |- ( ph -> U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwright.e |- ( ph -> ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) A ) = B )
+  hypothesis rwright.f |- ( ph -> ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) S ) = V )
+  hypothesis rwright.h |- ( ph -> ( ( B ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( 0g ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) ) ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) = W )
+  |- ( ph -> ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) S ) ) =
+      W )
+  1 eqid |- ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  2 eqid |- ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  3 eqid |- ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  4 rwring rwright.g |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. Ring )
+  5 ringdid 1 2 3 4 rwright.u rwright.a rwright.s |- ( ph -> ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) )
+      ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) S ) ) = ( ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) A )
+      ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) S ) ) )
+  6 rwmul rwright.g rwright.u rwright.a |- ( ph -> ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) A ) e. (
+      Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  7 eqeltrrd rwright.e 6 |- ( ph -> B e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  8 rwsum rwright.g 7 |- ( ph -> B = ( B ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( 0g ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) ) )
+  9 eqtrd rwright.e 8 |- ( ph -> ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) A ) = ( B ( +g ` ( ( Z/nZ `
+      2 ) MndRing G ) ) ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) )
+  10 oveq12d 9 rwright.f |- ( ph -> ( ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) A ) ( +g ` ( ( Z/nZ `
+      2 ) MndRing G ) ) ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) S ) ) = ( ( B ( +g ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) )
+  11 eqtrd 10 rwright.h |- ( ph -> ( ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) A ) ( +g ` ( ( Z/nZ ` 2
+      ) MndRing G ) ) ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) S ) ) = W )
+  12 eqtrd 5 11 |- ( ph -> ( U ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( A ( +g ` ( ( Z/nZ ` 2 ) MndRing
+      G ) ) S ) ) = W )
+
+# 0 times a member,
+lemma rwnone1
+  hypothesis rwnone1.g |- ( ph -> G e. Grp )
+  hypothesis rwnone1.x |- ( ph -> X e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  |- ( ph -> ( ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) X ) = ( 0g `
+      ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  1 eqid |- ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  2 eqid |- ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  3 eqid |- ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  4 rwring rwnone1.g |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. Ring )
+  5 ringlzd 1 2 3 4 rwnone1.x |- ( ph -> ( ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( .r ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) X ) = ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+
+# and a member times 0.
+lemma rwnone2
+  hypothesis rwnone2.g |- ( ph -> G e. Grp )
+  hypothesis rwnone2.x |- ( ph -> X e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  |- ( ph -> ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) = ( 0g `
+      ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  1 eqid |- ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  2 eqid |- ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  3 eqid |- ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) = ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) )
+  4 rwring rwnone2.g |- ( ph -> ( ( Z/nZ ` 2 ) MndRing G ) e. Ring )
+  5 ringrzd 1 2 3 4 rwnone2.x |- ( ph -> ( X ( .r ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( 0g ` ( ( Z/nZ ` 2
+      ) MndRing G ) ) ) = ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+
+# A cited equation U = V used once: X is X + (U + V).
+lemma rwonce
+  hypothesis rwonce.g |- ( ph -> G e. Grp )
+  hypothesis rwonce.x |- ( ph -> X e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwonce.u |- ( ph -> U e. ( Base ` ( ( Z/nZ ` 2 ) MndRing G ) ) )
+  hypothesis rwonce.e |- ( ph -> U = V )
+  hypothesis rwonce.f |- ( ph -> ( X ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( U ( +g ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) V ) ) = Y )
+  |- ( ph -> X = Y )
+  1 rwsum rwonce.g rwonce.x |- ( ph -> X = ( X ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( 0g ` ( ( Z/nZ `
+      2 ) MndRing G ) ) ) )
+  2 oveq2d rwonce.e |- ( ph -> ( U ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) = ( U ( +g ` ( ( Z/nZ ` 2
+      ) MndRing G ) ) V ) )
+  3 rwtwo rwonce.g rwonce.u |- ( ph -> ( U ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) U ) = ( 0g ` ( ( Z/nZ
+      ` 2 ) MndRing G ) ) )
+  4 eqtr3d 2 3 |- ( ph -> ( U ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) V ) = ( 0g ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) )
+  5 oveq2d 4 |- ( ph -> ( X ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( U ( +g ` ( ( Z/nZ ` 2 ) MndRing G
+      ) ) V ) ) = ( X ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( 0g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ) )
+  6 eqtr3d 5 rwonce.f |- ( ph -> ( X ( +g ` ( ( Z/nZ ` 2 ) MndRing G ) ) ( 0g ` ( ( Z/nZ ` 2 )
+      MndRing G ) ) ) = Y )
+  7 eqtrd 1 6 |- ( ph -> X = Y )

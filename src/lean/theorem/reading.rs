@@ -703,6 +703,7 @@ impl<'a> Proof<'a> {
                         | Method::Inequalities
                         | Method::Algebra
                         | Method::GroupAlgebra
+                        | Method::RingAlgebra
                         | Method::Restate
                         | Method::Instantiate
                 )

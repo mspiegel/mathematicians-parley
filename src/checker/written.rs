@@ -13,6 +13,7 @@ use std::{iter, slice};
 
 use indexmap::IndexMap;
 
+use super::record::EquationUsed;
 use super::record::{
     AlgebraMade, BoundInside, CheckedTheorem, IdentityDropped, OrderFact, ReadWithout,
     ShownBy, SuppliedBy, Unfolded,
@@ -543,7 +544,19 @@ pub fn written_out(
     Some(written)
 }
 
-/// A tree keyed by its shape, written out.
+/// The parts of a cited equation multiplied on both sides, as `made_parts`.
+fn equation_parts<'m>(
+    used: &'m mut EquationUsed,
+    facts: &mut Vec<&'m mut OrderFact>,
+) -> Vec<&'m mut Node> {
+    facts.push(&mut used.fact);
+    [&mut used.left, &mut used.right]
+        .into_iter()
+        .chain(used.before.as_mut())
+        .chain(used.after.as_mut())
+        .collect()
+}
+
 /// The multipliers an `algebra` making writes, each to be written out;
 /// the facts it takes are put in `facts`.
 fn made_parts<'m>(
@@ -569,14 +582,17 @@ fn made_parts<'m>(
             .collect(),
         AlgebraMade::Group(made) => {
             let used = made.used.as_mut().into_iter();
-            used.flat_map(|u| {
-                facts.push(&mut u.fact);
-                [&mut u.left, &mut u.right]
-                    .into_iter()
-                    .chain(u.before.as_mut())
-                    .chain(u.after.as_mut())
-            })
-            .collect()
+            used.flat_map(|u| equation_parts(u, facts)).collect()
+        }
+        AlgebraMade::Ring(made) => {
+            let mut parts = Vec::new();
+            for m in &mut made.moves {
+                parts.extend([&mut m.mover, &mut m.past, &mut m.becomes]);
+                parts.extend(equation_parts(&mut m.used, facts));
+            }
+            let used = made.used.as_mut().into_iter();
+            parts.extend(used.flat_map(|u| equation_parts(u, facts)));
+            parts
         }
         AlgebraMade::Matrices(made) => {
             made.terms
@@ -596,6 +612,7 @@ fn made_parts<'m>(
     }
 }
 
+/// A tree keyed by its shape, written out.
 fn written_key(key: &ByShape, out: &impl Fn(&Node) -> Node) -> ByShape {
     ByShape(out(&key.0))
 }

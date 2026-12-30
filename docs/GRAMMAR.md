@@ -1247,7 +1247,7 @@ A justification is a head and a set of optional slots. The slots are:
 | from | `from <ref> { , <ref> }` \| `from line <number>` |
 | start | `starting at <term>` |
 
-The eighteen heads and the slots each admits:
+The heads and the slots each admits:
 
 ```grammar
 <justification> ::=
@@ -1261,6 +1261,7 @@ The eighteen heads and the slots each admits:
   | `instantiate` <instantiation> <target> [ `,` <from> ]
   | `algebra` [ `,` <from> ]
   | `group algebra` [ `,` <from> ]
+  | `ring algebra` [ `,` <from> ]
   | `arithmetic`
   | `real arithmetic`
   | `inequalities` [ `,` <from> ]                  -- with no `from`, rows may follow
@@ -1353,6 +1354,7 @@ Blocks): a contradiction block takes none, and a `proof` block no `by proof`.
 <citation>   ::= <ref> | `arithmetic` | `real arithmetic` | <line reason>
 <line reason> ::= `algebra` [ `,` <from> ]
                | `group algebra` [ `,` <from> ]
+               | `ring algebra` [ `,` <from> ]
                | `substitute` ( `line` <number> | <label> )
                | `instantiate` <instantiation> <target> [ `,` <from> ]
                | <prefix> <cited> [ <instantiation> ] [ `,` <from> ]
@@ -1370,7 +1372,7 @@ The citation is separated from the term by two or more spaces in every chain
 line. A parser should not rely on that. Read it by its words instead:
 
 - The citation starts at the first word after the relation that opens a
-  reason: `algebra`, `group algebra`, `arithmetic`, `real arithmetic`,
+  reason: `algebra`, `group algebra`, `ring algebra`, `arithmetic`, `real arithmetic`,
   `substitute`, `instantiate`, or a cited item such as `def:divides`.
 - Where no word opens a reason, the citation is the last word, a step
   number or a label.

@@ -312,6 +312,7 @@ impl<'a> Elaborator<'a> {
             }
             AlgebraMade::Pairs(_) => Ok(Route::no("pairs read as one claim")),
             AlgebraMade::Group(made) => self.group_combined(made, out, scope, &facts),
+            AlgebraMade::Ring(made) => self.ring_combined(made, out, scope, &facts),
             AlgebraMade::Matrices(made) => {
                 self.matrices_combined(step, made, out, scope, &facts)
             }

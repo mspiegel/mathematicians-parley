@@ -58,7 +58,7 @@ which tree and where. A backend reads a define out at those places and
 nowhere else.
 
 A calculating method is the exception. `algebra`, `group algebra`,
-`inequalities`, `membership` and `inspection` calculate with a define's value and have no
+`ring algebra`, `inequalities`, `membership` and `inspection` calculate with a define's value and have no
 second tree to compare, so they read each define the step cites out
 everywhere: `d·|u|` of `let d = |C| + 1` is `(|C| + 1)·|u|`. The record names
 the defines each such reason was read with (`defines_read`).

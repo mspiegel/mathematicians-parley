@@ -10,9 +10,10 @@ use std::fmt::Write as _;
 use std::slice;
 
 use parley::checker::record::{
-    Added, AlgebraMade, Cited, DomainSaid, DroppedIn, Facing, First, FirstAt, InDomain,
-    MemberBound, NonzeroBy, OrderFact, OrderPart, Restated, RowAndColumn, Shown,
-    ShownPart, StatedIn, SuppliedBy, Unfolded, Weighed, REQUIRES_PREFIX,
+    Added, AlgebraMade, Cited, DomainSaid, DroppedIn, EquationUsed, Facing, First,
+    FirstAt, InDomain, MemberBound, NonzeroBy, OrderFact, OrderPart, Restated,
+    RowAndColumn, Shown, ShownPart, StatedIn, SuppliedBy, Unfolded, Weighed,
+    REQUIRES_PREFIX,
 };
 use parley::checker::CheckedCorpus;
 use parley::citing::finite::{FiniteBy, Making};
@@ -1067,6 +1068,29 @@ fn weighed<F>(found: &Weighed<F>, fact: &dyn Fn(&F) -> String) -> String {
     }
 }
 
+/// A cited equation multiplied on both sides (`record::EquationUsed`).
+fn equation_used(
+    used: &EquationUsed,
+    flipped: bool,
+    group: &str,
+    g: &Grammar,
+) -> String {
+    let by = |m: &Option<Node>| match m {
+        Some(m) => g.print(m),
+        None => "nothing".to_string(),
+    };
+    let turned = match used.turned != flipped {
+        true => " turned round",
+        false => "",
+    };
+    format!(
+        "{}{turned} between {} and {} in {group}",
+        order_fact(&used.fact),
+        by(&used.before),
+        by(&used.after),
+    )
+}
+
 /// How an `algebra` claim is made of the lines it cites
 /// (`record::AlgebraMade`), read as the claim turned round where it is
 /// `flipped`: an equation or a disequality turned round is made of the
@@ -1105,24 +1129,24 @@ fn algebra_made(made: &AlgebraMade, flipped: bool, g: &Grammar) -> String {
         }
         AlgebraMade::Group(made) => match &made.used {
             None => format!("one product in {}", made.group),
-            Some(used) => {
-                let by = |m: &Option<Node>| match m {
-                    Some(m) => g.print(m),
-                    None => "nothing".to_string(),
-                };
-                let turned = match used.turned != flipped {
-                    true => " turned round",
-                    false => "",
-                };
-                format!(
-                    "{}{turned} between {} and {} in {}",
-                    order_fact(&used.fact),
-                    by(&used.before),
-                    by(&used.after),
-                    made.group
-                )
-            }
+            Some(used) => equation_used(used, flipped, made.group.as_str(), g),
         },
+        // A sum modulo 2 has no sign to turn.
+        AlgebraMade::Ring(made) => {
+            let moves = made.moves.iter().map(|m| {
+                format!(
+                    "{} moved past {} leaving {}, by {}",
+                    g.print(&m.mover),
+                    g.print(&m.past),
+                    g.print(&m.becomes),
+                    equation_used(&m.used, false, made.group.as_str(), g)
+                )
+            });
+            let used = made.used.iter();
+            let used = used.map(|u| equation_used(u, false, made.group.as_str(), g));
+            let by: Vec<String> = moves.chain(used).collect();
+            format!("one sum in 𝔽₂[{}]: {}", made.group, by.join("; "))
+        }
         AlgebraMade::Matrices(made) => {
             let terms: Vec<String> = made
                 .terms

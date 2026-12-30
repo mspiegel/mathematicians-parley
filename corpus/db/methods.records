@@ -110,6 +110,25 @@ method group-algebra
   note        Nothing commutes. Two elements that do are said to by a cited
               line, x·y = y·x, which is used once as any other equation is.
 
+method ring-algebra
+  form        ring algebra, from L
+  block       none
+  checks      an equation between two elements of 𝔽₂[G]: once products are
+              multiplied out, the identity is left out and g·g⁻¹ and g⁻¹·g are
+              cancelled, a product that comes up twice is gone, and the two
+              sides are one sum. A line g·h = k·g of L moves g past h, which
+              leaves k, as often as it is needed; one other equation of L is
+              used once, multiplied on the left and on the right.
+  decides     equality of sums of products over 𝔽₂, with every element that is
+              not built by +, ·, ⁻¹ and powers taken as one it knows nothing
+              about, but for how the cited lines move it past others
+  hypotheses  every such element is in the group or in its ring, by its `let`
+              line, a cited line or a requires line
+  specified-in METHODS.md
+  metamath-proof ringdi, ringdir, ringass, ringlidm, ringridm
+  note        Nothing commutes. Two elements that do are said to by a cited
+              line, x·y = y·x, which moves x past y and leaves y.
+
 method arithmetic
   form        arithmetic
   block       none

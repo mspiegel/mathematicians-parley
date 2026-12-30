@@ -386,6 +386,11 @@ choices that are not plain from the generated proof:
   and merges its powers. Mathlib's `group` leaves b·a·a and (a·b)² as they
   are. Where the record uses a cited
   equation, it is `multiplied_equation` between the record's two multipliers.
+- **`ring algebra`** is the bridges' `ring_words`. Each line the record says
+  moves an element is first a fact `m1` of every power of the two elements
+  (`commuting`, `inverting`, `leaving`), which the tactic rewrites by. The
+  sums are compared by `match_scalars` over `ZMod 2`. An equation used once is
+  `used_once` between the record's multipliers.
 - **`inequalities`** is `linarith only` over the facts the record's
   combination uses. A disequality is split first, since `linarith` does not
   use one.

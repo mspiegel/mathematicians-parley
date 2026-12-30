@@ -12,7 +12,7 @@ use crate::checker::library::{Known, Stated};
 use crate::checker::record::{EquationUsed, GroupMade};
 use crate::checker::Report;
 use crate::citing::Library;
-use crate::corpus::proof::{Method, Theorem};
+use crate::corpus::proof::{Method, Step, Theorem};
 use crate::formula::node::walk;
 use crate::formula::page;
 use crate::formula::symbol::Symbol;
@@ -22,21 +22,50 @@ use crate::methods::field;
 use crate::methods::group_algebra::{
     self, group_of, Power, Reader, Sides, Used, Verdict,
 };
+use crate::methods::ring_algebra::ring_of;
 use crate::methods::terms::{term_of_node, Targets};
 use crate::notations::{
     EQUALITY, GROUP_INVERSE, GROUP_OPERATION, GROUP_POWER, MEMBERSHIP,
 };
 use crate::term::{FloatLabels, Rpn};
 
-/// An equation a cited line says between elements of the claim's group.
-struct Cited {
+/// An equation a cited line says between elements of the claim's group, or
+/// of its ring, with its sides as `S` reads them.
+pub(super) struct Cited<S> {
     /// The page's line it is of, as `ClosureRead::line_of` counts them.
-    line: usize,
+    pub(super) line: usize,
     /// The equation as the page writes it.
-    said: Node,
+    pub(super) said: Node,
     /// The equation with its identity elements dropped, as it is decided.
-    bare: Node,
-    sides: Sides,
+    pub(super) bare: Node,
+    pub(super) sides: S,
+}
+
+/// Each equation the lines of `read` say that `sides` reads, in order.
+pub(super) fn equations_cited<S>(
+    read: &ClosureRead,
+    known: &Known,
+    sides: impl Fn(&Node) -> Option<S>,
+) -> Vec<Cited<S>> {
+    let mut cited = Vec::new();
+    for (said, &line) in read.lines.iter().zip(&read.line_of) {
+        for fact in known.conjuncts(said) {
+            let links = page::chain_links(known.env.g, &fact)
+                .unwrap_or_else(|| vec![fact.clone()]);
+            for link in links {
+                let bare = matching::bare(&link, known.ctx);
+                if let Some(sides) = sides(&bare) {
+                    cited.push(Cited {
+                        line,
+                        said: link,
+                        bare,
+                        sides,
+                    });
+                }
+            }
+        }
+    }
+    cited
 }
 
 /// A `group algebra` claim read and decided.
@@ -46,7 +75,7 @@ struct Decided {
     bare: ClosureRead,
     group: Symbol,
     identity: String,
-    cited: Vec<Cited>,
+    cited: Vec<Cited<Sides>>,
     verdict: Verdict,
 }
 
@@ -89,24 +118,7 @@ fn asked(at: &ClosureClaim, known: &Known, targets: &Targets) -> Option<Asked> {
         _ => None,
     };
     let claim = sides(&bare.claimed)?;
-    let mut cited = Vec::new();
-    for (said, &line) in read.lines.iter().zip(&read.line_of) {
-        for fact in known.conjuncts(said) {
-            let links = page::chain_links(known.env.g, &fact)
-                .unwrap_or_else(|| vec![fact.clone()]);
-            for link in links {
-                let bare = matching::bare(&link, known.ctx);
-                if let Some(sides) = sides(&bare) {
-                    cited.push(Cited {
-                        line,
-                        said: link,
-                        bare,
-                        sides,
-                    });
-                }
-            }
-        }
-    }
+    let cited = equations_cited(&read, known, sides);
     let equations: Vec<Sides> = cited.iter().map(|c| c.sides.clone()).collect();
     let verdict = group_algebra::decide(&claim, &equations);
     Some(Asked::Decided(Box::new(Decided {
@@ -118,6 +130,30 @@ fn asked(at: &ClosureClaim, known: &Known, targets: &Targets) -> Option<Asked> {
     })))
 }
 
+/// What an equation is that `group algebra` or `ring algebra` decides, and
+/// which of them does, as a refusal of another method says it after the
+/// step's claim; None of a claim that is neither's.
+pub(super) fn decided_elsewhere(step: &Step, known: &Known) -> Option<String> {
+    let said = known.whole_as_written(&step.claim)?;
+    decided_by_elements(&said)
+}
+
+/// `decided_elsewhere`, of a claim read.
+pub(super) fn decided_by_elements(said: &Node) -> Option<String> {
+    let (EQUALITY, sides) = (said.notation(), said.children()) else {
+        return None;
+    };
+    if let Some(group) = sides.iter().find_map(ring_of) {
+        return Some(format!(
+            "is an equation between elements of 𝔽₂[{group}], which ring algebra decides"
+        ));
+    }
+    sides.iter().any(|side| group_of(side).is_some()).then(|| {
+        "is an equation between elements of a group, which group algebra decides"
+            .to_string()
+    })
+}
+
 /// A word as the page writes it: the powers left to right, a first power
 /// the element alone and a power of −1 its inverse. None for the empty word,
 /// and where an exponent holds what the step does not write.
@@ -127,24 +163,27 @@ fn word_node(
     g: &Grammar,
 ) -> Option<Node> {
     word.iter()
-        .map(|p| {
-            if p.exponent == field::one() {
-                return Some(p.base.clone());
-            }
-            if p.exponent == field::constant(field::q(-1)) {
-                return Some(page::made_by_name(
-                    g,
-                    GROUP_INVERSE,
-                    vec![p.base.clone()],
-                ));
-            }
-            let exponent = polynomial_node(&p.exponent, exponents, g)?;
-            let power = vec![p.base.clone(), exponent];
-            Some(page::made_by_name(g, GROUP_POWER, power))
-        })
+        .map(|p| power_node(p, exponents, g))
         .collect::<Option<Vec<Node>>>()?
         .into_iter()
         .reduce(|a, b| page::made_by_name(g, GROUP_OPERATION, vec![a, b]))
+}
+
+/// A power as the page writes it, as `word_node`.
+pub(super) fn power_node(
+    p: &Power,
+    exponents: &IndexMap<Rpn, Node>,
+    g: &Grammar,
+) -> Option<Node> {
+    if p.exponent == field::one() {
+        return Some(p.base.clone());
+    }
+    if p.exponent == field::constant(field::q(-1)) {
+        return Some(page::made_by_name(g, GROUP_INVERSE, vec![p.base.clone()]));
+    }
+    let exponent = polynomial_node(&p.exponent, exponents, g)?;
+    let power = vec![p.base.clone(), exponent];
+    Some(page::made_by_name(g, GROUP_POWER, power))
 }
 
 /// How a `group algebra` claim is made (`CheckedTheorem::combinations`);
@@ -223,14 +262,12 @@ pub fn check_group_algebra_holds(
         let at = ClosureClaim::step(step);
         match asked(&at, known, &library.targets) {
             None => report.undecided(&thm.path, Method::GroupAlgebra, step),
-            Some(Asked::NoEquation) => report.say(
-                &thm.path,
-                at.line,
-                format!(
-                    "{} is no equation between two elements of a group, which is what group algebra decides",
-                    at.claim
-                ),
-            ),
+            Some(Asked::NoEquation) => {
+                let said = decided_elsewhere(step, known).unwrap_or_else(|| {
+                    "is no equation between two elements of a group, which is what group algebra decides".to_string()
+                });
+                report.say(&thm.path, at.line, format!("{} {said}", at.claim));
+            }
             Some(Asked::Decided(decided)) => {
                 if let Some(said) = refused(&at, &decided, known) {
                     report.say(&thm.path, at.line, at.said(said));
@@ -277,7 +314,8 @@ fn refused(at: &ClosureClaim, decided: &Decided, known: &Known) -> Option<String
         }
     }
     let elements = elements(decided, used);
-    let said = memberships(at, decided, known);
+    let in_group = |set: &Node| set.is_name() && set.text() == decided.group;
+    let said = memberships(at, &decided.bare, in_group, known);
     if let Some(element) = elements.iter().find(|e| {
         !said
             .iter()
@@ -294,7 +332,7 @@ fn refused(at: &ClosureClaim, decided: &Decided, known: &Known) -> Option<String
 
 /// The elements the claim and the equation it uses write that the reading
 /// does not take apart, once each.
-fn elements(decided: &Decided, used: Option<&Cited>) -> Vec<Node> {
+fn elements(decided: &Decided, used: Option<&Cited<Sides>>) -> Vec<Node> {
     let mut out: Vec<Node> = Vec::new();
     let sides = iter::once(&decided.bare.claimed).chain(used.map(|c| &c.bare));
     for side in sides.flat_map(|equation| equation.children()) {
@@ -303,7 +341,7 @@ fn elements(decided: &Decided, used: Option<&Cited>) -> Vec<Node> {
     out
 }
 
-fn written_elements(node: &Node, identity: &str, out: &mut Vec<Node>) {
+pub(super) fn written_elements(node: &Node, identity: &str, out: &mut Vec<Node>) {
     match (node.notation(), node.children()) {
         (GROUP_OPERATION, [a, b]) => {
             written_elements(a, identity, out);
@@ -318,10 +356,15 @@ fn written_elements(node: &Node, identity: &str, out: &mut Vec<Node>) {
     }
 }
 
-/// Each membership in the claim's group that the step may take: of a `let`
+/// Each membership in a set `of` holds of that the step may take: of a `let`
 /// line in scope or a member the claim's own block lets, of a requires line,
 /// or of a line it cites.
-fn memberships(at: &ClosureClaim, decided: &Decided, known: &Known) -> Vec<Node> {
+pub(super) fn memberships(
+    at: &ClosureClaim,
+    bare: &ClosureRead,
+    of: impl Fn(&Node) -> bool,
+    known: &Known,
+) -> Vec<Node> {
     let mut out: Vec<Node> = Vec::new();
     for (key, stated) in known.scope(at.step).iter() {
         if matches!(stated, Stated::Introduced(_)) && known.in_reach(key, at.step) {
@@ -332,13 +375,11 @@ fn memberships(at: &ClosureClaim, decided: &Decided, known: &Known) -> Vec<Node>
         let said = known.whole_as_written(&requires.fact);
         out.extend(said.map(|n| matching::bare(&n, known.ctx)));
     }
-    for said in &decided.bare.lines {
+    for said in &bare.lines {
         out.extend(known.conjuncts(said));
     }
-    let group = decided.group;
-    out.retain(|n| {
-        matches!((n.notation(), n.children()), (MEMBERSHIP, [_, set])
-            if set.is_name() && set.text() == group)
-    });
+    out.retain(
+        |n| matches!((n.notation(), n.children()), (MEMBERSHIP, [_, set]) if of(set)),
+    );
     out
 }

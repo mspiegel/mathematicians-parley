@@ -20,12 +20,13 @@ use parley::sorts::introduction::Form;
 use regex::escape;
 
 /// The methods a requires line may name as its one citation, as a step may.
-pub(super) const REQUIRES_METHODS: [Method; 5] = [
+pub(super) const REQUIRES_METHODS: [Method; 6] = [
     Method::Membership,
     Method::Arithmetic,
     Method::Inequalities,
     Method::Algebra,
     Method::GroupAlgebra,
+    Method::RingAlgebra,
 ];
 
 /// A step that serves only requires lines, written as a requires line of

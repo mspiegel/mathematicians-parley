@@ -719,7 +719,7 @@ pub fn check_real_arithmetic_holds(
         worked => real_unshown(worked).map_or(Shown::Holds, Shown::Unshown),
     };
     for step in &thm.steps {
-        check_shown_by(report, thm, step, Method::RealArithmetic, &shown);
+        check_shown_by(report, thm, step, Method::RealArithmetic, known, &shown);
         let just = &step.just;
         if let (Some(Source::RealArithmetic), Some(equation)) =
             (&just.source, &just.equation)

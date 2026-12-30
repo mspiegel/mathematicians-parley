@@ -51,6 +51,7 @@ mod ordering;
 mod polynomials;
 mod recorded;
 mod respelt;
+mod rings;
 mod rows;
 mod sums;
 mod values;

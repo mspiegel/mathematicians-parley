@@ -316,6 +316,11 @@ The elaborator writes that making and looks for no other.
   `group-words.bridge`. Two sides that are one product end at one word. Where
   the record uses a cited equation, the equation multiplied by the record's
   multipliers stands between them (`calculators/groups.rs`).
+- **`ring algebra` takes each side to a sum** `( A + ( B + 0 ) )`, its terms in
+  one order and each once, by the lemmas of `ring-words.bridge`. Neighbouring
+  elements of the group in a term are one element, whose word `group algebra`'s
+  lemmas take apart. The moves the record names are made in that word, the
+  leftmost first, as the checker made them (`calculators/rings.rs`).
 - **`algebra` takes one order**: atoms into ℂ, the one structural lemma the
   shape calls for, then the numerals.
 - **`inequalities` adds the cited facts**, each scaled by its recorded

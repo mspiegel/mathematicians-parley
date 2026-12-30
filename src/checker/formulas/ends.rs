@@ -8,7 +8,6 @@ use crate::checker::record::MetTrees;
 use crate::citing::{Cite, PlaceSystems};
 use crate::corpus;
 use crate::matching::{self, Context, Unfolds};
-use crate::methods::group_algebra::group_of;
 use crate::notations::MEMBERSHIP;
 use crate::sorts::statement_definitions;
 use crate::Route;
@@ -1509,7 +1508,7 @@ pub fn check_arithmetic_holds(
         Worked::Undecided => Shown::Unread,
     };
     for step in &thm.steps {
-        check_shown_by(report, thm, step, Method::Arithmetic, &shown);
+        check_shown_by(report, thm, step, Method::Arithmetic, known, &shown);
         // A link naming `arithmetic` changes pieces of numerals alone
         // (`check_closed_arithmetic`), each one equal to what it becomes.
         for link in chain_links(&step.just, &thm.path) {
@@ -1550,12 +1549,19 @@ pub(super) fn check_shown_by(
     thm: &Theorem,
     step: &Step,
     method: Method,
+    known: &Known,
     shown: &dyn Fn(&Written) -> Shown,
 ) {
     if step.just.head.is(method) {
         match shown(&step.claim) {
             Shown::Holds => {}
-            Shown::Unread => report.undecided(&thm.path, method, step),
+            Shown::Unread => match decided_elsewhere(step, known) {
+                Some(said) => {
+                    let said = format!("{} {said}", step.claim_text());
+                    report.say(&thm.path, step.just.line, said);
+                }
+                None => report.undecided(&thm.path, method, step),
+            },
             // A line marked impossible is reached by its reasons from the
             // lines they cite, and the marker is what finds it false
             // (`SYNTAX.md`, contradiction): the method as its reason proves
@@ -1921,16 +1927,8 @@ pub(super) fn algebra_holds(
     };
     // What it takes for numbers are elements of a group, whose product is
     // another method's.
-    if read
-        .claimed
-        .children()
-        .iter()
-        .any(|side| group_of(side).is_some())
-    {
-        let said = format!(
-            "{} is an equation between elements of a group, which group algebra decides",
-            at.claim
-        );
+    if let Some(said) = decided_by_elements(&read.claimed) {
+        let said = format!("{} {said}", at.claim);
         report.say(&thm.path, at.line, at.said(said));
         return true;
     }

@@ -179,11 +179,12 @@ pub fn check_kinds(
 /// = |S|. Such a line is asked for as surely as an item's hypothesis is
 /// (`SYNTAX.md`: a requires line rests on the lines above it).
 pub(super) fn built_on(req: &Requires, step: &Step, known: &Known) -> bool {
-    const ASKING: [Method; 4] = [
+    const ASKING: [Method; 5] = [
         Method::Membership,
         Method::Inequalities,
         Method::Algebra,
         Method::GroupAlgebra,
+        Method::RingAlgebra,
     ];
     let Some(said) = known.whole_as_written(&req.fact) else {
         return false;

@@ -906,6 +906,12 @@ pub struct CheckedTheorem {
     /// members stand in another order (`formulas::calculation_meetings`).
     /// The claim is the first tree and the chain's ends the second.
     pub calculation_ends: IndexMap<usize, Meeting>,
+    /// The terms of each calculation as its rows read them, by the line of
+    /// its justification, where one reads otherwise than alone: the 1 of
+    /// `= 1` under a term of 𝔽₂[G] is the ring's (`page::chain_terms`).
+    /// The Lean writer writes the chain's terms so; Metamath reads each row as
+    /// one relation, whose two terms it reads together.
+    pub calculation_terms: IndexMap<usize, Vec<Node>>,
     /// Where the first row of each `substitute` step with rows stands in the
     /// line it cites, and how its last row meets the step's claim, by the
     /// line of the step's justification (`formulas::substitute_row_ends`).
@@ -2378,6 +2384,8 @@ pub enum AlgebraMade {
     Matrices(MatricesCombined),
     /// An equation between elements of a group, by `group algebra`.
     Group(GroupMade),
+    /// An equation between elements of the ring 𝔽₂[G], by `ring algebra`.
+    Ring(RingMade),
 }
 
 /// How a `group algebra` equation is made (`methods::group_algebra`).
@@ -2406,6 +2414,36 @@ pub struct EquationUsed {
     /// does.
     pub before: Option<Node>,
     pub after: Option<Node>,
+}
+
+/// How a `ring algebra` equation is made (`methods::ring_algebra`): each side
+/// is multiplied out, each word's elements are moved as `moves` say until
+/// none can be, and words that come up twice are gone.
+#[derive(Clone, Debug)]
+pub struct RingMade {
+    /// The group's letter, and its identity's.
+    pub group: Symbol,
+    pub identity: String,
+    /// The cited lines that move one element past another, in the order the
+    /// step cites them. Each is needed.
+    pub moves: Vec<ElementMoved>,
+    /// The cited equation u = v used once besides: the claim's two sides
+    /// differ by `before`·(u + v)·`after`.
+    pub used: Option<EquationUsed>,
+}
+
+/// How one element moves past another, `mover`·`past` = `becomes`·`mover`,
+/// all elements of the group, and the cited equation that says so
+/// (`methods::ring_algebra::Move`).
+#[derive(Clone, Debug)]
+pub struct ElementMoved {
+    /// The equation, which multiplied is that one.
+    pub used: EquationUsed,
+    /// An element g; or its inverse, where `becomes` is neither `past` nor
+    /// its inverse.
+    pub mover: Node,
+    pub past: Node,
+    pub becomes: Node,
 }
 
 /// How an equation between matrices, or of numbers that writes a 1 × 1

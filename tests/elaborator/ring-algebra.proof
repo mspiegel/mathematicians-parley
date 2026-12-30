@@ -1,0 +1,178 @@
+theorem products-multiplied-out
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let y ∈ G                                                           (H3)
+  let u ∈ 𝔽₂[G]                                                       (H4)
+  then (1 + x)·(u + y⁻¹) = x·u + y⁻¹ + u + x·y⁻¹
+
+1.  (1 + x)·(u + y⁻¹) = x·u + y⁻¹ + u + x·y⁻¹
+    ring algebra
+
+theorem a-word-that-comes-up-twice
+  note        x comes up twice, and x·x⁻¹ is 1.
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let u ∈ 𝔽₂[G]                                                       (H3)
+  then (1 + x)·(1 + x)·x⁻¹ + u = x⁻¹ + u + x
+
+1.  (1 + x)·(1 + x)·x⁻¹ + u = x⁻¹ + u + x
+    ring algebra
+
+theorem two-elements-that-commute
+  note        Moving y past x leaves y as it is, however often it is done.
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let y ∈ G                                                           (H3)
+  let u ∈ 𝔽₂[G]                                                       (H4)
+  assume x·y = y·x                                                    (A1)
+  then (1 + x²·y²)·(x⁻¹ + y)·u = (y + x⁻¹)·(1 + y²·x²)·u
+
+1.  (1 + x²·y²)·(x⁻¹ + y)·u = (y + x⁻¹)·(1 + y²·x²)·u
+    ring algebra, from A1
+
+theorem an-element-turned-into-its-inverse
+  note        One step moves a past z twice, and past y once.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let x ∈ G                                                           (H3)
+  let y ∈ G                                                           (H4)
+  let z ∈ G                                                           (H5)
+  let u ∈ 𝔽₂[G]                                                       (H6)
+  assume a·x = x·a                                                    (A1)
+  assume a·y = y⁻¹·a                                                  (A2)
+  assume a·z = z⁻¹·a                                                  (A3)
+  then a·(x + y⁻¹·z + z)·u = (x + y·z⁻¹ + z⁻¹)·a·u
+
+1.  a·(x + y⁻¹·z + z)·u = (x + y·z⁻¹ + z⁻¹)·a·u
+    ring algebra, from A1, A2, A3
+
+theorem an-element-turned-into-its-square
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let y ∈ G                                                           (H3)
+  let u ∈ 𝔽₂[G]                                                       (H4)
+  assume a·y = y²·a                                                   (A1)
+  then a²·(1 + y + y⁻¹)·u = (y⁻⁴ + 1 + y⁴)·a²·u
+
+1.  a²·(1 + y + y⁻¹)·u = (y⁻⁴ + 1 + y⁴)·a²·u
+    ring algebra, from A1
+
+theorem an-element-turned-into-another
+  note        Moving a past y leaves z·y, and past z leaves y.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let y ∈ G                                                           (H3)
+  let z ∈ G                                                           (H4)
+  let u ∈ 𝔽₂[G]                                                       (H5)
+  assume a·y = z·y·a                                                  (A1)
+  assume a·z = y·a                                                    (A2)
+  then a·(z·y + y⁻¹)·u = (y·z·y + y⁻¹·z⁻¹)·a·u
+
+1.  a·(z·y + y⁻¹)·u = (y·z·y + y⁻¹·z⁻¹)·a·u
+    ring algebra, from A1, A2
+
+theorem a-line-that-moves-the-other-way
+  note        A1 is the same rule as a·y = y⁻¹·a, written from its other side
+              and with y⁻¹ in place of y; A2 is it of b, moved to the left.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let b ∈ G                                                           (H3)
+  let y ∈ G                                                           (H4)
+  let u ∈ 𝔽₂[G]                                                       (H5)
+  assume y·a = a·y⁻¹                                                  (A1)
+  assume y·b = b·y⁻¹                                                  (A2)
+  then (1 + a·b)·(y² + y)·u = y·(y + 1)·(1 + a·b)·u
+
+1.  (1 + a·b)·(y² + y)·u = y·(y + 1)·(1 + a·b)·u
+    ring algebra, from A1, A2
+
+theorem an-inverse-moved
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let y ∈ G                                                           (H3)
+  let u ∈ 𝔽₂[G]                                                       (H4)
+  assume a·y = y⁻¹·a                                                  (A1)
+  then a⁻¹·(1 + y)·a³·u = (y⁻¹ + 1)·a²·u
+
+1.  a⁻¹·(1 + y)·a³·u = (y⁻¹ + 1)·a²·u
+    ring algebra, from A1
+
+theorem moved-past-a-power
+  note        The exponents of y are letters.
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let y ∈ G                                                           (H3)
+  let n ∈ ℤ                                                           (H4)
+  let u ∈ 𝔽₂[G]                                                       (H5)
+  assume a·y = y⁻¹·a                                                  (A1)
+  then a·(yⁿ + y)·a·u = (y⁻¹ + y^(−n))·a²·u
+
+1.  a·(yⁿ + y)·a·u = (y⁻¹ + y^(−n))·a²·u
+    ring algebra, from A1
+
+theorem an-element-of-the-ring-that-commutes
+  note        A1 is an equation of the ring, and is used once.
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let u ∈ 𝔽₂[G]                                                       (H3)
+  assume u·x = x·u                                                    (A1)
+  then x⁻¹·(u + x)·x = u + x
+
+1.  x⁻¹·(u + x)·x = u + x
+    ring algebra, from A1
+
+theorem another-equation-once
+  note        A1 moves nothing past anything. It is multiplied by x on the
+              left and by u on the right. Lines 1 and 2 both cite it.
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let u ∈ 𝔽₂[G]                                                       (H3)
+  let v ∈ 𝔽₂[G]                                                       (H4)
+  assume u·v = 1 + x                                                  (A1)
+  then x·u·v·u + x·u = x·x·u. u·v·x + x² = x.
+
+1.  x·u·v·u + x·u = x·x·u
+    ring algebra, from A1
+
+2.  u·v·x + x² = x
+    ring algebra, from A1
+
+3.  x·u·v·u + x·u = x·x·u. u·v·x + x² = x.
+    join 1, 2
+
+theorem another-equation-beside-one-that-moves
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let y ∈ G                                                           (H3)
+  let u ∈ 𝔽₂[G]                                                       (H4)
+  let v ∈ 𝔽₂[G]                                                       (H5)
+  assume a·y = y⁻¹·a                                                  (A1)
+  assume u·v = 1 + y                                                  (A2)
+  then a·u·v = (1 + y⁻¹)·a
+
+1.  a·u·v = (1 + y⁻¹)·a
+    ring algebra, from A1, A2
+
+theorem in-a-row-of-a-calculation
+  let G be a group with operation · and identity e                    (H1)
+  let a ∈ G                                                           (H2)
+  let y ∈ G                                                           (H3)
+  let u ∈ 𝔽₂[G]                                                       (H4)
+  assume a·y = y⁻¹·a                                                  (A1)
+  then (1 + a)·(1 + y)·u = (1 + y + a + y⁻¹·a)·u
+
+1.  (1 + a)·(1 + y)·u = (1 + y + a + y⁻¹·a)·u
+    calculation
+    (1 + a)·(1 + y)·u = (1 + y + a + a·y)·u       ring algebra
+                      = (1 + y + a + y⁻¹·a)·u     ring algebra, from A1
+
+theorem a-define-read-out
+  let G be a group with operation · and identity e                    (H1)
+  let x ∈ G                                                           (H2)
+  let u ∈ 𝔽₂[G]                                                       (H3)
+  let p = 1 + x                                                       (D1)
+         reads one more than x
+  then p·p·u = (1 + x²)·u
+
+1.  p·p·u = (1 + x²)·u
+    ring algebra, from D1

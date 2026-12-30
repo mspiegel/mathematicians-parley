@@ -83,6 +83,7 @@ pub use self::ends::{
     ends_unnumbered, places_at, proof_end_read, Link,
 };
 pub use self::group_words::check_group_algebra_holds;
+use self::group_words::{decided_by_elements, decided_elsewhere};
 pub(in crate::checker) use self::identities::met_by;
 pub use self::identities::{
     check_identities_numbered, cleared_with_drops, identities_read, restate_refused,
@@ -102,10 +103,12 @@ pub(in crate::checker) use self::partial::{
 pub(super) use self::relations::define_equation;
 use self::relations::*;
 pub use self::relations::{
-    antisymmetries, calculation_meetings, check_calculation_claims, check_define_names,
-    check_substitute_rows, check_transitivity, cleared, combinations, finite_under,
-    order_steps, rows_commuted, substitute_row_ends, transitivity_links,
+    antisymmetries, calculation_meetings, calculation_terms, check_calculation_claims,
+    check_define_names, check_substitute_rows, check_transitivity, cleared,
+    combinations, finite_under, order_steps, rows_commuted, substitute_row_ends,
+    transitivity_links,
 };
+pub use self::ring_words::check_ring_algebra_holds;
 use self::rows::*;
 pub use self::rows::{
     check_antisymmetry, check_inequalities_holds, check_inequality_rows,
@@ -122,4 +125,5 @@ mod identities;
 mod letters;
 mod partial;
 mod relations;
+mod ring_words;
 mod rows;

@@ -17,5 +17,6 @@ pub mod membership;
 pub mod numerals;
 pub mod pairs;
 pub mod reals;
+pub mod ring_algebra;
 pub mod surds;
 pub mod terms;

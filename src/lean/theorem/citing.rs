@@ -146,6 +146,9 @@ impl<'a> Proof<'a> {
                 Route::Declined(d) => return Route::Declined(d),
             }
         }
+        if let Some(read) = self.rec.calculation_terms.get(&just.line) {
+            terms.clone_from(read);
+        }
         // A chain that counts ∅ beside a set, |S| = |∅|: ∅ is a set of what
         // S holds (`expr::counted_beside_empty`).
         let hinted;

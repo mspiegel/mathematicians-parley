@@ -809,6 +809,7 @@ pub(super) fn naming_follows(
                 // in some of them and not others parts what met.
                 Method::Algebra
                 | Method::GroupAlgebra
+                | Method::RingAlgebra
                 | Method::Arithmetic
                 | Method::RealArithmetic
                 | Method::Inequalities

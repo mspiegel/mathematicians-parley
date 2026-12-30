@@ -1812,6 +1812,7 @@ fn theorem_record(
     record.assumed_met = formulas::assumed_meetings(thm, &c.known[i]);
     record.opener_met = formulas::opener_meetings(thm, &c.known[i]);
     record.calculation_ends = formulas::calculation_meetings(thm, &c.known[i]);
+    record.calculation_terms = formulas::calculation_terms(thm, &c.known[i]);
     record.substitute_ends = formulas::substitute_row_ends(thm, &c.known[i]);
     record.rows_met = c.known[i].rows_met().clone();
     record.places_shown = thm
@@ -3993,6 +3994,7 @@ fn method_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known
     formulas::check_real_arithmetic_holds(report, thm, k, targets);
     formulas::check_algebra_holds(report, thm, k, library);
     formulas::check_group_algebra_holds(report, thm, k, library);
+    formulas::check_ring_algebra_holds(report, thm, k, library);
     formulas::check_inequalities_holds(report, thm, k, targets);
     formulas::check_transitivity(report, thm, k, targets);
     formulas::check_antisymmetry(report, thm, k, targets);
@@ -4027,6 +4029,7 @@ fn link_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known<'
     formulas::check_real_arithmetic_holds(report, thm, k, targets);
     formulas::check_algebra_holds(report, thm, k, library);
     formulas::check_group_algebra_holds(report, thm, k, library);
+    formulas::check_ring_algebra_holds(report, thm, k, library);
     formulas::check_closed_by_arithmetic(report, thm, k, targets);
     formulas::check_closed_by_real_arithmetic(report, thm, k, targets);
     citations::check_hypotheses(report, thm, library, k);
@@ -4103,6 +4106,7 @@ fn check_passes(
     formulas::check_real_arithmetic_holds(report, thm, k, targets);
     formulas::check_algebra_holds(report, thm, k, library);
     formulas::check_group_algebra_holds(report, thm, k, library);
+    formulas::check_ring_algebra_holds(report, thm, k, library);
     formulas::check_inequalities_holds(report, thm, k, targets);
     formulas::check_inequality_rows(report, thm, k, targets);
     formulas::check_requires_manipulations(report, thm, k, targets);

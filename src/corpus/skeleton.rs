@@ -634,7 +634,7 @@ const CHAIN_REASONS: [&str; 4] = ["algebra", "arithmetic", "substitute", "instan
 /// A calculation line's reason, as written after its term (`GRAMMAR.md`,
 /// calculation chains). It starts at the line's first word, after the
 /// first, that opens a reason a chain line gives: `algebra`, `arithmetic`,
-/// `real arithmetic`, `group algebra`, `substitute`, `instantiate`, or an
+/// `real arithmetic`, `group algebra`, `ring algebra`, `substitute`, `instantiate`, or an
 /// item's citation,
 /// `mun:x`, or a label with `from` after it, `D4, from 4`, which a chain
 /// line may not give (`define_with_lines`) and is cut whole so that it is
@@ -653,7 +653,7 @@ pub fn chain_reason(text: &str) -> Option<&str> {
             is_label(word) && written.ends_with(',') && next == Some("from");
         let opens = CHAIN_REASONS.contains(&word)
             || (word == "real" && next == Some("arithmetic"))
-            || (word == "group" && next == Some("algebra"))
+            || (["group", "ring"].contains(&word) && next == Some("algebra"))
             || item_kind(word).is_some()
             || with_lines;
         if opens {
@@ -1109,6 +1109,7 @@ fn method_slots(
         | Method::Antisymmetry
         | Method::Algebra
         | Method::GroupAlgebra
+        | Method::RingAlgebra
         | Method::Inequalities
         | Method::Membership
         | Method::Inspection => {

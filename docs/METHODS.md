@@ -746,6 +746,99 @@ one cited equation are as many as its word has powers, twice.
 
 ---
 
+## ring algebra
+
+`ring algebra` decides **an equation between two elements of 𝔽₂[G]**, the
+ring of a group: one that holds in every such ring, or that follows from
+equations the step cites.
+
+    1.  (1 + x)·(1 + x) = 1 + x²
+        ring algebra
+
+    2.  a·(x + y⁻¹·z + z) = (x + y·z⁻¹ + z⁻¹)·a
+        ring algebra, from A1, A2, A3
+
+where A1 says a·x = x·a, A2 says a·y = y⁻¹·a, and A3 says a·z = z⁻¹·a.
+
+### Atoms
+
+An element of the group is read as `group algebra` reads it. An atom of the
+ring is a term that `+` and `·` do not build and that is not 1, 0 or an
+element of the group: a letter u, or f(k).
+
+### Facts in
+
+The equations between elements of the claim's ring, or of its group, that the
+cited lines say. A define the step cites is read out in the claim and in those
+lines.
+
+### Lines that move an element
+
+A cited line **g·h = k·g**, between elements of the group, says how g moves
+past h: it leaves k. g and h are two letters, or their inverses, and k is any
+product without g.
+
+| Line | Moving g past h |
+|---|---|
+| x·y = y·x | leaves y as it is: the two commute |
+| a·y = y⁻¹·a | turns y into y⁻¹ |
+| a·y = y²·a | turns y into y² |
+| a·y = z·y·a | puts z before y |
+
+One step uses such a line as often as it needs. The line may face either way,
+and h·g = g·k is read as g⁻¹·h = k·g⁻¹. What it says of h it says of
+every power of h; where k has more than one letter, of h to a numeral. Where k is h or h⁻¹ it moves every power of g. Otherwise it
+moves only powers with the sign the line has: a·y = y²·a says nothing of a⁻¹·y.
+
+### The procedure
+
+1. Multiply each side out to a sum of products. A product is read as `group
+   algebra` reads one, with 1 left out. One that comes up twice is dropped,
+   since 1 + 1 = 0.
+2. In each product, take the leftmost pair of neighbours that a line moves
+   past each other, and move them. Do so until there is no such pair, and
+   drop again what comes up twice.
+3. Two sides that are one sum are equal.
+4. Otherwise try each cited equation u = v, once. The claim l = r follows from
+   it where l + r = p·(u + v)·q, for two products p and q.
+
+The lines that move an element and are not needed are left out, and a step
+that cites one is refused, as any line a step does not use is.
+
+### Refusals
+
+- **Lines that move elements in a circle.** a·b = b²·a with b·a = a²·b would
+  move a past b and b past a for ever.
+- **An equation of the other kind used twice**, or two of them. From
+  u·v = 1 + y, u·v·u·v = 1 + y² takes two steps. An equation of the ring is
+  always of that kind: u·x = x·u is used once.
+- **An order of factors changed with nothing cited.**
+- **A cited equation as it stands**, or turned round, which is `restate`.
+- **An equation between elements of the group**, which is `group algebra`'s, or
+  between numbers or matrices, which is `algebra`'s. Each of the three names
+  the other where it is meant.
+- **A product too long to write out**: past 1024 terms in a product of two
+  sums, or 256 powers in one product.
+
+Two products that the cited lines make equal may still be told apart, where
+the lines can be used in two orders that end differently. The step is then
+refused, and is two steps.
+
+### Hypotheses
+
+Each atom is in the group, or in its ring, by its `let` line, a cited line or
+a requires line. Each exponent is an integer.
+
+### Why it ends
+
+The elements are put in an order in which each g is above every letter of its
+k, and lines that allow no such order are refused. Taking g·h to k·g then
+goes down in the lexicographic path order on products, where each letter is a
+function of one argument. Dropping g·g⁻¹ goes down in it too, so no product
+is met twice.
+
+---
+
 ## arithmetic
 
 `arithmetic` decides **closed numeral facts**, a subset of the facts with no

@@ -14,27 +14,27 @@ use crate::methods::field::{self, Poly};
 use crate::methods::group_algebra::written_out;
 
 /// The group a step works in, and what its proofs all ask.
-struct Within<'s> {
-    scope: &'s Rpn,
-    facts: &'s Facts,
+pub(super) struct Within<'s> {
+    pub(super) scope: &'s Rpn,
+    pub(super) facts: &'s Facts,
     /// `facts`, and what the scope says, the elements' `let` lines among it.
-    said: Facts,
+    pub(super) said: Facts,
     /// The structure whose base the group's letter names.
-    group: Rpn,
+    pub(super) group: Rpn,
     /// ( scope -> group e. Grp )
-    is_group: Proof,
+    pub(super) is_group: Proof,
 }
 
 impl Within<'_> {
-    fn part(&self, label: &str) -> Rpn {
+    pub(super) fn part(&self, label: &str) -> Rpn {
         t!(&self.group, label, "cfv")
     }
 
-    fn times(&self, a: &Rpn, b: &Rpn) -> Rpn {
+    pub(super) fn times(&self, a: &Rpn, b: &Rpn) -> Rpn {
         t!(a, b, self.part("cplusg"), "co")
     }
 
-    fn power(&self, n: &Rpn, x: &Rpn) -> Rpn {
+    pub(super) fn power(&self, n: &Rpn, x: &Rpn) -> Rpn {
         t!(n, x, self.part("cmg"), "co")
     }
 
@@ -45,27 +45,34 @@ impl Within<'_> {
 
 /// One factor of a word.
 #[derive(Clone)]
-struct Factor {
-    element: Rpn,
+pub(super) struct Factor {
+    pub(super) element: Rpn,
     /// The word a product raised to no numeral is; `element` is its term.
-    product: Option<Factors>,
-    exponent: Poly,
+    pub(super) product: Option<Factors>,
+    pub(super) exponent: Poly,
 }
 
 /// A word of the group, its factors bracketed to the left; with no factor,
 /// the identity.
-type Factors = Vec<Factor>;
+pub(super) type Factors = Vec<Factor>;
+
+/// An equation as a step uses it: ( scope -> from = to ).
+pub(super) struct Equal {
+    pub(super) from: Rpn,
+    pub(super) to: Rpn,
+    pub(super) proof: Proof,
+}
 
 /// A term taken to a word.
-struct Worded {
-    word: Factors,
+pub(super) struct Worded {
+    pub(super) word: Factors,
     /// ( scope -> term = word )
-    proof: Proof,
+    pub(super) proof: Proof,
 }
 
 /// An exponent as the word writes it: its terms in the order a polynomial
 /// is written, each its coefficient times its atoms.
-fn spelt(exponent: &Poly) -> Rpn {
+pub(super) fn spelt(exponent: &Poly) -> Rpn {
     let mut terms: Vec<_> = exponent.terms.iter().collect();
     terms.sort_by_key(|(m, _)| field::order(m));
     terms
@@ -87,7 +94,7 @@ fn spelt(exponent: &Poly) -> Rpn {
 }
 
 impl Factor {
-    fn n(&self) -> Rpn {
+    pub(super) fn n(&self) -> Rpn {
         spelt(&self.exponent)
     }
 
@@ -100,7 +107,7 @@ impl Factor {
     }
 }
 
-fn word_term(word: &[Factor], g: &Within) -> Rpn {
+pub(super) fn word_term(word: &[Factor], g: &Within) -> Rpn {
     word.iter()
         .map(|f| g.power(&f.n(), &f.element))
         .reduce(|a, b| g.times(&a, &b))
@@ -117,20 +124,7 @@ impl Elaborator<'_> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
-        let named = self.names.get(made.group.as_str());
-        let Some(group) = named.and_then(structure_of) else {
-            return Ok(Route::no("a group the build has not named"));
-        };
-        let grp = self.to_term(&t!(&group, "cgrp", "wcel"));
-        let said = facts.with(&self.scope_facts(scope));
-        let is_group = take!(self.settle(&grp, scope, &said, 3)?);
-        let g = Within {
-            scope,
-            facts,
-            said,
-            group,
-            is_group,
-        };
+        let g = take!(self.within_group(made.group.as_str(), scope, facts)?);
         let Sides { left, right } = self.equation_sides(&out.term);
         let of_left = take!(self.worded(&self.to_term(&left), &g)?);
         let of_right = take!(self.worded(&self.to_term(&right), &g)?);
@@ -146,7 +140,7 @@ impl Elaborator<'_> {
                 &[&of_left.proof, &of_right.proof],
             )));
         };
-        let (from, to, equal) = take!(self.equation_multiplied(used, &g, out)?);
+        let Equal { from, to, proof } = take!(self.equation_multiplied(used, &g, out)?);
         let first = take!(self.worded(&self.to_term(&from), &g)?);
         let second = take!(self.worded(&self.to_term(&to), &g)?);
         if word_term(&first.word, &g) != word_left
@@ -162,7 +156,7 @@ impl Elaborator<'_> {
         let across = self.b.ap(
             "eqtrd",
             &binds! {"ph" => scope, "A" => &left, "B" => &from, "C" => &to},
-            &[&opens, &equal],
+            &[&opens, &proof],
         );
         let ends = self.b.ap(
             "eqtr4d",
@@ -176,33 +170,42 @@ impl Elaborator<'_> {
         )))
     }
 
+    /// The group a step's record names, for what its proofs all ask.
+    pub(super) fn within_group<'s>(
+        &mut self,
+        letter: &str,
+        scope: &'s Rpn,
+        facts: &'s Facts,
+    ) -> Checked<Route<Within<'s>>> {
+        let named = self.names.get(letter);
+        let Some(group) = named.and_then(structure_of) else {
+            return Ok(Route::no("a group the build has not named"));
+        };
+        let grp = self.to_term(&t!(&group, "cgrp", "wcel"));
+        let said = facts.with(&self.scope_facts(scope));
+        let is_group = take!(self.settle(&grp, scope, &said, 3)?);
+        Ok(Built(Within {
+            scope,
+            facts,
+            said,
+            group,
+            is_group,
+        }))
+    }
+
     /// The equation `used` with its sides multiplied as the checker
-    /// recorded: the two products, and ( scope -> from = to ).
-    fn equation_multiplied(
+    /// recorded.
+    pub(super) fn equation_multiplied(
         &mut self,
         used: &EquationUsed,
         g: &Within,
         out: &WrittenOut,
-    ) -> Checked<Route<(Rpn, Rpn, Proof)>> {
-        let OrderFact::Line(at) = &used.fact else {
-            return Ok(Route::no("an equation other than a cited line's"));
-        };
-        let written = self.cited_read_here(&at.line, &at.written)?;
-        let said = self.read_alike(&self.to_term(&written), &out.read);
-        let proof =
-            take!(self.cited_fact(&at.line, &said, g.scope, g.facts, &out.lines)?);
-        let Sides { left, right } = self.equation_sides(&self.rpn(&said));
-        let (mut a, mut b, mut proof) = match used.turned {
-            false => (left, right, proof),
-            true => {
-                let turned = self.b.ap(
-                    "eqcomd",
-                    &binds! {"ph" => g.scope, "A" => &left, "B" => &right},
-                    &[&proof],
-                );
-                (right, left, turned)
-            }
-        };
+    ) -> Checked<Route<Equal>> {
+        let Equal {
+            from: mut a,
+            to: mut b,
+            mut proof,
+        } = take!(self.equation_cited(used, g, out)?);
         let op = g.part("cplusg");
         if let Some(before) = &used.before {
             let by = self.term(before)?;
@@ -222,11 +225,49 @@ impl Elaborator<'_> {
             );
             (a, b) = (g.times(&a, &by), g.times(&b, &by));
         }
-        Ok(Built((a, b, proof)))
+        Ok(Built(Equal {
+            from: a,
+            to: b,
+            proof,
+        }))
+    }
+
+    /// The equation `used`, read from the side the record says.
+    pub(super) fn equation_cited(
+        &mut self,
+        used: &EquationUsed,
+        g: &Within,
+        out: &WrittenOut,
+    ) -> Checked<Route<Equal>> {
+        let OrderFact::Line(at) = &used.fact else {
+            return Ok(Route::no("an equation other than a cited line's"));
+        };
+        let written = self.cited_read_here(&at.line, &at.written)?;
+        let said = self.read_alike(&self.to_term(&written), &out.read);
+        let proof =
+            take!(self.cited_fact(&at.line, &said, g.scope, g.facts, &out.lines)?);
+        let Sides { left, right } = self.equation_sides(&self.rpn(&said));
+        if !used.turned {
+            return Ok(Built(Equal {
+                from: left,
+                to: right,
+                proof,
+            }));
+        }
+        let turned = self.b.ap(
+            "eqcomd",
+            &binds! {"ph" => g.scope, "A" => &left, "B" => &right},
+            &[&proof],
+        );
+        Ok(Built(Equal {
+            from: right,
+            to: left,
+            proof: turned,
+        }))
     }
 
     /// `term` taken to its word, read as `group_algebra::Reader` reads it.
-    fn worded(&mut self, term: &Term, g: &Within) -> Checked<Route<Worded>> {
+    pub(super) fn worded(&mut self, term: &Term, g: &Within) -> Checked<Route<Worded>> {
         let whole = self.rpn(term);
         let kids: Vec<Rpn> = term.children().iter().map(|k| self.rpn(k)).collect();
         match (term.label(), kids.as_slice()) {
@@ -367,7 +408,7 @@ impl Elaborator<'_> {
     }
 
     /// `whole` = `middle` by `first`, and `middle` the word `then` gives it.
-    fn word_after(
+    pub(super) fn word_after(
         &self,
         whole: &Rpn,
         middle: &Rpn,
@@ -387,17 +428,21 @@ impl Elaborator<'_> {
     }
 
     /// ( scope -> a = a )
-    fn word_itself(&self, a: &Rpn, g: &Within) -> Proof {
+    pub(super) fn word_itself(&self, a: &Rpn, g: &Within) -> Proof {
         self.b.ap("eqidd", &binds! {"ph" => g.scope, "A" => a}, &[])
     }
 
-    fn group_exponents(&self, g: &Within) -> Work {
+    pub(super) fn group_exponents(&self, g: &Within) -> Work {
         Work::plain(g.scope, g.facts)
     }
 
     /// ( scope -> x e. ( Base ` G ) ): a product, an inverse, a power and the
     /// identity by the group's laws, and any other element as its line says.
-    fn element_held(&mut self, x: &Rpn, g: &Within) -> Checked<Route<Proof>> {
+    pub(super) fn element_held(
+        &mut self,
+        x: &Rpn,
+        g: &Within,
+    ) -> Checked<Route<Proof>> {
         let term = self.to_term(x);
         let kids: Vec<Rpn> = term.children().iter().map(|k| self.rpn(k)).collect();
         let base = g.part("cbs");
@@ -444,12 +489,16 @@ impl Elaborator<'_> {
     }
 
     /// ( scope -> n e. ZZ )
-    fn whole_held(&mut self, n: &Rpn, g: &Within) -> Checked<Proof> {
+    pub(super) fn whole_held(&mut self, n: &Rpn, g: &Within) -> Checked<Proof> {
         self.membership(n, "cz", g.scope, g.facts)
     }
 
     /// ( scope -> word e. ( Base ` G ) )
-    fn word_held(&mut self, word: &[Factor], g: &Within) -> Checked<Route<Proof>> {
+    pub(super) fn word_held(
+        &mut self,
+        word: &[Factor],
+        g: &Within,
+    ) -> Checked<Route<Proof>> {
         let Some((last, front)) = word.split_last() else {
             return self.element_held(&g.part("c0g"), g);
         };
@@ -474,7 +523,7 @@ impl Elaborator<'_> {
 
     /// The product of two words, taken to one: the second put after the
     /// first a factor at a time.
-    fn words_joined(
+    pub(super) fn words_joined(
         &mut self,
         a: &[Factor],
         b: &[Factor],
@@ -673,7 +722,7 @@ impl Elaborator<'_> {
     /// one power, one with the exponents multiplied; and of more, the word
     /// written out as many times as a numeral says, or a power of it as one
     /// element.
-    fn word_powered(
+    pub(super) fn word_powered(
         &mut self,
         word: &[Factor],
         by: &Poly,

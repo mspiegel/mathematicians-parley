@@ -218,9 +218,10 @@ fn stands_open(thm: &Theorem, block: &Block, around: &[ByPart]) -> bool {
 
 /// The methods the build expands itself; the others open a block or take
 /// apart what a citation gives, and are expanded where those are.
-const EXPANDED: [Method; 15] = [
+const EXPANDED: [Method; 16] = [
     Method::Algebra,
     Method::GroupAlgebra,
+    Method::RingAlgebra,
     Method::Arithmetic,
     Method::RealArithmetic,
     Method::Inequalities,

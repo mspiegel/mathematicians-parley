@@ -64,6 +64,19 @@ impl PartialEq for Power {
 }
 
 impl Power {
+    /// Whether the two are powers of one element.
+    pub fn same_element(&self, other: &Power) -> bool {
+        self.element == other.element
+    }
+
+    /// A power of the same element, to another exponent.
+    pub fn with_exponent(&self, exponent: Poly) -> Power {
+        Power {
+            exponent,
+            ..self.clone()
+        }
+    }
+
     /// The factors of a product to a numeral, the product written out as
     /// many times; None of any other power.
     fn factors(&self) -> Option<Word> {
